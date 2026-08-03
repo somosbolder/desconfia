@@ -15,6 +15,21 @@ Before making any changes, read these documents in order:
 
 Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md explicitly overrides them.
 
+## Ownership of the Diff
+
+A PR may only be opened by someone who can review and defend every line of it. If the author cannot explain why a function exists, what happens when a condition is false, or why a given line is there — without opening the file — the PR should not be opened.
+
+This applies identically to hand-written code, AI-generated code, and copied code. Origin is irrelevant; the person opening the PR owns it.
+
+## Never
+
+- Open a PR or push without explicit human confirmation
+- Merge anything
+- Change auth flows or secret handling
+- Add a major dependency without approval
+- Run destructive database operations
+- Add AI attribution to a commit message (no `Co-Authored-By`, no tool references)
+
 ## Safe Zones vs Ask-First Zones
 
 ### Safe Zones — Edit Autonomously

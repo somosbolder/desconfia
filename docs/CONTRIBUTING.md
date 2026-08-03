@@ -12,6 +12,9 @@ For AI agent collaboration guidelines, see [AGENTS.md](../AGENTS.md).
   - [3. Commit Messages](#3-commit-messages)
   - [4. Pull Request Process](#4-pull-request-process)
   - [5. Post-Merge](#5-post-merge)
+- [Working with Issues](#working-with-issues)
+- [Definition of Done](#definition-of-done)
+- [Rejection Triggers](#rejection-triggers)
 - [Questions?](#questions)
 
 ## Development Workflow
@@ -84,18 +87,50 @@ chore(ci): add test coverage reporting
 
 ### 4. Pull Request Process
 
-1. Push your branch to the remote
-2. Open a Pull Request to `main`
-3. Ensure CI checks pass (lint, build, test)
-4. Request review from team members
-5. Address feedback and update PR
-6. Merge using "Squash and merge" or "Rebase and merge"
+1. Rebase onto `main` before requesting review, since other PRs may land while yours is open
+2. Push your branch to the remote
+3. Open a Pull Request to `main`. The body must include:
+   - A `## Why` section explaining the problem that existed before
+   - `Closes #N` for the issue it resolves (also accepts `Fixes`/`Resolves`; use `Related to #N` to link without closing)
+4. Ensure CI checks pass (lint, build, test)
+5. Request review from team members
+6. Address feedback and update PR
+7. Merge using "Squash and merge" or "Rebase and merge"
 
 ### 5. Post-Merge
 
 - Delete your branch after merging
 - Verify deployment succeeds
 - Monitor for any issues
+
+## Working with Issues
+
+- Search existing issues before opening a new one
+- Pick the template that matches the type of work — title prefix and label are set automatically
+- Acceptance criteria are mandatory and must be verifiable (e.g. "markers appear in order 1 to 5 with the full location name", not "UI is better")
+- Title states what changes, not just the area touched
+- Replace the template's placeholder issue links (`issue #1`, `issue #2`) — leave them out if there's nothing to link yet
+- A task that's part of larger work should be a sub-issue of it, not a standalone issue
+
+## Definition of Done
+
+- Implementation complete
+- Tests passing, new tests for new behavior
+- Review approved
+- If the change is visible/visual: a demo (video or before/after screenshots) is in the PR, and design/product sign-off if applicable
+- Documentation updated when documented behavior changed
+- PR merged, branch deleted
+
+Merged code with stale documentation is not done.
+
+## Rejection Triggers
+
+- Large PR mixing unrelated changes
+- Code that looks right but was never executed
+- Missing error handling on a path that can fail
+- Copy-paste without adaptation
+- Generated comments that don't match the code
+- Missing `Closes #N` when an issue exists
 
 ## Questions?
 

@@ -1,0 +1,22 @@
+# Índice de documentos — ISS
+
+Este arquivo centraliza links para os documentos do projeto ISS que vivem no Google Drive (Docs, Sheets, PDFs). Ele não duplica o conteúdo desses arquivos — é só o mapa de onde encontrar cada um.
+
+Organizado por fase/tópico. Ao criar um novo documento no Drive, adicione uma linha na seção correspondente (ou crie uma nova seção `##` se o tópico ainda não existir) seguindo o formato:
+
+```markdown
+- [Título do documento](link) — descrição curta de uma linha
+```
+
+> Plano futuro: sincronizar esta lista com o Discord via automação, para que novos documentos apareçam automaticamente no canal do time.
+
+## Product Discovery
+
+- [Plano de pesquisa — ISS-26 Discovery](https://docs.google.com/spreadsheets/d/1MFkOowUgKIvRyEkFJnyY9c-BtAgwYpFoMXgxHOwj0Gs/edit) — Matriz CSD (Certezas/Suposições/Dúvidas), proto-personas, matriz de validação de hipóteses (H01–H15) e roteiro de entrevistas.
+- [Desk research sobre consumo de IA & tamanho de mercado](https://docs.google.com/document/d/1pslZ1lx9IKwvqfcZvXF93UEd7cy-RpnvzUUq-wAKAaM/edit)
+- [Relatório Discovery IA Trabalho 2026 (.docx)](https://drive.google.com/file/d/1Q3KYc9ANstC8WgyXeMay5hfmCny4tNa4/view)
+- [Referências para o Documento de Visão de Produto do ISS (.pdf)](https://drive.google.com/file/d/1-M7pxsUI4HsqiNs9nZ3PDZMUl_P2bMmC/view)
+
+## Tech Discovery
+
+_Nenhum documento ainda — adicionar aqui pesquisas técnicas (arquitetura, viabilidade, stack, POCs)._

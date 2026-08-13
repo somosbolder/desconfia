@@ -106,7 +106,7 @@ chore(ci): add test coverage reporting
 ## Working with Issues
 
 - Search existing issues before opening a new one
-- Pick the template that matches the type of work — title prefix and label are set automatically
+- Pick the template that matches the type of work — the label is set automatically (Task/Epic/Spike also set GitHub's native Issue Type). Titles have no prefix; use GitHub's Type and Label fields instead of tagging the title
 - Acceptance criteria are mandatory and must be verifiable (e.g. "markers appear in order 1 to 5 with the full location name", not "UI is better")
 - Title states what changes, not just the area touched
 - Replace the template's placeholder issue links (`issue #1`, `issue #2`) — leave them out if there's nothing to link yet

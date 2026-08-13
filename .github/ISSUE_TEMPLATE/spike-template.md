@@ -1,7 +1,6 @@
 ---
 name: Spike
 about: Research or investigation to inform a technical decision
-title: "[SPIKE] "
 labels: spike
 ---
 

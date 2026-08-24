@@ -10,6 +10,15 @@ Organizado por fase/tópico. Ao criar um novo documento no Drive, adicione uma l
 
 > Plano futuro: sincronizar esta lista com o Discord via automação, para que novos documentos apareçam automaticamente no canal do time.
 
+## Documentos no repositório
+
+Documentos versionados aqui, não no Drive. São a fonte de verdade para o que descrevem — o Drive espelha, não o contrário.
+
+- [Personas ISS-26](./personas-iss.md) — as duas personas consolidadas sobre as 8 entrevistas (Marina, RH/T&D; Rafael, colaborador autodidata), no formato do Labs Rouanet. Espelhada na aba "Personas (final)" do plano de pesquisa.
+- [Níveis de uso de IA](./niveis-de-uso-ia.md) — teste da escala de maturidade da BCG contra as entrevistas E01–E08.
+- [Plano dos slides do primeiro diamante](./plano-slides-diamante-1.md) — estrutura de 14 slides para o gate de 31/08.
+- [Proto-persona ISS](./proto-persona-iss.md) — registro histórico do estado pré-entrevistas, superado por personas-iss.md.
+
 ## Product Discovery
 
 - [Plano de pesquisa — ISS-26 Discovery](https://docs.google.com/spreadsheets/d/1MFkOowUgKIvRyEkFJnyY9c-BtAgwYpFoMXgxHOwj0Gs/edit) — Matriz CSD (Certezas/Suposições/Dúvidas), proto-personas, matriz de validação de hipóteses (H01–H15) e roteiro de entrevistas.

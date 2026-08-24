@@ -1,6 +1,8 @@
 # Proto-persona ISS
 
-> **Status: proto-persona.** O público ainda não foi validado por entrevista direta — nenhuma das 8 entrevistas planejadas (E01–E08) no plano de pesquisa foi realizada até o momento. Este documento distingue explicitamente **Evidência** (dado com fonte), **Suposição** (hipótese não validada) e **Dúvida** (ponto desconhecido a explorar), seguindo a estrutura da Matriz CSD.
+> **Status: superado — registro histórico do estado pré-entrevistas.** As 8 entrevistas planejadas (E01–E08) foram realizadas até 18/08/2026 (issues [#14](https://github.com/bolder42/iss/issues/14) e [#15](https://github.com/bolder42/iss/issues/15)). A referência de público em vigor é **[personas-iss.md](./personas-iss.md)**.
+>
+> Este documento é mantido porque registra a separação original entre **Evidência** (dado com fonte), **Suposição** (hipótese não validada) e **Dúvida** (ponto desconhecido a explorar), seguindo a estrutura da Matriz CSD — e permite ver o que a pesquisa confirmou, reformulou ou derrubou. As afirmações de "ainda não validado" ao longo do texto refletem o estado de 10/08/2026, não o atual.
 >
 > Fonte primária: planilha "[ISS-26][Discovery] Plano de pesquisa" (Google Sheets), consolidada na issue [#9](https://github.com/bolder42/iss/issues/9).
 

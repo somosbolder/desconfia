@@ -14,6 +14,7 @@ Organizado por fase/tópico. Ao criar um novo documento no Drive, adicione uma l
 
 Documentos versionados aqui, não no Drive. São a fonte de verdade para o que descrevem — o Drive espelha, não o contrário.
 
+- [Onboarding técnico do Projeto ISS (.docx)](./Onboarding_Tecnico_Projeto_ISS.docx) — contexto de produto, arquitetura de referência, reaproveitamento da base Rouanet e roteiro de entrada do Tech Lead.
 - [Personas ISS-26](./personas-iss.md) — as duas personas consolidadas sobre as 8 entrevistas (Marina, RH/T&D; Rafael, colaborador autodidata), no formato do Labs Rouanet. Espelhada na aba "Personas (final)" do plano de pesquisa e no [documento do Drive](https://docs.google.com/document/d/1MkuMgqIXabRCrZ8HcFSoUGOZEEfW25TevHfOcFiw7Hk/edit).
 - [Níveis de uso de IA](./niveis-de-uso-ia.md) — teste da escala de maturidade da BCG contra as entrevistas E01–E08.
 - [Plano dos slides do primeiro diamante](./plano-slides-diamante-1.md) — estrutura de 14 slides para o gate de 31/08.

@@ -18,6 +18,9 @@ Documentos versionados aqui, não no Drive. São a fonte de verdade para o que d
 - [Níveis de uso de IA](./niveis-de-uso-ia.md) — teste da escala de maturidade da BCG contra as entrevistas E01–E08.
 - [Plano dos slides do primeiro diamante](./plano-slides-diamante-1.md) — estrutura de 14 slides para o gate de 31/08.
 - [Proto-persona ISS](./proto-persona-iss.md) — registro histórico do estado pré-entrevistas, superado por personas-iss.md.
+- [Módulos reutilizáveis da Rouanet](./reuso-rouanet-modulos.md) — inventário de módulos do codebase Rouanet reaproveitáveis para o ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit).
+- [PRD de escopo do ISS](./reuso-rouanet-prd-escopo.md) — mapeamento de mecânicas de reuso da Rouanet e escopo do MVP do ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit).
+- [Mapeamento de componentes e assets reutilizáveis (Task #28)](./task28-mapeamento-componentes.md) — inventário técnico de componentes, stack e pontos de extensão do codebase Rouanet para reuso no ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit).
 
 ## Product Discovery
 
@@ -30,4 +33,5 @@ Documentos versionados aqui, não no Drive. São a fonte de verdade para o que d
 
 ## Tech Discovery
 
-_Nenhum documento ainda — adicionar aqui pesquisas técnicas (arquitetura, viabilidade, stack, POCs)._
+- [Módulos reutilizáveis da Rouanet](./reuso-rouanet-modulos.md) — stack e módulos do codebase Rouanet reaproveitáveis quase 1:1 para o ISS.
+- [Mapeamento de componentes e assets reutilizáveis (Task #28)](./task28-mapeamento-componentes.md) — fonte técnica de verdade, inventário de componentes, mapa de assets, pontos de extensão, acoplamentos/riscos e sequenciamento recomendado.

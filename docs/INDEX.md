@@ -35,3 +35,8 @@ Documentos versionados aqui, não no Drive. São a fonte de verdade para o que d
 
 - [Módulos reutilizáveis da Rouanet](./reuso-rouanet-modulos.md) — stack e módulos do codebase Rouanet reaproveitáveis quase 1:1 para o ISS.
 - [Mapeamento de componentes e assets reutilizáveis (Task #28)](./task28-mapeamento-componentes.md) — fonte técnica de verdade, inventário de componentes, mapa de assets, pontos de extensão, acoplamentos/riscos e sequenciamento recomendado.
+
+## Primeira fase (ISS-26)
+
+- [[ISS-26] Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) — premissa, personagens e conflito da narrativa (César, em andamento; base da issue #30).
+- [[ISS-26] Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit) — fluxo explorar → minijogo → explicação → colecionável e 13 associações conceito↔minijogo (César).

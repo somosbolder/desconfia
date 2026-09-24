@@ -1,32 +1,12 @@
-# ISS — PRD de Escopo
+# ISS: PRD de escopo
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit) (2026-09-16). O Drive é a versão editável; este arquivo é a referência versionada no repositório. Em caso de divergência, o Drive prevalece até este arquivo ser atualizado.
+> Resume o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit) (16/09/2026), que é a fonte oficial. Contexto, problema e persona foram condensados; o que define escopo segue na íntegra.
+>
+> **Atualização:** o [briefing da primeira fase](./primeira-fase.md) (21/09) e o épico [#26](https://github.com/bolder42/iss/issues/26) são mais recentes e prevalecem onde divergem deste PRD. O MVP imediato é **uma fase** demonstrável até 20/10, **sem login obrigatório** e **sem leaderboard**. Não há decisão registrada sobre as 2 ou 3 fases e o prazo de dezembro citados abaixo depois dessa entrega.
 
-O ISS é um subproduto do jogo Rouanet (Guardião da Cultura): herda a maior parte do codebase e da estrutura de fases, e troca o conteúdo cultural pelo treino prático de identificar erros e alucinações em respostas geradas por IA.
+O ISS é um subproduto do jogo Rouanet (Guardião da Cultura), decidido na reunião de 16/09/2026. Herda o codebase, a estrutura de fases e os sistemas já construídos, e troca o conteúdo cultural pelo treino prático de identificar erros e alucinações em respostas de IA. Prazo-alvo: dezembro/2026 (Ana). Arte e som serão gerados por IA.
 
-> Nota: a persona de RH (Marina) foi despriorizada nesta fase; todas as referências a ela foram removidas deste documento.
-
-## Sumário executivo
-
-O ISS é um subproduto do jogo Rouanet ("Guardião da Cultura"), decidido na reunião de 16/09/2026 para reaproveitar ao máximo o codebase, a estrutura de fases e os sistemas já construídos, trocando o conteúdo cultural por cenários de letramento crítico em IA. O conceito foi apresentado por Yuri Faustino na mesma reunião: o usuário recebe uma situação ou pergunta e analisa respostas geradas por IA — algumas contêm informações inventadas, desatualizadas ou falsas — e precisa identificar os erros e justificar a escolha correta, com o sistema revelando sinais indicativos de alucinação.
-
-Prazo-alvo: dezembro/2026, definido pela Ana (decisora de produto). Conteúdo visual e sonoro será gerado por IA.
-
-Este documento propõe o escopo do ISS, mapeia em detalhe o que reaproveitar da Rouanet — codebase e mecânicas de jogo — e lista o que já está decidido, o que segue em aberto e o que precisa de validação antes da produção começar. Ele responde diretamente ao action item "Definir conceito ISS" registrado na reunião de 16/09.
-
-## Contexto e origem
-
-O discovery ISS-26 rodou 8 entrevistas (E01–E08, ago/2026) validando um problema de letramento de IA no mercado corporativo brasileiro, consolidado na persona prioritária do produto (Rafael, ver [personas-iss.md](./personas-iss.md)). Paralelamente, o time de desenvolvimento da Rouanet — jogo cultural financiado pela Lei Rouanet, "Guardião da Cultura", em produção em guardiaodacultura.42.rio — reduziu seu próprio escopo de 5 para 3 fases (Instituto Inhotim, Teatro Amazonas, São João de Campina Grande) para viabilizar entrega.
-
-Na reunião de alinhamento de 16/09/2026 (Alessandro Soares, Henrique Jarbas, Gabriel Salgado, Yuri Faustino e Felipe Dórea), foi comunicado a Yuri, no mesmo dia, que o ISS seria formalizado como subproduto da Rouanet — reaproveitando a estrutura de jogo por restrição de prazo.
-
-Isso inverte a ordem usual de um discovery: a pesquisa de mercado (personas, problem statement, recorte de níveis de uso de IA) já estava avançada quando a decisão de arquitetura técnica chegou, vinda de fora do processo de descoberta. Este documento existe para encaixar o conceito já validado dentro da estrutura técnica herdada, e para deixar explícito o que dessa herança faz sentido manter.
-
-## O problema e a evidência
-
-O discovery ISS-26 (8 entrevistas, E01–E08) aponta que a barreira não é acesso a IA — é traduzir capacidade genérica em aplicação confiável no trabalho. 87,5% da amostra do ISS está nos níveis 1–3 da escala de maturidade da BCG (assistência de informação, assistência de tarefa, delegação), próximo da média de mercado (mais de 85%, BCG 2025). O que separa quem sobe do nível 2 para o 3+ não é frequência de uso — é a existência de um mecanismo de verificação (quality gate, regra explícita de onde não usar IA, permissões respeitadas). É exatamente esse mecanismo de verificação que o ISS propõe treinar de forma prática.
-
-A persona prioritária que segue para o segundo diamante ([personas-iss.md](./personas-iss.md)) é Rafael, colaborador autodidata e usuário final do produto: confia na IA por tarefa, não em geral — quando a IA alucina, ele desiste da tarefa ou volta ao processo manual. Seu job a ser feito é resolver mais rápido sem perder controle da qualidade.
+Por que isso: o [discovery](../discovery.md) mostrou que o que separa quem usa IA de forma confiável é ter um mecanismo de verificação. O ISS treina esse mecanismo com a persona Rafael, que confia na IA por tarefa e volta ao manual quando ela alucina.
 
 ## Conceito do produto
 
@@ -49,16 +29,13 @@ A proposta ensina o usuário a reconhecer erros de IA, ajuda a desenvolver senso
 
 - Não é um jogo sobre cultura, patrimônio ou folclore brasileiro — esse é o tema da Rouanet, não do ISS. Todo o conteúdo temático (esculturas, manifestações regionais, instituições culturais) é descartado; só a estrutura técnica e mecânica é herdada.
 - Não ensina "como usar o ChatGPT" do zero — a maioria do público já usa; o gancho é verificação crítica, não introdução à ferramenta.
-- Não inclui, nesta fase, dashboard institucional completo — módulo planejado no repositório da Rouanet, ainda não implementado (ver [reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md)).
+- Não inclui, nesta fase, dashboard institucional completo — módulo planejado no repositório da Rouanet, ainda não implementado (ver [reuso-rouanet-modulos.md](../tecnico/reuso-rouanet-modulos.md)).
 - Não contempla produção de arte ou som por equipe dedicada — conteúdo visual e sonoro original será gerado por IA.
 
-## Persona e JTBD — o que isso implica para o design das fases
+## Implicações para o design das fases
 
-Job a ser feito (Rafael): destravar dúvidas técnicas em minutos, automatizar a parte repetitiva mantendo revisão humana, sentir-se mais capaz sem perder controle da qualidade, continuar podendo recorrer a colegas quando a IA falha.
-
-O padrão transversal mais relevante para o design de conteúdo do ISS: a confiança na IA é por tarefa, não geral — existe uma linha pessoal entre o que se delega (geração de código, suporte técnico pontual) e o que não se delega (validação de qualidade, infraestrutura crítica, trabalho criativo). Isso sugere que cada fase/cenário do ISS deveria representar um tipo de tarefa de trabalho diferente (ex.: e-mail, análise de dados, código, atendimento ao cliente) testando onde deveria estar a linha de confiança do jogador — e não apenas variar o "tema cultural" como a Rouanet faz entre fases geográficas.
-
-Shadow AI é quase universal, e a diferença está em como a empresa reage — o ISS pode se posicionar como o caminho da absorção (transformar uso não homologado em prática oficial), não como fiscalização. Isso deveria aparecer na narrativa e na copy do jogo, não só na mecânica.
+- A confiança na IA é por tarefa. Cada fase ou cenário deve representar um tipo de tarefa de trabalho (e-mail, análise de dados, código, atendimento), testando onde o jogador põe a linha de confiança, em vez de variar um tema como a Rouanet faz com lugares.
+- Shadow AI é quase universal. Narrativa e copy devem posicionar o ISS como o caminho para tornar oficial o uso não homologado, não como fiscalização.
 
 ## Gate decisório — Ana (pendente)
 
@@ -75,7 +52,7 @@ Este gate decisório segue pendente e deve ser resolvido por Ana antes do iníci
 
 ## Reuso da Rouanet
 
-O levantamento completo do codebase reaproveitável — stack técnico, módulos reaproveitáveis quase 1:1 e débito técnico herdado — está em [reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md), para não sobrecarregar este documento. O módulo de Quiz Final, citado ali, já está implementado no repositório da Rouanet e será reaproveitado pelo ISS.
+O levantamento completo do codebase reaproveitável — stack técnico, módulos reaproveitáveis quase 1:1 e débito técnico herdado — está em [reuso-rouanet-modulos.md](../tecnico/reuso-rouanet-modulos.md), para não sobrecarregar este documento. O módulo de Quiz Final, citado ali, já está implementado no repositório da Rouanet e será reaproveitado pelo ISS.
 
 ### Mecânicas de jogo
 
@@ -140,9 +117,7 @@ Pendente de validação com Ana e o time.
 
 ## Fontes
 
-- Transcrição da reunião — 16/set/2026 (Google Docs)
-- Plano de pesquisa — ISS-26 Discovery (Google Sheets)
-- `bolder42/iss` — repositório de documentação e discovery do ISS ([personas-iss.md](./personas-iss.md), [niveis-de-uso-ia.md](./niveis-de-uso-ia.md), [proto-persona-iss.md](./proto-persona-iss.md), [plano-slides-diamante-1.md](./plano-slides-diamante-1.md))
-- `Labs-de-Games/gameplate` — codebase da Rouanet (branch `develop`), incluindo `docs/ARCHITECTURE.md`
-- Guardião da Cultura — jogo da Rouanet em produção, testado ao vivo (fase Inhotim)
-- Transcrição da daily — 16/09/2026 (registro de decisões) (Google Docs)
+- Transcrição da reunião de 16/09/2026 e da daily de 16/09/2026 (Google Docs, ver [índice](../INDEX.md#documentos-oficiais-no-drive))
+- [Discovery](../discovery.md) e planilhas do primeiro e segundo diamante
+- `Labs-de-Games/gameplate`, codebase da Rouanet (branch `develop`), incluindo `docs/ARCHITECTURE.md`
+- [Guardião da Cultura](https://guardiaodacultura.42.rio/), jogo da Rouanet em produção (fase Inhotim testada ao vivo)

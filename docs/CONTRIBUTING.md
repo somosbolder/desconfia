@@ -1,137 +1,158 @@
-# Development Guide
+# Guia de desenvolvimento
 
-This document describes the internal development workflow for team members working on this project.
+Este documento descreve o fluxo de desenvolvimento interno para quem trabalha no projeto.
 
-For AI agent collaboration guidelines, see [AGENTS.md](../AGENTS.md).
+Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.md).
 
-## Table of Contents
+## Sumário
 
-- [Development Workflow](#development-workflow)
-  - [1. Branch Creation](#1-branch-creation)
-  - [2. Making Changes](#2-making-changes)
-  - [3. Commit Messages](#3-commit-messages)
-  - [4. Pull Request Process](#4-pull-request-process)
-  - [5. Post-Merge](#5-post-merge)
-- [Working with Issues](#working-with-issues)
+- [Idioma](#idioma)
+- [Fluxo de desenvolvimento](#fluxo-de-desenvolvimento)
+  - [1. Criação de branch](#1-criação-de-branch)
+  - [2. Alterações](#2-alterações)
+  - [3. Mensagens de commit](#3-mensagens-de-commit)
+  - [4. Pull requests](#4-pull-requests)
+  - [5. Depois do merge](#5-depois-do-merge)
+- [Issues e board](#issues-e-board)
 - [Definition of Done](#definition-of-done)
-- [Rejection Triggers](#rejection-triggers)
-- [Questions?](#questions)
+- [Motivos de rejeição](#motivos-de-rejeição)
+- [Dúvidas](#dúvidas)
 
-## Development Workflow
+## Idioma
 
-### 1. Branch Creation
+O idioma padrão do projeto é o português.
 
-Create short-lived branches from `main` using descriptive names:
+| Onde | Idioma |
+|---|---|
+| Issues, comentários e board | Português |
+| Pull requests (título e corpo) | Português |
+| Documentação em `docs/` | Português |
+| Descrição do commit | Português |
+| Tipo e escopo do commit (`feat`, `fix`, `docs`...) | Inglês, como define o Conventional Commits |
+| Nome de branch | Português ou inglês, sem acento e sem espaço |
+| Código (variáveis, funções, arquivos) | Segue a base Rouanet reaproveitada. Não traduza identificadores existentes |
+| Textos visíveis para quem joga | Português |
+
+Termos técnicos sem tradução corrente (deploy, build, merge, spike, backlog) ficam em inglês.
+
+## Fluxo de desenvolvimento
+
+### 1. Criação de branch
+
+Crie branches curtas a partir da `main`, com nomes descritivos:
 
 ```bash
-# Feature branch
-git checkout -b feat/42-user-authentication
+# Funcionalidade
+git checkout -b feat/42-autenticacao-de-usuario
 
-# Bug fix branch
-git checkout -b fix/login-error-handling
+# Correção
+git checkout -b fix/erro-no-login
 
-# Documentation branch
-git checkout -b docs/api-endpoints
+# Documentação
+git checkout -b docs/endpoints-da-api
 
-# Chore/maintenance branch
-git checkout -b chore/update-dependencies
+# Manutenção
+git checkout -b chore/atualizar-dependencias
 ```
 
-Branch naming conventions:
+Convenções de nome:
 
-- `feat/<id>-<description>` — New features
-- `fix/<id>-<description>` — Bug fixes
-- `docs/<description>` — Documentation updates
-- `chore/<description>` — Maintenance tasks
-- `refactor/<description>` — Code refactoring
+- `feat/<id>-<descricao>` para funcionalidades novas
+- `fix/<id>-<descricao>` para correções
+- `docs/<descricao>` para documentação
+- `chore/<descricao>` para manutenção
+- `refactor/<descricao>` para refatoração
 
-### 2. Making Changes
+### 2. Alterações
 
-- Keep changes atomic and focused on a single concern
-- Follow existing code style and patterns
-- Run linting and tests before committing
+- Mantenha cada mudança atômica e focada em um único assunto
+- Siga o estilo e os padrões do código existente
+- Rode lint e testes antes de commitar
 
-### 3. Commit Messages
+### 3. Mensagens de commit
 
-All commits must follow [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>(<scope>): <description>
-
-[optional body]
-
-[optional footer]
-```
-
-**Types:**
-
-- `feat` — New feature
-- `fix` — Bug fix
-- `docs` — Documentation changes
-- `style` — Code style changes (formatting, semicolons, etc.)
-- `refactor` — Code refactoring
-- `test` — Adding or updating tests
-- `chore` — Maintenance tasks
-
-**Scopes:**
-
-- `docs` — Documentation changes
-- `ci` — CI/CD changes
-
-**Examples:**
+Todo commit segue o [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-docs(readme): update environment setup instructions
-chore(ci): add test coverage reporting
+<tipo>(<escopo>): <descrição>
+
+[corpo opcional]
+
+[rodapé opcional]
 ```
 
-### 4. Pull Request Process
+A descrição começa com letra minúscula, usa o verbo no presente ("adiciona", "corrige") e não termina com ponto.
 
-1. Rebase onto `main` before requesting review, since other PRs may land while yours is open
-2. Push your branch to the remote
-3. Open a Pull Request to `main`. The body must include:
-   - A `## Why` section explaining the problem that existed before
-   - `Closes #N` for the issue it resolves (also accepts `Fixes`/`Resolves`; use `Related to #N` to link without closing)
-4. Ensure CI checks pass (lint, build, test)
-5. Request review from team members
-6. Address feedback and update PR
-7. Merge using "Squash and merge" or "Rebase and merge"
+**Tipos:**
 
-### 5. Post-Merge
+- `feat`: funcionalidade nova
+- `fix`: correção de bug
+- `docs`: documentação
+- `style`: formatação, sem mudança de comportamento
+- `refactor`: refatoração
+- `test`: testes novos ou atualizados
+- `chore`: manutenção
 
-- Delete your branch after merging
-- Verify deployment succeeds
-- Monitor for any issues
+**Escopos:** use os que já aparecem no `git log` (por exemplo `index`, `templates`, `ci`).
 
-## Working with Issues
+**Exemplos:**
 
-- Search existing issues before opening a new one
-- Pick the template that matches the type of work — the label is set automatically (Task/Epic/Spike also set GitHub's native Issue Type). Titles have no prefix; use GitHub's Type and Label fields instead of tagging the title
-- Acceptance criteria are mandatory and must be verifiable (e.g. "markers appear in order 1 to 5 with the full location name", not "UI is better")
-- Title states what changes, not just the area touched
-- Replace the template's placeholder issue links (`issue #1`, `issue #2`) — leave them out if there's nothing to link yet
-- A task that's part of larger work should be a sub-issue of it, not a standalone issue
+```
+docs(index): adiciona docs de narrativa e minijogos da primeira fase
+chore(ci): adiciona relatório de cobertura de testes
+```
+
+### 4. Pull requests
+
+1. Faça rebase na `main` antes de pedir revisão, porque outros PRs podem entrar enquanto o seu está aberto
+2. Faça push da branch
+3. Abra o PR para a `main`. O título segue o mesmo formato do commit. O corpo precisa ter:
+   - Uma seção `## Por quê` explicando o problema que existia antes
+   - `Closes #N` para a issue que o PR resolve (também vale `Fixes` ou `Resolves`; use `Relacionado a #N` para vincular sem fechar)
+4. Garanta que o CI passa (lint, build, testes)
+5. Peça revisão ao time
+6. Responda aos comentários e atualize o PR
+7. Faça o merge com "Squash and merge" ou "Rebase and merge"
+
+### 5. Depois do merge
+
+- Apague a branch
+- Confira se o deploy funcionou
+- Acompanhe se surgiu algum problema
+
+## Issues e board
+
+- Procure issues parecidas antes de abrir uma nova
+- Escolha o template que corresponde ao tipo de trabalho. O template já aplica o Type e, quando existe, a label
+- **Título sem prefixo.** Nada de `[TASK]`, `[ÉPICO]` ou `[BUG]` no título. Use os campos Type e Label do GitHub
+- **Título começa com verbo no infinitivo** e diz o que muda, não só a área tocada ("Definir a stack técnica do projeto", não "Stack")
+- **Critérios de aceite são obrigatórios** e precisam ser verificáveis ("os marcadores aparecem em ordem de 1 a 5 com o nome completo do local", não "a UI está melhor")
+- Troque os links de exemplo do template (`issue #1`, `issue #2`); se ainda não houver nada para vincular, apague
+- **Task que faz parte de um trabalho maior é sub-issue do épico**, não uma issue solta
+- **Assignee é quem executa.** Quem aprova ou revisa fica descrito no corpo
+- **Target date só com data combinada.** Preencha Start date e Target date apenas quando houver uma data exata. Estimativas de intervalo ("05–13/10, proposta") ficam no corpo até virarem compromisso
+- **Priority** segue a prioridade combinada no refinamento
 
 ## Definition of Done
 
-- Implementation complete
-- Tests passing, new tests for new behavior
-- Review approved
-- If the change is visible/visual: a demo (video or before/after screenshots) is in the PR, and design/product sign-off if applicable
-- Documentation updated when documented behavior changed
-- PR merged, branch deleted
+- Implementação completa
+- Testes passando, com testes novos para comportamento novo
+- Revisão aprovada
+- Se a mudança é visível: demo (vídeo ou prints de antes e depois) no PR e aprovação de design/produto quando fizer sentido
+- Documentação atualizada quando o comportamento documentado mudou
+- PR mergeado e branch apagada
 
-Merged code with stale documentation is not done.
+Código mergeado com documentação desatualizada não está pronto.
 
-## Rejection Triggers
+## Motivos de rejeição
 
-- Large PR mixing unrelated changes
-- Code that looks right but was never executed
-- Missing error handling on a path that can fail
-- Copy-paste without adaptation
-- Generated comments that don't match the code
-- Missing `Closes #N` when an issue exists
+- PR grande misturando mudanças sem relação entre si
+- Código que parece certo mas nunca foi executado
+- Falta de tratamento de erro em um caminho que pode falhar
+- Copiar e colar sem adaptar
+- Comentários gerados que não batem com o código
+- Falta de `Closes #N` quando existe uma issue
 
-## Questions?
+## Dúvidas
 
-Reach out to the team lead or check the [AGENTS.md](../AGENTS.md) for AI agent collaboration guidelines.
+Fale com a liderança do time ou consulte o [AGENTS.md](../AGENTS.md) para as regras de colaboração com agentes de IA.

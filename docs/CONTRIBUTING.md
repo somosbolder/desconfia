@@ -16,6 +16,7 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
 - [Issues e board](#issues-e-board)
   - [Fluxo do board](#fluxo-do-board)
   - [Triagem](#triagem)
+  - [Vínculo entre PR e issue](#vínculo-entre-pr-e-issue)
 - [Definition of Done](#definition-of-done)
 - [Motivos de rejeição](#motivos-de-rejeição)
 - [Dúvidas](#dúvidas)
@@ -163,6 +164,16 @@ Um card só sai de Refinement para Ready quando cumpre tudo abaixo:
 - As dependências estão listadas no corpo
 - Não duplica outro card aberto
 - Cabe em até 3 dias de trabalho e tem no máximo 6 critérios de aceite. Se não couber, quebre em cards menores antes de seguir
+
+### Vínculo entre PR e issue
+
+Todo PR mergeado aparece em um card do board, na coluna de linked PRs.
+
+- **O PR fecha uma task, nunca um épico.** O épico acompanha o progresso pelas sub-issues
+- **PR que toca mais de uma issue** usa `Closes #N` na mais recente e `Relacionado a #N` nas outras
+- **PR sem card ganha uma task retroativa.** Crie a task como sub-issue do épico, feche e vincule o PR
+- **PR fechado sem merge não é vinculado**
+- **PR já mergeado sem `Closes #N`** é vinculado pela seção Development da barra lateral do PR
 
 ## Definition of Done
 

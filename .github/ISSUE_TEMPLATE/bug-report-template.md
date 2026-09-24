@@ -1,51 +1,51 @@
 ---
-name: Bug Report
-about: Report a bug to help us improve the game
-title: "[BUG] "
+name: Bug
+about: Reportar um bug para ajudar a melhorar o jogo
 labels: bug
+type: Bug
 ---
 
-## Description
+## Descrição
 
-A clear and concise description of the bug
+Descrição clara e objetiva do bug
 
-## Steps to Reproduce
+## Passos para reproduzir
 
-1. Go to '...'
-2. Click on '...'
-3. Scroll down to '...'
-4. See error
+1. Acesse '...'
+2. Clique em '...'
+3. Role até '...'
+4. Veja o erro
 
-## Expected Behavior
+## Comportamento esperado
 
-What should have happened
+O que deveria ter acontecido
 
-## Actual Behavior
+## Comportamento atual
 
-What actually happened
+O que aconteceu de fato
 
 ---
 
-## Environment
+## Ambiente
 
-- OS:
-- Browser:
-- Version/Commit:
+- Sistema operacional:
+- Navegador:
+- Versão/commit:
 
-## Screenshots / Logs
+## Prints / logs
 
-Add screenshots or error logs to help explain the problem
+Adicione prints ou logs de erro que ajudem a explicar o problema
 
 ---
 
 ## Definition of Done
 
-- [ ] Bug confirmed and root cause identified
-- [ ] Fix implemented
-- [ ] Tests added/updated
-- [ ] Code review approved
+- [ ] Bug confirmado e causa raiz identificada
+- [ ] Correção implementada
+- [ ] Testes adicionados/atualizados
+- [ ] Code review aprovado
 
-## Issues related
+## Issues relacionadas
 
 - issue #1
 - issue #2

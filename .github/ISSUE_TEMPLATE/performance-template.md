@@ -1,51 +1,50 @@
 ---
 name: Performance
-about: Report a performance issue or propose an optimization
-title: "[PERF] "
-labels: performance
+about: Reportar um problema de performance ou propor uma otimização
+type: Task
 ---
 
-## Description
+## Descrição
 
-What's the performance concern?
+Qual é o problema de performance?
 
-## Steps to Reproduce
+## Passos para reproduzir
 
-How can we reproduce the scenario of low performance?
+Como reproduzir o cenário de baixa performance?
 
-1. Go to '...'
-2. Interact with '...'
-3. Observe the performance issue
+1. Acesse '...'
+2. Interaja com '...'
+3. Observe o problema
 
-## Current Behavior / Metrics
+## Comportamento atual / métricas
 
-What's happening now? (FPS, load time, memory usage, etc.)
+O que acontece hoje? (FPS, tempo de carregamento, uso de memória etc.)
 
-## Expected Behavior / Target Metrics
+## Comportamento esperado / métricas alvo
 
-What should it be?
+Qual deveria ser o resultado?
 
-## Environment
+## Ambiente
 
-- Device:
-- Browser:
-- Scene / Area:
-- Network conditions:
+- Dispositivo:
+- Navegador:
+- Cena / área:
+- Condições de rede:
 
-## Profile / Capture
+## Profile / captura
 
-DevTools recordings, logs, or screenshots
+Gravações do DevTools, logs ou prints
 
 ---
 
 ## Definition of Done
 
-- [ ] Root cause identified
-- [ ] Optimization implemented
-- [ ] Measurable improvement confirmed
-- [ ] No regressions introduced
+- [ ] Causa raiz identificada
+- [ ] Otimização implementada
+- [ ] Melhoria medida e confirmada
+- [ ] Nenhuma regressão introduzida
 
-## Issues related
+## Issues relacionadas
 
 - issue #1
 - issue #2

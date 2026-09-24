@@ -1,52 +1,52 @@
 ---
-name: Feature Request
-about: Suggest an idea for this project
-title: "[FEATURE] "
+name: Funcionalidade
+about: Sugerir uma ideia para o projeto
 labels: enhancement
+type: Feature
 ---
 
-## Description
+## Descrição
 
-Describe the feature you'd like
+Descreva a funcionalidade que você quer
 
-## Motivation
+## Motivação
 
-Why is this feature needed? What problem does it solve?
+Por que ela é necessária? Que problema resolve?
 
-## Proposed Solution
+## Solução proposta
 
-How should this feature work? Include mockups, diagrams, or examples if available
+Como a funcionalidade deveria funcionar? Inclua mockups, diagramas ou exemplos, se tiver
 
 ---
 
-## Alternatives Considered
+## Alternativas consideradas
 
-Describe any alternative solutions or workarounds you've considered
+Outras soluções ou contornos que você considerou
 
-## Impact
+## Impacto
 
 - [ ] Frontend
 - [ ] Backend
-- [ ] Infrastructure
-- [ ] Documentation
+- [ ] Infraestrutura
+- [ ] Documentação
 
 ---
 
 ## Definition of Ready
 
-- [ ] Requirements clearly defined
-- [ ] Acceptance criteria established
-- [ ] Dependencies identified
-- [ ] Design approved (if applicable)
+- [ ] Requisitos claramente definidos
+- [ ] Critérios de aceite estabelecidos
+- [ ] Dependências identificadas
+- [ ] Design aprovado (se aplicável)
 
 ## Definition of Done
 
-- [ ] Feature implemented
-- [ ] Tests passing
-- [ ] Code review approved
-- [ ] Documentation updated
+- [ ] Funcionalidade implementada
+- [ ] Testes passando
+- [ ] Code review aprovado
+- [ ] Documentação atualizada
 
-## Issues related
+## Issues relacionadas
 
 - issue #1
 - issue #2

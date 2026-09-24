@@ -1,29 +1,33 @@
 ---
 name: Spike
-about: Research or investigation to inform a technical decision
+about: Pesquisa ou investigação para embasar uma decisão técnica
 labels: spike
+type: Task
 ---
 
-## Definition
+## Definição
 
-What technical decision or information is this spike trying to obtain?
-## Scope
+Que decisão técnica ou informação este spike quer obter?
 
-### Questions to answer
+## Escopo
 
-- Q.1:
-- Q.2:
+### Perguntas a responder
+
+- P.1:
+- P.2:
 - ...
-## Results
 
-- Conclusion:
-- New tasks:
-- Proof of Concept:
-- References:
+## Resultados
+
+- Conclusão:
+- Novas tasks:
+- Prova de conceito:
+- Referências:
 
 ---
-## Issues related
+
+## Issues relacionadas
 
 - issue #1
-- issue #2 
+- issue #2
 - ...

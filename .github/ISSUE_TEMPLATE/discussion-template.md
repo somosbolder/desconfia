@@ -1,132 +1,127 @@
 ---
-name: Discussion
-about: Analysis, proposal, or evaluation requiring team input
-title: "[DISCUSSION] "
-labels: discussion
+name: Discussão
+about: Análise, proposta ou avaliação que precisa de opinião do time
 ---
 
-## Context
+## Contexto
 
-Describe the background of this discussion.
+Descreva o histórico desta discussão.
 
-- What triggered this analysis/proposal?
-- What problem or opportunity was identified?
-- Who are the main stakeholders involved?
+- O que motivou esta análise/proposta?
+- Qual problema ou oportunidade foi identificado?
+- Quem são as principais pessoas envolvidas?
 
-## Objective
+## Objetivo
 
-Explain what this discussion aims to achieve.
+Explique o que esta discussão quer alcançar.
 
-Examples:
-- Collect feedback
-- Validate a proposal
-- Present evaluation results
-- Identify next steps
-- Prioritize improvements
-
----
-
-## Summary
-
-Provide an executive summary of the main points.
-
-### Key observations
-
-- Observation 1
-- Observation 2
-- Observation 3
+Exemplos:
+- Coletar feedback
+- Validar uma proposta
+- Apresentar resultados de uma avaliação
+- Identificar próximos passos
+- Priorizar melhorias
 
 ---
 
-## Detailed Analysis
+## Resumo
 
-### Topic 1
+Resumo executivo dos pontos principais.
 
-#### Current state
-Describe how things currently work.
+### Principais observações
 
-#### Evidence
-Include links, metrics, screenshots, or examples.
-
-#### Impact
-Explain the impact of the issue or opportunity.
-
-#### Suggested improvements
-List possible solutions or approaches.
+- Observação 1
+- Observação 2
 
 ---
 
-### Topic 2
+## Análise detalhada
 
-#### Current state
+### Tópico 1
+
+#### Situação atual
+Como as coisas funcionam hoje.
+
+#### Evidências
+Links, métricas, prints ou exemplos.
+
+#### Impacto
+Qual o impacto do problema ou da oportunidade.
+
+#### Melhorias sugeridas
+Soluções ou abordagens possíveis.
+
+---
+
+### Tópico 2
+
+#### Situação atual
 ...
 
-#### Evidence
+#### Evidências
 ...
 
-#### Impact
+#### Impacto
 ...
 
-#### Suggested improvements
+#### Melhorias sugeridas
 ...
 
 ---
 
-## Questions for Discussion
+## Perguntas para discussão
 
-- Question 1
-- Question 2
-- Question 3
+- Pergunta 1
+- Pergunta 2
 
 ---
 
-## Recommendations
+## Recomendações
 
-List initial recommendations, if any.
+Recomendações iniciais, se houver.
 
-- Recommendation A
-- Recommendation B
-- Recommendation C
+- Recomendação A
+- Recomendação B
 
 ---
 
 ## Definition of Ready
 
-- [ ] Problem statement clearly defined
-- [ ] Evidence and data collected
-- [ ] Stakeholders identified
-- [ ] Timeline/scope agreed upon
+- [ ] Problema claramente definido
+- [ ] Evidências e dados coletados
+- [ ] Pessoas envolvidas identificadas
+- [ ] Prazo/escopo combinados
 
 ## Definition of Done
 
-- [ ] Team consensus reached
-- [ ] Action items created as issues
-- [ ] Documentation updated (if applicable)
-- [ ] Follow-up review scheduled (if needed)
+- [ ] Consenso do time
+- [ ] Ações registradas como issues
+- [ ] Documentação atualizada (se aplicável)
+- [ ] Revisão de acompanhamento marcada (se necessário)
 
 ---
 
-## Possible Outcomes
+## Resultados possíveis
 
-If there is agreement, this discussion may result in:
+Se houver acordo, esta discussão pode gerar:
 
-- [ ] Creation of specific issues
-- [ ] Documentation updates
-- [ ] Technical refactoring
-- [ ] UX/UI improvements
-- [ ] Other enhancements
+- [ ] Issues específicas
+- [ ] Atualização de documentação
+- [ ] Refatoração técnica
+- [ ] Melhorias de UX/UI
+- [ ] Outras melhorias
 
-## References
+## Referências
 
-Add relevant links:
+Links relevantes:
 
-- Documentation
-- Related PRs
-- Related issues
-- Reports
+- Documentação
+- PRs relacionados
+- Issues relacionadas
+- Relatórios
 - Benchmarks
 
-## Issues related
+## Issues relacionadas
 
 - issue #1
 - issue #2

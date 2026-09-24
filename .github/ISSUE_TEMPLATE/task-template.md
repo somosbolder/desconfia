@@ -1,36 +1,43 @@
 ---
 name: Task
-about: A well-defined unit of work
-labels: task
+about: Uma unidade de trabalho bem definida
+type: Task
 ---
 
-## Description
+## Descrição
 
-Describe the task
-## Objective
+Descreva a task
 
-Expected result
+## Objetivo
+
+Resultado esperado
+
+## Critérios de aceite
+
+- [ ] *A cor do PrimaryButton é azul índigo em todas as telas*
+- [ ] *Nenhum problema de acessibilidade de contraste*
 
 ---
+
 ## Definition of Ready (DoR)
 
-- [ ] Task clearly defined: *Change PrimaryButton color to indigo blue*
-- [ ] Criteria of acceptance: *The color is updated in all screens; No accessibility issues*
-- [ ] Dependencies: *None or link_to_the_blocking_issue*
-- [ ] Context: *link_to_related_files*
+- [ ] Task claramente definida
+- [ ] Critérios de aceite verificáveis
+- [ ] Dependências: *nenhuma ou link_para_a_issue_que_bloqueia*
+- [ ] Contexto: *link_para_arquivos_relacionados*
 
 ---
+
 ## Definition of Done (DoD)
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Code review approved
-- [ ] Documentation updated
-- [ ] ...
+- [ ] Implementação completa
+- [ ] Testes passando
+- [ ] Code review aprovado
+- [ ] Documentação atualizada
 
 ---
-## Issues related
 
-issue #1
-issue #2 
-...
+## Issues relacionadas
+
+- issue #1
+- issue #2

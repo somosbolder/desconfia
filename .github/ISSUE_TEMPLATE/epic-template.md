@@ -1,23 +1,24 @@
 ---
-name: Epic
-about: A large body of work broken down into multiple tasks
+name: Épico
+about: Um trabalho grande dividido em várias tasks
 labels: epic
+type: Epic
 ---
 
-## Description
+## Descrição
 
-Describe the main goal of this epic
+Descreva o objetivo principal deste épico
 
-## Motivation
+## Motivação
 
-Why is this epic needed? What context led to its creation?
+Por que este épico é necessário? Que contexto levou à criação dele?
 
 ---
 
-## References
+## Referências
 
-Links to documentation, related issues, discussions
-- Related Issue: 
-- Documentation: 
+Links para documentação, issues relacionadas, discussões
+- Issue relacionada:
+- Documentação:
 
 ---

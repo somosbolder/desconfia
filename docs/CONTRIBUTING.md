@@ -126,8 +126,8 @@ chore(ci): adiciona relatório de cobertura de testes
 - Escolha o template que corresponde ao tipo de trabalho. O template já aplica o Type e, quando existe, a label
 - **Título sem prefixo.** Nada de `[TASK]`, `[ÉPICO]` ou `[BUG]` no título. Use os campos Type e Label do GitHub
 - **Título começa com verbo no infinitivo** e diz o que muda, não só a área tocada ("Definir a stack técnica do projeto", não "Stack")
-- **Critérios de aceite são obrigatórios** e precisam ser verificáveis ("os marcadores aparecem em ordem de 1 a 5 com o nome completo do local", não "a UI está melhor")
-- Troque os links de exemplo do template (`issue #1`, `issue #2`); se ainda não houver nada para vincular, apague
+- **Seja objetivo e conciso.** Card pequeno é mais fácil de ler e de executar. Apague as seções do template que não se aplicam
+- Cada tipo de issue pede o que precisa. Quando escrever critérios de aceite, eles precisam ser verificáveis ("os marcadores aparecem em ordem de 1 a 5 com o nome completo do local", não "a UI está melhor")
 - **Task que faz parte de um trabalho maior é sub-issue do épico**, não uma issue solta
 - **Assignee é quem executa.** Quem aprova ou revisa fica descrito no corpo
 - **Target date só com data combinada.** Preencha Start date e Target date apenas quando houver uma data exata. Estimativas de intervalo ("05–13/10, proposta") ficam no corpo até virarem compromisso

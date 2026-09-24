@@ -1,8 +1,8 @@
 # Reuso da Rouanet — Módulos do codebase
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit). Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](./reuso-rouanet-prd-escopo.md).
+> Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit). Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](../produto/prd-escopo.md).
 >
-> Fonte: repositório `Labs-de-Games/gameplate` (branch `develop`, 97 commits à frente de `master`; ver `docs/ARCHITECTURE.md` lá). Ver também [task28-mapeamento-componentes.md](./task28-mapeamento-componentes.md) para o mapeamento detalhado de pontos de extensão e riscos de acoplamento.
+> Fonte: repositório `Labs-de-Games/gameplate` (branch `develop`, 97 commits à frente de `master`; ver `docs/ARCHITECTURE.md` lá). Ver também [mapeamento-componentes.md](./mapeamento-componentes.md) para o mapeamento detalhado de pontos de extensão e riscos de acoplamento.
 
 ## Stack técnico
 

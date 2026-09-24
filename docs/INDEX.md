@@ -1,42 +1,109 @@
-# Índice de documentos — ISS
+# Documentação do ISS
 
-Este arquivo centraliza links para os documentos do projeto ISS que vivem no Google Drive (Docs, Sheets, PDFs). Ele não duplica o conteúdo desses arquivos — é só o mapa de onde encontrar cada um.
+O ISS é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
 
-Organizado por fase/tópico. Ao criar um novo documento no Drive, adicione uma linha na seção correspondente (ou crie uma nova seção `##` se o tópico ainda não existir) seguindo o formato:
+**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Épico [#26](https://github.com/bolder42/iss/issues/26).
 
-```markdown
-- [Título do documento](link) — descrição curta de uma linha
-```
+Este índice é a entrada de toda a documentação. O repositório guarda o que afeta o produto e o código. O Drive guarda os documentos oficiais editáveis, a pesquisa e as cerimônias.
 
-> Plano futuro: sincronizar esta lista com o Discord via automação, para que novos documentos apareçam automaticamente no canal do time.
+## Por onde começar
+
+1. [Primeira fase](./produto/primeira-fase.md): o que construir agora. Fluxo, rubrica, escopo e eventos de telemetria.
+2. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
+3. [Minijogos](./design/minijogos.md) e [narrativa](./design/narrativa.md): as mecânicas candidatas e a história, ainda em rascunho.
+4. [CONTRIBUTING](./CONTRIBUTING.md): branches, commits, PRs e issues.
 
 ## Documentos no repositório
 
-Documentos versionados aqui, não no Drive. São a fonte de verdade para o que descrevem — o Drive espelha, não o contrário.
+| Arquivo | Responde | Fonte oficial |
+|---|---|---|
+| **Produto** | | |
+| [produto/primeira-fase.md](./produto/primeira-fase.md) | O que entra na primeira fase e como medir se o jogador aprendeu | Briefing Task #27 (espelho) |
+| [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao ISS, escopo do MVP | PRD de Escopo (resumo) |
+| **Design** | | |
+| [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
+| [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
+| **Técnico** | | |
+| [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → ISS, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
+| [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
+| **Contexto** | | |
+| [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Como trabalhar no repositório | Repositório |
 
-- [Personas ISS-26](./personas-iss.md) — as duas personas consolidadas sobre as 8 entrevistas (Marina, RH/T&D; Rafael, colaborador autodidata), no formato do Labs Rouanet. Espelhada na aba "Personas (final)" do plano de pesquisa e no [documento do Drive](https://docs.google.com/document/d/1MkuMgqIXabRCrZ8HcFSoUGOZEEfW25TevHfOcFiw7Hk/edit).
-- [Níveis de uso de IA](./niveis-de-uso-ia.md) — teste da escala de maturidade da BCG contra as entrevistas E01–E08.
-- [Plano dos slides do primeiro diamante](./plano-slides-diamante-1.md) — estrutura de 14 slides para o gate de 31/08.
-- [Proto-persona ISS](./proto-persona-iss.md) — registro histórico do estado pré-entrevistas, superado por personas-iss.md.
-- [Módulos reutilizáveis da Rouanet](./reuso-rouanet-modulos.md) — inventário de módulos do codebase Rouanet reaproveitáveis para o ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit).
-- [PRD de escopo do ISS](./reuso-rouanet-prd-escopo.md) — mapeamento de mecânicas de reuso da Rouanet e escopo do MVP do ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit).
-- [Mapeamento de componentes e assets reutilizáveis (Task #28)](./task28-mapeamento-componentes.md) — inventário técnico de componentes, stack e pontos de extensão do codebase Rouanet para reuso no ISS. Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit).
+## Em aberto
 
-## Product Discovery
+Decisões que ainda mudam o que vai ser construído:
 
-- [Pasta [ISS-26][Discovery] Personas](https://drive.google.com/drive/folders/121NpZ5PwWxG8jx1gW4B9xbl8D0nj3Xn3) — pasta de personas em ISS-26/Discovery/Cerimônias, com o plano de pesquisa, o documento de personas consolidadas e o material anterior.
+- **Aprovação do briefing da primeira fase** pela Ana (#27).
+- **Tile ou top-down:** manter a plataforma em tiles da Rouanet ou mudar de estilo. Pendente com a Ana ([PRD](./produto/prd-escopo.md#gate-decisório--ana-pendente)).
+- **Narrativa:** a IA foi invadida ou só tem falhas? E como conciliar a protagonista Marli (TI) com a persona Rafael e o cenário do briefing (#30).
+- **Quais minijogos entram** na fase 1 e o fluxo de cada um (#43).
+- **Comandos de instalação e execução** da base herdada ainda não foram comprovados (#32).
+- **Métricas de sucesso** do produto não foram definidas.
 
-- [Plano de pesquisa — ISS-26 Discovery](https://docs.google.com/spreadsheets/d/1MFkOowUgKIvRyEkFJnyY9c-BtAgwYpFoMXgxHOwj0Gs/edit) — Matriz CSD (Certezas/Suposições/Dúvidas), proto-personas, matriz de validação de hipóteses (H01–H15) e roteiro de entrevistas.
-- [Desk research sobre consumo de IA & tamanho de mercado](https://docs.google.com/document/d/1pslZ1lx9IKwvqfcZvXF93UEd7cy-RpnvzUUq-wAKAaM/edit)
-- [Relatório Discovery IA Trabalho 2026 (.docx)](https://drive.google.com/file/d/1Q3KYc9ANstC8WgyXeMay5hfmCny4tNa4/view)
-- [Referências para o Documento de Visão de Produto do ISS (.pdf)](https://drive.google.com/file/d/1-M7pxsUI4HsqiNs9nZ3PDZMUl_P2bMmC/view)
+## Documentos oficiais no Drive
 
-## Tech Discovery
+Tudo sob [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). A coluna "No repo" diz se o conteúdo já está aqui. "Só no Drive" quer dizer que o repositório não reproduz o documento; consulte o original.
 
-- [Módulos reutilizáveis da Rouanet](./reuso-rouanet-modulos.md) — stack e módulos do codebase Rouanet reaproveitáveis quase 1:1 para o ISS.
-- [Mapeamento de componentes e assets reutilizáveis (Task #28)](./task28-mapeamento-componentes.md) — fonte técnica de verdade, inventário de componentes, mapa de assets, pontos de extensão, acoplamentos/riscos e sequenciamento recomendado.
+### [Discovery / 1º e 2º diamante](https://drive.google.com/drive/folders/1hqpM4_D089PQze1cJJzBBOpyrYFRU9l0)
 
-## Primeira fase (ISS-26)
+| Documento | No repo |
+|---|---|
+| [PRD de Escopo](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit) | Resumido em [prd-escopo.md](./produto/prd-escopo.md) |
+| [Rouanet, módulos reutilizáveis](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit) | Espelhado em [reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) |
+| [Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) | Espelhado em [narrativa.md](./design/narrativa.md) |
+| [Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit) | Espelhado em [minijogos.md](./design/minijogos.md) |
+| [Primeiro diamante, plano de pesquisa](https://docs.google.com/spreadsheets/d/1MFkOowUgKIvRyEkFJnyY9c-BtAgwYpFoMXgxHOwj0Gs/edit): Matriz CSD, hipóteses H01 a H15, roteiro e registro das entrevistas | Resumido em [discovery.md](./discovery.md) |
+| [Segundo diamante, soluções e validação](https://docs.google.com/spreadsheets/d/1w1eKi8lXiz5lQVr4u78JKmdTfNmZvZC3fOCMl6xVjQU/edit): HMWs, oportunidades, benchmark, ideias, Concept Cards, hipóteses e priorização | Resumido em [discovery.md](./discovery.md) |
 
-- [[ISS-26] Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) — premissa, personagens e conflito da narrativa (César, em andamento; base da issue #30).
-- [[ISS-26] Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit) — fluxo explorar → minijogo → explicação → colecionável e 13 associações conceito↔minijogo (César).
+### [Discovery / Personas](https://drive.google.com/drive/folders/121NpZ5PwWxG8jx1gW4B9xbl8D0nj3Xn3)
+
+| Documento | No repo |
+|---|---|
+| [Personas consolidadas](https://docs.google.com/document/d/1MkuMgqIXabRCrZ8HcFSoUGOZEEfW25TevHfOcFiw7Hk/edit): Marina e Rafael, com JTBD e limitações da amostra | Resumido em [discovery.md](./discovery.md) |
+| [Relatório de personas](https://docs.google.com/presentation/d/1PFXHXkrywE1CMb9OgLdEbcwiVfrWluHF49yyDzIWsbg/edit) (slides) | Só no Drive |
+| [Proto-personas](https://drive.google.com/file/d/1U6kmZhxlafo-3MGw1LRn8p14hEwGwZE0/view) (.docx), estado anterior às entrevistas | Só no Drive, superado |
+
+### [Discovery / Referências](https://drive.google.com/drive/folders/1zMF4pI7rOfwIsmJo3hE42FgD3dtnyZbf)
+
+| Documento | No repo |
+|---|---|
+| [Relatório Discovery IA no Trabalho 2026](https://drive.google.com/file/d/1Q3KYc9ANstC8WgyXeMay5hfmCny4tNa4/view) (.docx), fonte da escala de maturidade da BCG | Achado principal em [discovery.md](./discovery.md) |
+| [Desk research sobre consumo de IA e tamanho de mercado](https://docs.google.com/document/d/1pslZ1lx9IKwvqfcZvXF93UEd7cy-RpnvzUUq-wAKAaM/edit) | Só no Drive |
+| [Benchmark ISS: Iro AI e Brilliant](https://docs.google.com/document/d/1IE7pmyHAyqhZzqvMMqCF3TlL0ekZJX74Or4XVZqYOxM/edit) | Só no Drive |
+| [Referências para o documento de visão de produto](https://drive.google.com/file/d/1-M7pxsUI4HsqiNs9nZ3PDZMUl_P2bMmC/view) (.pdf) | Só no Drive |
+| [Entrevistas](https://drive.google.com/drive/folders/1YCFzsxDE7zvxY3isGdvoEyaiiQ4DgFs6) e [Brainstorming](https://drive.google.com/drive/folders/1BIbREUDeiiQiW5IORcdXpNYCTonubJFn) (pastas) | Só no Drive |
+
+### [Delivery](https://drive.google.com/drive/folders/1PRe8z-RhJxhFkFgvGJfL6I2mENRPJxMV)
+
+| Documento | No repo |
+|---|---|
+| [Task 27: briefing da primeira fase e resultado de aprendizagem](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) | Espelhado em [primeira-fase.md](./produto/primeira-fase.md) |
+| [Task 28: mapeamento de componentes e assets reutilizáveis](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) | Espelhado em [mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) |
+
+### Planejamento, kick-off e cerimônias
+
+Registro de gestão do projeto. Nada disso está reproduzido no repositório.
+
+| Documento | Pasta |
+|---|---|
+| [Documento de visão de produto](https://drive.google.com/file/d/1f74aQ0Jahff24sTOyui_9mObucP4-XaZ/view) (.docx, 03/08, anterior ao discovery) e [Roadmap v1](https://drive.google.com/file/d/14bVf1WdzYXsX6M14_lwZApX7jGxRFenC/view) (.xlsm) | [Planejamentos / Produto](https://drive.google.com/drive/folders/1ckgWhRJjuzK-DP5XYIj-9N7vDQer6FXd) |
+| Decks de kick-off e [reaproveitamento de dados da Rouanet](https://docs.google.com/spreadsheets/d/10lnZJ884UoaoX3SS36tm8jH6uMwNAntqP-f0QuD17uY/edit) | [Kick-off](https://drive.google.com/drive/folders/1qU1CHoOR2GQEgYcTdDvWUuwBHL9MGp38) |
+| Problem Statement e plannings semanais (.pptx) | [Cerimônias / Planning](https://drive.google.com/drive/folders/1EZChfMc0_GCT8LQ3GvVMCU8eEwJnq-sb) |
+| Apresentação executiva (.pptx) | [Apresentação executiva](https://drive.google.com/drive/folders/1ae7UHm1llvACacR0C8DgPluxuT7OcC4g) |
+| Gravação do site 42 Labs | [Marketing e divulgação](https://drive.google.com/drive/folders/1bsgWsEuFLYpI9WycwkAeq4QkUTWyo-Sm) |
+
+### Fora da pasta do projeto
+
+| Documento | Por que importa |
+|---|---|
+| [[Labs Rouanet] GDD Full](https://docs.google.com/presentation/d/1xH7OaH1OdaJa8IiABA7mDqxg8b9cPHy7ax929vsVA2M/edit) (slides) | Core loop, progressão, pistas e quiz de origem da Rouanet |
+| [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o ISS subproduto da Rouanet |
+| [[Bolder] To-dos pré-férias](https://docs.google.com/document/d/1nmw4uhjdfaAss-wZZ3cpqYG9Cb-thAxFYUMzhulQQmE/edit) | Responsabilidades e entregas do épico #26 |
+
+## Como manter
+
+- **Entra no repositório o que afeta o produto ou o código:** escopo, fluxo, mecânicas, arquitetura, telemetria. Motivação e pesquisa entram só como resumo em [discovery.md](./discovery.md).
+- **Espelho de documento do Drive** começa com um bloco `>` que traz o link do original, a data de referência e a frase "o Drive prevalece". Se o original mudar, atualize o espelho no mesmo PR que usar a mudança.
+- **Documento novo no Drive:** adicione uma linha na tabela da pasta certa em [Documentos oficiais no Drive](#documentos-oficiais-no-drive), mesmo que ele não seja espelhado.
+- **Decisão tomada:** tire o item de [Em aberto](#em-aberto) e registre a decisão no documento que ela afeta.

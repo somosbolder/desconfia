@@ -1,24 +1,20 @@
 ---
 name: Épico
-about: Um trabalho grande dividido em várias tasks
-labels: epic
+about: Entrega grande, quebrada em várias tasks
 type: Epic
+labels: epic
 ---
 
-## Descrição
+<!-- Seja objetivo. Apague o que não se aplica. Vincule as tasks como sub-issues. -->
 
-Descreva o objetivo principal deste épico
+## Objetivo
 
-## Motivação
+<!-- Resultado esperado e prazo. -->
 
-Por que este épico é necessário? Que contexto levou à criação dele?
+## Escopo
 
----
+## Fora de escopo
 
-## Referências
+## Critérios de conclusão
 
-Links para documentação, issues relacionadas, discussões
-- Issue relacionada:
-- Documentação:
-
----
+- [ ]

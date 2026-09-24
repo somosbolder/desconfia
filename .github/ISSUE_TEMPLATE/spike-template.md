@@ -1,33 +1,18 @@
 ---
 name: Spike
-about: Pesquisa ou investigação para embasar uma decisão técnica
-labels: spike
+about: Investigação para embasar uma decisão
 type: Task
+labels: spike
 ---
 
-## Definição
+<!-- Seja objetivo. Apague o que não se aplica. -->
 
-Que decisão técnica ou informação este spike quer obter?
+## Decisão a tomar
 
-## Escopo
+## Perguntas
 
-### Perguntas a responder
+-
 
-- P.1:
-- P.2:
-- ...
+## Resultado
 
-## Resultados
-
-- Conclusão:
-- Novas tasks:
-- Prova de conceito:
-- Referências:
-
----
-
-## Issues relacionadas
-
-- issue #1
-- issue #2
-- ...
+<!-- Preencha ao concluir: conclusão, tasks geradas, referências. -->

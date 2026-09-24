@@ -1,51 +1,20 @@
 ---
 name: Bug
-about: Reportar um bug para ajudar a melhorar o jogo
-labels: bug
+about: Algo não funciona como deveria
 type: Bug
+labels: bug
 ---
 
-## Descrição
+<!-- Seja objetivo. Apague o que não se aplica. -->
 
-Descrição clara e objetiva do bug
+## O que acontece
 
-## Passos para reproduzir
+## Como reproduzir
 
-1. Acesse '...'
-2. Clique em '...'
-3. Role até '...'
-4. Veja o erro
+1.
 
-## Comportamento esperado
-
-O que deveria ter acontecido
-
-## Comportamento atual
-
-O que aconteceu de fato
-
----
+## O esperado
 
 ## Ambiente
 
-- Sistema operacional:
-- Navegador:
-- Versão/commit:
-
-## Prints / logs
-
-Adicione prints ou logs de erro que ajudem a explicar o problema
-
----
-
-## Definition of Done
-
-- [ ] Bug confirmado e causa raiz identificada
-- [ ] Correção implementada
-- [ ] Testes adicionados/atualizados
-- [ ] Code review aprovado
-
-## Issues relacionadas
-
-- issue #1
-- issue #2
+<!-- Navegador, dispositivo, commit. Anexe print ou log se ajudar. -->

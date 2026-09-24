@@ -30,6 +30,16 @@ This applies identically to hand-written code, AI-generated code, and copied cod
 - Run destructive database operations
 - Add AI attribution to a commit message (no `Co-Authored-By`, no tool references)
 
+## AI Disclosure
+
+AI attribution is banned only in commits. When an agent contributed to a PR or issue, the body opens with this line:
+
+```markdown
+> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>
+```
+
+Nothing else about AI goes in the body.
+
 ## Safe Zones vs Ask-First Zones
 
 ### Safe Zones — Edit Autonomously

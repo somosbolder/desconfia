@@ -1,54 +1,53 @@
 ---
-name: Refactor
-about: Suggest a code improvement that preserves existing behavior
-title: "[REFACTOR] "
-labels: refactor
+name: Refatoração
+about: Sugerir uma melhoria de código que preserve o comportamento atual
+type: Task
 ---
 
-## Description
+## Descrição
 
-Describe the code to be refactored and why
+Descreva o código a ser refatorado e o motivo
 
-## Motivation
+## Motivação
 
-What problems does the current code have? (complexity, duplication, performance, tech debt)
+Que problemas o código atual tem? (complexidade, duplicação, performance, dívida técnica)
 
-## Proposed Changes
+## Mudanças propostas
 
-- Change 1:
-- Change 2:
+- Mudança 1:
+- Mudança 2:
 - ...
 
 ---
 
-## Scope
+## Escopo
 
-Areas/files affected by this refactor
+Áreas/arquivos afetados por esta refatoração
 
-- `path/to/file1.ts`
-- `path/to/file2.ts`
+- `caminho/para/arquivo1.ts`
+- `caminho/para/arquivo2.ts`
 
-## Risks
+## Riscos
 
-What could go wrong? How to mitigate?
+O que pode dar errado? Como mitigar?
 
-## Impact
+## Impacto
 
-- [ ] Behavior change (should not — refactor must preserve behavior)
-- [ ] Performance impact
-- [ ] API change
-- [ ] Tests need update
+- [ ] Mudança de comportamento (não deveria: refatoração preserva o comportamento)
+- [ ] Impacto em performance
+- [ ] Mudança de API
+- [ ] Testes precisam ser atualizados
 
 ---
 
 ## Definition of Done
 
-- [ ] Existing behavior preserved
-- [ ] Code quality improved (fewer lines, less complexity, better naming)
-- [ ] Tests passing
-- [ ] Code review approved
+- [ ] Comportamento atual preservado
+- [ ] Qualidade do código melhorou (menos linhas, menos complexidade, nomes melhores)
+- [ ] Testes passando
+- [ ] Code review aprovado
 
-## Issues related
+## Issues relacionadas
 
 - issue #1
 - issue #2

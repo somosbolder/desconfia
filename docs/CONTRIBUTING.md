@@ -14,6 +14,8 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
   - [4. Pull requests](#4-pull-requests)
   - [5. Depois do merge](#5-depois-do-merge)
 - [Issues e board](#issues-e-board)
+  - [Fluxo do board](#fluxo-do-board)
+  - [Triagem](#triagem)
 - [Definition of Done](#definition-of-done)
 - [Motivos de rejeição](#motivos-de-rejeição)
 - [Dúvidas](#dúvidas)
@@ -133,6 +135,34 @@ chore(ci): adiciona relatório de cobertura de testes
 - **Assignee é quem executa.** Quem aprova ou revisa fica descrito no corpo
 - **Target date só com data combinada.** Preencha Start date e Target date apenas quando houver uma data exata. Estimativas de intervalo ("05–13/10, proposta") ficam no corpo até virarem compromisso
 - **Priority** segue a prioridade combinada no refinamento
+- **Entrega com prazo é milestone.** Os épicos agrupam as tasks por tema dentro da milestone. O prazo fica na milestone, não no corpo do épico
+
+### Fluxo do board
+
+Cada coluna do ISS Board tem uma regra de entrada e uma de saída. Card que não cumpre a regra da coluna volta para a anterior.
+
+| Coluna | Entra quando | Sai quando |
+|---|---|---|
+| Backlog | Card novo, com título e objetivo. Limite de 30 cards | É priorizado em uma daily ou planning |
+| Refinement | Foi priorizado | Passa na [triagem](#triagem) |
+| Ready | Passou na triagem. A coluna fica ordenada por prioridade | O assignee começa o trabalho e preenche a Start date |
+| In Progress | Tem assignee e Start date. Limite de 3 cards | Abre o PR, ou entrega o documento ou fluxo |
+| Product & Design Review | Entrega que não é código, ou que precisa do aceite de produto | É aprovada |
+| In Code Review | PR aberto com `Closes #N`. Limite de 5 cards | O PR é mergeado |
+| Done | Cumpre a [Definition of Done](#definition-of-done) | Não sai |
+
+### Triagem
+
+Um card só sai de Refinement para Ready quando cumpre tudo abaixo:
+
+- Uma pessoa assumiu o card como assignee e fez o refinamento
+- Tem Target date combinada
+- O título segue o padrão desta seção
+- Os critérios de aceite são verificáveis
+- Está ligado a um épico ou a uma milestone
+- As dependências estão listadas no corpo
+- Não duplica outro card aberto
+- Cabe em até 3 dias de trabalho e tem no máximo 6 critérios de aceite. Se não couber, quebre em cards menores antes de seguir
 
 ## Definition of Done
 

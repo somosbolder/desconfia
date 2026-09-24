@@ -188,7 +188,7 @@ Conclusão recomendada: preservar a organização real da base — `front/`, `ba
 - Codebase Rouanet — repositório privado; branch `develop`.
 - Arquitetura no repositório — fonte técnica principal quando o acesso for liberado.
 - [Módulos reutilizáveis](./reuso-rouanet-modulos.md) — inventário recente.
-- [PRD atual do ISS](./reuso-rouanet-prd-escopo.md) — mapeamento de mecânicas e escopo.
+- [PRD atual do ISS](../produto/prd-escopo.md) — mapeamento de mecânicas e escopo.
 - GDD Guardião da Cultura — core loop e conteúdo de origem.
 - Architecture Decision Document — registro histórico; validar divergências.
 - Issue #2 — decisão de stack.

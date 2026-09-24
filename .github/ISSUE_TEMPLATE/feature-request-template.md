@@ -1,52 +1,22 @@
 ---
-name: Funcionalidade
-about: Sugerir uma ideia para o projeto
-labels: enhancement
+name: Feature
+about: Proposta de funcionalidade nova
 type: Feature
+labels: enhancement
 ---
 
-## Descrição
+<!-- Seja objetivo. Apague o que não se aplica. -->
 
-Descreva a funcionalidade que você quer
+## Problema
 
-## Motivação
+<!-- Que dor ou limitação motiva isto? -->
 
-Por que ela é necessária? Que problema resolve?
+## Proposta
 
-## Solução proposta
+## Critérios de aceite
 
-Como a funcionalidade deveria funcionar? Inclua mockups, diagramas ou exemplos, se tiver
+- [ ]
 
----
+## Contexto
 
-## Alternativas consideradas
-
-Outras soluções ou contornos que você considerou
-
-## Impacto
-
-- [ ] Frontend
-- [ ] Backend
-- [ ] Infraestrutura
-- [ ] Documentação
-
----
-
-## Definition of Ready
-
-- [ ] Requisitos claramente definidos
-- [ ] Critérios de aceite estabelecidos
-- [ ] Dependências identificadas
-- [ ] Design aprovado (se aplicável)
-
-## Definition of Done
-
-- [ ] Funcionalidade implementada
-- [ ] Testes passando
-- [ ] Code review aprovado
-- [ ] Documentação atualizada
-
-## Issues relacionadas
-
-- issue #1
-- issue #2
+<!-- Épico, docs de produto, referências. -->

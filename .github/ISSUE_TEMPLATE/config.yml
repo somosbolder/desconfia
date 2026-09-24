@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Documentação do ISS
+    url: https://github.com/bolder42/iss/blob/main/docs/INDEX.md
+    about: Produto, técnico e discovery. Consulte antes de abrir uma issue.
+  - name: Pasta do projeto no Drive
+    url: https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz
+    about: Documentos oficiais do ISS-26.

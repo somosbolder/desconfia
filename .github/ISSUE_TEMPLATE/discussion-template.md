@@ -3,7 +3,7 @@ name: Discussão
 about: Proposta ou análise que precisa de decisão do time
 ---
 
-<!-- Seja objetivo. Apague o que não se aplica. -->
+<!-- Seja objetivo, sem travessão e sem parênteses. Apague o que não se aplica. -->
 
 ## Contexto
 

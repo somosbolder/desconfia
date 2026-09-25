@@ -5,7 +5,7 @@ type: Feature
 labels: enhancement
 ---
 
-<!-- Seja objetivo. Apague o que não se aplica. -->
+<!-- Seja objetivo, sem travessão e sem parênteses. Apague o que não se aplica. -->
 
 ## Problema
 
@@ -14,6 +14,16 @@ labels: enhancement
 ## Proposta
 
 ## Critérios de aceite
+
+- [ ]
+
+## Dependências
+
+<!-- Issues que precisam fechar antes. -->
+
+## Definition of Ready
+
+<!-- Condições concretas para começar, verificáveis por quem pega o card. Ex.: "Nenhuma issue em Dependências está aberta", "Acesso ao Miro confirmado". Não use "task bem definida". Sem condições além da triagem, apague a seção. -->
 
 - [ ]
 

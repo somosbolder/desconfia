@@ -15,6 +15,12 @@ Before making any changes, read these documents in order:
 
 Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md explicitly overrides them.
 
+## Writing
+
+Every issue, comment, PR, and document an agent writes, in the repository or in Drive, follows the [Escrita](./docs/CONTRIBUTING.md#escrita) rules: neutral tone, no em dashes, no parentheses, one idea per sentence, pending decisions in a single section, and nothing that cannot be verified. Definition of Ready items follow [Definition of Ready](./docs/CONTRIBUTING.md#definition-of-ready).
+
+Before posting, reread the body and cut anything a reader does not need to act on.
+
 ## Ownership of the Diff
 
 A PR may only be opened by someone who can review and defend every line of it. If the author cannot explain why a function exists, what happens when a condition is false, or why a given line is there — without opening the file — the PR should not be opened.

@@ -44,8 +44,8 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle("Gameplate API")
-    .setDescription("The Gameplate API documentation")
+    .setTitle("ISS API")
+    .setDescription("The ISS API documentation")
     .setVersion("1.0")
     .addBearerAuth(
       { type: "http", scheme: "bearer", bearerFormat: "JWT" },

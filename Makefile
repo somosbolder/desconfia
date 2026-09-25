@@ -1,11 +1,11 @@
 # =============================================================================
-# Gameplate Makefile
+# ISS Makefile
 # =============================================================================
 # Run 'make help' to see available commands, or just 'make'.
 # =============================================================================
 
 # --- Project Configuration ---
-PROJECT_NAME = gameplate
+PROJECT_NAME = iss
 
 # --- Tooling Variables ---
 DC         = docker compose

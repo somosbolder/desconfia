@@ -1,5 +1,5 @@
 {
-  "name": "template-clone",
+  "name": "iss",
   "private": true,
   "workspaces": [
     "front",

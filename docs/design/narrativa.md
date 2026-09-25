@@ -29,4 +29,4 @@ O objetivo não é formar especialistas. É fazer o jogador sair sabendo formula
 
 ## Decisão sobre o briefing
 
-Em 25/09 ficou decidido que esta narrativa prevalece sobre o cenário do [briefing da primeira fase](../produto/primeira-fase.md). A persona Rafael e o cenário de comunicação executiva saem. Os minijogos servem à história da Marli, sem um segundo personagem ou persona (issue [#48](https://github.com/bolder42/iss/issues/48)).
+Em 25/09 ficou decidido que esta narrativa prevalece sobre o cenário do [briefing da primeira fase](../produto/primeira-fase.md). A persona Rafael e o cenário de comunicação executiva saem. Os minijogos servem à história da Marli, sem um segundo personagem ou persona. Ver [#48](https://github.com/bolder42/iss/issues/48).

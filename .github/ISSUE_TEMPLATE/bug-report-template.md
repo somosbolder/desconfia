@@ -5,7 +5,7 @@ type: Bug
 labels: bug
 ---
 
-<!-- Seja objetivo. Apague o que não se aplica. -->
+<!-- Seja objetivo, sem travessão e sem parênteses. Apague o que não se aplica. -->
 
 ## O que acontece
 

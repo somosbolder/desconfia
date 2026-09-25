@@ -1,6 +1,6 @@
 # Minijogos por bloco de dor
 
-> Proposta para a issue [#43](https://github.com/bolder42/iss/issues/43), a partir da versão de 25/09/2026 das [Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit). Nada aqui está aprovado. O fluxo de cada minijogo está em [minijogos-fluxo.md](./minijogos-fluxo.md). O que falta decidir está em [Decisões em aberto](#decisões-em-aberto).
+> Proposta para a issue [#43](https://github.com/bolder42/iss/issues/43), a partir da versão de 25/09/2026 das [Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit). Nada aqui está aprovado. O fluxo da fase e de cada minijogo está em [minijogos-fluxo.md](./minijogos-fluxo.md). O que falta decidir está em [Decisões em aberto](#decisões-em-aberto).
 
 Todos os minijogos são construídos do zero e encaixados na esteira herdada da Rouanet: mapa, overlays, diálogos e HUD de colecionáveis.
 
@@ -71,17 +71,18 @@ Nenhum minijogo do bloco pratica a decisão de não usar IA.
 
 ## Decisões em aberto
 
-Todas as decisões e lacunas dos dois documentos estão aqui.
+Todas as decisões e lacunas de minijogos e mecânicas estão aqui. Decisões de narrativa ficam na #30, e a autoria dos textos, na #31.
 
 | # | Decisão ou lacuna | Opções ou sugestão |
 |---|---|---|
 | 1 | Distribuição dos minijogos nos três blocos | Tabela de resumo acima |
 | 2 | Quais minijogos entram na fase 1 | Sugestão: os cinco acima. A meta é 5 e o compromisso é 4. Se for preciso cortar, Janela de contexto sai primeiro, por ser o mais parecido com o Prompt |
-| 3 | Bloco 1 sem candidato forte. Sem ele, a adequação da tarefa, que vale 20% da rubrica, fica sem minijogo | Aceitar a lacuna e ajustar a rubrica da #27. Incluir Agentes com encaixe parcial e esforço G. Pedir uma ideia nova antes de 30/09 |
-| 4 | Ordem dos minijogos | Sugestão: fixa, porque a narrativa depende da sequência. Custo: exploração mais guiada |
+| 3 | Bloco 1 sem candidato forte. Sem ele, a adequação da tarefa, que vale 20% da rubrica, fica sem minijogo | Aceitar a lacuna na fase 1. Incluir Agentes com encaixe parcial e esforço G. Pedir uma ideia nova antes de 30/09 |
+| 4 | Ordem dos minijogos | O fluxo assume ordem fixa, porque a narrativa depende da sequência. Custo: exploração mais guiada |
 | 5 | Quiz final | Sugestão: o Evals cumpre esse papel e o quiz sai. Custo: perde-se a revisão geral no fim |
 | 6 | Colecionáveis | Sugestão: um componente consertado da Maria por minijogo, com o nome do conceito e arte simples. Custo: uma arte por minijogo |
-| 7 | Autoria dos textos depois de 30/09 | Em aberto na #31 |
-| 8 | Plausibilidade dos trechos inventados na Alucinação | Definir se os trechos são óbvios ou plausíveis. Plausível ensina mais e exige revisão de conteúdo |
-| 9 | Regras do Evals | Definir os requisitos, o número de respostas e o critério de acerto |
-| 10 | Descrição incorreta de Modelo | Corrigir antes de qualquer uso, mesmo numa segunda etapa |
+| 7 | Pontuação e critério de sucesso | O fluxo assume tentativas livres e nenhuma pontuação no jogo. A rubrica da #27 serve só para escolher os minijogos. O critério de sucesso da #27, 80% com uma nova tentativa, precisa ser revisto. Se for preciso medir aprendizagem, a medição sai dos eventos da #35 |
+| 8 | Progresso quando o jogador sai no meio da fase | Salvar os componentes consertados, como a Rouanet faz, ou recomeçar a fase |
+| 9 | Plausibilidade dos trechos inventados na Alucinação | Definir se os trechos são óbvios ou plausíveis. Plausível ensina mais e exige revisão de conteúdo |
+| 10 | Regras do Evals | Definir os requisitos, o número de respostas e o critério de acerto |
+| 11 | Descrição incorreta de Modelo | Corrigir antes de qualquer uso, mesmo numa segunda etapa |

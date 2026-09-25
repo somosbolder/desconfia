@@ -23,7 +23,7 @@ Este índice é a entrada de toda a documentação. O repositório guarda o que 
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
 | [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Repositório, #43 |
-| [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Repositório, #43 |
+| [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Repositório, #43 |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, o que a importação traz | Repositório (#3) |

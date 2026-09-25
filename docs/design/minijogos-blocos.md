@@ -1,5 +1,7 @@
 # Minijogos por bloco de dor
 
+> Espelha o [documento do Drive](https://docs.google.com/document/d/1uEgANl3Wt_wpiOKSm9lWMywVNBhqaMWr9bEDI1ZoHs0/edit), que é a fonte oficial. O Drive prevalece.
+>
 > Proposta para a issue [#43](https://github.com/bolder42/iss/issues/43), a partir da versão de 25/09/2026 das [Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit). Nada aqui está aprovado. O fluxo da fase e de cada minijogo está em [minijogos-fluxo.md](./minijogos-fluxo.md). O que falta decidir está em [Decisões em aberto](#decisões-em-aberto).
 
 Todos os minijogos são construídos do zero e encaixados na esteira herdada da Rouanet: mapa, overlays, diálogos e HUD de colecionáveis.

@@ -1,0 +1,38 @@
+{
+  "panels": [
+    {
+      "src": "comic_L3P1.png",
+      "sliceWidth": 350,
+      "sliceStart": 200,
+      "revealMs": 1000,
+      "holdMs": 5000,
+      "shrinkMs": 1200,
+      "title": "FESTA DO INTERIOR",
+      "caption": "O tradicional São João de Campina Grande é celebrado com música, dança e alegria."
+    },
+    {
+      "src": "comic_L3P2.png",
+      "sliceWidth": 350,
+      "sliceStart": 635,
+      "revealMs": 1000,
+      "holdMs": 5000,
+      "shrinkMs": 1200,
+      "title": "CAMINHO DA ROÇA",
+      "caption": "De repente, algo assusta todo o povo, que corre em disparada e esvazia a festa."
+    },
+    {
+      "src": "comic_L3P3.png",
+      "sliceWidth": 350,
+      "sliceStart": 395,
+      "revealMs": 1000,
+      "holdMs": 5000,
+      "shrinkMs": 1200,
+      "title": "OLHA A PISTA!",
+      "caption": "Chamado outra vez, tente descobrir o que está por trás desses ataques à cultura."
+    }
+  ],
+  "revealIconMask": "reveal_icon_mask_L3.png",
+  "loadingImage": "loading_L3.png",
+  "captionImage": "caption_L3.png",
+  "skipEnabled": true
+}

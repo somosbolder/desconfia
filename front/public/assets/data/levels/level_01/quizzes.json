@@ -1,0 +1,76 @@
+{
+  "missao_curador": [
+    {
+      "id": "q1",
+      "category": "Escultura",
+      "question": "Qual desses temas está mais presente nas obras de Edgard de Souza?",
+      "options": ["Transformação", "Hiperrealismo", "Miniaturas", "Gigantismo"],
+      "explanation": "As obras exploram a transformação do corpo.",
+      "hints": [
+        "Representa coisas incomuns no mundo real.",
+        "Mostra algo que é conhecido de um jeito, mas se apresenta de outro."
+      ],
+      "tags": ["edgards", "escultura"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "q2",
+      "category": "Pintura",
+      "question": "As pinturas de Abdias Nascimento têm forte influência de qual religião?",
+      "options": ["Umbanda", "Protestantismo", "Islamismo", "Budismo"],
+      "explanation": "As obras retratam símbolos da Umbanda.",
+      "hint": [
+        "As divindades dessa religião são chamadas orixás.",
+        "Uma religião de origem africana criada no Brasil."
+      ],
+      "tags": ["pintura", "religiao", "abdiasn"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "q3",
+      "category": "Pintura",
+      "question": "Na obra Okê Oxóssi de Abdias Nascimento, a saudação “okê” substitui qual lema brasileiro?",
+      "options": [
+        "Ordem e progresso",
+        "Florão da América",
+        "Independência ou morte",
+        "Diga ao povo que fico"
+      ],
+      "explanation": "A obra substitui o lema da bandeira.",
+      "hint": [
+        "Um lema presente na bandeira nacional.",
+        "No desfile da Mangueira no ano de 2019, esse mesmo lema foi substituído por \u201cÍndios, negros e pobres\u201d."
+      ],
+      "tags": ["pintura", "religiao", "brasil", "abdiasn"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "q4",
+      "category": "Fotografia",
+      "question": "Qual fotógrafa foi ativa na luta pela demarcação das terras yanomamis?",
+      "options": [
+        "Claudia Andujar",
+        "Luisa Dörr",
+        "Nair Benedicto",
+        "Bárbara Wagner"
+      ],
+      "explanation": "Ela defendeu os direitos dos Yanomami.",
+      "hints": [
+        "Ela teve boa parte da família morta no holocausto judeu e imigrou para o Brasil ainda criança.",
+        "Nasceu na cidade de Neuchâtel, na Suíça."
+      ],
+      "tags": ["biografia", "candujar"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "q5",
+      "category": "Pintura",
+      "question": "Abdias Nascimento pintou itens dos orixás, como o oxé e o ofá. O que é um ofá?",
+      "options": ["Arco e flecha", "Machado", "Espelho", "Lança"],
+      "explanation": "O ofá é o arco e flecha de Oxóssi.",
+      "hints": ["É um instrumento de Oxóssi.", "É usado em combate."],
+      "tags": ["abdiasn", "pintura", "cultura", "religiao"],
+      "difficulty": "medium"
+    }
+  ]
+}

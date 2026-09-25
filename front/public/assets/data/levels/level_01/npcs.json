@@ -1,0 +1,43 @@
+{
+  "npcs": {
+    "professor_curador": {
+      "name": "Inspetora Cremilda Jarbas",
+      "missionId": "missao_curador",
+      "dialogues": {
+        "intro": [
+          "Boas-vindas ao Inhotim, sô! Tá um trem doido aqui, tiraram os quadros do lugar, rasgaram as fotografias… Nó! Um crime!",
+          "Já que se disfarçou de zelador, procure pistas sem chamar atenção, já basta essa bagunça que fizeram.",
+          "Leia as placas e coloque as obras no lugar certo."
+        ],
+        "collecting": [
+          "Essas obras são assim mesmo, esculturas sem cabeça, quadros surreais. Não é obra de nenhum vândalo.",
+          "Parece que ele não danificou as obras aqui do Inhotim, apenas tirou tudo do lugar.",
+          "Observe as placas informativas. Cada uma fala sobre uma obra em exposição. Leia sobre elas, encontre-as e leve-as até seus respectivos lugares.",
+          "O que elas têm em comum? Estavam todas em manutenção, reunidas nesse prédio em vez de suas galerias.",
+          "Isso pode ter sido frustrante para o vândalo, ou exatamente o que ele, ou ela, queria; encontrar tudo junto num lugar só."
+        ],
+        "ready": [
+          "Uai, você arredou tudo? Demorou um tiquinho, quase criei raiz esperando…",
+          "As pinturas, esculturas e até a fotografia estão no lugar. Milagre, porque cola você não tinha.",
+          "Agora vem o teste. Vamos ver se você prestou atenção ou se foi só no chute. Não que eu duvide de você."
+        ],
+        "completed": [
+          "Uai, não é que você arruma bem esses trens?",
+          "Obrigada por cuidar da nossa arte. Boa sorte na sua próxima missão, sô!"
+        ],
+        "success": [
+          "Uai, você sabe bastante. Merece palmas, mas sem exagero.",
+          "Já vimos tudo por aqui. Tomara que não aconteça outro ataque."
+        ],
+        "failure": [
+          "Hmm… Você se embolou nos detalhes igual um zé dend'água.",
+          "Veja as obras, leia as placas. Tô aqui quando quiser tentar de novo."
+        ],
+        "start_quiz_question": ["Podemos iniciar o teste?"],
+        "intermediateQuiz": [
+          "Antes de continuar, vamos ver o que você aprendeu sobre esta parte da restauração."
+        ]
+      }
+    }
+  }
+}

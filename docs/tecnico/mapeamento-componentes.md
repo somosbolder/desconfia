@@ -55,6 +55,8 @@ Nenhum comando foi inventado neste mapeamento — o critério de execução perm
 
 ## 4. Stack observada no inventário recente
 
+> Versões desatualizadas. A stack decidida está em [stack.md](./stack.md).
+
 | Camada | Base atual informada |
 | --- | --- |
 | Runtime/workspace | Node.js 24+; Turborepo |

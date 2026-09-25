@@ -15,15 +15,15 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "latest",
-    "@commitlint/cli": "latest",
-    "@commitlint/config-conventional": "latest",
+    "@biomejs/biome": "^2.4.16",
+    "@commitlint/cli": "^21.0.1",
+    "@commitlint/config-conventional": "^21.0.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/passport-jwt": "^4.0.1",
-    "husky": "latest",
-    "lint-staged": "latest",
-    "turbo": "latest"
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.5",
+    "turbo": "^2.9.16"
   },
   "lint-staged": {
     "*.{js,ts,tsx,json}": [

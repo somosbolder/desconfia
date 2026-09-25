@@ -2,7 +2,7 @@
 
 O ISS é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
 
-**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Épico [#26](https://github.com/bolder42/iss/issues/26).
+**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/iss/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/iss/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/iss/issues/53), base técnica em [#54](https://github.com/bolder42/iss/issues/54), testes e entrega em [#55](https://github.com/bolder42/iss/issues/55).
 
 Este índice é a entrada de toda a documentação. O repositório guarda o que afeta o produto e o código. O Drive guarda os documentos oficiais editáveis, a pesquisa e as cerimônias.
 
@@ -10,7 +10,7 @@ Este índice é a entrada de toda a documentação. O repositório guarda o que 
 
 1. [Primeira fase](./produto/primeira-fase.md): o que construir agora. Fluxo, rubrica, escopo e eventos de telemetria.
 2. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
-3. [Minijogos](./design/minijogos.md) e [narrativa](./design/narrativa.md): as mecânicas candidatas e a história, ainda em rascunho.
+3. [Minijogos por bloco de dor](./design/minijogos-blocos.md), [fluxo mínimo dos minijogos](./design/minijogos-fluxo.md) e [narrativa](./design/narrativa.md): a proposta de minijogos para a fase 1 e a história, ainda em aprovação.
 4. [CONTRIBUTING](./CONTRIBUTING.md): branches, commits, PRs e issues.
 
 ## Documentos no repositório
@@ -22,6 +22,8 @@ Este índice é a entrada de toda a documentação. O repositório guarda o que 
 | [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao ISS, escopo do MVP | PRD de Escopo (resumo) |
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
+| [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Repositório, #43 |
+| [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Repositório, #43 |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, o que a importação traz | Repositório (#3) |
@@ -38,8 +40,8 @@ Decisões que ainda mudam o que vai ser construído:
 
 - **Aprovação do briefing da primeira fase** pela Ana (#27).
 - **Tile ou top-down:** manter a plataforma em tiles da Rouanet ou mudar de estilo. Pendente com a Ana ([PRD](./produto/prd-escopo.md#gate-decisório--ana-pendente)).
-- **Narrativa:** a IA foi invadida ou só tem falhas? E como conciliar a protagonista Marli (TI) com a persona Rafael e o cenário do briefing (#30).
-- **Quais minijogos entram** na fase 1 e o fluxo de cada um (#43).
+- **Narrativa:** a IA foi invadida ou só tem falhas? Ver #30. A Marli substituiu a persona Rafael e o cenário do briefing em 25/09, ver #48.
+- **Quais minijogos entram** na fase 1 e o que fazer com o bloco "saber quando usar IA", que não tem candidato forte. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
 - **Comandos de instalação e execução** da base herdada ainda não foram comprovados (#32).
 - **Métricas de sucesso** do produto não foram definidas.
 

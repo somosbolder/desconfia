@@ -27,6 +27,6 @@ O objetivo não é formar especialistas. É fazer o jogador sair sabendo formula
 | IA invadida | Urgência, antagonista e mistério | Desloca o foco para cibersegurança e sugere que erro de IA só vem de ataque externo |
 | IA com falhas | Mais fiel aos limites reais da tecnologia | Sem consequência clara, gera menos tensão |
 
-## Divergências com o briefing
+## Decisão sobre o briefing
 
-O [briefing da primeira fase](../produto/primeira-fase.md) usa Rafael como persona e um cenário de comunicação executiva com três falhas plantadas. Esta proposta usa Marli (TI) e vários minijogos por conceito. A issue #30 precisa reconciliar os dois antes da implementação.
+Em 25/09 ficou decidido que esta narrativa prevalece sobre o cenário do [briefing da primeira fase](../produto/primeira-fase.md). A persona Rafael e o cenário de comunicação executiva saem. Os minijogos servem à história da Marli, sem um segundo personagem ou persona (issue [#48](https://github.com/bolder42/iss/issues/48)).

@@ -50,7 +50,7 @@ services:
     environment:
       - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - BACKEND_PORT=${BACKEND_PORT:-3001}
-    image: gameplate-nginx:latest
+    image: iss-nginx:latest
     ports:
       - "${NGINX_PORT:-81}:80"
     restart: unless-stopped
@@ -85,7 +85,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/labs-de-games/gameplate-front:${IMAGE_TAG:-master}
+    image: ghcr.io/bolder42/iss-front:${IMAGE_TAG:-master}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -126,7 +126,7 @@ services:
           memory: 256M
 
   back:
-    image: ghcr.io/labs-de-games/gameplate-back:${IMAGE_TAG:-master}
+    image: ghcr.io/bolder42/iss-back:${IMAGE_TAG:-master}
     pull_policy: always
     restart: unless-stopped
     environment:

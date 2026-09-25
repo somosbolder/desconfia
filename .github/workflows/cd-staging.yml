@@ -8,8 +8,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  FRONT_IMAGE: ghcr.io/labs-de-games/gameplate-front
-  BACK_IMAGE: ghcr.io/labs-de-games/gameplate-back
+  FRONT_IMAGE: ghcr.io/bolder42/iss-front
+  BACK_IMAGE: ghcr.io/bolder42/iss-back
 
 jobs:
   build-and-push:

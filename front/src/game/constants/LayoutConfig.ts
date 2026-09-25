@@ -1,0 +1,133 @@
+export const LayoutConfig = {
+  // Cores Principais
+  COLORS: {
+    WHITE: "#ffffff",
+    WHITE_HEX: 0xffffff,
+    WHITE_DARK_HEX: 0x999999,
+    BLACK: "#000000",
+    BLACK_HEX: 0x000000,
+    STANDARD_BG: 0x1a1a1a,
+    PRIMARY_BROWN: "#3b2a1a",
+    SECONDARY_BROWN: "#5a4634",
+    BORDER_BROWN: 0x6a4b2a,
+    DANGER_RED: "#ff4d4d",
+    SUCCESS_GREEN: "#a8ffb0",
+    GOLD: "#ffd700",
+    GOLD_HEX: 0xffd700,
+    GOLD_DARK_HEX: 0x8b6508,
+    STAR_YELLOW: "#ffff8bff",
+    STAR_YELLOW_HEX: 0xffff8bff,
+    INVENTORY_BG: 0xdbc8a3,
+    INVENTORY_INNER: 0xf3ead2,
+    DISABLED_GREY: "#aaaaaa",
+    DARK_STAR_TINT: 0x444444,
+    HINT_GREY: "#888888",
+    MAP_BG: 0x252726,
+    MAP_BG_CSS: "#252726",
+    INFO_TITLE: "#D9AD56",
+    INFO_BODY: "#F5F5F5",
+    AVAILABLE_GREEN: "#3B8C45",
+    UNAVAILABLE_RED: "#A84528",
+    CARD_BG_UNLOCKED: 0x222222,
+    CARD_BG_LOCKED: 0x0a0a0a,
+    CARD_STROKE_LOCKED: 0x333333,
+    ICON_CIRCLE_LOCKED: 0x1a1a1a,
+    ICON_STROKE_LOCKED: 0x444444,
+    TEXT_MUTED: "#444444",
+    TEXT_DIM: "#666666",
+    CHUNK_SELECTED: 0x665500,
+    CHUNK_HOLDING: 0x444444,
+    CHUNK_USED: 0x111111,
+    CHUNK_DEFAULT: 0x222222,
+    CHUNK_BG: 0x111111,
+    CHUNK_BG_CSS: "#111111",
+    CHUNK_STROKE_DEFAULT: 0x555555,
+    CHUNK_STROKE_USED: 0x333333,
+    CHUNK_STROKE_EMPTY: 0x444444,
+    CHUNK_STROKE_EMPTY_CSS: "#444444",
+    CHUNK_CONFIRM_BG: 0x333333,
+    PANEL_BG_CSS: "#1c1d1d",
+    PANEL_INNER_BG_CSS: "#161717",
+    EMPTY_TEXT: "#4b3a2a",
+    LOCK_TINT: 0x88ff88,
+  },
+
+  // Tipografia
+  FONTS: {
+    TITLE: "Jockey One",
+    BODY: "Inter",
+    SIZES: {
+      TITLE_LARGE: 48,
+      TITLE: 36,
+      BODY: 28,
+      METADATA: 20,
+      HINT: 18,
+      SMALL: 16,
+    },
+    STYLES: {
+      BOLD: "bold",
+      ITALIC: "italic",
+    },
+  },
+
+  // Alinhamento e Âncoras
+  ALIGN: {
+    TOP_LEFT: [0, 0] as const,
+    TOP_CENTER: [0.5, 0] as const,
+    TOP_RIGHT: [1, 0] as const,
+    CENTER: [0.5, 0.5] as const,
+    BOTTOM_LEFT: [0, 1] as const,
+    BOTTOM_CENTER: [0.5, 1] as const,
+    BOTTOM_RIGHT: [1, 1] as const,
+    CENTER_LEFT: [0, 0.5] as const,
+    CENTER_RIGHT: [1, 0.5] as const,
+    TEXT_LEFT: "left",
+    TEXT_CENTER: "center",
+    TEXT_RIGHT: "right",
+  },
+
+  // Medidas e Espaçamentos
+  UI: {
+    PADDING: 16,
+    PANEL_WIDTH: 360,
+    PANEL_BORDER_WIDTH: 4,
+    PANEL_BORDER_COLOR: 0xffffff,
+    TOAST: {
+      WIDTH: 860,
+      HEIGHT: 120,
+    },
+    DEPTHS: {
+      ROOT: 5000,
+      CONTROLS: 8500,
+      TUTORIAL: 8600,
+      TOAST: 8800,
+      DIALOGUE: 8900,
+      QUIZ: 8950,
+      INVENTORY: 9000,
+    },
+  },
+
+  // Configurações do Jogo
+  GAME: {
+    WIDTH: 1920,
+    HEIGHT: 1080,
+    MAP_SCALE: 6,
+    CAMERA: {
+      DIALOGUE_ZOOM: 1.2,
+      DIALOGUE_ZOOM_DURATION: 400,
+    },
+  },
+
+  // Placeholder hint configs
+  COSTUME: {
+    TEXTURES: ["dummy_head", "dummy_torso", "dummy_feet"] as const,
+    CELL_W: 122,
+    CELL_H: 80,
+    PART_DEFAULTS: {
+      head: { originX: 0.5, gap: 0 },
+      torso: { originX: 0.5, gap: 0 },
+      feet: { originX: 0.5, gap: 0 },
+    } as const,
+    PEDESTAL_DEFAULT: { originX: 0.5, originY: 0.1, yOffset: 20, scale: 4 },
+  },
+} as const;

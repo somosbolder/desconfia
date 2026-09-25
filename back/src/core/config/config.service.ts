@@ -6,6 +6,12 @@ const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  // Deployment environment, distinct from NODE_ENV: staging runs with
+  // NODE_ENV=production (optimized build) but must still tag its PostHog
+  // events as "staging" — staging and production share one project.
+  APP_ENV: z
+    .enum(["development", "staging", "production"])
+    .default("development"),
   DATABASE_URL: z.string().url(),
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
   POSTHOG_API_KEY: z.string().optional(),
@@ -23,6 +29,7 @@ export class ConfigService {
     this.config = schema.parse({
       BACKEND_PORT: process.env.BACKEND_PORT,
       NODE_ENV: process.env.NODE_ENV,
+      APP_ENV: process.env.APP_ENV,
       DATABASE_URL: process.env.DATABASE_URL,
       FRONTEND_URL: process.env.FRONTEND_URL,
       POSTHOG_API_KEY: process.env.POSTHOG_API_KEY,
@@ -36,6 +43,9 @@ export class ConfigService {
   }
   get nodeEnv() {
     return this.config.NODE_ENV;
+  }
+  get appEnv() {
+    return this.config.APP_ENV;
   }
   get databaseUrl() {
     return this.config.DATABASE_URL;

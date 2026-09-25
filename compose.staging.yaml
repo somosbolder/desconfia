@@ -122,6 +122,7 @@ services:
     restart: unless-stopped
     environment:
       - NODE_ENV=production
+      - APP_ENV=staging
       - BACKEND_PORT=${BACKEND_PORT:-3001}
       - DATABASE_URL=${DATABASE_URL}
       - FRONTEND_URL=${FRONTEND_URL}

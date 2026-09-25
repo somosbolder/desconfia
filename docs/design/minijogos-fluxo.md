@@ -1,6 +1,54 @@
-# Fluxo mínimo dos minijogos
+# Fluxo da fase e dos minijogos
 
-> Proposta para a issue [#43](https://github.com/bolder42/iss/issues/43). Nada aqui está aprovado. A classificação por bloco de dor e as decisões pendentes estão em [minijogos-blocos.md](./minijogos-blocos.md). A narrativa segue a [proposta da #30](./narrativa.md): Marli entra numa representação do funcionamento da Maria, a IA que ela usa, para corrigir os bugs.
+> Proposta para a issue [#43](https://github.com/bolder42/iss/issues/43). Nada aqui está aprovado. A classificação por bloco de dor e as decisões pendentes estão em [minijogos-blocos.md](./minijogos-blocos.md). A narrativa segue a [proposta da #30](./narrativa.md): Marli entra no arquivo interno, uma representação do funcionamento da Maria, a IA que ela usa, para corrigir os bugs.
+
+## Premissas do fluxo
+
+- A ordem dos minijogos é fixa. Consertar um componente libera o próximo.
+- O jogo não pontua. As tentativas são livres, e a fase termina quando todos os componentes estão consertados.
+- A rubrica da #27 serve só para escolher os minijogos. Se for preciso medir aprendizagem, a medição sai dos eventos da #35.
+
+Cada premissa aparece em [Decisões em aberto](./minijogos-blocos.md#decisões-em-aberto) para aprovação. Este documento trata só de minijogos, mecânicas e da ordem entre eles. Roteiro, falas e origem da falha da Maria ficam com a narrativa da #30. A fase é curta de propósito.
+
+## Fluxo da fase
+
+| # | Etapa | O que acontece | Entrada | Saída | Base na Rouanet |
+|---|---|---|---|---|---|
+| 1 | Início | Tela inicial com o botão de jogar | Abrir o jogo | Clique em jogar | `PlayLanding` |
+| 2 | Abertura | Quadrinhos com o roteiro da #30. Termina com a Marli no arquivo interno | Clique em jogar | Último quadro, ou pular | `ComicSequence` |
+| 3 | Chegada | O arquivo interno aparece em tons de cinza. A Maria explica a missão. A lista de objetivos mostra os componentes com defeito. O painel de controles ensina a andar e a interagir | Fim da abertura | Fim do diálogo da Maria | `initialGrayscale`, `DialoguePanel`, `ObjectiveList`, `ControlsPanel` |
+| 4 | Exploração | A Marli anda pelo mapa. Só o próximo componente fica ativo e destacado. Os outros aparecem apagados. Ao se aproximar de um apagado, a Maria diz qual precisa ser consertado antes | Fim da chegada, ou fim de um minijogo | Interação com o componente ativo | `MapManager`, `InteractionComponent` |
+| 5 | Minijogo | O minijogo segue o [loop comum](#loop-comum) | Interação com o componente ativo | Acerto | Novo, em overlay |
+| 6 | Conserto | O cartão do conceito aparece. O colecionável entra no HUD. A área do mapa em volta do componente ganha cor. O objetivo é marcado, e o próximo componente fica ativo. Uma fala curta da Maria aponta o próximo defeito | Acerto no minijogo | Fim da fala da Maria | `CollectibleGrid`, `ObjectiveList`, `ToastNotification` |
+| 7 | Conclusão | O arquivo interno está todo colorido. Cena final com o roteiro da #30 | Acerto no Evals | Fim da cena | `LevelCinematic` |
+| 8 | Resultado | Tela com os colecionáveis e as opções de jogar de novo e sair | Fim da conclusão | Clique em uma das opções | `BadgeGalleryPanel` |
+
+As etapas 4, 5 e 6 se repetem uma vez para cada minijogo.
+
+Se algum minijogo for cortado, o seguinte assume a posição dele na ordem.
+
+### Estados fora do caminho principal
+
+| Situação | Comportamento |
+|---|---|
+| O jogador fecha o minijogo sem acertar | Volta ao mapa. O componente continua ativo e o minijogo recomeça do início |
+| O jogador erra várias vezes | Nada bloqueia. O feedback de cada erro continua dizendo o que está errado, sem entregar a resposta |
+| O jogador pula a abertura | Vai direto para a chegada. A missão explicada pela Maria cobre o contexto mínimo |
+| O jogador sai do jogo no meio da fase | Ver [Decisões em aberto](./minijogos-blocos.md#decisões-em-aberto) |
+
+### Eventos sugeridos para a #35
+
+| Evento | Quando |
+|---|---|
+| `phase_started` | Clique em jogar |
+| `intro_skipped` | Abertura pulada |
+| `minigame_started` | Abertura de um minijogo, com o id |
+| `minigame_attempt` | Cada validação, com o id e se acertou |
+| `minigame_completed` | Acerto, com o id e o número de tentativas |
+| `minigame_closed` | Minijogo fechado sem acerto |
+| `phase_completed` | Chegada à tela de resultado, com o tempo total |
+
+O número de tentativas por minijogo é o dado mais próximo de uma medida de aprendizagem sem pontuação no jogo.
 
 ## Loop comum
 
@@ -12,7 +60,7 @@
 6. **Conceito.** Um cartão curto explica o conceito e dá o nome técnico.
 7. **Colecionável.** A Marli recebe o componente consertado e volta ao mapa.
 
-Regras que valem para todos: dificuldade mediana e fixa, conteúdo roteirizado sem IA ao vivo, e o erro não bloqueia a fase.
+Regras que valem para todos: dificuldade mediana e fixa, conteúdo roteirizado sem IA ao vivo, tentativas livres e sem pontuação.
 
 ## Como os cinco sugeridos se amarram
 
@@ -30,7 +78,7 @@ Os minijogos 1 e 2 consertam o que entra na IA, o 3 e o 4 consertam o que sai de
 
 A amarração é narrativa. Cada minijogo tem conteúdo próprio e não depende do resultado do anterior. Sem a Janela de contexto, a história vai do pedido direto à resposta.
 
-Se um minijogo do bloco 1 entrar na fase, o lugar dele é antes do Prompt, quando a Marli decide se vale pedir aquilo à IA.
+Se um minijogo do bloco 1 entrar na fase, o lugar dele é entre a chegada e o Prompt, quando a Marli decide se vale pedir aquilo à IA.
 
 ## Fluxo de cada minijogo
 
@@ -73,7 +121,7 @@ Se um minijogo do bloco 1 entrar na fase, o lugar dele é antes do Prompt, quand
 - Jogada: conferir cada versão contra uma lista de requisitos e marcar as que cumprem todos.
 - Validação: as versões certas marcadas, e nenhuma errada.
 - Erro: a Maria diz qual requisito a versão marcada não cumpre.
-- Acerto: a versão aprovada é entregue, e a fase termina.
+- Acerto: a versão aprovada é entregue, e a fase segue para a conclusão.
 - Conceito: evals e a responsabilidade de quem entrega.
 
 ### Bloco 1. Saber quando usar IA e quando não usar

@@ -4,7 +4,7 @@ O ISS é um jogo que treina profissionais a verificar respostas de IA antes de u
 
 **Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/iss/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/iss/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/iss/issues/53), base técnica em [#54](https://github.com/bolder42/iss/issues/54), testes e entrega em [#55](https://github.com/bolder42/iss/issues/55).
 
-Este índice é a entrada de toda a documentação. O repositório guarda o que afeta o produto e o código. O Drive guarda os documentos oficiais editáveis, a pesquisa e as cerimônias.
+Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o ISS como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
 
 ## Por onde começar
 
@@ -22,8 +22,8 @@ Este índice é a entrada de toda a documentação. O repositório guarda o que 
 | [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao ISS, escopo do MVP | PRD de Escopo (resumo) |
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
-| [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Repositório, #43 |
-| [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Repositório, #43 |
+| [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Task 43, espelho |
+| [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, o que a importação traz | Repositório (#3) |
@@ -84,6 +84,8 @@ Tudo sob [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl
 |---|---|
 | [Task 27: briefing da primeira fase e resultado de aprendizagem](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) | Espelhado em [primeira-fase.md](./produto/primeira-fase.md) |
 | [Task 28: mapeamento de componentes e assets reutilizáveis](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) | Espelhado em [mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) |
+| [Task 43: minijogos por bloco de dor](https://docs.google.com/document/d/1uEgANl3Wt_wpiOKSm9lWMywVNBhqaMWr9bEDI1ZoHs0/edit) | Espelhado em [minijogos-blocos.md](./design/minijogos-blocos.md) |
+| [Task 43: fluxo da fase e dos minijogos](https://docs.google.com/document/d/1xoX2t9M_JfgSz8qm02xzgyFl9SNp2vYSs7R3edwStSI/edit) | Espelhado em [minijogos-fluxo.md](./design/minijogos-fluxo.md) |
 
 ### Planejamento, kick-off e cerimônias
 

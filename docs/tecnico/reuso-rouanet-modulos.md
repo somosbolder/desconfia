@@ -2,6 +2,8 @@
 
 > Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit). Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](../produto/prd-escopo.md).
 >
+> As versões desta tabela estão desatualizadas. A stack decidida, com as versões reais, está em [stack.md](./stack.md).
+>
 > Fonte: repositório `Labs-de-Games/gameplate` (branch `develop`, 97 commits à frente de `master`; ver `docs/ARCHITECTURE.md` lá). Ver também [mapeamento-componentes.md](./mapeamento-componentes.md) para o mapeamento detalhado de pontos de extensão e riscos de acoplamento.
 
 ## Stack técnico

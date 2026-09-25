@@ -8,6 +8,7 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
 
 - [Idioma](#idioma)
 - [Escrita](#escrita)
+- [Documentação](#documentação)
 - [Fluxo de desenvolvimento](#fluxo-de-desenvolvimento)
   - [1. Criação de branch](#1-criação-de-branch)
   - [2. Alterações](#2-alterações)
@@ -49,6 +50,17 @@ Vale para issues, comentários, PRs, documentos em `docs/` e documentos no Drive
 - **Uma ideia por frase.** Corte parágrafos de contexto que não mudam o que alguém vai fazer
 - **Decisões juntas.** Num documento com decisões pendentes, todas ficam numa única seção "Decisões em aberto", com as opções de cada uma
 - **Nada vago.** Cada item precisa ser verificável por quem lê. "Melhorar a UI" e "task bem definida" não dizem o que fazer
+
+## Documentação
+
+A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o ISS como produto.
+
+- **Documento novo nasce no Drive.** Produto, design, pesquisa, planejamento e cerimônias são escritos primeiro no Drive, na pasta do assunto. Entregas de task vão para a pasta Delivery com o nome `[ISS-26][Task N] Título`
+- **O espelho vem depois.** Um documento do Drive ganha espelho em `docs/` quando afeta o código ou o produto. Pesquisa bruta, atas e cerimônias ficam só no Drive
+- **Todo espelho abre com a fonte.** A primeira linha é "Espelha o [documento do Drive](link), que é a fonte oficial. O Drive prevalece."
+- **Na divergência, o Drive vence.** Atualize o espelho, não o contrário
+- **Documentos sobre o código nascem no repositório.** Stack, arquitetura, CONTRIBUTING e AGENTS não têm original no Drive
+- **Todo documento aparece no [INDEX](./INDEX.md)**, com o link do original no Drive
 
 ## Fluxo de desenvolvimento
 

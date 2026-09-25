@@ -1,6 +1,6 @@
 # Primeira fase: briefing e resultado de aprendizagem
 
-> Espelha o [briefing da Task #27](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) (21/09/2026). O Drive é a fonte oficial; em caso de divergência, ele prevalece até este arquivo ser atualizado. Épico: [#52](https://github.com/bolder42/iss/issues/52).
+> Espelha o [briefing da Task #27](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit), de 21/09/2026. O Drive é a fonte oficial; em caso de divergência, ele prevalece até este arquivo ser atualizado. Épico: [#52](https://github.com/bolder42/iss/issues/52).
 >
 > **Status na origem:** pronto para aprovação de produto (Ana), com riscos não testados registrados.
 >

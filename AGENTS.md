@@ -21,6 +21,10 @@ Every issue, comment, PR, and document an agent writes, in the repository or in 
 
 Before posting, reread the body and cut anything a reader does not need to act on.
 
+## Documentation Source
+
+The official documentation lives in Google Drive. The repository is a mirror focused on the codebase and on what matters to ISS as a product. Every new product, design, or planning document is written in Drive first, then mirrored in `docs/` if it affects code or product. Follow [Documentação](./docs/CONTRIBUTING.md#documentação).
+
 ## Ownership of the Diff
 
 A PR may only be opened by someone who can review and defend every line of it. If the author cannot explain why a function exists, what happens when a condition is false, or why a given line is there — without opening the file — the PR should not be opened.

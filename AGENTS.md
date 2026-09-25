@@ -15,6 +15,22 @@ Before making any changes, read these documents in order:
 
 Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md explicitly overrides them.
 
+## Commands
+
+The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS). Skills for Phaser 4, Next.js and NestJS are in `.agents/skills/`.
+
+Run these before committing code, in this order. They are the same steps CI runs:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npm run test
+```
+
+Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
+
 ## Ownership of the Diff
 
 A PR may only be opened by someone who can review and defend every line of it. If the author cannot explain why a function exists, what happens when a condition is false, or why a given line is there — without opening the file — the PR should not be opened.

@@ -38,7 +38,6 @@ Decisões que ainda mudam o que vai ser construído:
 - **Tile ou top-down:** manter a plataforma em tiles da Rouanet ou mudar de estilo. Pendente com a Ana ([PRD](./produto/prd-escopo.md#gate-decisório--ana-pendente)).
 - **Narrativa:** a IA foi invadida ou só tem falhas? E como conciliar a protagonista Marli (TI) com a persona Rafael e o cenário do briefing (#30).
 - **Quais minijogos entram** na fase 1 e o fluxo de cada um (#43).
-- **Comandos de instalação e execução** da base herdada ainda não foram comprovados (#32).
 - **Métricas de sucesso** do produto não foram definidas.
 
 ## Documentos oficiais no Drive

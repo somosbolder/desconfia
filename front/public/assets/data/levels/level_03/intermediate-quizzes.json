@@ -1,0 +1,74 @@
+{
+  "dance_done": [
+    {
+      "question": "Qual é a função da sequência em uma apresentação de quadrilha?",
+      "options": [
+        "Organizar a progressão dos movimentos da apresentação",
+        "Não existe uma ordem específica",
+        "Definir apenas as músicas",
+        "Escolher os instrumentos"
+      ]
+    },
+    {
+      "question": "Qual movimento representa uma formação coletiva?",
+      "options": [
+        "Túnel",
+        "Cumprimento",
+        "Entrada dos pares",
+        "Giro individual"
+      ]
+    },
+    {
+      "question": "Qual elemento aparece como encerramento da sequência proposta?",
+      "options": [
+        "Grande roda",
+        "Caminho da roça",
+        "Cumprimento",
+        "Entrada dos pares"
+      ]
+    }
+  ],
+  "stage_done": [
+    {
+      "question": "Quais instrumentos formam o trio tradicional de forró?",
+      "options": [
+        "Sanfona, zabumba e triângulo",
+        "Guitarra, bateria e teclado",
+        "Violão, pandeiro e saxofone",
+        "Piano, bateria e baixo"
+      ]
+    },
+    {
+      "question": "Qual destes instrumentos não pertence ao trio tradicional apresentado na fase?",
+      "options": ["Guitarra elétrica", "Sanfona", "Zabumba", "Triângulo"]
+    },
+    {
+      "question": "O que os instrumentos ajudam a construir dentro do forró?",
+      "options": [
+        "Estrutura musical e rítmica",
+        "Decoração da festa",
+        "O cenário",
+        "Apresentações teatrais"
+      ]
+    }
+  ],
+  "genius_done": [
+    {
+      "question": "Qual instrumento é o protagonista dos trios de forró na Festa de São João de Campina Grande?",
+      "options": ["Sanfona (acordeon)", "Violão", "Cavaquinho", "Berimbau"]
+    },
+    {
+      "question": "A sanfona de oito baixos é mais associada a qual estilo tocado nas festas de São João?",
+      "options": ["Forró pé-de-serra", "Piano", "Chorinho", "Bossa nova"]
+    },
+    {
+      "question": "Além da sanfona, quais instrumentos completam o trio tradicional de forró na festa?",
+      "options": [
+        "Zabumba e triângulo",
+        "Bateria e baixo",
+        "Flauta e violino",
+        "Teclado e guitarra"
+      ]
+    }
+  ]
+}

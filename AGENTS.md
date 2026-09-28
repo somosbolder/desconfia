@@ -15,6 +15,21 @@ Before making any changes, read these documents in order:
 
 Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md explicitly overrides them.
 
+## Commands
+
+The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS). Skills for Phaser 4, Next.js and NestJS are in `.agents/skills/`.
+
+Run these before committing code, in this order. They are the same steps CI runs:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npm run test
+```
+
+Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
 ## Writing
 
 Every issue, comment, PR, and document an agent writes, in the repository or in Drive, follows the [Escrita](./docs/CONTRIBUTING.md#escrita) rules: neutral tone, no em dashes, no parentheses, one idea per sentence, pending decisions in a single section, and nothing that cannot be verified. Definition of Ready items follow [Definition of Ready](./docs/CONTRIBUTING.md#definition-of-ready).

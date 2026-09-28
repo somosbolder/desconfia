@@ -1,0 +1,46 @@
+# ISS
+
+Jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o código dela.
+
+A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [docs/tecnico/stack.md](./docs/tecnico/stack.md) e a estrutura do repositório em [docs/tecnico/arquitetura.md](./docs/tecnico/arquitetura.md).
+
+## Origem do código
+
+Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Os textos, a arte e os nomes visíveis ainda são os da Rouanet e mudam nas tasks de conteúdo.
+
+## Pré-requisitos
+
+- Node.js 24.15.0 e npm 11 (a versão que o CI e os Dockerfiles usam)
+- Docker com Compose
+
+## Rodar com Docker
+
+Sobe front, back, PostgreSQL e nginx:
+
+```bash
+cp .env.example .env
+make up
+make db-migrate
+```
+
+O jogo abre em http://localhost, e o botão Jogar entra como convidado. A API responde em http://localhost/api/v1. O `make db-migrate` só é necessário na primeira vez e depois de cada migração nova, porque o back não roda migrações sozinho.
+
+O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros do PostHog no console são esperados enquanto a chave do `.env` for a de exemplo.
+
+Para parar: `make down`. `make help` lista os outros comandos.
+
+## Verificações do CI
+
+Os mesmos passos que o CI roda em todo PR:
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npm run test
+```
+
+## Deploy
+
+O pipeline herdado publica imagens em `ghcr.io/bolder42/iss-*` e dispara o Coolify por webhook. O ISS ainda não tem ambiente de homologação, então os workflows de CD falham de propósito até os secrets `COOLIFY_WEBHOOK_URL_STAGING`, `COOLIFY_WEBHOOK_URL_PRODUCTION` e `COOLIFY_TOKEN` existirem no repositório.

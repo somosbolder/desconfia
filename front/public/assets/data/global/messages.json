@@ -1,0 +1,34 @@
+{
+  "SYSTEM_DIALOGUES": {
+    "SCULPTURE": {
+      "SUCCESS": [
+        "Pronto! Essa é posição original da escultura. Bate com o que diz na plaquinha.",
+        "As coisas já estão começando a parecer com o que era antes."
+      ],
+      "ERROR": [
+        "Ops! Esta escultura não parece pertencer a este local.",
+        "Melhor continuar investigando."
+      ]
+    },
+    "PAINTING": {
+      "SUCCESS": [
+        "Pronto! Essa pintura fica aqui mesmo. Bate com o que diz na plaquinha.",
+        "As coisas já estão começando a parecer com o que era antes."
+      ],
+      "ERROR": [
+        "Ops! A descrição da placa não bate com essa pintura.",
+        "Melhor continuar investigando."
+      ]
+    },
+    "COSTUME": {
+      "SUCCESS": ["O manequim está completamente vestido!"],
+      "ERROR": []
+    },
+    "SPOTLIGHT": {
+      "SUCCESS": [],
+      "ERROR": [
+        "Essa não é a luz correta. Parece que preciso algo que remeta a conflitos."
+      ]
+    }
+  }
+}

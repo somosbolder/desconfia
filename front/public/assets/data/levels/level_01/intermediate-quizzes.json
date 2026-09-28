@@ -1,0 +1,73 @@
+{
+  "sculptures_done": [
+    {
+      "question": "Qual material Edgard de Souza usou nessas esculturas?",
+      "options": ["Bronze", "Argila", "Mármore", "Madeira"],
+      "explanation": "As esculturas foram fundidas em bronze."
+    },
+    {
+      "question": "Em que período foram criadas essas três esculturas?",
+      "options": ["Anos 2000", "Anos 70", "Anos 80", "Anos 90"],
+      "explanation": "As obras foram produzidas nos anos 2000."
+    },
+    {
+      "question": "Quem serviu de modelo para essas esculturas?",
+      "options": [
+        "O próprio artista",
+        "Atletas paraolímpicos",
+        "Corpos decapitados",
+        "Crianças bailarinas"
+      ],
+      "explanation": "As esculturas foram moldadas a partir do artista."
+    }
+  ],
+  "paintings_done": [
+    {
+      "question": "Qual símbolo representa Xangô na pintura 'Xangô Rodrigues Alves'?",
+      "options": ["Machado", "Pássaro", "Coroa", "Estrela"],
+      "explanation": "O machado é um símbolo de Xangô."
+    },
+    {
+      "question": "Em 'Okê Oxóssi', para onde aponta o ofá, o arco e flecha?",
+      "options": [
+        "Para cima",
+        "Para baixo",
+        "Para a esquerda",
+        "Para a direita"
+      ],
+      "explanation": "O arco aponta para o alto na pintura."
+    },
+    {
+      "question": "Qual informação sobre Abdias Nascimento é falsa?",
+      "options": [
+        "Foi membro da Academia Brasileira de Letras",
+        "Foi indicado ao Nobel da Paz",
+        "Foi exilado e viveu nos EUA",
+        "Foi poeta, professor e deputado"
+      ],
+      "explanation": "Abdias nunca integrou a ABL."
+    }
+  ],
+  "photo_done": [
+    {
+      "question": "A fotografia retrata um curumim. O que é curumim?",
+      "options": ["Uma criança", "Um peixe", "Uma casa", "Um pássaro"],
+      "explanation": "Curumim significa criança indígena."
+    },
+    {
+      "question": "Qual povo foi retratado nas fotografias de Claudia Andujar?",
+      "options": ["Yanomami", "Guarani", "Xavante", "Manau"],
+      "explanation": "Claudia Andujar fotografou os Yanomami."
+    },
+    {
+      "question": "O que aconteceu com as terras yanomami nos anos 1970?",
+      "options": [
+        "Garimpeiros tentaram invadir",
+        "Foram vendidas para uma usina",
+        "Ficaram desertas",
+        "Viraram um estacionamento"
+      ],
+      "explanation": "Garimpeiros invadiram terras yanomami."
+    }
+  ]
+}

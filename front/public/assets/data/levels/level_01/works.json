@@ -1,0 +1,217 @@
+{
+  "SCULPTURES": {
+    "edgards_sem_titulo_i_fundidos": {
+      "id": "edgards_sem_titulo_i_fundidos",
+      "type": "Sculpture",
+      "metadata": {
+        "title": "Escultura sem título (Dor de cabeça 1)",
+        "author": "Edgard de Souza",
+        "year": "2000",
+        "place": "São Paulo, SP"
+      },
+      "educational": {
+        "description": "Esta escultura mostra dois corpos colados.\n\nEdgard de Souza estudou artes em São Paulo.",
+        "medium": "Bronze fundido",
+        "opinion": "Uma escultura de duas pessoas juntas. Não sei se estão se abraçando ou se querem se soltar.",
+        "feedbackError": "Aqui deve ter algo mostrando dois corpos colados.",
+        "hint": "Observe as esculturas próximas"
+      },
+      "assets": {
+        "sprite": "edgards_sem_titulo_i_fundidos"
+      }
+    },
+    "edgards_sem_titulo_ii_flexao": {
+      "id": "edgards_sem_titulo_ii_flexao",
+      "type": "Sculpture",
+      "metadata": {
+        "title": "Escultura sem título (Dor de cabeça 2)",
+        "author": "Edgard de Souza",
+        "year": "2002",
+        "place": "São Paulo, SP"
+      },
+      "educational": {
+        "description": "Esta escultura remete à força.\n\nTransformação é um tema comum para Edgard de Souza, como em esculturas sem cabeças.",
+        "medium": "Bronze fundido",
+        "opinion": "Uma escultura de uma pessoa que parece estar mergulhando.",
+        "feedbackError": "Aqui deve ter algo mostrando um corpo que faz força.",
+        "hint": "Observe as esculturas próximas"
+      },
+      "assets": {
+        "sprite": "edgards_sem_titulo_ii_flexao"
+      }
+    },
+    "edgards_sem_titulo_iii_em_pe": {
+      "id": "edgards_sem_titulo_iii_em_pe",
+      "type": "Sculpture",
+      "metadata": {
+        "title": "Escultura sem título (Dor de cabeça 3)",
+        "author": "Edgard de Souza",
+        "year": "2005",
+        "place": "São Paulo, SP"
+      },
+      "educational": {
+        "description": "Esta escultura mostra um corpo dobrado.\n\nEstas esculturas foram feitas em bronze fundido. Edgard de Souza usou seu próprio corpo como modelo.",
+        "medium": "Bronze fundido",
+        "opinion": "Uma escultura de uma pessoa totalmente curvada. Parece que olha para seu próprio corpo.",
+        "feedbackError": "Aqui deve ter algo mostrando um corpo dobrado.",
+        "hint": "Observe as esculturas próximas"
+      },
+      "assets": {
+        "sprite": "edgards_sem_titulo_iii_em_pe"
+      }
+    }
+  },
+  "PAINTINGS": {
+    "abdiasn_xango_rodrigues_alves": {
+      "id": "abdiasn_xango_rodrigues_alves",
+      "type": "Painting",
+      "metadata": {
+        "title": "Xangô Rodrigues Alves",
+        "author": "Abdias Nascimento",
+        "year": "1970",
+        "period": "Contemporâneo",
+        "place": "Middletown, Connecticut, EUA"
+      },
+      "educational": {
+        "description": "O machado vermelho representa Xangô, justiça e poder.\n\nEssa obra homenageia um amigo que lutou com Abdias Nascimento contra o racismo.",
+        "dimensions": "154 x 102 cm",
+        "medium": "Acrílica sobre linho",
+        "opinion": "Um vermelho muito forte. Me lembra uma máscara negra com uma coroa de prata, dividida por um grande machado.",
+        "feedbackError": "Aqui deve ter algo vermelho e relacionado a Xangô.",
+        "hint": "Observe as pinturas próximas"
+      },
+      "assets": {
+        "sprite": "abdiasn_xango_rodrigues_alves"
+      }
+    },
+    "abdiasn_invocacao_noturna_oxossi": {
+      "id": "abdiasn_invocacao_noturna_oxossi",
+      "type": "Painting",
+      "metadata": {
+        "title": "Invocação noturna ao poeta Gerardo Mello Mourão: Oxóssi",
+        "author": "Abdias Nascimento",
+        "year": "1972",
+        "period": "Contemporâneo",
+        "place": "Búfalo, Nova Iorque, EUA"
+      },
+      "educational": {
+        "description": "Pássaro livre no céu.\n\nAbdias e Gerardo foram perseguidos na ditadura. Abdias também foi poeta, professor e político indicado ao Nobel da Paz.",
+        "dimensions": "152 x 102 cm",
+        "medium": "Acrílica sobre tela",
+        "opinion": "Vejo o céu em muitos tons de azul e um pássaro voando livremente. No chão tem um arco e flecha apontando para cima.",
+        "feedbackError": "Aqui deve ter algo relacionado a um pássaro no céu azul.",
+        "hint": "Observe as pinturas próximas"
+      },
+      "assets": {
+        "sprite": "abdiasn_invocacao_noturna_oxossi"
+      }
+    },
+    "abdiasn_oke_oxossi": {
+      "id": "abdiasn_oke_oxossi",
+      "type": "Painting",
+      "metadata": {
+        "title": "Okê Oxóssi",
+        "author": "Abdias Nascimento",
+        "year": "1970",
+        "period": "Contemporâneo",
+        "place": "Búfalo, Nova Iorque, EUA"
+      },
+      "educational": {
+        "description": "A bandeira do Brasil com símbolos da umbanda.\n\nOkê é saudação a Oxóssi, deus da mata. O ofá (arco e flecha) aponta para cima, passa firmeza.",
+        "dimensions": "65 x 96 cm",
+        "medium": "Acrílica sobre tela",
+        "opinion": "Parece muito a bandeira do Brasil com uma flecha, mas tem poucas estrelas. Está escrito “okê” várias vezes?",
+        "feedbackError": "Aqui deve ter algo relacionado às cores da nossa bandeira.",
+        "hint": "Observe as pinturas próximas"
+      },
+      "assets": {
+        "sprite": "abdiasn_oke_oxossi"
+      }
+    },
+    "abdiasn_oxum_em_extase": {
+      "id": "abdiasn_oxum_em_extase",
+      "type": "Painting",
+      "metadata": {
+        "title": "Oxum em êxtase",
+        "author": "Abdias Nascimento",
+        "year": "1975",
+        "period": "Contemporâneo",
+        "place": "Búfalo, Nova Iorque, EUA"
+      },
+      "educational": {
+        "description": "Retrata em cores vibrantes Oxum, deusa das águas doces.\n\nAbdias Nascimento fundou o Teatro Experimental do Negro e o Museu da Arte Negra.",
+        "dimensions": "106 x 157 cm",
+        "medium": "Acrílica sobre tela",
+        "opinion": "Que pintura colorida! Mostra uma linda moça coroada, com os olhos cobertos e estrelas multicor em seu peito.",
+        "feedbackError": "Aqui deve ter algo muito colorido e relacionado à Oxum.",
+        "hint": "Observe as pinturas próximas"
+      },
+      "assets": {
+        "sprite": "abdiasn_oxum_em_extase"
+      }
+    }
+  },
+  "PHOTOS": {
+    "chunk_1-1": {
+      "id": "chunk_1-1",
+      "type": "Photo",
+      "parent_id": "candujar_sem_titulo_yanomami",
+      "metadata": { "title": "Sem título (Yanomami)", "part": "1/4" },
+      "educational": {
+        "opinion": "Uma foto rasgada! Está em preto e branco e parece ser o teto de algum lugar.",
+        "hint": "Observe os pedaços de foto próximos"
+      }
+    },
+    "chunk_1-2": {
+      "id": "chunk_1-2",
+      "type": "Photo",
+      "parent_id": "candujar_sem_titulo_yanomami",
+      "metadata": { "title": "Sem título (Yanomami)", "part": "2/4" },
+      "educational": {
+        "opinion": "Uma foto rasgada! Vejo a claridade entrando pelos buracos.",
+        "hint": "Observe os pedaços de foto próximos"
+      }
+    },
+    "chunk_1-3": {
+      "id": "chunk_1-3",
+      "type": "Photo",
+      "parent_id": "candujar_sem_titulo_yanomami",
+      "metadata": { "title": "Sem título (Yanomami)", "part": "3/4" },
+      "educational": {
+        "opinion": "Uma foto rasgada! Parece a entrada de um lugar e chão de terra batida.",
+        "hint": "Observe os pedaços de foto próximos"
+      }
+    },
+    "chunk_1-4": {
+      "id": "chunk_1-4",
+      "type": "Photo",
+      "parent_id": "candujar_sem_titulo_yanomami",
+      "metadata": { "title": "Sem título (Yanomami)", "part": "4/4" },
+      "educational": {
+        "opinion": "Uma foto rasgada! É de uma criança iluminada.",
+        "hint": "Observe os pedaços de foto próximos"
+      }
+    },
+    "candujar_sem_titulo_yanomami": {
+      "id": "candujar_sem_titulo_yanomami",
+      "type": "Photo",
+      "metadata": {
+        "title": "Fotografia sem título (Yanomami)",
+        "author": "Claudia Andujar",
+        "year": "1976",
+        "place": "Catrimani, RR"
+      },
+      "educational": {
+        "description": "Foto preto e branco dum curumim numa casa comunitária.\n\nClaudia retratou o cotidiano dos yanomamis. Nos anos 70, tentaram invadir suas terras.",
+        "dimensions": "90 x 60 cm",
+        "medium": "Gelatina de prata sobre papel Ilford Multigrade",
+        "opinion": "Essa é uma foto muito legal! A luz do sol invade a oca comunitária e ilumina uma criança.",
+        "feedbackError": "Aqui deve ter outro pedaço da fotografia.",
+        "hint": "Observe os pedaços de foto próximos"
+      },
+      "assets": {
+        "sprite": "candujar_sem_titulo_yanomami"
+      }
+    }
+  }
+}

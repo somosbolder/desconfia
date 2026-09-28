@@ -1,0 +1,28 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.4.13/schema.json",
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
+  "linter": {
+    "enabled": true,
+    "rules": { "recommended": true },
+    "domains": { "react": "none" }
+  },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/dist",
+      "!**/.turbo",
+      "!**/.agents",
+      "!**/front/public/assets/maps"
+    ]
+  },
+  "overrides": [
+    {
+      "includes": ["back/src/**/*.ts", "back/test/**/*.ts"],
+      "linter": { "rules": { "style": { "useImportType": "off" } } }
+    }
+  ]
+}

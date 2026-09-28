@@ -5,7 +5,7 @@ type: Epic
 labels: epic
 ---
 
-<!-- Seja objetivo. Apague o que não se aplica. Vincule as tasks como sub-issues. -->
+<!-- Seja objetivo, sem travessão e sem parênteses. Apague o que não se aplica. Vincule as tasks como sub-issues. -->
 
 ## Objetivo
 

@@ -230,7 +230,7 @@ export function ComicSequence({
         {preloaded &&
           panels.slice(0, mountedThrough + 1).map((p, i) => (
             <div
-              key={i}
+              key={p.src}
               style={{
                 marginRight: i < panels.length - 1 ? gap : 0,
                 flex: "none",

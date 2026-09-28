@@ -239,10 +239,7 @@ export default function PhaserGame() {
     >
       {isLoading &&
         (loadingLevelId ? (
-          <LoadingGameScreen
-            levelId={loadingLevelId}
-            progress={loadingProgress}
-          />
+          <LoadingGameScreen progress={loadingProgress} />
         ) : (
           <LoadingScreen />
         ))}

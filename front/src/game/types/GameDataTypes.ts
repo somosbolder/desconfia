@@ -21,36 +21,6 @@ export interface MissionDef {
   steps: MissionStepDef[];
 }
 
-export interface ContentMetadata {
-  title: string;
-  author: string;
-  description: string;
-  year?: string;
-  period?: string;
-  part?: string;
-  dimensions?: string;
-  medium?: string;
-  place?: string;
-}
-
-export interface ContentEducational {
-  feedbackError?: string;
-  opinion?: string;
-  hint?: string;
-}
-
-export interface ContentAssets {
-  sprite: string;
-}
-
-export interface WorkData {
-  id: string;
-  type: string;
-  metadata: ContentMetadata;
-  educational: ContentEducational;
-  assets: ContentAssets;
-}
-
 export interface NpcDialogues {
   intro: string[];
   collecting: string[];
@@ -63,26 +33,8 @@ export interface NpcData {
   dialogues?: NpcDialogues;
 }
 
-export interface WorksJson {
-  PAINTINGS: Record<string, WorkData>;
-  SCULPTURES: Record<string, WorkData>;
-  PHOTOS: Record<string, WorkData>;
-  POSTERS: Record<string, WorkData>;
-  [key: string]: Record<string, WorkData> | undefined;
-}
-
 export interface NpcsJson {
   npcs: Record<string, NpcData>;
-}
-
-export interface MessagesJson {
-  SYSTEM_DIALOGUES: {
-    [category: string]: {
-      SUCCESS: string[];
-      ERROR: string[];
-    };
-  };
-  [key: string]: unknown;
 }
 
 export interface CollectibleMetadata {
@@ -120,13 +72,11 @@ export interface CollectibleData {
 }
 
 export interface CollectiblesJson {
-  CLUE_VILLAIN: Record<string, CollectibleData>;
+  COLLECTIBLE: Record<string, CollectibleData>;
 }
 
 export interface ContentJson {
-  works: WorksJson;
   npcs: Record<string, NpcData>;
-  messages: MessagesJson;
   collectibles: CollectiblesJson;
 }
 
@@ -151,14 +101,4 @@ export interface InteractionSubmittedData {
   instanceId: string;
   placedItems: (string | null)[];
   [key: string]: unknown;
-}
-
-export interface LabelInfoData {
-  title: string;
-  author: string;
-  description: string;
-  year?: string;
-  dimensions?: string;
-  medium?: string;
-  place?: string;
 }

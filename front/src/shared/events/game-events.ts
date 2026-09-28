@@ -56,10 +56,6 @@ export interface CollectiblesSyncData {
     name: string;
     category: string;
     collected: boolean;
-    board?: {
-      position: { x: number; y: number; rotation: number };
-      connectedTo: string[];
-    };
     educational?: { description: string; medium?: string; opinion?: string };
     metadata?: {
       title: string;
@@ -68,73 +64,6 @@ export interface CollectiblesSyncData {
       place?: string;
     };
   }[];
-}
-
-export interface ChunkSelectorOpenData {
-  instanceId: string;
-  availableItems: { id: string; name: string; levelId: string }[];
-  filledSlots: (string | null)[];
-  expectedSlots: string[];
-}
-
-export interface CostumeSelectorOpenData {
-  instanceId: string;
-  correctCostume: string;
-  equippedParts: {
-    head: string | null;
-    torso: string | null;
-    feet: string | null;
-  };
-  lockedParts: { head: boolean; torso: boolean; feet: boolean };
-}
-
-export interface ChunkSelectorSubmitData {
-  instanceId: string;
-  placedItems: (string | null)[];
-}
-
-export interface ChunkSlotPlacedData {
-  instanceId: string;
-  slotIndex: number;
-  itemId: string;
-}
-
-export interface ChunkSlotRejectedData {
-  instanceId: string;
-  slotIndex: number;
-  itemId: string;
-}
-
-export interface StepSequenceOpenData {
-  instanceId: string;
-  videoPath: string;
-  availableSteps: { id: string; name: string; imagePath: string }[];
-  expectedSequence: string[];
-  filledSlots?: (string | null)[];
-}
-
-export interface StepSequenceSubmitData {
-  instanceId: string;
-  placedSteps: (string | null)[];
-}
-
-export interface StepSlotData {
-  instanceId: string;
-  slotIndex: number;
-  stepId: string;
-}
-
-/**
- * One failed submit, not one wrong slot: a blind first try emits a
- * `ui:step-rejected` per wrong slot, which would read as several failures.
- * The player's unit of error on a sequence puzzle is the attempt.
- */
-export interface StepSequenceRejectedData {
-  instanceId: string;
-  attemptNumber: number;
-  wrongCount: number;
-  correctCount: number;
-  totalSlots: number;
 }
 
 export interface ToastShowData {
@@ -179,33 +108,8 @@ export interface CanvasViewportData {
   scaleY: number;
 }
 
-import type { LabelInfoData } from "@/game/types/GameDataTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
 import type { IntroConfig } from "@/ui/intro/types";
-
-export type { LabelInfoData };
-
-export type GeniusColor = "green" | "red" | "yellow" | "blue";
-
-export interface GeniusSequenceOpenData {
-  instanceId: string;
-}
-
-export interface GeniusSequenceCompleteData {
-  instanceId: string;
-}
-
-export interface GeniusSequenceRejectedData {
-  instanceId: string;
-  attemptNumber: number;
-  wrongCount: number;
-  correctCount: number;
-  totalRounds: number;
-}
-
-export interface GeniusSoundNoteData {
-  color: GeniusColor;
-}
 
 export interface GameEventMap {
   "game:ready": { userId: string };
@@ -223,49 +127,6 @@ export interface GameEventMap {
   "collectible:collectibles-sync": CollectiblesSyncData;
   "ui:controls-overlay": ControlsOverlayData;
   "sidebar:toggled": SidebarToggleData;
-  "ui:chunk-selector-open": ChunkSelectorOpenData;
-  "ui:chunk-selector-close": undefined;
-  "ui:chunk-selector-submit": ChunkSelectorSubmitData;
-  "ui:costume-selector-open": CostumeSelectorOpenData;
-  "ui:costume-selector-close": undefined;
-  "ui:band-panel-open": { instanceId: string; id: string; options: string[] };
-  "ui:band-panel-close": undefined;
-  "ui:band-choice-rejected": { instanceId: string; musicianId: string };
-  "ui:band-confirm": { instanceId: string; musicianId: string };
-  "ui:costume-part-rejected": {
-    instanceId: string;
-    partType: string;
-    partId: string | null;
-    reason: string;
-  };
-  "ui:costume-part-selected": {
-    instanceId: string;
-    partType: string;
-    partId: string;
-    isCorrect: boolean;
-    isLocked: boolean;
-  };
-  "ui:costume-confirm": {
-    instanceId: string;
-    equippedParts: {
-      head: string | null;
-      torso: string | null;
-      feet: string | null;
-    };
-  };
-  "ui:step-sequence-open": StepSequenceOpenData;
-  "ui:step-sequence-close": undefined;
-  "ui:step-sequence-submit": StepSequenceSubmitData;
-  "ui:step-placed": StepSlotData;
-  "ui:step-rejected": StepSlotData;
-  "ui:step-sequence-rejected": StepSequenceRejectedData;
-  "ui:genius-sequence-open": GeniusSequenceOpenData;
-  "ui:genius-sequence-close": undefined;
-  "ui:genius-sequence-complete": GeniusSequenceCompleteData;
-  "ui:genius-sequence-rejected": GeniusSequenceRejectedData;
-  "ui:sound-genius-note": GeniusSoundNoteData;
-  "ui:chunk-slot-placed": ChunkSlotPlacedData;
-  "ui:chunk-slot-rejected": ChunkSlotRejectedData;
   "ui:toast-show": ToastShowData;
   "ui:sound-click": undefined;
   "ui:sound-hover": undefined;
@@ -281,8 +142,6 @@ export interface GameEventMap {
   "dialogue:queue-cleared": undefined;
   "dialogue:camera-sync": DialogueCameraSyncData;
   "canvas:viewport-changed": CanvasViewportData;
-  "ui:label-show": LabelInfoData;
-  "ui:label-hide": undefined;
   "ui:badge-gallery-toggle": BadgeGalleryToggleData;
   "badge:unlocked": BadgeUnlockedData;
   "progression:updated": UserProgressState;
@@ -290,8 +149,6 @@ export interface GameEventMap {
   "intro:complete": { levelId: string };
   "intro:rollout-start": { levelId: string };
   "star-animation-complete": undefined;
-  "ladder:cinematic-complete": undefined;
   "tutorial:shown": { tutorialId: string };
   "tutorial:dismissed": { tutorialId: string };
-  "ui:evidence-board-open-with-clue": { clueId: string | null };
 }

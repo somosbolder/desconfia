@@ -1,7 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { act } from "react";
-import { EventBus } from "@/shared/events/event-bus";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 import GameOverlay from "./GameOverlay";
 
@@ -38,10 +37,6 @@ jest.mock("@/ui/panels/BadgeGalleryPanel", () => ({
   default: () => null,
 }));
 
-jest.mock("@/ui/panels/ChunkSelectorPanel", () => ({
-  ChunkSelectorPanel: () => null,
-}));
-
 jest.mock("@/ui/panels/ControlsPanel", () => ({
   ControlsPanel: () => null,
 }));
@@ -52,10 +47,6 @@ jest.mock("@/ui/panels/DialoguePanel", () => ({
 
 jest.mock("@/ui/panels/ErrorBoundary", () => ({
   ErrorBoundary: ({ children }: { children: ReactNode }) => children,
-}));
-
-jest.mock("@/ui/panels/LabelPanel", () => ({
-  LabelPanel: () => null,
 }));
 
 jest.mock("@/ui/panels/ToastNotification", () => ({
@@ -93,8 +84,6 @@ describe("GameOverlay", () => {
       sidebarOpen: false,
       controlsOpen: false,
       badgeGalleryOpen: false,
-      chunkSelectorOpen: false,
-      labelData: null,
       introData: null,
     });
   });
@@ -109,121 +98,6 @@ describe("GameOverlay", () => {
     });
 
     expect(useGameUIStore.getState().sidebarOpen).toBe(true);
-  });
-
-  it("closes the label when Escape is pressed while a label is open", () => {
-    useGameUIStore.setState({
-      gameStarted: true,
-      labelData: { title: "Obra", author: "Art", description: "Desc" },
-    });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: "Escape" });
-    });
-
-    expect(useGameUIStore.getState().labelData).toBeNull();
-  });
-
-  it("closes the label when E is pressed while a label is open", () => {
-    useGameUIStore.setState({
-      gameStarted: true,
-      labelData: { title: "Obra", author: "Art", description: "Desc" },
-    });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: "e" });
-    });
-
-    expect(useGameUIStore.getState().labelData).toBeNull();
-  });
-
-  it("closes the label when SPACE is pressed while a label is open", () => {
-    useGameUIStore.setState({
-      gameStarted: true,
-      labelData: { title: "Obra", author: "Art", description: "Desc" },
-    });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: " " });
-    });
-
-    expect(useGameUIStore.getState().labelData).toBeNull();
-  });
-
-  it("emits ui:label-hide when closing the label via keyboard", () => {
-    const emitSpy = jest.spyOn(EventBus, "emit");
-    useGameUIStore.setState({
-      gameStarted: true,
-      labelData: { title: "Obra", author: "Art", description: "Desc" },
-    });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: "e" });
-    });
-
-    expect(emitSpy).toHaveBeenCalledWith("ui:label-hide", undefined);
-    emitSpy.mockRestore();
-  });
-
-  it("keeps showing labels after a scene-scoped subscriber unsubscribes", () => {
-    useGameUIStore.setState({ gameStarted: true, labelData: null });
-
-    render(<GameOverlay />);
-
-    // The Game scene subscribes to ui:label-show too and drops its listener on
-    // SHUTDOWN. Tearing that listener down must not detach the overlay's, or the
-    // label panel never renders while movement stays locked (issue #752).
-    const sceneHandler = jest.fn();
-    const unsubscribeScene = EventBus.on("ui:label-show", sceneHandler);
-    unsubscribeScene();
-
-    act(() => {
-      EventBus.emit("ui:label-show", {
-        title: "Obra",
-        author: "Art",
-        description: "Desc",
-      });
-    });
-
-    expect(sceneHandler).not.toHaveBeenCalled();
-    expect(useGameUIStore.getState().labelData).toEqual({
-      title: "Obra",
-      author: "Art",
-      description: "Desc",
-    });
-  });
-
-  it("does not close the label when E is pressed and no label is open", () => {
-    useGameUIStore.setState({ gameStarted: true, labelData: null });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: "e" });
-    });
-
-    // labelData should remain null (no crash, no state change)
-    expect(useGameUIStore.getState().labelData).toBeNull();
-  });
-
-  it("does not close the label when SPACE is pressed and no label is open", () => {
-    useGameUIStore.setState({ gameStarted: true, labelData: null });
-
-    render(<GameOverlay />);
-
-    act(() => {
-      fireEvent.keyDown(window, { key: " " });
-    });
-
-    expect(useGameUIStore.getState().labelData).toBeNull();
   });
 
   it("does not render ToastNotification when gameStarted is false", () => {

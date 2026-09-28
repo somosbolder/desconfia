@@ -43,10 +43,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     ],
     avoidRepeat: true,
   },
-  {
-    key: "sfx.ladder.drop",
-    path: "sound/sfx/object.drop_1.mp3",
-  },
   // Player movement
   {
     key: "sfx.player.footstep",
@@ -60,9 +56,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
   { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
-  // Rat
-  { key: "sfx.rat.squeak", path: "sound/sfx/rat.squeak.mp3" },
-  { key: "sfx.rat.flee", path: "sound/sfx/rat.flee.mp3" },
   // Magnifying glass
   { key: "sfx.magnifying.up", path: "sound/sfx/magnifying.up.mp3" },
   { key: "sfx.magnifying.down", path: "sound/sfx/magnifying.down.mp3" },
@@ -81,14 +74,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   { key: "sfx.level.complete", path: "sound/sfx/puzzle.succeed.ogg" },
   { key: "sfx.star.earned", path: "sound/sfx/star_sound.mp3" },
   { key: "sfx.object.drop", path: "sound/sfx/object.drop_5.mp3" },
-  // Switches
-  { key: "sfx.switch", path: "sound/sfx/switch.ogg" },
-  { key: "sfx.light_bar.fix", path: "sound/sfx/light_bar_fix.ogg" },
-  // Genius sequence minigame notes
-  { key: "sfx.genius.green", path: "sound/notes/C3.wav" },
-  { key: "sfx.genius.red", path: "sound/notes/D3.wav" },
-  { key: "sfx.genius.yellow", path: "sound/notes/E3.wav" },
-  { key: "sfx.genius.blue", path: "sound/notes/F3.wav" },
 ];
 
 /**

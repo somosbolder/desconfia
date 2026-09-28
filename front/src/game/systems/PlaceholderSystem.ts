@@ -1,17 +1,14 @@
 import * as Phaser from "phaser";
 import { LayoutConfig } from "../constants/LayoutConfig";
-import { CostumeMechanicHandler } from "../mechanics/handlers/CostumeMechanicHandler";
 import type { CarryableItem } from "../objects/interactives/CarryableItem";
 import type { DraggableItem } from "../objects/interactives/DraggableItem";
-import { InteractiveType } from "../types/InteractiveTypes";
+import type { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import {
   getInteractionConfig,
   type InteractionPoint,
   resolveInteractionPoint,
 } from "./placeholderInteraction";
-
-const BAND_CONFIRM_Y_OFFSET = 65;
 
 export interface PlaceholderInstance {
   area: Phaser.Geom.Rectangle;
@@ -91,12 +88,7 @@ export class PlaceholderSystem {
         type: typeStr as InteractiveType,
         id: targetId,
         options,
-        state:
-          typeStr === InteractiveType.PHOTO
-            ? { filledSlots: [null, null, null, null] }
-            : typeStr === InteractiveType.COSTUME
-              ? { ...CostumeMechanicHandler.createInitialState() }
-              : {},
+        state: {},
         scale: rawScale !== undefined ? Number(rawScale) : undefined,
         texture: customTexture as string | undefined,
         alpha: rawAlpha !== undefined ? Number(rawAlpha) : undefined,
@@ -137,90 +129,10 @@ export class PlaceholderSystem {
 
     const primaryId = Array.isArray(config.id) ? config.id[0] : config.id;
 
-    if (config.type === InteractiveType.PHOTO) {
-      const cellW = 122;
-      const cellH = 80;
-      const container = this.scene.add.container(
-        rect.centerX,
-        rect.centerY + (config.yOffset ?? 0),
-      );
-
-      for (let i = 0; i < 4; i++) {
-        const cell = this.scene.add.image(0, 0, "rec");
-        cell.setDisplaySize(cellW, cellH);
-        cell.setAlpha(config.alpha !== undefined ? config.alpha : 0.45);
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        cell.setPosition(
-          col === 0 ? -cellW / 2 : cellW / 2,
-          row === 0 ? -cellH / 2 : cellH / 2,
-        );
-        container.add(cell);
-      }
-      container.setDepth(10);
-      instance.hintSprite = container;
-    } else if (config.type === InteractiveType.COSTUME) {
-      const { TEXTURES, PART_DEFAULTS } = LayoutConfig.COSTUME;
-      const container = this.scene.add.container(rect.centerX, rect.centerY);
-
-      const scale = config.scale ?? 1;
-      instance.state = { ...(instance.state || {}), costumeScale: scale };
-
-      // Container children are never visited by Game.setupLighting() — it only
-      // walks the scene's top-level display list, and Phaser Containers don't
-      // support the Lighting component anyway. Enable lighting on each part
-      // image directly so costumes react to dynamic lights.
-      const isWebGL = this.scene.renderer.type === Phaser.WEBGL;
-
-      const pedestalConfig = LayoutConfig.COSTUME.PEDESTAL_DEFAULT;
-      const pedestal = this.scene.add.image(0, 0, "pedestal");
-      pedestal.setDisplaySize(
-        pedestal.width * pedestalConfig.scale,
-        pedestal.height * pedestalConfig.scale,
-      );
-      pedestal.setOrigin(pedestalConfig.originX, pedestalConfig.originY);
-      pedestal.setPosition(0, pedestalConfig.yOffset * scale);
-      if (isWebGL) pedestal.setLighting(true);
-      container.add(pedestal);
-
-      const cells = TEXTURES.map((textureKey) => {
-        const partName = textureKey.replace("dummy_", "") as
-          | "head"
-          | "torso"
-          | "feet";
-        const cell = this.scene.add.image(0, 0, textureKey);
-        if (isWebGL) cell.setLighting(true);
-        return { partName, cell };
-      });
-
-      let nextBottomY = Math.round(pedestalConfig.yOffset * scale);
-      for (const partName of ["feet", "torso", "head"] as const) {
-        const entry = cells.find((c) => c.partName === partName);
-        if (!entry) continue;
-        const { cell } = entry;
-        const partConfig = PART_DEFAULTS[partName];
-        const gap = partConfig.gap ?? 0;
-
-        nextBottomY -= gap * scale;
-        cell.setDisplaySize(cell.width * scale, cell.height * scale);
-        cell.setOrigin(partConfig.originX, 1);
-        cell.setPosition(0, Math.round(nextBottomY));
-        nextBottomY -= cell.displayHeight;
-      }
-
-      for (const { cell } of cells) {
-        container.add(cell);
-      }
-      container.setDepth(10);
-      instance.hintSprite = container;
-    } else {
+    {
       let textureKey = "placeholder";
       if (config.texture) {
         textureKey = config.texture;
-      } else if (config.type === InteractiveType.PAINTING) {
-        textureKey = "standard_painting_placeholder";
-      } else if (config.type === InteractiveType.SCULPTURE) {
-        textureKey = "standard_sculpture_placeholder";
       } else if (primaryId) {
         textureKey = `${primaryId}_ph`;
       }
@@ -238,14 +150,6 @@ export class PlaceholderSystem {
       placeholder.setScale(scale);
       placeholder.setAlpha(config.alpha !== undefined ? config.alpha : 0.45);
       placeholder.setDepth(10);
-
-      if (config.type === InteractiveType.PAINTING) {
-        placeholder.setOrigin(0.5, 1);
-      }
-
-      if (config.type === InteractiveType.GENIUS_SEQUENCE) {
-        placeholder.setTint(0x4d4d4d);
-      }
 
       if (
         textureKey === "placeholder" &&
@@ -314,52 +218,18 @@ export class PlaceholderSystem {
 
       if (placeholder.yOffset !== undefined) {
         item.y = placeholder.area.centerY + placeholder.yOffset;
-      } else if (item.interactiveType !== InteractiveType.SCULPTURE) {
+      } else {
         item.y = placeholder.area.centerY;
       }
 
       item.disableInteractive();
 
-      if (placeholder.type === InteractiveType.POSTER) {
-        // For posters: destroy the placeholder hint sprite and replace it
-        // with the combined (frame + poster) filled texture image.
-        if (placeholder.hintSprite) {
-          if (placeholder.hintSprite instanceof Phaser.GameObjects.Sprite) {
-            placeholder.hintSprite.stop();
-          }
-          placeholder.hintSprite.destroy();
-          placeholder.hintSprite = undefined;
+      if (placeholder.hintSprite) {
+        if (placeholder.hintSprite instanceof Phaser.GameObjects.Sprite) {
+          placeholder.hintSprite.stop();
         }
-
-        const filledKey = placeholder.filledTexture ?? `${item.itemId}_placed`;
-        const filledSprite = this.scene.add.image(
-          placeholder.area.centerX,
-          placeholder.area.centerY + (placeholder.yOffset ?? 0),
-          filledKey,
-        );
-        if (placeholder.filledScale !== undefined) {
-          filledSprite.setScale(placeholder.filledScale);
-        }
-        filledSprite.setDepth(10);
-        // Placeholder hint sprites have lighting enabled as of
-        // Game.setupLighting(), which only runs once at scene start. This
-        // replacement sprite is created later, so it needs lighting enabled
-        // explicitly to react to dynamic lights.
-        if (this.scene.renderer.type === Phaser.WEBGL) {
-          filledSprite.setLighting(true);
-        }
-        placeholder.hintSprite = filledSprite;
-
-        // Hide the carried item — the filled sprite replaces it visually
-        item.setVisible(false);
-      } else {
-        if (placeholder.hintSprite) {
-          if (placeholder.hintSprite instanceof Phaser.GameObjects.Sprite) {
-            placeholder.hintSprite.stop();
-          }
-          placeholder.hintSprite.destroy();
-          placeholder.hintSprite = undefined;
-        }
+        placeholder.hintSprite.destroy();
+        placeholder.hintSprite = undefined;
       }
 
       const body = item.body as Phaser.Physics.Arcade.Body;
@@ -508,72 +378,10 @@ export class PlaceholderSystem {
     }
   }
 
-  public updatePhotoCell(
-    instanceId: string,
-    slotIndex: number,
-    chunkTextureKey: string,
-  ) {
-    const p = this.getPlaceholderByInstanceId(instanceId);
-    if (!p) return;
-    const hint = p.hintSprite;
-    if (!(hint instanceof Phaser.GameObjects.Container)) return;
-    const cell = hint.getAt(slotIndex);
-    if (cell instanceof Phaser.GameObjects.Image) {
-      cell.setTexture(chunkTextureKey);
-      cell.setDisplaySize(122, 80);
-      cell.setAlpha(1);
-    }
-  }
-
-  public updateCostumePart(
-    instanceId: string,
-    partType: "head" | "torso" | "feet",
-    textureKey: string,
-  ) {
-    const p = this.getPlaceholderByInstanceId(instanceId);
-    if (!p) return;
-    const hint = p.hintSprite;
-    if (!(hint instanceof Phaser.GameObjects.Container)) return;
-
-    const slotIndex =
-      LayoutConfig.COSTUME.TEXTURES.findIndex((t) =>
-        t.endsWith(`_${partType}`),
-      ) + 1;
-    if (slotIndex <= 0) return;
-
-    const cell = hint.getAt(slotIndex);
-    if (!(cell instanceof Phaser.GameObjects.Image)) return;
-
-    const scale = (p.state?.costumeScale as number | undefined) ?? 1;
-    cell.setTexture(textureKey);
-    cell.setDisplaySize(cell.width * scale, cell.height * scale);
-  }
-
-  public updateBandMember(instanceId: string, textureKey: string) {
-    const p = this.getPlaceholderByInstanceId(instanceId);
-    if (!p || !(p.hintSprite instanceof Phaser.GameObjects.Sprite)) return;
-    p.hintSprite.play(`${textureKey}_anim`, true);
-    p.hintSprite.setAlpha(1);
-    p.hintSprite.y -= BAND_CONFIRM_Y_OFFSET;
-  }
-
   public lockPlaceholder(instanceId: string) {
     const p = this.getPlaceholderByInstanceId(instanceId);
     if (p) {
-      if (
-        p.type === InteractiveType.GENIUS_SEQUENCE &&
-        p.hintSprite instanceof Phaser.GameObjects.Sprite
-      ) {
-        p.hintSprite.setAlpha(1);
-        p.hintSprite.clearTint();
-        p.hintSprite.play("accordion_open_anim", true);
-      } else if (
-        p.type !== InteractiveType.PHOTO &&
-        p.type !== InteractiveType.COSTUME &&
-        p.type !== InteractiveType.STEP_SEQUENCE &&
-        p.type !== InteractiveType.BAND &&
-        p.hintSprite
-      ) {
+      if (p.hintSprite) {
         if (p.hintSprite instanceof Phaser.GameObjects.Sprite) {
           p.hintSprite.stop();
         }
@@ -599,16 +407,6 @@ export class PlaceholderSystem {
     const categoryPlaceholders = this.placeholders.filter(
       (p) => p.type === type,
     );
-
-    if (type === InteractiveType.PHOTO) {
-      const placeholder = categoryPlaceholders[0];
-      if (!placeholder) return { filled: 0, total: 0 };
-      const filledSlots =
-        (placeholder.state?.filledSlots as (string | null)[] | undefined) ?? [];
-      const total = filledSlots.length;
-      const filled = filledSlots.filter((s) => s !== null).length;
-      return { filled, total };
-    }
 
     const total = categoryPlaceholders.length;
     const filled = categoryPlaceholders.filter((p) => p.isFilled).length;

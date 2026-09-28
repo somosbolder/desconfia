@@ -3,7 +3,6 @@ import { AudioManager } from "../audio";
 import { Actions } from "../constants/KeyBindings";
 import { getKeys } from "../systems/InputManager";
 import type { IPlayerState } from "../types/EntityTypes";
-import { InteractiveType } from "../types/InteractiveTypes";
 import type { CarryableItem } from "./interactives/CarryableItem";
 import type { DraggableItem } from "./interactives/DraggableItem";
 import {
@@ -27,7 +26,6 @@ export class Player
 
   private draggableRegistry: DraggableItem[] = [];
   private carryableRegistry: CarryableItem[] = [];
-  private inventory: CarryableItem[] = [];
   private grabbedItem: DraggableItem | null = null;
   public carriedItem: CarryableItem | null = null;
   public isGrabbing: boolean = false;
@@ -48,23 +46,6 @@ export class Player
   private lastInputTime: number = Date.now();
 
   private collisionLayers: Phaser.Tilemaps.TilemapLayer[] = [];
-
-  /** Reference to the moving platform the player is standing on. */
-  private standingPlatform: Phaser.Physics.Arcade.Sprite | null = null;
-
-  /** True while the body's max Y velocity is temporarily raised for a launch (e.g. trampoline). */
-  private launchMaxVelocityBoosted = false;
-
-  /**
-   * True from the moment launch() is called until the player actually
-   * leaves the ground. Suppresses the blocked.down -> hasJumped reset for
-   * that span, since the collider callback that calls launch() runs earlier
-   * in the same frame's physics step and blocked.down can still read true
-   * from that same contact. Tracking by "still touching ground" rather than
-   * velocity sign keeps this from misfiring while riding a platform upward,
-   * where velocity.y is legitimately negative every frame.
-   */
-  private suppressGroundedJumpReset = false;
 
   /**
    * Play an animation and, if it wasn't already playing, resync the hitbox
@@ -354,34 +335,9 @@ export class Player
 
     const body = this.body as Phaser.Physics.Arcade.Body;
 
-    // Clear standing platform if player is no longer on ground
-    if (!body?.blocked.down) {
-      this.standingPlatform = null;
-    }
-
     if (body.blocked.down) {
-      if (this.suppressGroundedJumpReset) {
-        // Still touching the surface that launched us this frame; hold off
-        // on re-arming jump until we've actually left the ground.
-      } else {
-        this.lastOnGroundTime = _ts;
-        this.hasJumped = false;
-      }
-    } else {
-      this.suppressGroundedJumpReset = false;
-    }
-
-    // Once the boosted launch has decayed back under the normal jump/fall
-    // speed, restore the regular max Y velocity so normal falls stay capped.
-    if (
-      this.launchMaxVelocityBoosted &&
-      body.velocity.y > -PLAYER_PHYSICS.MAX_VELOCITY.Y
-    ) {
-      body.setMaxVelocity(
-        PLAYER_PHYSICS.MAX_VELOCITY.X,
-        PLAYER_PHYSICS.MAX_VELOCITY.Y,
-      );
-      this.launchMaxVelocityBoosted = false;
+      this.lastOnGroundTime = _ts;
+      this.hasJumped = false;
     }
 
     const isJumpPlaying =
@@ -703,19 +659,6 @@ export class Player
       this.setVelocityY(PLAYER_MOVEMENT.JUMP_VELOCITY_Y);
       AudioManager.playSfx("sfx.player.jump", 0.4);
 
-      // Add platform inertia: inherit horizontal velocity from moving platform
-      if (this.standingPlatform) {
-        const platform = this
-          .standingPlatform as import("./MovingPlatform").MovingPlatform;
-        if (typeof platform.getVelocity === "function") {
-          const platformVel = platform.getVelocity();
-          // Only inherit horizontal velocity to preserve jump height
-          // Vertical inheritance would affect jump physics when platform moves up/down
-          const INERTIA_FACTOR = 2.5;
-          this.body.velocity.x += platformVel.x * INERTIA_FACTOR;
-        }
-      }
-
       const jumpAnim = this.isCarrying
         ? PLAYER_ANIMS.CARRY_JUMP.key
         : PLAYER_ANIMS.JUMP.key;
@@ -801,16 +744,6 @@ export class Player
 
   private tryToggleCarry(): boolean {
     if (this.isCarrying && this.carriedItem) {
-      const body = this.body as Phaser.Physics.Arcade.Body | null;
-      const carriedType = this.carriedItem.interactiveType;
-      const requiresGroundToDrop =
-        carriedType === InteractiveType.POSTER ||
-        carriedType === InteractiveType.PAINTING;
-
-      if (requiresGroundToDrop && !body?.blocked.down) {
-        return false;
-      }
-
       this.carriedItem.setCarried(false);
       this.scene.events.emit("item-dropped", this.carriedItem);
       this.carriedItem = null;
@@ -823,15 +756,6 @@ export class Player
     const closestItem = this.getNearbyCarryableItem();
 
     if (closestItem) {
-      if (closestItem.interactiveType === InteractiveType.PHOTO_CHUNK) {
-        this.inventory.push(closestItem);
-        closestItem.setCarried(true);
-        closestItem.setVisible(false);
-
-        this.emit("item-interacted", closestItem);
-        return true;
-      }
-
       this.isCarrying = true;
       this.carriedItem = closestItem;
       this.carriedItem.setCarried(true);
@@ -841,54 +765,6 @@ export class Player
       return true;
     }
     return false;
-  }
-
-  public getInventory(): CarryableItem[] {
-    return this.inventory;
-  }
-
-  public removeFromInventory(itemId: string) {
-    this.inventory = this.inventory.filter((item) => item.itemId !== itemId);
-  }
-
-  /**
-   * Set the platform the player is currently standing on.
-   * Called from collision callbacks when player lands on a moving platform.
-   */
-  public setStandingPlatform(
-    platform: Phaser.Physics.Arcade.Sprite | null,
-  ): void {
-    this.standingPlatform = platform;
-  }
-
-  /**
-   * Launches the player upward with the given velocity (negative = up),
-   * bypassing the normal jump-key/coyote-time gating. If the requested
-   * velocity exceeds the regular max Y velocity (e.g. a strong trampoline),
-   * temporarily raises the cap so the launch isn't clamped; it's restored
-   * once the boost decays back under the normal jump/fall speed.
-   */
-  public launch(velocityY: number): void {
-    const body = this.body as Phaser.Physics.Arcade.Body;
-    const requiredMaxY = Math.max(
-      PLAYER_PHYSICS.MAX_VELOCITY.Y,
-      Math.abs(velocityY),
-    );
-    if (requiredMaxY > body.maxVelocity.y) {
-      body.setMaxVelocity(body.maxVelocity.x, requiredMaxY);
-      this.launchMaxVelocityBoosted = true;
-    }
-
-    this.hasJumped = true;
-    this.suppressGroundedJumpReset = true;
-    this.standingPlatform = null;
-    this.setVelocityY(velocityY);
-    AudioManager.playSfx("sfx.player.jump", 0.4);
-
-    const jumpAnim = this.isCarrying
-      ? PLAYER_ANIMS.CARRY_JUMP.key
-      : PLAYER_ANIMS.JUMP.key;
-    this.playAnim(jumpAnim);
   }
 
   private releaseGrab() {

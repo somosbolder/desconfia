@@ -30,14 +30,6 @@ export class ProgressionService {
       updateData.completedLevels = JSON.stringify(dto.completedLevels);
     }
     if (dto.clues !== undefined) updateData.clues = JSON.stringify(dto.clues);
-    if (dto.quizResults !== undefined) {
-      updateData.quizResults = JSON.stringify(dto.quizResults);
-    }
-    if (dto.intermediateQuizResults !== undefined) {
-      updateData.intermediateQuizResults = JSON.stringify(
-        dto.intermediateQuizResults,
-      );
-    }
 
     await this.progressRepository.update(progress.id, updateData);
     return this.progressRepository.findOneOrFail({

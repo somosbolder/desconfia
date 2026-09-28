@@ -4,7 +4,6 @@ import posthog from "posthog-js";
 
 import { EventBus } from "../../shared/events/event-bus";
 import type { GameEventMap } from "../../shared/events/game-events";
-import { useDialogueStore } from "../../ui/state/dialogue-store";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager, loadGlobalAudio } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -69,7 +68,6 @@ import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
 import { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import { getInteractionConfig } from "../systems/placeholderInteraction";
-import { QuizManager } from "../systems/QuizManager";
 import { SpotlightSystem } from "../systems/SpotlightSystem";
 import { SwitchLightCinematicSystem } from "../systems/SwitchLightCinematicSystem";
 import { SwitchLightSystem } from "../systems/SwitchLightSystem";
@@ -169,7 +167,7 @@ export class Game extends Scene implements GameDataAccessor {
   public mechanicsManager!: MechanicsManager;
   public persistenceBridge!: PersistenceBridge;
   private progressionManager!: ProgressionManager;
-  private quizManager!: QuizManager;
+  private levelCompleted: boolean = false;
   private draggableItems: DraggableItem[] = [];
   private carryableItems: CarryableItem[] = [];
   private movingPlatforms: MovingPlatform[] = [];
@@ -186,8 +184,6 @@ export class Game extends Scene implements GameDataAccessor {
   private phase3Parallax?: Phase3Parallax;
   public contentData: ContentJson = {
     works: { PAINTINGS: {}, SCULPTURES: {}, PHOTOS: {}, POSTERS: {} },
-    quizzes: {},
-    intermediateQuizzes: {},
     npcs: {},
     messages: { SYSTEM_DIALOGUES: {} },
     collectibles: Game.EMPTY_COLLECTIBLES,
@@ -230,14 +226,13 @@ export class Game extends Scene implements GameDataAccessor {
     this.isBandPanelOpen = false;
     this.isGeniusSequenceOpen = false;
     this.isDialogueOpen = false;
+    this.levelCompleted = false;
     this.photoChunksCollected = 0;
     this.totalPhotoChunks = 0;
     this.itemsInteracted.clear();
     this.unsubscribeFromEventBus();
     this.contentData = {
       works: { PAINTINGS: {}, SCULPTURES: {}, PHOTOS: {}, POSTERS: {} },
-      quizzes: {},
-      intermediateQuizzes: {},
       npcs: {},
       messages: { SYSTEM_DIALOGUES: {} },
       collectibles: Game.EMPTY_COLLECTIBLES,
@@ -335,12 +330,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.levelDef.data.works.forEach((path, index) => {
       this.load.json(`${this.levelId}__works_${index}`, path);
-    });
-    this.levelDef.data.quizzes.forEach((path, index) => {
-      this.load.json(`${this.levelId}__quizzes_${index}`, path);
-    });
-    this.levelDef.data.intermediateQuizzes.forEach((path, index) => {
-      this.load.json(`${this.levelId}__intermediateQuizzes_${index}`, path);
     });
     this.levelDef.data.npcs.forEach((path, index) => {
       this.load.json(`${this.levelId}__npcs_${index}`, path);
@@ -507,32 +496,6 @@ export class Game extends Scene implements GameDataAccessor {
       },
     );
 
-    this.scoreManager.on(
-      ScoringEvents.INTERMEDIATE_QUIZ_COMPLETED,
-      (payload: any) => {
-        let targetLayerName: string | null = null;
-        if (payload.infoKey === "sculptures_done") {
-          targetLayerName = "ladder_floor1";
-        } else if (payload.infoKey === "paintings_done") {
-          targetLayerName = "ladder_floor2";
-        }
-
-        if (targetLayerName && mapData) {
-          const targetLayer = mapData.tileLayers[targetLayerName];
-          if (targetLayer) {
-            const floorNum = targetLayerName.match(/(\d+)$/)?.[1];
-            const objLayerKey = `Ladder${floorNum}`;
-            const sprite = this.ladderSprites[objLayerKey];
-            if (sprite) {
-              this.time.delayedCall(4000, () => {
-                this.ladderCinematicSystem.playCinematic(sprite, targetLayer);
-              });
-            }
-          }
-        }
-      },
-    );
-
     console.log(
       "[ScoreManager] initial payload",
       this.scoreManager.getPayload(),
@@ -616,25 +579,6 @@ export class Game extends Scene implements GameDataAccessor {
     this.analyticsSystem = new AnalyticsSystem(this);
     this.analyticsSystem.track(GameEventType.GAME_STARTED);
     this.analyticsSystem.setupAbandonmentTracking();
-
-    this.quizManager = new QuizManager(
-      {
-        getLevelId: () => this.levelId,
-        getLevelDef: () => this.levelDef,
-        getRegistry: () => this.registry,
-        getNpcs: () => this.npcs,
-        getPlayer: () => this.player,
-        getEvents: () => this.events,
-        getContentData: () => this.contentData,
-      },
-      this.scoreManager,
-      this.questManager,
-      this.progressionManager,
-      this.badgeSystem,
-      this.persistenceBridge,
-      this.analyticsSystem,
-      this.levelManager,
-    );
 
     void this.persistenceBridge.initializeProgression();
     void this.persistenceBridge.initializeCollectibles().then(async () => {
@@ -747,8 +691,6 @@ export class Game extends Scene implements GameDataAccessor {
       level_number: this.levelDef.levelNumber,
     });
 
-    this.registry.set("has_failed_quiz", 0);
-    this.registry.set("quiz_solved_after_failure", 0);
     this.registry.set("secret_clues_collected", 0);
 
     this.mechanicsManager = new MechanicsManager();
@@ -1170,29 +1112,6 @@ export class Game extends Scene implements GameDataAccessor {
             });
           }
         }
-
-        if (
-          this.contentData.intermediateQuizzes[infoKey] &&
-          !this.questManager.isIntermediateQuizDone(infoKey) &&
-          this.quizManager.getQuizMode() === "none"
-        ) {
-          if (
-            infoKey === MissionKeys.STAGE_DONE &&
-            missionId === MissionIds.CURATOR_L2
-          ) {
-            const collected = this.questManager.getCollectedInfos(
-              MissionIds.CURATOR_L2,
-            );
-            if (
-              collected.includes(MissionKeys.SCULPTURES_DONE) &&
-              collected.includes(MissionKeys.SPOTLIGHTS_DONE)
-            ) {
-              this.startIntermediateQuiz(infoKey);
-            }
-          } else {
-            this.startIntermediateQuiz(infoKey);
-          }
-        }
       },
     );
 
@@ -1231,12 +1150,12 @@ export class Game extends Scene implements GameDataAccessor {
           EventBus.emit("quest:mission-status-changed", {
             missionId: data.missionId,
             status:
-              data.status === QuestStatus.COMPLETED
-                ? "completed"
-                : data.status === QuestStatus.READY_FOR_QUIZ
-                  ? "accepted"
-                  : "accepted",
+              data.status === QuestStatus.COMPLETED ? "completed" : "accepted",
           });
+        }
+
+        if (data.status === QuestStatus.COMPLETED) {
+          this.completeLevelIfAllMissionsDone();
         }
       },
     );
@@ -1459,8 +1378,8 @@ export class Game extends Scene implements GameDataAccessor {
         LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
         LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
       );
-      // Play magnifying glass zoom-in sound only for quiz/puzzle panels
-      if (source === "quiz" || source === "puzzle") {
+      // Play magnifying glass zoom-in sound only for puzzle panels
+      if (source === "puzzle") {
         AudioManager.playSfx("sfx.magnifying.up");
       }
       this.effects.setZoom(1.2, 400);
@@ -1471,14 +1390,6 @@ export class Game extends Scene implements GameDataAccessor {
       (data?: { dismissed?: boolean; source?: string }) => {
         this.isChunkSelectorOpen = false;
         this.isDialogueOpen = false;
-
-        const isDismissed = data?.dismissed === true;
-        const hasQueuedDialogue =
-          useDialogueStore.getState().dialogueQueue.length > 0;
-
-        if (isDismissed || !hasQueuedDialogue) {
-          this.quizManager.triggerPendingIntermediateQuiz();
-        }
 
         this.time.delayedCall(200, () => {
           this.checkDialogState();
@@ -1494,8 +1405,8 @@ export class Game extends Scene implements GameDataAccessor {
           1.0,
           LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
         );
-        // Play magnifying glass zoom-out sound only for quiz/puzzle panels
-        if (data?.source === "quiz" || data?.source === "puzzle") {
+        // Play magnifying glass zoom-out sound only for puzzle panels
+        if (data?.source === "puzzle") {
           AudioManager.playSfx("sfx.magnifying.down");
         }
         this.effects.setZoom(1.0, 400);
@@ -2197,7 +2108,6 @@ export class Game extends Scene implements GameDataAccessor {
         )
       ) {
         this.completeFloor(this.scoringFloors.dance);
-        // Let the panel finish closing before the curator opens the quiz.
         const doneKey = Game.TYPE_TO_DONE_KEY[InteractiveType.STEP_SEQUENCE];
         if (doneKey) {
           this.time.delayedCall(500, () => {
@@ -2350,12 +2260,63 @@ export class Game extends Scene implements GameDataAccessor {
     return true;
   }
 
-  public startQuiz(missionId: string) {
-    this.quizManager.startQuiz(missionId);
-  }
+  /**
+   * Completes the level once every active mission is done: records the
+   * result, submits the score and saves progression.
+   */
+  private completeLevelIfAllMissionsDone() {
+    if (this.levelCompleted) return;
+    const missionIds = this.levelDef.activeMissions || [];
+    if (missionIds.length === 0) return;
+    const allDone = missionIds.every(
+      (id) => this.questManager.getStatus(id) === QuestStatus.COMPLETED,
+    );
+    if (!allDone) return;
 
-  public startIntermediateQuiz(infoKey: string) {
-    this.quizManager.startIntermediateQuiz(infoKey);
+    this.levelCompleted = true;
+    const payload = this.scoreManager.getPayload();
+
+    this.analyticsSystem.trackLevelEvent(
+      GameEventType.LEVEL_COMPLETED,
+      this.levelId,
+      {
+        levelNumber: this.levelDef.levelNumber,
+        score: payload.totalQuarters,
+        stars: payload.totalStars,
+        rating: payload.rating,
+      },
+    );
+
+    posthog.capture("level_completed", {
+      level_id: this.levelId,
+      level_number: this.levelDef.levelNumber,
+      score: payload.totalQuarters,
+      stars: payload.totalStars,
+      rating: payload.rating,
+      time_spent_ms: Date.now() - new Date(payload.startedAt).getTime(),
+    });
+
+    void this.persistenceBridge.submitScore();
+
+    this.progressionManager.recordLevelCompleted(
+      this.levelId,
+      this.levelDef.levelNumber,
+      payload.totalStars,
+      payload.totalQuarters,
+      new Date().toISOString(),
+    );
+    void this.persistenceBridge.saveProgress();
+
+    const progressState = this.progressionManager.getState();
+    posthog.capture("progress_updated", {
+      level_id: this.levelId,
+      level_number: this.levelDef.levelNumber,
+      current_level: progressState.currentLevel,
+      total_stars: progressState.totalStars,
+      completed_levels_count: Object.keys(progressState.completedLevels).length,
+    });
+
+    this.levelManager.updateProgress();
   }
 
   // Subscribes to a global EventBus event for the lifetime of this scene instance.
@@ -2398,9 +2359,7 @@ export class Game extends Scene implements GameDataAccessor {
       !this.isCostumeSelectorOpen &&
       !this.isStepSequenceOpen &&
       !this.isBandPanelOpen &&
-      !this.isGeniusSequenceOpen &&
-      this.quizManager.getQuizMode() === "none" &&
-      !this.quizManager.getIsQuizActive()
+      !this.isGeniusSequenceOpen
     ) {
       if (this.player) this.player.isInDialogue = false;
     }
@@ -2632,7 +2591,6 @@ export class Game extends Scene implements GameDataAccessor {
         this.isStepSequenceOpen ||
         this.isBandPanelOpen ||
         this.isGeniusSequenceOpen ||
-        this.quizManager.getIsQuizActive() ||
         useGameUIStore.getState().labelData !== null;
 
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;

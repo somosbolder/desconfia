@@ -185,45 +185,6 @@ import type { IntroConfig } from "@/ui/intro/types";
 
 export type { LabelInfoData };
 
-export interface QuizQuestionData {
-  question: string;
-  options: string[];
-  correctOptionIndex: number;
-}
-
-export interface QuizStartData {
-  questions: QuizQuestionData[];
-  onComplete: (score: number) => void;
-}
-
-export interface QuizAnswerData {
-  optionIndex: number;
-  isCorrect: boolean;
-}
-
-export interface QuizCompleteData {
-  score: number;
-  totalQuestions: number;
-}
-
-export interface MapMarkerChangedData {
-  markerId: string;
-  title: string;
-  shortlocation: string;
-  location: string;
-  isAvailable: boolean;
-  screenX: number;
-  screenY: number;
-  isCompleted?: boolean;
-  image?: string;
-  levelId?: string;
-}
-
-export interface AutoStartTickData {
-  remainingMs: number;
-  totalMs: number;
-}
-
 export type GeniusColor = "green" | "red" | "yellow" | "blue";
 
 export interface GeniusSequenceOpenData {
@@ -324,27 +285,13 @@ export interface GameEventMap {
   "ui:label-hide": undefined;
   "ui:badge-gallery-toggle": BadgeGalleryToggleData;
   "badge:unlocked": BadgeUnlockedData;
-  "quiz:start": QuizStartData;
-  "quiz:answer-selected": QuizAnswerData;
-  "quiz:question-change": { currentIndex: number; total: number };
-  "quiz:complete": QuizCompleteData;
-  "quiz:close": undefined;
-  "quiz:retry": undefined;
-  "quiz:next-level": undefined;
-  "map:marker-changed": MapMarkerChangedData | null;
-  "map:auto-start-tick": AutoStartTickData;
-  "map:auto-start-canceled": undefined;
-  "map:auto-start-completed": undefined;
   "progression:updated": UserProgressState;
   "intro:start": { levelId: string; config: IntroConfig };
   "intro:complete": { levelId: string };
-  "intro:music-start": { levelId: string };
   "intro:rollout-start": { levelId: string };
   "star-animation-complete": undefined;
   "ladder:cinematic-complete": undefined;
   "tutorial:shown": { tutorialId: string };
   "tutorial:dismissed": { tutorialId: string };
   "ui:evidence-board-open-with-clue": { clueId: string | null };
-  "credits:open": undefined;
-  "credits:close": undefined;
 }

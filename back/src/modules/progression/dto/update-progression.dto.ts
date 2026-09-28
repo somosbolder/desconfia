@@ -18,12 +18,4 @@ export class UpdateProgressionDto {
   @IsObject()
   @IsOptional()
   clues?: Record<string, unknown>;
-
-  @IsObject()
-  @IsOptional()
-  quizResults?: Record<string, unknown>;
-
-  @IsObject()
-  @IsOptional()
-  intermediateQuizResults?: Record<string, unknown>;
 }

@@ -32,21 +32,6 @@ export class UserScore {
     quartersEarned: number;
   }>;
 
-  @Column({ type: "jsonb", nullable: true })
-  quizScore!: {
-    totalQuestions: number;
-    correctAnswers: number;
-    accuracyPercent: number;
-    quartersEarned: number;
-  };
-
-  @Column({ type: "jsonb", nullable: true })
-  intermediateQuizScore!: {
-    total: number;
-    passed: number;
-    quartersEarned: number;
-  };
-
   @CreateDateColumn()
   timestamp!: Date;
 }

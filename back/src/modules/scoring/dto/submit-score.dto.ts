@@ -7,7 +7,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Max,
   Min,
   ValidateNested,
 } from "class-validator";
@@ -20,39 +19,6 @@ class FloorScoreDto {
   @IsInt()
   @Min(0)
   errors!: number;
-
-  @IsInt()
-  @Min(0)
-  quartersEarned!: number;
-}
-
-class QuizScoreDto {
-  @IsInt()
-  @Min(0)
-  totalQuestions!: number;
-
-  @IsInt()
-  @Min(0)
-  correctAnswers!: number;
-
-  @IsNumber()
-  @Min(0)
-  @Max(100)
-  accuracyPercent!: number;
-
-  @IsInt()
-  @Min(0)
-  quartersEarned!: number;
-}
-
-class IntermediateQuizScoreDto {
-  @IsInt()
-  @Min(0)
-  total!: number;
-
-  @IsInt()
-  @Min(0)
-  passed!: number;
 
   @IsInt()
   @Min(0)
@@ -93,14 +59,6 @@ export class SubmitScoreDto {
   @ValidateNested({ each: true })
   @Type(() => FloorScoreDto)
   floors!: FloorScoreDto[];
-
-  @ValidateNested()
-  @Type(() => QuizScoreDto)
-  quiz!: QuizScoreDto;
-
-  @ValidateNested()
-  @Type(() => IntermediateQuizScoreDto)
-  intermediateQuizzes!: IntermediateQuizScoreDto;
 
   @IsArray()
   @IsOptional()

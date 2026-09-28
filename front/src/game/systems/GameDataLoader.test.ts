@@ -19,8 +19,6 @@ function createLevelDef(
     },
     data: {
       works: ["works_0.json"],
-      quizzes: ["quizzes_0.json"],
-      intermediateQuizzes: ["iq_0.json"],
       npcs: ["npcs_0.json"],
       messages: ["messages_0.json"],
       collectibles: ["collectibles_0.json"],
@@ -32,8 +30,6 @@ function createLevelDef(
 function createContentJson(): ContentJson {
   return {
     works: { PAINTINGS: {}, SCULPTURES: {}, PHOTOS: {} },
-    quizzes: {},
-    intermediateQuizzes: {},
     npcs: {},
     messages: { SYSTEM_DIALOGUES: {} },
     collectibles: { CLUE_VILLAIN: {} },
@@ -55,45 +51,6 @@ describe("processModularData", () => {
     processModularData(levelDef, contentData, cacheGet);
 
     expect(contentData.works.PAINTINGS).toHaveProperty("p1");
-  });
-
-  it("should merge quiz data", () => {
-    const levelDef = createLevelDef();
-    const contentData = createContentJson();
-    const cacheGet = keyedCache({
-      quizzes_0: { q1: [{ q: "Question 1?" }] },
-    });
-
-    processModularData(levelDef, contentData, cacheGet);
-
-    expect(contentData.quizzes).toHaveProperty("q1");
-  });
-
-  it("should merge intermediate quiz data", () => {
-    const levelDef = createLevelDef();
-    const contentData = createContentJson();
-    const cacheGet = keyedCache({
-      intermediateQuizzes_0: { info_1: [{ q: "Quiz?" }] },
-    });
-
-    processModularData(levelDef, contentData, cacheGet);
-
-    expect(contentData.intermediateQuizzes).toHaveProperty("info_1");
-  });
-
-  it("should warn for unknown intermediate quiz keys", () => {
-    const levelDef = createLevelDef();
-    const contentData = createContentJson();
-    contentData.intermediateQuizzes.unknown_key = [{ q: "?" }];
-    const cacheGet = keyedCache({});
-    const consoleWarn = jest.spyOn(console, "warn").mockImplementation();
-
-    processModularData(levelDef, contentData, cacheGet);
-
-    expect(consoleWarn).toHaveBeenCalledWith(
-      expect.stringContaining('Unknown intermediate quiz key "unknown_key"'),
-    );
-    consoleWarn.mockRestore();
   });
 
   it("should merge NPC data", () => {

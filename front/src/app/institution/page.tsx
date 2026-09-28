@@ -19,10 +19,6 @@ const FUNNEL_TARGETS = {
   chapter1CompletionRate: 0.4,
 };
 
-const GAMEPLAY_TARGETS = {
-  challengeSuccessRate: 0.7,
-};
-
 const TECHNICAL_TARGETS = {
   errorFreeSessionRate: 0.9,
 };
@@ -185,25 +181,14 @@ export default function InstitutionOverviewPage() {
 
       <Section title="Métricas de Engajamento no Jogo">
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <KPICard
-              title="Acerto nos desafios"
-              value={formatPercent(metrics.pedagogical.quizSuccessRate)}
-              target={formatPercent(GAMEPLAY_TARGETS.challengeSuccessRate)}
-              status={getStatus(
-                metrics.pedagogical.quizSuccessRate,
-                GAMEPLAY_TARGETS.challengeSuccessRate,
-              )}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <KPICard
               title="Média de estrelas"
               value={`${metrics.pedagogical.averageStarScore.toFixed(1)}/5`}
               status="neutral"
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <KPICard
               title="Interação com pistas e objetos"
               value={formatPercent(metrics.pedagogical.objectInteractionRate)}

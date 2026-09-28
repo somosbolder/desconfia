@@ -21,7 +21,6 @@ export class AnalyticsController {
       activeStudents: 128,
       averageCompletionRate: 74.2,
       totalStarsCollected: 2450,
-      averageQuizAccuracy: 81.5,
       recentActivity: [
         {
           id: "1",
@@ -44,12 +43,6 @@ export class AnalyticsController {
           levelName: "Fase 2 - Modernismo",
           attempts: 4,
           status: "failed",
-        },
-        {
-          nickname: "Beatriz_M",
-          levelName: "Quiz Final",
-          attempts: 3,
-          status: "struggling",
         },
       ],
     };

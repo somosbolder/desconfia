@@ -2,7 +2,6 @@ import * as Phaser from "phaser";
 import { Scene } from "phaser";
 import { EventBus } from "../../shared/events/event-bus";
 import type { IntroConfig } from "../../ui/intro/types";
-import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager, loadGlobalAudio, loadLevelAudio } from "../audio";
 import { SceneNames } from "../constants/SceneNames";
 
@@ -12,9 +11,10 @@ import { SceneNames } from "../constants/SceneNames";
  * This scene is a thin wrapper that:
  * 1. Loads the intro configuration JSON and all level audio assets
  * 2. Emits an event to React to start the IntroSequence
- * 3. Waits for the mask reveal to start playing level music
- * 4. Waits for the intro to complete
- * 5. Transitions to the Game scene
+ * 3. Waits for the intro to complete
+ * 4. Transitions to the Game scene
+ *
+ * Without an intro_config.json for the level, it goes straight to the Game.
  *
  * All the visual rendering is handled by React components in `front/src/ui/intro/`.
  */
@@ -29,11 +29,6 @@ export class LevelCinematic extends Scene {
   }
 
   init(data?: { levelId: string }) {
-    // Every route into a level funnels through this scene (map start and the
-    // level -> level "Próxima fase" hand-off), so this is the one place that
-    // can reliably hide map-only UI for the whole transition.
-    useGameUIStore.getState().setLevelTransitionActive(true);
-
     if (data?.levelId) {
       this.levelId = data.levelId;
     }

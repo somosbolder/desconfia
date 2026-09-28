@@ -38,11 +38,6 @@ export default function PlayLanding() {
         justifyContent: "center",
         overflow: "hidden",
         bgcolor: "#252726",
-        backgroundImage:
-          "linear-gradient(rgba(31, 20, 10, 0.35), rgba(31, 20, 10, 0.72)), url('/assets/misc/map.png')",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        backgroundSize: "cover",
       }}
     >
       <Box

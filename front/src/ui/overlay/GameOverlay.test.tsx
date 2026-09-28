@@ -33,10 +33,6 @@ jest.mock("@/ui/hud/Sidebar", () => ({
   Sidebar: () => null,
 }));
 
-jest.mock("@/ui/interest/InterestDialog", () => ({
-  InterestDialog: () => null,
-}));
-
 jest.mock("@/ui/panels/BadgeGalleryPanel", () => ({
   __esModule: true,
   default: () => null,
@@ -62,21 +58,8 @@ jest.mock("@/ui/panels/LabelPanel", () => ({
   LabelPanel: () => null,
 }));
 
-jest.mock("@/ui/panels/MapInfoBox", () => ({
-  MapInfoBox: () => null,
-}));
-
-jest.mock("@/ui/panels/MapPinTooltip", () => ({
-  MapPinTooltip: () => null,
-}));
-
 jest.mock("@/ui/panels/ToastNotification", () => ({
   ToastNotification: () => <div data-testid="toast-notification" />,
-}));
-
-jest.mock("@/ui/quiz/Quiz", () => ({
-  __esModule: true,
-  default: () => null,
 }));
 
 jest.mock("@/ui/state/dialogue-store", () => ({
@@ -112,17 +95,14 @@ describe("GameOverlay", () => {
       badgeGalleryOpen: false,
       chunkSelectorOpen: false,
       labelData: null,
-      isInterestDialogOpen: false,
       introData: null,
-      creditsOpen: false,
-      levelTransitionActive: false,
     });
   });
 
   it("opens the sidebar when the game is already started on mount", async () => {
     useGameUIStore.setState({ gameStarted: true, sidebarOpen: false });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -137,7 +117,7 @@ describe("GameOverlay", () => {
       labelData: { title: "Obra", author: "Art", description: "Desc" },
     });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: "Escape" });
@@ -152,7 +132,7 @@ describe("GameOverlay", () => {
       labelData: { title: "Obra", author: "Art", description: "Desc" },
     });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: "e" });
@@ -167,7 +147,7 @@ describe("GameOverlay", () => {
       labelData: { title: "Obra", author: "Art", description: "Desc" },
     });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: " " });
@@ -183,7 +163,7 @@ describe("GameOverlay", () => {
       labelData: { title: "Obra", author: "Art", description: "Desc" },
     });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: "e" });
@@ -196,7 +176,7 @@ describe("GameOverlay", () => {
   it("keeps showing labels after a scene-scoped subscriber unsubscribes", () => {
     useGameUIStore.setState({ gameStarted: true, labelData: null });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     // The Game scene subscribes to ui:label-show too and drops its listener on
     // SHUTDOWN. Tearing that listener down must not detach the overlay's, or the
@@ -224,7 +204,7 @@ describe("GameOverlay", () => {
   it("does not close the label when E is pressed and no label is open", () => {
     useGameUIStore.setState({ gameStarted: true, labelData: null });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: "e" });
@@ -237,7 +217,7 @@ describe("GameOverlay", () => {
   it("does not close the label when SPACE is pressed and no label is open", () => {
     useGameUIStore.setState({ gameStarted: true, labelData: null });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     act(() => {
       fireEvent.keyDown(window, { key: " " });
@@ -249,34 +229,15 @@ describe("GameOverlay", () => {
   it("does not render ToastNotification when gameStarted is false", () => {
     useGameUIStore.setState({ gameStarted: false });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     expect(screen.queryByTestId("toast-notification")).toBeNull();
-  });
-
-  it("renders the credits button on the map screen", () => {
-    useGameUIStore.setState({ gameStarted: false });
-
-    render(<GameOverlay entryFlow="map" />);
-
-    expect(screen.queryByRole("button", { name: "Créditos" })).not.toBeNull();
-  });
-
-  it("hides the credits button while a level hand-off is in flight", () => {
-    useGameUIStore.setState({
-      gameStarted: false,
-      levelTransitionActive: true,
-    });
-
-    render(<GameOverlay entryFlow="map" />);
-
-    expect(screen.queryByRole("button", { name: "Créditos" })).toBeNull();
   });
 
   it("renders ToastNotification when gameStarted is true", () => {
     useGameUIStore.setState({ gameStarted: true });
 
-    render(<GameOverlay entryFlow="map" />);
+    render(<GameOverlay />);
 
     expect(screen.queryByTestId("toast-notification")).toBeDefined();
   });

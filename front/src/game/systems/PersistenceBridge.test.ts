@@ -12,7 +12,6 @@ jest.mock("@/lib/persistence/gamePersistence", () => ({
     loadProgress: jest.fn().mockResolvedValue(null),
     saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
-    sendQuizOutcome: jest.fn().mockResolvedValue(undefined),
   })),
 }));
 
@@ -34,7 +33,6 @@ function createMocks() {
     loadProgress: jest.fn().mockResolvedValue(null),
     saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
-    sendQuizOutcome: jest.fn().mockResolvedValue(undefined),
   };
 
   const scoreManager = {
@@ -44,13 +42,6 @@ function createMocks() {
       totalStars: 3,
       rating: "A",
       floors: [],
-      quiz: {
-        totalQuestions: 5,
-        correctAnswers: 4,
-        accuracyPercent: 80,
-        quartersEarned: 2,
-      },
-      intermediateQuizzes: { total: 0, passed: 0, quartersEarned: 0 },
     }),
   } as unknown as ScoreManager;
 
@@ -186,19 +177,6 @@ describe("PersistenceBridge", () => {
       mocks.persistence.saveProgress.mockRejectedValue(new Error("fail"));
 
       await expect(bridge.saveProgress()).resolves.toBeUndefined();
-    });
-  });
-
-  describe("sendQuizOutcome", () => {
-    it("delegates to persistence", async () => {
-      const payload = {
-        type: "quiz.completed" as const,
-        metadata: {},
-        timestamp: "",
-      };
-      await bridge.sendQuizOutcome(payload);
-
-      expect(mocks.persistence.sendQuizOutcome).toHaveBeenCalledWith(payload);
     });
   });
 });

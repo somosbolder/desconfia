@@ -368,10 +368,6 @@ export class UIScene extends Scene {
       }
       useGameUIStore.getState().setActiveMapMarker(null);
 
-      // Let the next level start its own music (mirrors MapIntroScene).
-      this.registry.remove(`music_started:${nextLevelId}`);
-      AudioManager.fadeOutMusic(350);
-
       this.scene.stop(SceneNames.GAME);
       this.scene.start(SceneNames.LEVEL_CINEMATIC, { levelId: nextLevelId });
     });

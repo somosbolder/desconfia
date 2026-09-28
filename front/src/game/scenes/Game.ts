@@ -6,9 +6,7 @@ import { EventBus } from "../../shared/events/event-bus";
 import type { GameEventMap } from "../../shared/events/game-events";
 import { useDialogueStore } from "../../ui/state/dialogue-store";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
-import type { AudioKey } from "../audio";
 import { AudioManager, loadGlobalAudio } from "../audio";
-import { getLevelAudioManifest } from "../audio/registry";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import {
@@ -398,22 +396,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Initialize audio manager with this scene
     AudioManager.init(this);
-
-    // Start level music if not already playing
-    // Check registry to avoid restarting music on scene transitions within the same level
-    const musicStartedKey = `music_started:${this.levelId}`;
-    if (!this.registry.get(musicStartedKey)) {
-      const manifest = getLevelAudioManifest(this.levelId);
-      const musicKey =
-        manifest?.musicIntroLoop?.intro.key ?? manifest?.music?.key;
-      if (musicKey) {
-        AudioManager.playMusic(musicKey);
-        this.registry.set(musicStartedKey, true);
-      }
-      manifest?.musicLayers?.forEach((layer) => {
-        AudioManager.playMusicLayer(layer.key);
-      });
-    }
 
     const map = this.make.tilemap({
       key: this.levelDef.map.key,
@@ -2252,12 +2234,6 @@ export class Game extends Scene implements GameDataAccessor {
       this.playConfettiBurst(p.area.centerX, p.area.centerY);
       this.placeholderSystem.lockPlaceholder(data.instanceId);
       this.lightBarSystem?.turnOnByPlaceholder(data.instanceId);
-
-      const layerKey = `music.level_3.layer.${data.musicianId}` as AudioKey;
-      AudioManager.unlockMusicLayer(layerKey, 400);
-      if (AudioManager.isPlaying("music.level_3.main" as AudioKey)) {
-        AudioManager.fadeOutMusic(400);
-      }
 
       this.events.emit(GameEvents.MISSION_PROGRESS_CHANGED);
 

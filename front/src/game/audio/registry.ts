@@ -96,71 +96,13 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
  */
 export const GLOBAL_AUDIO_MANIFEST: GlobalAudioManifest = {
   sfx: GLOBAL_SFX,
-  menuMusic: { key: "music.menu", path: "sound/music/menu.mp3", loop: true },
 };
 
 /**
  * Level-specific audio manifests.
- * Each level can define its own background music.
+ * Each level can define its own background music. The ISS has no music yet.
  */
-export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
-  level_01: {
-    levelId: "level_01",
-    musicIntroLoop: {
-      intro: {
-        key: "music.level_1.intro",
-        path: "sound/music/level_1.mp3",
-        loop: false,
-      },
-      loop: {
-        key: "music.level_1.loop",
-        path: "sound/music/level_1_loop.mp3",
-        loop: true,
-      },
-    },
-  },
-  level_02: {
-    levelId: "level_02",
-    music: {
-      key: "music.level_2.main",
-      path: "sound/music/level_2.mp3",
-      loop: true,
-    },
-  },
-  level_03: {
-    levelId: "level_03",
-    music: {
-      key: "music.level_3.main",
-      path: "sound/music/level_3_cricket.ogg",
-      loop: true,
-    },
-    // Instrument stems for the band mechanic. All start muted at level load
-    // and are unlocked in place as each band member is confirmed, so they
-    // stay phase-locked to the same shared timeline.
-    musicLayers: [
-      {
-        key: "music.level_3.layer.zabumba",
-        path: "sound/music/level_3_zabumba.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.accordion",
-        path: "sound/music/level_3_accordion.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.triangle",
-        path: "sound/music/level_3_triangle.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.jam_block",
-        path: "sound/music/level_3_jam_block.ogg",
-        loop: true,
-      },
-    ],
-  },
-};
+export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {};
 
 /**
  * Get the audio manifest for a specific level.

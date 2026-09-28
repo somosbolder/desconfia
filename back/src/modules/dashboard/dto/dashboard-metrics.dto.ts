@@ -27,23 +27,6 @@ export class PedagogicalMetricsDto {
   objectInteractionRate!: number;
 }
 
-export class BadgeMetricsDto {
-  @ApiProperty({ example: 0.3 })
-  explorerRate!: number;
-
-  @ApiProperty({ example: 0.25 })
-  restauradorRate!: number;
-
-  @ApiProperty({ example: 0.15 })
-  curadorRate!: number;
-
-  @ApiProperty({ example: 0.4 })
-  detetiveRate!: number;
-
-  @ApiProperty({ example: 0.6 })
-  persistenteRate!: number;
-}
-
 export class TechnicalMetricsDto {
   @ApiProperty({ example: 0.98 })
   errorFreeSessionRate!: number;
@@ -58,9 +41,6 @@ export class DashboardMetricsDto {
 
   @ApiProperty({ type: PedagogicalMetricsDto })
   pedagogical!: PedagogicalMetricsDto;
-
-  @ApiProperty({ type: BadgeMetricsDto })
-  badges!: BadgeMetricsDto;
 
   @ApiProperty({ type: TechnicalMetricsDto })
   technical!: TechnicalMetricsDto;

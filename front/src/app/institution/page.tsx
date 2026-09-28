@@ -2,7 +2,6 @@
 
 import { Box, Grid, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
-import { BadgeProgress } from "@/components/dashboard/BadgeProgress";
 import { FilterBar } from "@/components/dashboard/FilterBar";
 import { FunnelChart } from "@/components/dashboard/FunnelChart";
 import { KPICard } from "@/components/dashboard/KPICard";
@@ -193,38 +192,6 @@ export default function InstitutionOverviewPage() {
               title="Interação com pistas e objetos"
               value={formatPercent(metrics.pedagogical.objectInteractionRate)}
               status="neutral"
-            />
-          </Grid>
-        </Grid>
-      </Section>
-
-      <Section title="Aquisição de Badges">
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Explorer"
-              value={metrics.badges.explorerRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Restaurador"
-              value={metrics.badges.restauradorRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress label="Curador" value={metrics.badges.curadorRate} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Detetive"
-              value={metrics.badges.detetiveRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Persistente"
-              value={metrics.badges.persistenteRate}
             />
           </Grid>
         </Grid>

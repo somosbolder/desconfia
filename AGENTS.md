@@ -30,6 +30,15 @@ npm run test
 ```
 
 Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
+## Writing
+
+Every issue, comment, PR, and document an agent writes, in the repository or in Drive, follows the [Escrita](./docs/CONTRIBUTING.md#escrita) rules: neutral tone, no em dashes, no parentheses, one idea per sentence, pending decisions in a single section, and nothing that cannot be verified. Definition of Ready items follow [Definition of Ready](./docs/CONTRIBUTING.md#definition-of-ready).
+
+Before posting, reread the body and cut anything a reader does not need to act on.
+
+## Documentation Source
+
+The official documentation lives in Google Drive. The repository is a mirror focused on the codebase and on what matters to ISS as a product. Every new product, design, or planning document is written in Drive first, then mirrored in `docs/` if it affects code or product. Follow [Documentação](./docs/CONTRIBUTING.md#documentação).
 
 ## Ownership of the Diff
 

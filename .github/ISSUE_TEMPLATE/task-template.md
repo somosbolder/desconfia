@@ -1,10 +1,10 @@
 ---
 name: Task
-about: Unidade de trabalho bem definida
+about: Unidade de trabalho que cabe em até 3 dias
 type: Task
 ---
 
-<!-- Seja objetivo. Apague o que não se aplica. -->
+<!-- Seja objetivo, sem travessão e sem parênteses. Apague o que não se aplica. -->
 
 ## Objetivo
 
@@ -14,6 +14,16 @@ type: Task
 
 - [ ]
 
+## Dependências
+
+<!-- Issues que precisam fechar antes. Ex.: #31 -->
+
+## Definition of Ready
+
+<!-- Condições concretas para começar, verificáveis por quem pega o card. Ex.: "Nenhuma issue em Dependências está aberta", "Acesso ao Miro confirmado". Não use "task bem definida". Sem condições além da triagem, apague a seção. -->
+
+- [ ]
+
 ## Contexto
 
-<!-- Épico, dependências, links. Ex.: Épico #26 · depende de #31 -->
+<!-- Épico e links. Ex.: Épico #52 -->

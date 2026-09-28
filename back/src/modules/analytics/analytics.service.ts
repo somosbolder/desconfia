@@ -44,8 +44,6 @@ export class AnalyticsService {
       GameEventType.SESSION_END,
       GameEventType.LEVEL_STARTED,
       GameEventType.LEVEL_COMPLETED,
-      GameEventType.QUIZ_COMPLETED,
-      GameEventType.QUIZ_FAILED,
       GameEventType.BADGE_EARNED,
       GameEventType.EVENT_LOGGED,
     ];
@@ -68,8 +66,6 @@ export class AnalyticsService {
     const badgeEarners = new Map<string, Set<string>>();
     const objectInspectors = new Set<string>();
 
-    let quizSuccessCount = 0;
-    let quizFailureCount = 0;
     let totalStars = 0;
     let starsCount = 0;
 
@@ -103,16 +99,6 @@ export class AnalyticsService {
             starsCount += 1;
           });
           break;
-        case GameEventType.QUIZ_COMPLETED:
-          if (this.isQuizPassed(event)) {
-            quizSuccessCount += 1;
-          } else {
-            quizFailureCount += 1;
-          }
-          break;
-        case GameEventType.QUIZ_FAILED:
-          quizFailureCount += 1;
-          break;
         case GameEventType.BADGE_EARNED:
           this.registerBadge(event, badgeEarners);
           break;
@@ -143,11 +129,6 @@ export class AnalyticsService {
     const { averageSessionTime, errorFreeSessionRate } =
       this.calculateSessions(eventsByUser);
 
-    const quizSuccessRate = this.safeRate(
-      quizSuccessCount,
-      quizSuccessCount + quizFailureCount,
-    );
-
     const averageStarScore = starsCount > 0 ? totalStars / starsCount : 0;
     const objectInteractionRate = this.safeRate(
       objectInspectors.size,
@@ -165,7 +146,6 @@ export class AnalyticsService {
         totalPlayers,
       },
       pedagogical: {
-        quizSuccessRate,
         averageStarScore,
         objectInteractionRate,
       },
@@ -321,14 +301,6 @@ export class AnalyticsService {
     ]);
 
     return levelName ? this.matchesChapterOne(levelName) : false;
-  }
-
-  private isQuizPassed(event: GameEvent): boolean {
-    const metadata = event.metadata ?? {};
-    if (typeof metadata.passed === "boolean") {
-      return metadata.passed;
-    }
-    return true;
   }
 
   private registerStars(event: GameEvent, onStar: (value: number) => void) {

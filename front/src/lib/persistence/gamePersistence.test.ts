@@ -8,7 +8,6 @@ const mockAddGuestBadge = jest.fn();
 const mockGetGuestBadgeIds = jest.fn();
 const mockGetUserCollectibles = jest.fn();
 const mockSubmitScore = jest.fn();
-const mockSendQuizOutcomeEvent = jest.fn();
 const mockSendGameEvent = jest.fn();
 
 jest.mock("@/lib/badgesApi", () => ({
@@ -27,11 +26,6 @@ jest.mock("@/lib/scoresApi", () => ({
   submitScore: (...args: unknown[]) => mockSubmitScore(...args),
 }));
 
-jest.mock("@/lib/gameEventsApi", () => ({
-  sendQuizOutcomeEvent: (...args: unknown[]) =>
-    mockSendQuizOutcomeEvent(...args),
-}));
-
 jest.mock("@/lib/analyticsApi", () => ({
   sendGameEvent: (...args: unknown[]) => mockSendGameEvent(...args),
 }));
@@ -46,7 +40,6 @@ describe("createGamePersistence", () => {
     mockGetGuestBadgeIds.mockReset();
     mockGetUserCollectibles.mockReset();
     mockSubmitScore.mockReset();
-    mockSendQuizOutcomeEvent.mockReset();
     mockSendGameEvent.mockReset();
   });
 
@@ -68,12 +61,6 @@ describe("createGamePersistence", () => {
       totalStars: 1,
       rating: "C",
       floors: [],
-      quiz: {
-        totalQuestions: 1,
-        correctAnswers: 1,
-        accuracyPercent: 100,
-        quartersEarned: 1,
-      },
       collectedCollectibles: [
         {
           collectibleId: "clue_1",
@@ -97,7 +84,6 @@ describe("createGamePersistence", () => {
 
     expect(mockSubmitScore).not.toHaveBeenCalled();
     expect(mockGetUserCollectibles).not.toHaveBeenCalled();
-    expect(mockSendQuizOutcomeEvent).not.toHaveBeenCalled();
     expect(mockSendGameEvent).not.toHaveBeenCalled();
   });
 
@@ -127,12 +113,6 @@ describe("createGamePersistence", () => {
       totalStars: 2,
       rating: "B",
       floors: [],
-      quiz: {
-        totalQuestions: 2,
-        correctAnswers: 2,
-        accuracyPercent: 100,
-        quartersEarned: 2,
-      },
       collectedCollectibles: [
         {
           collectibleId: "villain_1",
@@ -140,19 +120,6 @@ describe("createGamePersistence", () => {
           levelId: "level_01",
         },
       ],
-    });
-
-    await persistence.sendQuizOutcome({
-      type: "quiz.completed",
-      timestamp: "2026-01-01T00:00:00.000Z",
-      metadata: {
-        missionId: "m1",
-        score: 2,
-        totalQuestions: 2,
-        accuracyPercent: 100,
-        quartersEarned: 2,
-        passed: true,
-      },
     });
 
     await persistence.sendBadgeEarnedEvent({
@@ -176,9 +143,6 @@ describe("createGamePersistence", () => {
     });
     expect(mockSubmitScore).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", levelId: "level_01" }),
-    );
-    expect(mockSendQuizOutcomeEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "user-1", type: "quiz.completed" }),
     );
     expect(mockSendGameEvent).toHaveBeenCalledWith(
       expect.objectContaining({

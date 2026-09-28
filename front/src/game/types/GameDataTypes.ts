@@ -8,13 +8,6 @@ import type { InteractiveType } from "./InteractiveTypes";
  * Segue o princípio de Separation of Concerns (SoC).
  */
 
-export interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctOptionIndex?: number;
-  explanation?: string;
-}
-
 export interface MissionStepDef {
   infoKey: string;
   text: string;
@@ -61,12 +54,7 @@ export interface WorkData {
 export interface NpcDialogues {
   intro: string[];
   collecting: string[];
-  ready: string[];
   completed: string[];
-  success: string[];
-  failure: string[];
-  start_quiz_question?: string[];
-  intermediateQuiz: string[];
 }
 
 export interface NpcData {
@@ -82,12 +70,6 @@ export interface WorksJson {
   POSTERS: Record<string, WorkData>;
   [key: string]: Record<string, WorkData> | undefined;
 }
-
-export interface QuizzesJson {
-  [missionId: string]: QuizQuestion[];
-}
-
-export type IntermediateQuizzesJson = Record<string, QuizQuestion[]>;
 
 export interface NpcsJson {
   npcs: Record<string, NpcData>;
@@ -143,8 +125,6 @@ export interface CollectiblesJson {
 
 export interface ContentJson {
   works: WorksJson;
-  quizzes: QuizzesJson;
-  intermediateQuizzes: IntermediateQuizzesJson;
   npcs: Record<string, NpcData>;
   messages: MessagesJson;
   collectibles: CollectiblesJson;

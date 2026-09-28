@@ -1,4 +1,3 @@
-import { MissionKeys } from "../constants/MissionConstants";
 import type { LevelDefinition } from "../data/LevelConfig";
 import type { ContentJson } from "../types/GameDataTypes";
 import { DataUtils } from "../utils/DataUtils";
@@ -19,41 +18,6 @@ export function processModularData(
       console.warn(`[GameDataLoader] Could not load works data from: ${path}`);
     }
   });
-
-  levelDef.data.quizzes.forEach((path, i) => {
-    const data = cacheGet(`quizzes_${i}`);
-    if (data) {
-      DataUtils.deepMerge(
-        contentData.quizzes as unknown as Record<string, unknown>,
-        data as Record<string, unknown>,
-      );
-    } else {
-      console.warn(`[GameDataLoader] Could not load quiz data from: ${path}`);
-    }
-  });
-
-  levelDef.data.intermediateQuizzes.forEach((path, i) => {
-    const data = cacheGet(`intermediateQuizzes_${i}`);
-    if (data) {
-      DataUtils.deepMerge(
-        contentData.intermediateQuizzes as unknown as Record<string, unknown>,
-        data as Record<string, unknown>,
-      );
-    } else {
-      console.warn(
-        `[GameDataLoader] Could not load intermediate quiz data from: ${path}`,
-      );
-    }
-  });
-
-  const knownKeys = new Set<string>(Object.values(MissionKeys));
-  for (const key of Object.keys(contentData.intermediateQuizzes)) {
-    if (!knownKeys.has(key)) {
-      console.warn(
-        `[GameDataLoader] Unknown intermediate quiz key "${key}" — will never trigger. Check intermediate-quizzes.json.`,
-      );
-    }
-  }
 
   levelDef.data.npcs.forEach((path, i) => {
     const data = cacheGet(`npcs_${i}`);

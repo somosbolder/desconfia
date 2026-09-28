@@ -58,56 +58,6 @@ describe("every mission step maps to a required info", () => {
   });
 });
 
-describe("intermediate quiz files", () => {
-  const knownKeys = new Set<string>(Object.values(MissionKeys));
-
-  const quizFiles = Object.values(LEVEL_REGISTRY).flatMap((level) =>
-    level.data.intermediateQuizzes.map((rel) => ({
-      rel,
-      abs: path.join(PUBLIC_ASSETS, rel),
-    })),
-  );
-
-  it("finds a file for every registered level", () => {
-    expect(quizFiles.length).toBeGreaterThan(0);
-  });
-
-  // GameDataLoader only console.warns on an unknown key, so a typo silently
-  // produces a quiz that can never trigger. Fail the build instead.
-  it.each(
-    quizFiles.map((f) => f.rel),
-  )("%s uses only known info keys", (rel) => {
-    const abs = quizFiles.find((f) => f.rel === rel)?.abs as string;
-    const data = JSON.parse(fs.readFileSync(abs, "utf8")) as Record<
-      string,
-      unknown
-    >;
-
-    for (const key of Object.keys(data)) {
-      expect(knownKeys.has(key)).toBe(true);
-    }
-  });
-
-  it("gives every question at least two distinct options", () => {
-    // prepareQuizQuestions treats options[0] as the answer before shuffling,
-    // so a question with fewer than two options has no wrong answer to offer,
-    // and a duplicated option makes indexOf pick the wrong correct index.
-    for (const { abs } of quizFiles) {
-      const data = JSON.parse(fs.readFileSync(abs, "utf8")) as Record<
-        string,
-        { question: string; options: string[] }[]
-      >;
-
-      for (const questions of Object.values(data)) {
-        for (const q of questions) {
-          expect(q.options.length).toBeGreaterThan(1);
-          expect(new Set(q.options).size).toBe(q.options.length);
-        }
-      }
-    }
-  });
-});
-
 describe("step_sequence placeholder assets", () => {
   const STEPS_DIR = path.join(PUBLIC_ASSETS, "artworks", "dance", "steps");
 

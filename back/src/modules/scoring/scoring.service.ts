@@ -35,8 +35,6 @@ export class ScoringService {
       totalStars: dto.totalStars,
       rating: dto.rating,
       floorScores: dto.floors,
-      quizScore: dto.quiz,
-      intermediateQuizScore: dto.intermediateQuizzes,
     });
 
     const saved = await this.userScoreRepository.save(userScore);
@@ -49,12 +47,6 @@ export class ScoringService {
         score: dto.totalQuarters,
         stars: dto.totalStars,
         rating: dto.rating,
-        quiz_correct: dto.quiz.correctAnswers,
-        quiz_total: dto.quiz.totalQuestions,
-        quiz_accuracy: dto.quiz.accuracyPercent,
-        intermediate_quiz_total: dto.intermediateQuizzes.total,
-        intermediate_quiz_passed: dto.intermediateQuizzes.passed,
-        intermediate_quiz_net: dto.intermediateQuizzes.quartersEarned,
       },
     });
 

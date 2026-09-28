@@ -40,7 +40,6 @@ const BASE_PROGRESS = {
   userId: "test-user",
   completedLevels: "{}",
   clues: "{}",
-  quizResults: "{}",
   totalStars: 0,
   currentLevel: 1,
 };
@@ -136,16 +135,6 @@ describe("ProgressionService", () => {
       expect(repo.update).toHaveBeenCalledTimes(1);
       const updatePayload = repo.update.mock.calls[0][1] as any;
       expect(updatePayload.clues).toBe(JSON.stringify(clues));
-    });
-
-    it("quizResults provided as object → stored as JSON string", async () => {
-      const quizResults = { mission_01: { passed: true, score: 3 } };
-      const dto: UpdateProgressionDto = { quizResults };
-      await service.upsertProgress("test-user", dto);
-
-      expect(repo.update).toHaveBeenCalledTimes(1);
-      const updatePayload = repo.update.mock.calls[0][1] as any;
-      expect(updatePayload.quizResults).toBe(JSON.stringify(quizResults));
     });
 
     it("no existing record → findOrCreate inserts before updating", async () => {

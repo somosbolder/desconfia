@@ -20,7 +20,6 @@ export interface AggregatedMetrics {
   activeStudents: number;
   averageCompletionRate: number;
   totalStarsCollected: number;
-  averageQuizAccuracy: number;
   recentActivity: RecentActivity[];
   studentsWithDifficulty: StudentWithDifficulty[];
 }
@@ -45,7 +44,6 @@ export interface DashboardEngagementMetrics {
 }
 
 export interface DashboardPedagogicalMetrics {
-  quizSuccessRate: number;
   averageStarScore: number;
   objectInteractionRate: number;
 }

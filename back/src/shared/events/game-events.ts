@@ -14,12 +14,6 @@ export enum GameEventType {
   CLUE_UNLOCKED = "clue.unlocked",
   PROGRESSION_UPDATED = "progression.updated",
 
-  QUIZ_COMPLETED = "quiz.completed",
-  QUIZ_FAILED = "quiz.failed",
-
-  INTERMEDIATE_QUIZ_COMPLETED = "intermediate-quiz.completed",
-  INTERMEDIATE_QUIZ_FAILED = "intermediate-quiz.failed",
-
   BADGE_EARNED = "badge.earned",
   BADGE_VIEWED = "badge.viewed",
 

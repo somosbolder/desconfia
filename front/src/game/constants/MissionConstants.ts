@@ -32,14 +32,5 @@ export const FLOOR_COMPLETE_KEYS: Set<string> = new Set([
   MissionKeys.GENIUS_DONE,
 ]);
 
-export const INTERMEDIATE_QUIZ_NUMBERS: Record<string, number> = {
-  [MissionKeys.STAGE_DONE]: 1,
-  [MissionKeys.PAINTINGS_DONE]: 2,
-  [MissionKeys.PHOTO_DONE]: 3,
-  [MissionKeys.COSTUMES_DONE]: 4,
-  [MissionKeys.DANCE_DONE]: 5,
-  [MissionKeys.GENIUS_DONE]: 6,
-};
-
 export type MissionId = (typeof MissionIds)[keyof typeof MissionIds];
 export type MissionKey = (typeof MissionKeys)[keyof typeof MissionKeys];

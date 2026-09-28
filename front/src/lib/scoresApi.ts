@@ -11,17 +11,6 @@ export interface SubmitScoreRequest {
     errors: number;
     quartersEarned: number;
   }>;
-  quiz: {
-    totalQuestions: number;
-    correctAnswers: number;
-    accuracyPercent: number;
-    quartersEarned: number;
-  };
-  intermediateQuizzes: {
-    total: number;
-    passed: number;
-    quartersEarned: number;
-  };
   collectedCollectibles: Array<{
     collectibleId: string;
     collectibleType: "CLUE_VILLAIN";

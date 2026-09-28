@@ -3,8 +3,6 @@
 //  Central source of truth for phase settings and dynamic assets.
 // ============================================================
 
-import { MAP_MARKERS } from "../constants/MapMarkers";
-
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -21,8 +19,6 @@ export interface LevelDefinition {
   };
   data: {
     works: string[];
-    quizzes: string[];
-    intermediateQuizzes: string[];
     npcs: string[];
     messages: string[];
     collectibles: string[];
@@ -33,7 +29,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_01: {
     id: "level_01",
     levelNumber: 1,
-    title: MAP_MARKERS[0].title,
+    title: "Inhotim",
     maxStars: 2,
     initialGrayscale: 0.82,
     activeMissions: ["missao_curador"],
@@ -46,8 +42,6 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     },
     data: {
       works: ["data/levels/level_01/works.json"],
-      quizzes: ["data/levels/level_01/quizzes.json"],
-      intermediateQuizzes: ["data/levels/level_01/intermediate-quizzes.json"],
       npcs: ["data/levels/level_01/npcs.json"],
       messages: ["data/global/messages.json"],
       collectibles: ["data/levels/level_01/collectibles.json"],
@@ -56,7 +50,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_02: {
     id: "level_02",
     levelNumber: 2,
-    title: MAP_MARKERS[1].title,
+    title: "Teatro Amazonas",
     maxStars: 2,
     initialGrayscale: 0.82,
     activeMissions: ["missao_curador_l2"],
@@ -69,8 +63,6 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     },
     data: {
       works: ["data/levels/level_02/works.json"],
-      quizzes: ["data/levels/level_02/quizzes.json"],
-      intermediateQuizzes: ["data/levels/level_02/intermediate-quizzes.json"],
       npcs: ["data/levels/level_02/npcs.json"],
       messages: ["data/global/messages.json"],
       collectibles: ["data/levels/level_02/collectibles.json"],
@@ -81,7 +73,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_03: {
     id: "level_03",
     levelNumber: 3,
-    title: MAP_MARKERS[2].title,
+    title: "São João de Campina Grande",
     maxStars: 2,
     initialGrayscale: 0.82,
     activeMissions: ["missao_curador_l3"],
@@ -95,8 +87,6 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     },
     data: {
       works: ["data/levels/level_03/works.json"],
-      quizzes: ["data/levels/level_03/quizzes.json"],
-      intermediateQuizzes: ["data/levels/level_03/intermediate-quizzes.json"],
       npcs: ["data/levels/level_03/npcs.json"],
       messages: ["data/global/messages.json"],
       collectibles: ["data/levels/level_03/collectibles.json"],

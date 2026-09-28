@@ -4,7 +4,11 @@ import PhaserGame from "./PhaserGame";
 
 jest.mock("../game/main", () => ({
   __esModule: true,
-  default: () => ({ destroy: () => {} }),
+  default: () => ({
+    destroy: () => {},
+    scale: { on: () => {}, off: () => {} },
+    sound: {},
+  }),
 }));
 
 jest.mock("../lib/auth/useAuth", () => ({

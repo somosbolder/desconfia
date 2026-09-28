@@ -44,7 +44,6 @@ export class AnalyticsService {
       GameEventType.SESSION_END,
       GameEventType.LEVEL_STARTED,
       GameEventType.LEVEL_COMPLETED,
-      GameEventType.BADGE_EARNED,
       GameEventType.EVENT_LOGGED,
     ];
 
@@ -63,7 +62,6 @@ export class AnalyticsService {
     const usersWithGameStart = new Set<string>();
     const usersWithChapter1Start = new Set<string>();
     const usersWithChapter1Completion = new Set<string>();
-    const badgeEarners = new Map<string, Set<string>>();
     const objectInspectors = new Set<string>();
 
     let totalStars = 0;
@@ -98,9 +96,6 @@ export class AnalyticsService {
             totalStars += value;
             starsCount += 1;
           });
-          break;
-        case GameEventType.BADGE_EARNED:
-          this.registerBadge(event, badgeEarners);
           break;
         case GameEventType.EVENT_LOGGED:
           if (this.isObjectInteraction(event)) {
@@ -148,21 +143,6 @@ export class AnalyticsService {
       pedagogical: {
         averageStarScore,
         objectInteractionRate,
-      },
-      badges: {
-        explorerRate: this.badgeRate(badgeEarners, "explorer", totalPlayers),
-        restauradorRate: this.badgeRate(
-          badgeEarners,
-          "restaurador",
-          totalPlayers,
-        ),
-        curadorRate: this.badgeRate(badgeEarners, "curador", totalPlayers),
-        detetiveRate: this.badgeRate(badgeEarners, "detetive", totalPlayers),
-        persistenteRate: this.badgeRate(
-          badgeEarners,
-          "persistente",
-          totalPlayers,
-        ),
       },
       technical: {
         errorFreeSessionRate,
@@ -309,68 +289,6 @@ export class AnalyticsService {
     if (Number.isFinite(stars)) {
       onStar(stars);
     }
-  }
-
-  private registerBadge(
-    event: GameEvent,
-    badgeEarners: Map<string, Set<string>>,
-  ) {
-    if (!event.userId) {
-      return;
-    }
-    const metadata = event.metadata ?? {};
-    const badgeValue = this.normalizeBadgeValue(
-      typeof metadata.badgeId === "string"
-        ? metadata.badgeId
-        : typeof metadata.badgeName === "string"
-          ? metadata.badgeName
-          : "",
-    );
-
-    const badgeKey = this.matchBadgeKey(badgeValue);
-    if (!badgeKey) {
-      return;
-    }
-
-    if (!badgeEarners.has(badgeKey)) {
-      badgeEarners.set(badgeKey, new Set<string>());
-    }
-    badgeEarners.get(badgeKey)?.add(event.userId);
-  }
-
-  private normalizeBadgeValue(value: string): string {
-    return value.toLowerCase().replace(/[\s_-]+/g, "");
-  }
-
-  private matchBadgeKey(value: string): string | null {
-    if (!value) {
-      return null;
-    }
-    if (value.includes("explorador") || value.includes("explorer")) {
-      return "explorer";
-    }
-    if (value.includes("restaurador")) {
-      return "restaurador";
-    }
-    if (value.includes("curador")) {
-      return "curador";
-    }
-    if (value.includes("detetive")) {
-      return "detetive";
-    }
-    if (value.includes("persistente")) {
-      return "persistente";
-    }
-    return null;
-  }
-
-  private badgeRate(
-    badgeEarners: Map<string, Set<string>>,
-    badgeKey: string,
-    totalPlayers: number,
-  ): number {
-    const earners = badgeEarners.get(badgeKey)?.size ?? 0;
-    return this.safeRate(earners, totalPlayers);
   }
 
   private isObjectInteraction(event: GameEvent): boolean {

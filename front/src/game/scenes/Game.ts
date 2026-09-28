@@ -15,7 +15,6 @@ import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
 import {
-  BADGE_ASSETS,
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
@@ -176,10 +175,6 @@ export class Game extends Scene implements GameDataAccessor {
         this.load.image(asset.key, asset.path);
       }
     }
-
-    BADGE_ASSETS.forEach((asset) => {
-      this.load.image(asset.key, asset.path);
-    });
 
     this.levelDef.data.npcs.forEach((path, index) => {
       this.load.json(`${this.levelId}__npcs_${index}`, path);

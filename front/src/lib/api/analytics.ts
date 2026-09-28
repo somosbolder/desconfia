@@ -48,14 +48,6 @@ export interface DashboardPedagogicalMetrics {
   objectInteractionRate: number;
 }
 
-export interface DashboardBadgeMetrics {
-  explorerRate: number;
-  restauradorRate: number;
-  curadorRate: number;
-  detetiveRate: number;
-  persistenteRate: number;
-}
-
 export interface DashboardTechnicalMetrics {
   errorFreeSessionRate: number;
 }
@@ -64,7 +56,6 @@ export interface DashboardMetrics {
   funnel: DashboardFunnelMetrics;
   engagement: DashboardEngagementMetrics;
   pedagogical: DashboardPedagogicalMetrics;
-  badges: DashboardBadgeMetrics;
   technical: DashboardTechnicalMetrics;
 }
 

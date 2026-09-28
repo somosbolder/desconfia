@@ -71,11 +71,3 @@ export const GLOBAL_ASSETS = [
   { key: "star", path: "misc/star.png", frameWidth: 32, frameHeight: 32 },
   { key: "interactive_hint_key", path: "misc/interactive_hint_key.png" },
 ] as const;
-
-export const BADGE_ASSETS = [
-  { key: "badge_explorer", path: "data/badges/badge_explorer.png" },
-  { key: "badge_restorer", path: "data/badges/badge_restorer.png" },
-  { key: "badge_curator", path: "data/badges/badge_curator.png" },
-  { key: "badge_detective", path: "data/badges/badge_detective.png" },
-  { key: "badge_persistent", path: "data/badges/badge_persistent.png" },
-] as const;

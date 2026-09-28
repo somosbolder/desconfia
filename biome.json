@@ -4,8 +4,7 @@
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
   "linter": {
     "enabled": true,
-    "rules": { "recommended": true },
-    "domains": { "react": "none" }
+    "rules": { "recommended": true }
   },
   "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   "files": {

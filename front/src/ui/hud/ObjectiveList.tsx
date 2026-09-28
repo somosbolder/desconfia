@@ -74,8 +74,12 @@ export function ObjectiveList() {
         {missions.map((mission) => (
           <Box key={mission.missionId} sx={{ mb: 1.5 }}>
             <List dense disablePadding>
-              {mission.steps.map((step, i) => (
-                <ListItem key={i} disableGutters sx={{ py: 0.25, px: 0 }}>
+              {mission.steps.map((step) => (
+                <ListItem
+                  key={step.infoKey ?? step.text}
+                  disableGutters
+                  sx={{ py: 0.25, px: 0 }}
+                >
                   <Box
                     sx={{
                       display: "flex",

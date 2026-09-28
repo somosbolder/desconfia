@@ -11,20 +11,9 @@ export interface SubmitScoreRequest {
     errors: number;
     quartersEarned: number;
   }>;
-  quiz: {
-    totalQuestions: number;
-    correctAnswers: number;
-    accuracyPercent: number;
-    quartersEarned: number;
-  };
-  intermediateQuizzes: {
-    total: number;
-    passed: number;
-    quartersEarned: number;
-  };
   collectedCollectibles: Array<{
     collectibleId: string;
-    collectibleType: "CLUE_VILLAIN";
+    collectibleType: "COLLECTIBLE";
     levelId: string;
   }>;
 }
@@ -50,7 +39,7 @@ export interface UserCollectibleRecord {
   id: string;
   userId: string;
   collectibleId: string;
-  collectibleType: "CLUE_VILLAIN";
+  collectibleType: "COLLECTIBLE";
   levelId: string;
   collectedAt: string;
 }
@@ -59,7 +48,7 @@ export async function getUserCollectibles(
   userId: string,
   options?: {
     levelId?: string;
-    collectibleType?: "CLUE_VILLAIN";
+    collectibleType?: "COLLECTIBLE";
   },
 ): Promise<UserCollectibleRecord[]> {
   const params = new URLSearchParams();
@@ -79,7 +68,7 @@ export async function saveUserCollectibles(
   userId: string,
   collectibles: Array<{
     collectibleId: string;
-    collectibleType: "CLUE_VILLAIN";
+    collectibleType: "COLLECTIBLE";
     levelId: string;
   }>,
 ): Promise<void> {

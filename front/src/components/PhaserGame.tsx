@@ -9,7 +9,6 @@ import { AudioAccessibilityService } from "../lib/audio";
 import { useAuth } from "../lib/auth/useAuth";
 import { getOrCreateGuestSessionId } from "../lib/guestSession";
 import { usePostHogDistinctId } from "../lib/posthog/FeatureFlagContext";
-import { useEntryFlow } from "../lib/posthog/useEntryFlow";
 import { EventBus } from "../shared/events/event-bus";
 import LoadingGameScreen from "./LoadingGameScreen";
 import LoadingScreen from "./LoadingScreen";
@@ -27,7 +26,6 @@ const MIN_LEVEL_LOADING_MS = 5000;
 export default function PhaserGame() {
   const { user } = useAuth();
   const posthogDistinctId = usePostHogDistinctId();
-  const { entryFlow, isLoading: isFlowLoading } = useEntryFlow();
   const gameRef = useRef<Phaser.Game | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasViewportCleanupRef = useRef<(() => void) | null>(null);
@@ -103,7 +101,6 @@ export default function PhaserGame() {
 
     if (typeof window === "undefined" || !containerRef.current) return;
     if (isInitializingRef.current || gameRef.current) return;
-    if (isFlowLoading) return;
 
     isInitializingRef.current = true;
 
@@ -130,7 +127,7 @@ export default function PhaserGame() {
         const { default: StartGame } = await import("../game/main");
 
         stage = "phaser_init";
-        const game = StartGame("game-container", playerId, isGuest, entryFlow);
+        const game = StartGame("game-container", playerId, isGuest);
         gameRef.current = game;
 
         const emitCanvasViewport = () => {
@@ -223,7 +220,7 @@ export default function PhaserGame() {
         gameLoadFailedSentRef.current = false;
       }
     };
-  }, [entryFlow, isFlowLoading, user?.id, posthogDistinctId]);
+  }, [user?.id, posthogDistinctId]);
 
   return (
     <div
@@ -239,16 +236,11 @@ export default function PhaserGame() {
     >
       {isLoading &&
         (loadingLevelId ? (
-          <LoadingGameScreen
-            levelId={loadingLevelId}
-            progress={loadingProgress}
-          />
+          <LoadingGameScreen progress={loadingProgress} />
         ) : (
           <LoadingScreen />
         ))}
-      {overlayMounted && (
-        <GameOverlay entryFlow={entryFlow} isEntryFlowLoading={isFlowLoading} />
-      )}
+      {overlayMounted && <GameOverlay />}
     </div>
   );
 }

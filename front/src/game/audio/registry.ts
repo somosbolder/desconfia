@@ -43,10 +43,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     ],
     avoidRepeat: true,
   },
-  {
-    key: "sfx.ladder.drop",
-    path: "sound/sfx/object.drop_1.mp3",
-  },
   // Player movement
   {
     key: "sfx.player.footstep",
@@ -60,9 +56,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
   { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
-  // Rat
-  { key: "sfx.rat.squeak", path: "sound/sfx/rat.squeak.mp3" },
-  { key: "sfx.rat.flee", path: "sound/sfx/rat.flee.mp3" },
   // Magnifying glass
   { key: "sfx.magnifying.up", path: "sound/sfx/magnifying.up.mp3" },
   { key: "sfx.magnifying.down", path: "sound/sfx/magnifying.down.mp3" },
@@ -81,14 +74,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   { key: "sfx.level.complete", path: "sound/sfx/puzzle.succeed.ogg" },
   { key: "sfx.star.earned", path: "sound/sfx/star_sound.mp3" },
   { key: "sfx.object.drop", path: "sound/sfx/object.drop_5.mp3" },
-  // Switches
-  { key: "sfx.switch", path: "sound/sfx/switch.ogg" },
-  { key: "sfx.light_bar.fix", path: "sound/sfx/light_bar_fix.ogg" },
-  // Genius sequence minigame notes
-  { key: "sfx.genius.green", path: "sound/notes/C3.wav" },
-  { key: "sfx.genius.red", path: "sound/notes/D3.wav" },
-  { key: "sfx.genius.yellow", path: "sound/notes/E3.wav" },
-  { key: "sfx.genius.blue", path: "sound/notes/F3.wav" },
 ];
 
 /**
@@ -96,71 +81,13 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
  */
 export const GLOBAL_AUDIO_MANIFEST: GlobalAudioManifest = {
   sfx: GLOBAL_SFX,
-  menuMusic: { key: "music.menu", path: "sound/music/menu.mp3", loop: true },
 };
 
 /**
  * Level-specific audio manifests.
- * Each level can define its own background music.
+ * Each level can define its own background music. The ISS has no music yet.
  */
-export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
-  level_01: {
-    levelId: "level_01",
-    musicIntroLoop: {
-      intro: {
-        key: "music.level_1.intro",
-        path: "sound/music/level_1.mp3",
-        loop: false,
-      },
-      loop: {
-        key: "music.level_1.loop",
-        path: "sound/music/level_1_loop.mp3",
-        loop: true,
-      },
-    },
-  },
-  level_02: {
-    levelId: "level_02",
-    music: {
-      key: "music.level_2.main",
-      path: "sound/music/level_2.mp3",
-      loop: true,
-    },
-  },
-  level_03: {
-    levelId: "level_03",
-    music: {
-      key: "music.level_3.main",
-      path: "sound/music/level_3_cricket.ogg",
-      loop: true,
-    },
-    // Instrument stems for the band mechanic. All start muted at level load
-    // and are unlocked in place as each band member is confirmed, so they
-    // stay phase-locked to the same shared timeline.
-    musicLayers: [
-      {
-        key: "music.level_3.layer.zabumba",
-        path: "sound/music/level_3_zabumba.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.accordion",
-        path: "sound/music/level_3_accordion.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.triangle",
-        path: "sound/music/level_3_triangle.ogg",
-        loop: true,
-      },
-      {
-        key: "music.level_3.layer.jam_block",
-        path: "sound/music/level_3_jam_block.ogg",
-        loop: true,
-      },
-    ],
-  },
-};
+export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {};
 
 /**
  * Get the audio manifest for a specific level.

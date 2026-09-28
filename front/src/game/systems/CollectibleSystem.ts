@@ -13,7 +13,7 @@ type CollectibleInspectMode = "idle" | "inspect";
 
 export interface CollectibleInstance {
   collectibleId: string;
-  collectibleType: "CLUE_VILLAIN";
+  collectibleType: "COLLECTIBLE";
   collectibleData: CollectibleData;
   isCollected: boolean;
   sprite: Phaser.GameObjects.Sprite;
@@ -22,7 +22,7 @@ export interface CollectibleInstance {
 
 export interface PersistedCollectible {
   collectibleId: string;
-  collectibleType: "CLUE_VILLAIN";
+  collectibleType: "COLLECTIBLE";
 }
 
 export class CollectibleSystem {
@@ -71,7 +71,7 @@ export class CollectibleSystem {
         return;
       }
 
-      const typeKey = collectibleType.toUpperCase() as "CLUE_VILLAIN";
+      const typeKey = collectibleType.toUpperCase() as "COLLECTIBLE";
       const collectibleData =
         contentJson.collectibles[typeKey]?.[collectibleId];
 
@@ -147,7 +147,7 @@ export class CollectibleSystem {
   private registerCollectible(
     obj: Phaser.Types.Tilemaps.TiledObject,
     collectibleData: CollectibleData,
-    collectibleType: "CLUE_VILLAIN",
+    collectibleType: "COLLECTIBLE",
     collectibleId: string,
     player: Phaser.Physics.Arcade.Sprite,
     isCollected: boolean,
@@ -201,7 +201,7 @@ export class CollectibleSystem {
         const totalCollected = this.collectibles.filter(
           (c) => c.isCollected,
         ).length;
-        posthog.capture("clue_collected", {
+        posthog.capture("collectible_collected", {
           level_id: this.scene.registry.get("currentLevelId"),
           collectible_id: instance.collectibleId,
           collectible_type: instance.collectibleType,
@@ -216,7 +216,7 @@ export class CollectibleSystem {
           category: instance.collectibleType,
         });
         this.scene.events.emit(GameEvents.INFO_COLLECTED, {
-          infoKey: `pista_${instance.collectibleId}`,
+          infoKey: `collectible_${instance.collectibleId}`,
         });
       }
 
@@ -354,14 +354,9 @@ export class CollectibleSystem {
       return;
     }
 
-    const clueId = this.activeCollectible?.collectibleId ?? null;
     this.hideInspectCard();
     this.activeCollectible = null;
     this.inspectMode = "idle";
-
-    if (clueId) {
-      EventBus.emit("ui:evidence-board-open-with-clue", { clueId });
-    }
   }
 
   private getCardPosition(

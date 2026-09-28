@@ -10,12 +10,6 @@ import {
   unlockBadgeOnServer,
 } from "@/lib/badgesApi";
 import { addGuestBadge, getGuestBadgeIds } from "@/lib/badgesStorage";
-import {
-  type IntermediateQuizEventPayload,
-  type GameEventPayload as QuizEventPayload,
-  type RegularQuizEventPayload,
-  sendQuizOutcomeEvent,
-} from "@/lib/gameEventsApi";
 import { getProgression, saveProgression } from "@/lib/progressionApi";
 import {
   getUserCollectibles,
@@ -30,12 +24,10 @@ export type PersistenceMode = "guest" | "auth";
 
 export type PersistedCollectible = {
   collectibleId: string;
-  collectibleType: "CLUE_VILLAIN";
+  collectibleType: "COLLECTIBLE";
 };
 
 export type ScorePersistencePayload = Omit<SubmitScoreRequest, "userId">;
-
-export type QuizOutcomePayload = Omit<QuizEventPayload, "userId">;
 
 export interface GamePersistence {
   readonly mode: PersistenceMode;
@@ -48,7 +40,6 @@ export interface GamePersistence {
     collectibles: PersistedCollectible[],
   ): Promise<void>;
   saveScore(payload: ScorePersistencePayload): Promise<void>;
-  sendQuizOutcome(payload: QuizOutcomePayload): Promise<void>;
   sendBadgeEarnedEvent(payload: {
     badgeId: string;
     badgeName: string;
@@ -66,7 +57,7 @@ type GuestSnapshot = {
   }>;
   collectiblesByLevel: Record<string, PersistedCollectible[]>;
   events: Array<{
-    kind: "quiz" | "badge";
+    kind: "badge";
     at: string;
     payload: Record<string, unknown>;
   }>;
@@ -187,23 +178,6 @@ function buildGuestPersistence(guestId: string): GamePersistence {
       writeGuestStore(store);
     },
 
-    async sendQuizOutcome(payload: QuizOutcomePayload) {
-      const store = readGuestStore();
-      const snapshot = getOrCreateGuestSnapshot(store, guestId);
-
-      snapshot.events.push({
-        kind: "quiz",
-        at: new Date().toISOString(),
-        payload: payload as unknown as Record<string, unknown>,
-      });
-
-      if (snapshot.events.length > MAX_STORED_EVENTS) {
-        snapshot.events = snapshot.events.slice(-MAX_STORED_EVENTS);
-      }
-
-      writeGuestStore(store);
-    },
-
     async sendBadgeEarnedEvent(payload: {
       badgeId: string;
       badgeName: string;
@@ -283,31 +257,6 @@ function buildAuthPersistence(userId: string): GamePersistence {
         userId,
         ...payload,
       });
-    },
-
-    async sendQuizOutcome(payload: QuizOutcomePayload) {
-      if (payload.type === "quiz.completed" || payload.type === "quiz.failed") {
-        const metadata =
-          payload.metadata as RegularQuizEventPayload["metadata"];
-        const event: RegularQuizEventPayload = {
-          userId,
-          type: payload.type,
-          timestamp: payload.timestamp,
-          metadata,
-        };
-        await sendQuizOutcomeEvent(event);
-        return;
-      }
-
-      const metadata =
-        payload.metadata as IntermediateQuizEventPayload["metadata"];
-      const event: IntermediateQuizEventPayload = {
-        userId,
-        type: payload.type,
-        timestamp: payload.timestamp,
-        metadata,
-      };
-      await sendQuizOutcomeEvent(event);
     },
 
     async sendBadgeEarnedEvent(payload: {

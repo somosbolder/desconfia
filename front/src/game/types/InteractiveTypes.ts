@@ -1,15 +1,7 @@
 /**
  * Define os tipos de objetos interativos no jogo.
+ *
+ * Cada minijogo do ISS registra aqui o seu tipo, usado pelo PlaceholderSystem
+ * e pelo MechanicsManager para despachar a interação ao handler certo.
  */
-export enum InteractiveType {
-  SCULPTURE = "sculpture",
-  PAINTING = "painting",
-  POSTER = "poster",
-  PHOTO_CHUNK = "photo_chunk",
-  PHOTO = "photo",
-  COSTUME = "costume",
-  SPOTLIGHT = "spotlight",
-  STEP_SEQUENCE = "step_sequence",
-  BAND = "band",
-  GENIUS_SEQUENCE = "genius_sequence",
-}
+export enum InteractiveType {}

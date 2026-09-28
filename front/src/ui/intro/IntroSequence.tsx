@@ -290,7 +290,6 @@ export function IntroSequence({
 
   const handleComplete = useCallback(() => {
     window.setTimeout(() => {
-      EventBus.emit("intro:music-start", { levelId });
       EventBus.emit("intro:rollout-start", { levelId });
       setRollOut(true);
     }, ROLL_DELAY_MS);

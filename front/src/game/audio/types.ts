@@ -8,8 +8,6 @@ export type SfxKey =
   | "sfx.player.footstep"
   | "sfx.player.jump"
   | "sfx.player.land"
-  | "sfx.rat.squeak"
-  | "sfx.rat.flee"
   | "sfx.magnifying.up"
   | "sfx.magnifying.down"
   | "sfx.ui.click"
@@ -21,14 +19,7 @@ export type SfxKey =
   | "sfx.badge.unlock"
   | "sfx.level.complete"
   | "sfx.star.earned"
-  | "sfx.ladder.drop"
-  | "sfx.camera.click"
-  | "sfx.switch"
-  | "sfx.light_bar.fix"
-  | "sfx.genius.green"
-  | "sfx.genius.red"
-  | "sfx.genius.yellow"
-  | "sfx.genius.blue";
+  | "sfx.camera.click";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */

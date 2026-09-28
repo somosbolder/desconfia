@@ -102,7 +102,6 @@ export const LayoutConfig = {
       TUTORIAL: 8600,
       TOAST: 8800,
       DIALOGUE: 8900,
-      QUIZ: 8950,
       INVENTORY: 9000,
     },
   },
@@ -116,18 +115,5 @@ export const LayoutConfig = {
       DIALOGUE_ZOOM: 1.2,
       DIALOGUE_ZOOM_DURATION: 400,
     },
-  },
-
-  // Placeholder hint configs
-  COSTUME: {
-    TEXTURES: ["dummy_head", "dummy_torso", "dummy_feet"] as const,
-    CELL_W: 122,
-    CELL_H: 80,
-    PART_DEFAULTS: {
-      head: { originX: 0.5, gap: 0 },
-      torso: { originX: 0.5, gap: 0 },
-      feet: { originX: 0.5, gap: 0 },
-    } as const,
-    PEDESTAL_DEFAULT: { originX: 0.5, originY: 0.1, yOffset: 20, scale: 4 },
   },
 } as const;

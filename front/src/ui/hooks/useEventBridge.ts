@@ -2,18 +2,11 @@
 
 import { useEffect } from "react";
 
-import type { EntryFlow } from "@/game/main";
 import { EventBus } from "@/shared/events/event-bus";
 import type { GameEventMap } from "@/shared/events/game-events";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
-export function useEventBridge({
-  entryFlow = "map",
-  isEntryFlowLoading = false,
-}: {
-  entryFlow?: EntryFlow;
-  isEntryFlowLoading?: boolean;
-} = {}) {
+export function useEventBridge() {
   const startGame = useGameUIStore((s) => s.startGame);
   const endGame = useGameUIStore((s) => s.endGame);
   const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
@@ -23,14 +16,10 @@ export function useEventBridge({
   const setCollectibles = useGameUIStore((s) => s.setCollectibles);
   const collectItem = useGameUIStore((s) => s.collectItem);
   const setProgression = useGameUIStore((s) => s.setProgression);
-  const setEvidenceBoardOpen = useGameUIStore((s) => s.setEvidenceBoardOpen);
-  const setEvidenceBoardSelectedClueId = useGameUIStore(
-    (s) => s.setEvidenceBoardSelectedClueId,
-  );
 
   useEffect(() => {
     const currentStatus = useGameUIStore.getState().gameStarted;
-    if (!currentStatus && !isEntryFlowLoading && entryFlow === "direct") {
+    if (!currentStatus) {
       startGame();
     }
 
@@ -98,14 +87,6 @@ export function useEventBridge({
       setProgression(data);
     });
 
-    const unsubEvidenceBoardClue = safeSubscribe(
-      "ui:evidence-board-open-with-clue",
-      (data) => {
-        setEvidenceBoardSelectedClueId(data.clueId);
-        setEvidenceBoardOpen(true);
-      },
-    );
-
     return () => {
       unsubStarted();
       unsubEnded();
@@ -115,11 +96,8 @@ export function useEventBridge({
       unsubCollectSync();
       unsubCollectItem();
       unsubProgression();
-      unsubEvidenceBoardClue();
     };
   }, [
-    entryFlow,
-    isEntryFlowLoading,
     startGame,
     endGame,
     setSidebarOpen,
@@ -129,7 +107,5 @@ export function useEventBridge({
     setCollectibles,
     collectItem,
     setProgression,
-    setEvidenceBoardOpen,
-    setEvidenceBoardSelectedClueId,
   ]);
 }

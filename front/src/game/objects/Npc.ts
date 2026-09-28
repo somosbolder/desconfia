@@ -2,8 +2,7 @@ import * as Phaser from "phaser";
 import posthog from "posthog-js";
 
 import { GameEvents } from "../constants/GameEvents";
-import type { Game } from "../scenes/Game";
-import type { NpcDialogues, QuizQuestion } from "../types/GameDataTypes";
+import type { NpcDialogues } from "../types/GameDataTypes";
 import { InteractionComponent } from "./InteractionComponent";
 import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS } from "./NpcConfig";
 import { type QuestManager, QuestStatus } from "./QuestManager";
@@ -11,9 +10,7 @@ import { type QuestManager, QuestStatus } from "./QuestManager";
 export interface NpcConfig {
   missionId: string;
   dialogues: NpcDialogues;
-  quiz?: QuizQuestion[];
   name?: string;
-  intermediateQuiz?: string[];
   spawnX?: number;
   spawnY?: number;
   /** World-space position the NPC teleports to after a floor/mission is completed. */
@@ -97,20 +94,12 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     return this.config.missionId;
   }
 
-  public getQuiz() {
-    return this.config.quiz;
-  }
-
   public getName() {
     return this.config.name || "Mentor";
   }
 
   public getDialogues() {
     return this.config.dialogues;
-  }
-
-  public getIntermediateQuizDialogues(): string[] {
-    return this.config.intermediateQuiz || [];
   }
 
   public getSpawnPosition(): { x: number; y: number } | null {
@@ -123,32 +112,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /** Position to teleport to after a floor/mission is completed (from Tiled property). */
   public getFinalPosition(): { x: number; y: number } | null {
     return this.config.finalPosition ?? null;
-  }
-
-  public showForQuiz(x: number, y: number) {
-    this.teleportTo(x, y);
-    this.setVisible(true);
-    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
-    if (body) {
-      body.enable = true;
-      body.reset(x, y);
-    }
-    if (this.exclamationIcon) {
-      this.exclamationIcon.setVisible(true);
-      this.exclamationIcon.setPosition(x, y + NPC_PHYSICS.EXCLAMATION_GAP_Y);
-    }
-    this.faceThePlayer();
-  }
-
-  public hideAfterQuiz() {
-    this.setVisible(false);
-    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
-    if (body) {
-      body.enable = false;
-    }
-    if (this.exclamationIcon) {
-      this.exclamationIcon.setVisible(false);
-    }
   }
 
   setQuestManager(qm: QuestManager) {
@@ -187,7 +150,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     const missionId = this.config.missionId;
     const status = this.questManager.getStatus(missionId);
-    const game = this.scene as Game;
 
     posthog.capture("npc_interacted", {
       npc_id: this.config.name,
@@ -223,7 +185,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       GameEvents.SHOW_DIALOGUE_REQUEST,
       this.prependName(lines),
       () => {
-        this.onDialogueComplete(status, game);
+        this.onDialogueComplete(status);
       },
       { x: this.x, y: this.y },
     );
@@ -236,8 +198,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
         return d.intro;
       case QuestStatus.COLLECTING:
         return d.collecting;
-      case QuestStatus.READY_FOR_QUIZ:
-        return d.ready;
       case QuestStatus.COMPLETED:
         return d.completed;
       default:
@@ -245,7 +205,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private onDialogueComplete(status: QuestStatus, game: Game) {
+  private onDialogueComplete(status: QuestStatus) {
     const missionId = this.config.missionId;
 
     if (status === QuestStatus.IDLE) {
@@ -253,9 +213,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
       this.missionAccepted = true;
       if (this.exclamationIcon?.active) this.exclamationIcon.destroy();
-    } else if (status === QuestStatus.READY_FOR_QUIZ) {
-      this.questManager?.setStatus(missionId, QuestStatus.QUIZ_ACTIVE);
-      game.startQuiz(missionId);
     }
   }
 

@@ -2,10 +2,7 @@ import { AUTO, Game, Scale, type Types } from "phaser";
 import { LayoutConfig } from "./constants/LayoutConfig";
 import { Game as MainGame } from "./scenes/Game";
 import { LevelCinematic } from "./scenes/LevelCinematic";
-import { MapIntroScene } from "./scenes/MapIntroScene";
 import { UIScene } from "./scenes/UIScene";
-
-export type EntryFlow = "map" | "direct";
 
 // Find out more information about the Game Config at:
 // https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
@@ -28,31 +25,21 @@ const baseConfig: Types.Core.GameConfig = {
     autoCenter: Scale.CENTER_BOTH,
   },
   // Phaser's LightsManager defaults to 10 and silently drops the
-  // farthest-from-camera lights beyond that cap. Levels combine light
-  // bars, chandeliers and spotlights that can exceed 10 at once (e.g.
-  // museum-mvp: 8 light bars + 9 chandeliers), so raise the ceiling
-  // with headroom above the highest current per-level light count.
+  // farthest-from-camera lights beyond that cap. Raised to leave headroom
+  // for levels with many light sources.
   render: { maxLights: 32 },
 };
 
-function getScenes(entryFlow: EntryFlow) {
-  return entryFlow === "direct"
-    ? [LevelCinematic, MainGame, UIScene, MapIntroScene]
-    : [MapIntroScene, LevelCinematic, MainGame, UIScene];
-}
-
-const StartGame = (
-  parent: string,
-  userId: string,
-  isGuest = false,
-  entryFlow: EntryFlow = "map",
-) => {
-  const game = new Game({ ...baseConfig, parent, scene: getScenes(entryFlow) });
+const StartGame = (parent: string, userId: string, isGuest = false) => {
+  const game = new Game({
+    ...baseConfig,
+    parent,
+    scene: [LevelCinematic, MainGame, UIScene],
+  });
   if (userId) {
     game.registry.set("userId", userId);
   }
   game.registry.set("isGuest", isGuest);
-  game.registry.set("entryFlow", entryFlow);
   return game;
 };
 

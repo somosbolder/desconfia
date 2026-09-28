@@ -9,9 +9,7 @@ jest.mock("next/navigation", () => ({
 describe("HomePage", () => {
   it("renders the landing page", () => {
     render(<HomePage />);
-    expect(
-      screen.getByRole("heading", { name: /Guardião da Cultura/i }),
-    ).toBeDefined();
+    expect(screen.getByRole("heading", { name: /ISS/i })).toBeDefined();
   });
 
   it("renders the play button", () => {

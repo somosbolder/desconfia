@@ -20,7 +20,6 @@ export interface ToastEntry {
   exiting: boolean;
 }
 
-import type { LabelInfoData } from "@/shared/events/game-events";
 import type { IntroConfig } from "@/ui/intro/types";
 
 export const UI_Z_INDEX = {
@@ -41,47 +40,14 @@ export interface MissionProgress {
   steps: QuestStep[];
 }
 
-export interface BoardPosition {
-  position: { x: number; y: number; rotation: number };
-  connectedTo: string[];
-}
-
 export interface CollectibleEntry {
   id: string;
   name: string;
   collected: boolean;
   category: string;
-  board?: BoardPosition;
   educational?: { description: string; medium?: string; opinion?: string };
   metadata?: { title: string; author?: string; year?: string; place?: string };
 }
-
-export interface ChunkSelectorData {
-  instanceId: string;
-  availableItems: { id: string; name: string; levelId: string }[];
-  filledSlots: (string | null)[];
-  expectedSlots: string[];
-}
-
-export interface CostumeSelectorData {
-  instanceId: string;
-  correctCostume: string;
-  equippedParts: {
-    head: string | null;
-    torso: string | null;
-    feet: string | null;
-  };
-  lockedParts: { head: boolean; torso: boolean; feet: boolean };
-}
-
-export interface BandPanelData {
-  instanceId: string;
-  id: string;
-  options: string[];
-}
-
-import type { GeniusSequenceOpenData } from "@/shared/events/game-events";
-import type { StepSequenceData } from "../panels/step-sequence-types";
 
 export interface GameUIState {
   sidebarOpen: boolean;
@@ -93,18 +59,7 @@ export interface GameUIState {
   score: number;
   missions: MissionProgress[];
   collectibles: CollectibleEntry[];
-  chunkSelectorOpen: boolean;
-  chunkSelectorData: ChunkSelectorData | null;
-  costumeSelectorOpen: boolean;
-  costumeSelectorData: CostumeSelectorData | null;
-  stepSequenceOpen: boolean;
-  stepSequenceData: StepSequenceData | null;
-  bandPanelOpen: boolean;
-  bandPanelData: BandPanelData | null;
-  geniusSequenceOpen: boolean;
-  geniusSequenceData: GeniusSequenceOpenData | null;
   toasts: ToastEntry[];
-  labelData: LabelInfoData | null;
   badgeGalleryOpen: boolean;
   badges: BadgeConfig[];
   unlockedBadgeIds: string[];
@@ -113,8 +68,6 @@ export interface GameUIState {
   guestId: string | null;
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
-  evidenceBoardOpen: boolean;
-  evidenceBoardSelectedClueId: string | null;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
@@ -143,20 +96,9 @@ export interface GameUIState {
   ) => void;
   setCollectibles: (entries: CollectibleEntry[]) => void;
   collectItem: (itemId: string) => void;
-  openChunkSelector: (data: ChunkSelectorData) => void;
-  closeChunkSelector: () => void;
-  openCostumeSelector: (data: CostumeSelectorData) => void;
-  closeCostumeSelector: () => void;
-  openStepSequence: (data: StepSequenceData) => void;
-  closeStepSequence: () => void;
-  openBandPanel: (data: BandPanelData) => void;
-  closeBandPanel: () => void;
-  openGeniusSequence: (data: GeniusSequenceOpenData) => void;
-  closeGeniusSequence: () => void;
   addToast: (message: string, duration: number, iconSrc?: string) => void;
   dismissToast: (id: string) => void;
   removeToast: (id: string) => void;
-  setLabelData: (data: LabelInfoData | null) => void;
   setAuthState: (isAuthenticated: boolean, guestId: string | null) => void;
   setBadgeGalleryOpen: (open: boolean) => void;
   setBadgeData: (badges: BadgeConfig[], unlockedIds: string[]) => void;
@@ -164,8 +106,6 @@ export interface GameUIState {
   addUnlockedBadge: (badgeId: string) => void;
   setProgression: (state: UserProgressState) => void;
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
-  setEvidenceBoardOpen: (open: boolean) => void;
-  setEvidenceBoardSelectedClueId: (id: string | null) => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -179,18 +119,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     score: 0,
     missions: [],
     collectibles: [],
-    chunkSelectorOpen: false,
-    chunkSelectorData: null,
-    costumeSelectorOpen: false,
-    costumeSelectorData: null,
-    stepSequenceOpen: false,
-    stepSequenceData: null,
-    bandPanelOpen: false,
-    bandPanelData: null,
-    geniusSequenceOpen: false,
-    geniusSequenceData: null,
     toasts: [],
-    labelData: null,
     badgeGalleryOpen: false,
     badges: [],
     unlockedBadgeIds: [],
@@ -199,8 +128,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     guestId: null,
     progression: null,
     introData: null,
-    evidenceBoardOpen: false,
-    evidenceBoardSelectedClueId: null,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -224,18 +151,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           score: 0,
           missions: [],
           collectibles: [],
-          chunkSelectorOpen: false,
-          chunkSelectorData: null,
-          stepSequenceOpen: false,
-          stepSequenceData: null,
-          bandPanelOpen: false,
-          bandPanelData: null,
-          geniusSequenceOpen: false,
-          geniusSequenceData: null,
-          labelData: null,
           levelInfo: null,
-          evidenceBoardOpen: false,
-          evidenceBoardSelectedClueId: null,
         });
       }
     },
@@ -297,56 +213,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           c.id === itemId ? { ...c, collected: true } : c,
         ),
       })),
-    openChunkSelector: (data) =>
-      set({
-        chunkSelectorOpen: true,
-        chunkSelectorData: data,
-      }),
-    closeChunkSelector: () =>
-      set({
-        chunkSelectorOpen: false,
-        chunkSelectorData: null,
-      }),
-    openCostumeSelector: (data) =>
-      set({
-        costumeSelectorOpen: true,
-        costumeSelectorData: data,
-      }),
-    closeCostumeSelector: () =>
-      set({
-        costumeSelectorOpen: false,
-        costumeSelectorData: null,
-      }),
-    openStepSequence: (data) =>
-      set({
-        stepSequenceOpen: true,
-        stepSequenceData: data,
-      }),
-    closeStepSequence: () =>
-      set({
-        stepSequenceOpen: false,
-        stepSequenceData: null,
-      }),
-    openBandPanel: (data) =>
-      set({
-        bandPanelOpen: true,
-        bandPanelData: data,
-      }),
-    closeBandPanel: () =>
-      set({
-        bandPanelOpen: false,
-        bandPanelData: null,
-      }),
-    openGeniusSequence: (data) =>
-      set({
-        geniusSequenceOpen: true,
-        geniusSequenceData: data,
-      }),
-    closeGeniusSequence: () =>
-      set({
-        geniusSequenceOpen: false,
-        geniusSequenceData: null,
-      }),
     addToast: (message, duration, iconSrc) =>
       set((s) => {
         const clampedDuration = Math.max(
@@ -374,7 +240,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       set((s) => ({
         toasts: s.toasts.filter((t) => t.id !== id),
       })),
-    setLabelData: (data) => set({ labelData: data }),
     setBadgeGalleryOpen: (open) => {
       set({ badgeGalleryOpen: open, badgeError: null });
       if (open) {
@@ -421,11 +286,5 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       }),
     setProgression: (state) => set({ progression: state }),
     setIntroData: (data) => set({ introData: data }),
-    setEvidenceBoardOpen: (open) => set({ evidenceBoardOpen: open }),
-    setEvidenceBoardSelectedClueId: (id) =>
-      set({ evidenceBoardSelectedClueId: id }),
   };
 });
-
-export const selectHintCollectibles = (s: GameUIState) =>
-  s.collectibles.filter((c) => c.category === "CLUE_VILLAIN");

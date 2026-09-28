@@ -73,21 +73,7 @@ export default function PlayLanding() {
               "2px 2px 0 #2A1C10, 4px 4px 18px rgba(0,0,0,0.55), 0 0 30px rgba(212,165,87,0.25)",
           }}
         >
-          Guardião da Cultura
-        </Typography>
-
-        <Typography
-          sx={{
-            maxWidth: 420,
-            fontFamily: '"Inter", sans-serif',
-            fontSize: { xs: "0.75rem", sm: "0.875rem" },
-            fontWeight: 500,
-            letterSpacing: "0.35em",
-            textTransform: "uppercase",
-            color: "#FFFFFF",
-          }}
-        >
-          Uma missão pelo patrimônio brasileiro
+          ISS
         </Typography>
 
         <Button

@@ -94,7 +94,7 @@ describe("PersistenceBridge", () => {
   describe("initializeCollectibles", () => {
     it("loads collectibles and applies them", async () => {
       mocks.persistence.loadCollectibles.mockResolvedValue([
-        { collectibleId: "c1", collectibleType: "CLUE_VILLAIN" },
+        { collectibleId: "c1", collectibleType: "COLLECTIBLE" },
       ]);
 
       await bridge.initializeCollectibles();
@@ -102,13 +102,15 @@ describe("PersistenceBridge", () => {
       expect(
         mocks.collectibleSystem.applyCollectedCollectibles,
       ).toHaveBeenCalledWith([
-        { collectibleId: "c1", collectibleType: "CLUE_VILLAIN" },
+        { collectibleId: "c1", collectibleType: "COLLECTIBLE" },
       ]);
       expect(mocks.progressionManager.recordClueUnlocked).toHaveBeenCalledWith(
         "c1",
         "level_01",
       );
-      expect(mocks.questManager.collectInfo).toHaveBeenCalledWith("pista_c1");
+      expect(mocks.questManager.collectInfo).toHaveBeenCalledWith(
+        "collectible_c1",
+      );
     });
 
     it("handles errors gracefully", async () => {

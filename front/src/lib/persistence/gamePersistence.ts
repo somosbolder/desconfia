@@ -24,7 +24,7 @@ export type PersistenceMode = "guest" | "auth";
 
 export type PersistedCollectible = {
   collectibleId: string;
-  collectibleType: "CLUE_VILLAIN";
+  collectibleType: "COLLECTIBLE";
 };
 
 export type ScorePersistencePayload = Omit<SubmitScoreRequest, "userId">;

@@ -3,7 +3,7 @@ import type { PlaceholderInstance } from "../../systems/PlaceholderSystem";
 import type { InteractiveType } from "../../types/InteractiveTypes";
 
 /**
- * Contrato base para todos os handlers de mecânicas de restauração/interação.
+ * Contrato base para todos os handlers de mecânicas de interação.
  */
 export interface BaseMechanicHandler {
   /**
@@ -23,4 +23,17 @@ export interface BaseMechanicHandler {
     placeholder: PlaceholderInstance,
     data: Record<string, unknown>,
   ): boolean;
+
+  /**
+   * Opcional: reage ao resultado de soltar um item arrastável sobre um
+   * placeholder deste tipo.
+   */
+  handleDropResult?(
+    scene: Phaser.Scene,
+    result: {
+      snapped: boolean;
+      mismatch?: boolean;
+      placeholder?: PlaceholderInstance | null;
+    },
+  ): void;
 }

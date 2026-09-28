@@ -7,6 +7,6 @@ export class UserCollectibleQueryDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(["CLUE_VILLAIN"])
-  collectibleType?: "CLUE_VILLAIN";
+  @IsIn(["COLLECTIBLE"])
+  collectibleType?: "COLLECTIBLE";
 }

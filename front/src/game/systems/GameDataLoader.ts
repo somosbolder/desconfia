@@ -7,18 +7,6 @@ export function processModularData(
   contentData: ContentJson,
   cacheGet: (key: string) => unknown,
 ) {
-  levelDef.data.works.forEach((path, i) => {
-    const data = cacheGet(`works_${i}`);
-    if (data) {
-      DataUtils.deepMerge(
-        contentData.works as unknown as Record<string, unknown>,
-        data as unknown as Record<string, unknown>,
-      );
-    } else {
-      console.warn(`[GameDataLoader] Could not load works data from: ${path}`);
-    }
-  });
-
   levelDef.data.npcs.forEach((path, i) => {
     const data = cacheGet(`npcs_${i}`);
     if (data && typeof data === "object" && "npcs" in data) {
@@ -28,20 +16,6 @@ export function processModularData(
       );
     } else {
       console.warn(`[GameDataLoader] Could not load NPC data from: ${path}`);
-    }
-  });
-
-  levelDef.data.messages.forEach((path, i) => {
-    const data = cacheGet(`messages_${i}`);
-    if (data) {
-      DataUtils.deepMerge(
-        contentData.messages as unknown as Record<string, unknown>,
-        data as unknown as Record<string, unknown>,
-      );
-    } else {
-      console.warn(
-        `[GameDataLoader] Could not load messages data from: ${path}`,
-      );
     }
   });
 

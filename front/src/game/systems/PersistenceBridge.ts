@@ -39,7 +39,7 @@ export class PersistenceBridge {
           record.collectibleId,
           this.levelId,
         );
-        this.questManager.collectInfo(`pista_${record.collectibleId}`);
+        this.questManager.collectInfo(`collectible_${record.collectibleId}`);
       }
     } catch (err) {
       console.warn("[PersistenceBridge] Failed to load collectibles:", err);

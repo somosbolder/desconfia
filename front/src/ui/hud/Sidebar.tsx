@@ -8,7 +8,6 @@ import { UI_LAYERS } from "@/ui/theme/tokens";
 
 import { AudioSubpanel } from "./AudioSubpanel";
 import { ControlsSubpanel } from "./ControlsSubpanel";
-import { HintCard } from "./HintCard";
 import { ObjectiveList } from "./ObjectiveList";
 import { PhaseInfoCard } from "./PhaseInfoCard";
 
@@ -57,7 +56,6 @@ export function Sidebar() {
             overflowY: "auto",
           }}
         >
-          <HintCard />
           <ObjectiveList />
           <ControlsSubpanel />
           <AudioSubpanel />

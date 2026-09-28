@@ -2,7 +2,6 @@
 
 import { Box, Grid, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
-import { BadgeProgress } from "@/components/dashboard/BadgeProgress";
 import { FilterBar } from "@/components/dashboard/FilterBar";
 import { FunnelChart } from "@/components/dashboard/FunnelChart";
 import { KPICard } from "@/components/dashboard/KPICard";
@@ -17,10 +16,6 @@ const FUNNEL_TARGETS = {
   loginCompletionRate: 0.8,
   chapter1StartRate: 0.9,
   chapter1CompletionRate: 0.4,
-};
-
-const GAMEPLAY_TARGETS = {
-  challengeSuccessRate: 0.7,
 };
 
 const TECHNICAL_TARGETS = {
@@ -185,61 +180,18 @@ export default function InstitutionOverviewPage() {
 
       <Section title="Métricas de Engajamento no Jogo">
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <KPICard
-              title="Acerto nos desafios"
-              value={formatPercent(metrics.pedagogical.quizSuccessRate)}
-              target={formatPercent(GAMEPLAY_TARGETS.challengeSuccessRate)}
-              status={getStatus(
-                metrics.pedagogical.quizSuccessRate,
-                GAMEPLAY_TARGETS.challengeSuccessRate,
-              )}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <KPICard
               title="Média de estrelas"
               value={`${metrics.pedagogical.averageStarScore.toFixed(1)}/5`}
               status="neutral"
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 4 }}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <KPICard
               title="Interação com pistas e objetos"
               value={formatPercent(metrics.pedagogical.objectInteractionRate)}
               status="neutral"
-            />
-          </Grid>
-        </Grid>
-      </Section>
-
-      <Section title="Aquisição de Badges">
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Explorer"
-              value={metrics.badges.explorerRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Restaurador"
-              value={metrics.badges.restauradorRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress label="Curador" value={metrics.badges.curadorRate} />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Detetive"
-              value={metrics.badges.detetiveRate}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <BadgeProgress
-              label="Persistente"
-              value={metrics.badges.persistenteRate}
             />
           </Grid>
         </Grid>

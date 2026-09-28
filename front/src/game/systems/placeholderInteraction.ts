@@ -1,4 +1,4 @@
-import { InteractiveType } from "../types/InteractiveTypes";
+import type { InteractiveType } from "../types/InteractiveTypes";
 
 export interface InteractionConfig {
   range: number;
@@ -13,13 +13,7 @@ export const DEFAULT_INTERACTION: InteractionConfig = {
 
 export const INTERACTION_BY_TYPE: Partial<
   Record<InteractiveType, InteractionConfig>
-> = {
-  [InteractiveType.STEP_SEQUENCE]: {
-    range: 320,
-    anchor: "bottom",
-    hintOffsetY: 220,
-  },
-};
+> = {};
 
 export function getInteractionConfig(type: InteractiveType): InteractionConfig {
   return INTERACTION_BY_TYPE[type] ?? DEFAULT_INTERACTION;

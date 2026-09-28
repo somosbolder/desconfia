@@ -12,7 +12,6 @@ jest.mock("@/lib/persistence/gamePersistence", () => ({
     loadProgress: jest.fn().mockResolvedValue(null),
     saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
-    sendQuizOutcome: jest.fn().mockResolvedValue(undefined),
   })),
 }));
 
@@ -34,7 +33,6 @@ function createMocks() {
     loadProgress: jest.fn().mockResolvedValue(null),
     saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
-    sendQuizOutcome: jest.fn().mockResolvedValue(undefined),
   };
 
   const scoreManager = {
@@ -44,13 +42,6 @@ function createMocks() {
       totalStars: 3,
       rating: "A",
       floors: [],
-      quiz: {
-        totalQuestions: 5,
-        correctAnswers: 4,
-        accuracyPercent: 80,
-        quartersEarned: 2,
-      },
-      intermediateQuizzes: { total: 0, passed: 0, quartersEarned: 0 },
     }),
   } as unknown as ScoreManager;
 
@@ -103,7 +94,7 @@ describe("PersistenceBridge", () => {
   describe("initializeCollectibles", () => {
     it("loads collectibles and applies them", async () => {
       mocks.persistence.loadCollectibles.mockResolvedValue([
-        { collectibleId: "c1", collectibleType: "CLUE_VILLAIN" },
+        { collectibleId: "c1", collectibleType: "COLLECTIBLE" },
       ]);
 
       await bridge.initializeCollectibles();
@@ -111,13 +102,15 @@ describe("PersistenceBridge", () => {
       expect(
         mocks.collectibleSystem.applyCollectedCollectibles,
       ).toHaveBeenCalledWith([
-        { collectibleId: "c1", collectibleType: "CLUE_VILLAIN" },
+        { collectibleId: "c1", collectibleType: "COLLECTIBLE" },
       ]);
       expect(mocks.progressionManager.recordClueUnlocked).toHaveBeenCalledWith(
         "c1",
         "level_01",
       );
-      expect(mocks.questManager.collectInfo).toHaveBeenCalledWith("pista_c1");
+      expect(mocks.questManager.collectInfo).toHaveBeenCalledWith(
+        "collectible_c1",
+      );
     });
 
     it("handles errors gracefully", async () => {
@@ -186,19 +179,6 @@ describe("PersistenceBridge", () => {
       mocks.persistence.saveProgress.mockRejectedValue(new Error("fail"));
 
       await expect(bridge.saveProgress()).resolves.toBeUndefined();
-    });
-  });
-
-  describe("sendQuizOutcome", () => {
-    it("delegates to persistence", async () => {
-      const payload = {
-        type: "quiz.completed" as const,
-        metadata: {},
-        timestamp: "",
-      };
-      await bridge.sendQuizOutcome(payload);
-
-      expect(mocks.persistence.sendQuizOutcome).toHaveBeenCalledWith(payload);
     });
   });
 });

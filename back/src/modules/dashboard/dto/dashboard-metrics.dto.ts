@@ -20,31 +20,11 @@ export class EngagementMetricsDto {
 }
 
 export class PedagogicalMetricsDto {
-  @ApiProperty({ example: 0.75 })
-  quizSuccessRate!: number;
-
   @ApiProperty({ example: 3.8, description: "Average score from 0 to 5" })
   averageStarScore!: number;
 
   @ApiProperty({ example: 0.92 })
   objectInteractionRate!: number;
-}
-
-export class BadgeMetricsDto {
-  @ApiProperty({ example: 0.3 })
-  explorerRate!: number;
-
-  @ApiProperty({ example: 0.25 })
-  restauradorRate!: number;
-
-  @ApiProperty({ example: 0.15 })
-  curadorRate!: number;
-
-  @ApiProperty({ example: 0.4 })
-  detetiveRate!: number;
-
-  @ApiProperty({ example: 0.6 })
-  persistenteRate!: number;
 }
 
 export class TechnicalMetricsDto {
@@ -61,9 +41,6 @@ export class DashboardMetricsDto {
 
   @ApiProperty({ type: PedagogicalMetricsDto })
   pedagogical!: PedagogicalMetricsDto;
-
-  @ApiProperty({ type: BadgeMetricsDto })
-  badges!: BadgeMetricsDto;
 
   @ApiProperty({ type: TechnicalMetricsDto })
   technical!: TechnicalMetricsDto;

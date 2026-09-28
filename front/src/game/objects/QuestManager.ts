@@ -4,8 +4,6 @@ export enum QuestStatus {
   IDLE = "IDLE",
   INTRO_DIALOGUE = "INTRO_DIALOGUE",
   COLLECTING = "COLLECTING",
-  READY_FOR_QUIZ = "READY_FOR_QUIZ",
-  QUIZ_ACTIVE = "QUIZ_ACTIVE",
   COMPLETED = "COMPLETED",
 }
 
@@ -14,7 +12,6 @@ export interface QuestData {
   requiredInfos: string[];
   collectedInfos: Set<string>;
   status: QuestStatus;
-  completedIntermediateQuizzes: Set<string>;
 }
 
 export class QuestManager extends Phaser.Events.EventEmitter {
@@ -29,7 +26,6 @@ export class QuestManager extends Phaser.Events.EventEmitter {
         requiredInfos: q.requiredInfos,
         collectedInfos: new Set<string>(),
         status: QuestStatus.IDLE,
-        completedIntermediateQuizzes: new Set<string>(),
       });
     }
   }
@@ -49,7 +45,7 @@ export class QuestManager extends Phaser.Events.EventEmitter {
         status === QuestStatus.COLLECTING &&
         this.hasCollectedAll(missionId)
       ) {
-        this.setStatus(missionId, QuestStatus.READY_FOR_QUIZ);
+        this.setStatus(missionId, QuestStatus.COMPLETED);
       }
     }
   }
@@ -71,7 +67,7 @@ export class QuestManager extends Phaser.Events.EventEmitter {
           this.emit("info-collected", { missionId: id, infoKey });
 
           if (q.status === QuestStatus.COLLECTING && this.hasCollectedAll(id)) {
-            this.setStatus(id, QuestStatus.READY_FOR_QUIZ);
+            this.setStatus(id, QuestStatus.COMPLETED);
           }
         }
       }
@@ -155,30 +151,10 @@ export class QuestManager extends Phaser.Events.EventEmitter {
     return q.requiredInfos.every((info) => q.collectedInfos.has(info));
   }
 
-  markIntermediateQuizDone(infoKey: string) {
-    for (const q of this.quests.values()) {
-      if (q.requiredInfos.includes(infoKey)) {
-        q.completedIntermediateQuizzes.add(infoKey);
-        this.emit("intermediate-quiz-done", { infoKey });
-        break;
-      }
-    }
-  }
-
-  isIntermediateQuizDone(infoKey: string): boolean {
-    for (const q of this.quests.values()) {
-      if (q.completedIntermediateQuizzes.has(infoKey)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   reset(missionId: string) {
     const q = this.quests.get(missionId);
     if (q) {
       q.collectedInfos.clear();
-      q.completedIntermediateQuizzes.clear();
       q.status = QuestStatus.IDLE;
     }
     this.pendingResultLines.delete(missionId);

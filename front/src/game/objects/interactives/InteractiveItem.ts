@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { InteractiveType } from "../../types/InteractiveTypes";
+import type { InteractiveType } from "../../types/InteractiveTypes";
 
 export interface InteractiveConfig {
   x: number;
@@ -8,7 +8,7 @@ export interface InteractiveConfig {
   frame?: string | number;
   id?: string;
   name?: string;
-  type?: InteractiveType;
+  type: InteractiveType;
 }
 
 export abstract class InteractiveItem extends Phaser.Physics.Arcade.Sprite {
@@ -21,7 +21,7 @@ export abstract class InteractiveItem extends Phaser.Physics.Arcade.Sprite {
 
     this.itemId = config.id || Phaser.Math.RND.uuid();
     this.itemName = config.name || "Interactive";
-    this.interactiveType = config.type || InteractiveType.SCULPTURE;
+    this.interactiveType = config.type;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);

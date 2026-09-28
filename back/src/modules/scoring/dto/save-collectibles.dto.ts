@@ -6,8 +6,8 @@ class CollectibleRecordDto {
   collectibleId!: string;
 
   @IsString()
-  @IsIn(["CLUE_VILLAIN"])
-  collectibleType!: "CLUE_VILLAIN";
+  @IsIn(["COLLECTIBLE"])
+  collectibleType!: "COLLECTIBLE";
 
   @IsString()
   levelId!: string;

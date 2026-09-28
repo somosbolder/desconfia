@@ -6,7 +6,7 @@ A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [
 
 ## Origem do código
 
-Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Os textos, a arte e os nomes visíveis ainda são os da Rouanet e mudam nas tasks de conteúdo.
+Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a [arquitetura](./docs/tecnico/arquitetura.md#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do ISS.
 
 ## Pré-requisitos
 
@@ -23,7 +23,7 @@ make up
 make db-migrate
 ```
 
-O jogo abre em http://localhost, e o botão Jogar entra como convidado. A API responde em http://localhost/api/v1. O `make db-migrate` só é necessário na primeira vez e depois de cada migração nova, porque o back não roda migrações sozinho.
+O jogo abre em http://localhost, e o botão Jogar entra como convidado numa fase vazia. A API responde em http://localhost/api/v1. O `make db-migrate` só é necessário na primeira vez e depois de cada migração nova, porque o back não roda migrações sozinho.
 
 O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros do PostHog no console são esperados enquanto a chave do `.env` for a de exemplo.
 

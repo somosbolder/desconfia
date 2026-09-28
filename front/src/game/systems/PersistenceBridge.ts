@@ -39,7 +39,7 @@ export class PersistenceBridge {
           record.collectibleId,
           this.levelId,
         );
-        this.questManager.collectInfo(`pista_${record.collectibleId}`);
+        this.questManager.collectInfo(`collectible_${record.collectibleId}`);
       }
     } catch (err) {
       console.warn("[PersistenceBridge] Failed to load collectibles:", err);
@@ -80,17 +80,6 @@ export class PersistenceBridge {
           errors: f.errors,
           quartersEarned: f.quartersEarned,
         })),
-        quiz: {
-          totalQuestions: payload.quiz.totalQuestions,
-          correctAnswers: payload.quiz.correctAnswers,
-          accuracyPercent: payload.quiz.accuracyPercent,
-          quartersEarned: payload.quiz.quartersEarned,
-        },
-        intermediateQuizzes: {
-          total: payload.intermediateQuizzes.total,
-          passed: payload.intermediateQuizzes.passed,
-          quartersEarned: payload.intermediateQuizzes.quartersEarned,
-        },
         collectedCollectibles: this.collectibleSystem
           .getCollectedCollectibles()
           .map((c) => ({
@@ -108,12 +97,6 @@ export class PersistenceBridge {
         total_stars: payload.totalStars,
         rating: payload.rating,
         floor_scores: payload.floors,
-        quiz_score: {
-          total_questions: payload.quiz.totalQuestions,
-          correct_answers: payload.quiz.correctAnswers,
-          accuracy_percent: payload.quiz.accuracyPercent,
-          quarters_earned: payload.quiz.quartersEarned,
-        },
       });
     } catch (err) {
       console.error(
@@ -127,23 +110,12 @@ export class PersistenceBridge {
     try {
       const state = this.progressionManager.getState();
       await this.persistence.saveProgress(state);
-      // Keep the cookie in sync so MapIntroScene can read it on the next visit
       Cookies.set("currentLevel", String(state.currentLevel), { expires: 365 });
     } catch (err) {
       console.error(
         "[PersistenceBridge] Failed to save progression in persistence layer:",
         err,
       );
-    }
-  }
-
-  async sendQuizOutcome(
-    payload: Parameters<GamePersistence["sendQuizOutcome"]>[0],
-  ): Promise<void> {
-    try {
-      await this.persistence.sendQuizOutcome(payload);
-    } catch (err) {
-      console.error("[PersistenceBridge] Failed to send quiz outcome:", err);
     }
   }
 }

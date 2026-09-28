@@ -15,7 +15,7 @@ const CYCLE_KEYFRAMES = `
 }
 `;
 
-/** Gradient + "Carregando..." label + progress bar shown over the per-level background in LoadingGameScreen. */
+/** Gradient + "Carregando..." label + progress bar shown in LoadingGameScreen. */
 export function LoadingIndicator({ progress }: LoadingIndicatorProps) {
   const clampedProgress =
     progress != null ? Math.min(100, Math.max(0, progress)) : undefined;

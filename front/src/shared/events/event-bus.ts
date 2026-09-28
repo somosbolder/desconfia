@@ -11,7 +11,6 @@ const replayableEvents = new Set<keyof GameEventMap>([
   "player:stars-changed",
   "quest:progress-changed",
   "collectible:collectibles-sync",
-  "map:marker-changed",
   "dialogue:camera-sync",
   "canvas:viewport-changed",
 ]);

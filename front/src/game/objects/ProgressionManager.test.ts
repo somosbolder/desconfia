@@ -10,8 +10,6 @@ describe("ProgressionManager", () => {
     totalStars: 0,
     completedLevels: {},
     clues: {},
-    quizResults: {},
-    intermediateQuizResults: {},
   };
 
   beforeEach(() => {
@@ -39,20 +37,6 @@ describe("ProgressionManager", () => {
         clues: {
           "clue-1": { unlockedAt: "2024-01-01", levelId: "level-1" },
         },
-        quizResults: {
-          "mission-1": {
-            completedAt: "2024-01-01",
-            passed: true,
-            score: 80,
-            totalQuestions: 10,
-            accuracyPercent: 80,
-            quartersEarned: 2,
-            timeSpentMs: 60000,
-            attempts: 1,
-            payload: null,
-          },
-        },
-        intermediateQuizResults: {},
       };
       manager.hydrate(snapshot);
       expect(manager.getState()).toEqual(snapshot);
@@ -70,8 +54,6 @@ describe("ProgressionManager", () => {
         totalStars: 10,
         completedLevels: {},
         clues: {},
-        quizResults: {},
-        intermediateQuizResults: {},
       };
       manager.hydrate(snapshot);
       expect(manager.emit).toHaveBeenCalledWith(
@@ -94,8 +76,6 @@ describe("ProgressionManager", () => {
           },
         },
         clues: { "clue-1": { unlockedAt: "2024-01-01", levelId: "level-1" } },
-        quizResults: {},
-        intermediateQuizResults: {},
       });
 
       const state = manager.getState();
@@ -107,24 +87,12 @@ describe("ProgressionManager", () => {
         stars: 0,
       };
       state.clues["new-clue"] = { unlockedAt: "x", levelId: "x" };
-      state.quizResults["new-mission"] = {
-        completedAt: "x",
-        passed: false,
-        score: 0,
-        totalQuestions: 0,
-        accuracyPercent: 0,
-        quartersEarned: 0,
-        timeSpentMs: null,
-        attempts: null,
-        payload: null,
-      };
 
       const fresh = manager.getState();
       expect(fresh.currentLevel).toBe(2);
       expect(fresh.totalStars).toBe(10);
       expect(fresh.completedLevels["new-level"]).toBeUndefined();
       expect(fresh.clues["new-clue"]).toBeUndefined();
-      expect(fresh.quizResults["new-mission"]).toBeUndefined();
     });
   });
 
@@ -196,43 +164,6 @@ describe("ProgressionManager", () => {
 
     it("emits PROGRESSION_UPDATED event", () => {
       manager.recordClueUnlocked("clue-1", "level-1");
-      expect(manager.emit).toHaveBeenCalledWith(
-        ProgressionEvents.PROGRESSION_UPDATED,
-        manager.getState(),
-      );
-    });
-  });
-
-  describe("recordQuizResult", () => {
-    it("stores quiz result by missionId", () => {
-      const data = {
-        completedAt: "2024-01-01",
-        passed: true,
-        score: 80,
-        totalQuestions: 10,
-        accuracyPercent: 80,
-        quartersEarned: 2,
-        timeSpentMs: 60000,
-        attempts: 1,
-        payload: { key: "value" },
-      };
-      manager.recordQuizResult("mission-1", data);
-      expect(manager.getState().quizResults["mission-1"]).toEqual(data);
-    });
-
-    it("emits PROGRESSION_UPDATED event", () => {
-      const data = {
-        completedAt: "2024-01-01",
-        passed: false,
-        score: 0,
-        totalQuestions: 10,
-        accuracyPercent: 0,
-        quartersEarned: 0,
-        timeSpentMs: null,
-        attempts: null,
-        payload: null,
-      };
-      manager.recordQuizResult("mission-1", data);
       expect(manager.emit).toHaveBeenCalledWith(
         ProgressionEvents.PROGRESSION_UPDATED,
         manager.getState(),

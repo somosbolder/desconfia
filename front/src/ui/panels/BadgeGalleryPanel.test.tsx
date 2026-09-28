@@ -11,31 +11,31 @@ import BadgeGalleryPanel from "./BadgeGalleryPanel";
 
 const MOCK_BADGES: BadgeConfig[] = [
   {
-    id: "badge_explorador",
-    name: "Explorador",
-    description: "Inspecionou todos os objetos.",
+    id: "badge_first",
+    name: "Primeira",
+    description: "Descrição da primeira.",
     stat_required: "objects_inspected",
     condition: ">=",
     goal_value: 10,
-    icon_key: "badge_explorer",
+    icon_key: "badge_first",
   },
   {
-    id: "badge_restaurador",
-    name: "Restaurador",
-    description: "Resolveu sem erros.",
-    stat_required: "puzzles_solved_flawlessly",
+    id: "badge_second",
+    name: "Segunda",
+    description: "Descrição da segunda.",
+    stat_required: "stat_second",
     condition: ">=",
     goal_value: 1,
-    icon_key: "badge_restorer",
+    icon_key: "badge_second",
   },
   {
-    id: "badge_curador",
-    name: "Curador",
-    description: "Acertou 100% do quiz.",
-    stat_required: "quiz_perfect_score",
+    id: "badge_third",
+    name: "Terceira",
+    description: "Descrição da terceira.",
+    stat_required: "stat_third",
     condition: "==",
     goal_value: 1,
-    icon_key: "badge_curator",
+    icon_key: "badge_third",
   },
 ];
 
@@ -64,15 +64,15 @@ describe("BadgeGalleryPanel", () => {
       useGameUIStore.setState({
         badgeGalleryOpen: true,
         badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_explorador"],
+        unlockedBadgeIds: ["badge_first"],
       });
     });
 
     render(<BadgeGalleryPanel />);
 
-    expect(screen.getByText("Explorador")).toBeDefined();
-    expect(screen.getByText("Restaurador")).toBeDefined();
-    expect(screen.getByText("Curador")).toBeDefined();
+    expect(screen.getByText("Primeira")).toBeDefined();
+    expect(screen.getByText("Segunda")).toBeDefined();
+    expect(screen.getByText("Terceira")).toBeDefined();
   });
 
   it("shows earned badge icon and locked badge question mark", () => {
@@ -80,7 +80,7 @@ describe("BadgeGalleryPanel", () => {
       useGameUIStore.setState({
         badgeGalleryOpen: true,
         badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_explorador"],
+        unlockedBadgeIds: ["badge_first"],
       });
     });
 
@@ -88,7 +88,7 @@ describe("BadgeGalleryPanel", () => {
 
     const images = container.querySelectorAll("img");
     expect(images.length).toBe(1);
-    expect(images[0].getAttribute("src")).toContain("badge_explorer");
+    expect(images[0].getAttribute("src")).toContain("badge_first");
 
     const questionMarks = screen.getAllByText("?");
     expect(questionMarks.length).toBe(2);
@@ -189,7 +189,7 @@ describe("BadgeGalleryPanel", () => {
     expect(screen.getAllByText("?").length).toBe(3);
 
     act(() => {
-      useGameUIStore.getState().addUnlockedBadge("badge_explorador");
+      useGameUIStore.getState().addUnlockedBadge("badge_first");
     });
 
     rerender(<BadgeGalleryPanel />);
@@ -204,16 +204,14 @@ describe("BadgeGalleryPanel", () => {
       useGameUIStore.setState({
         badgeGalleryOpen: true,
         badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_explorador"],
+        unlockedBadgeIds: ["badge_first"],
       });
     });
 
     act(() => {
-      useGameUIStore.getState().addUnlockedBadge("badge_explorador");
+      useGameUIStore.getState().addUnlockedBadge("badge_first");
     });
 
-    expect(useGameUIStore.getState().unlockedBadgeIds).toEqual([
-      "badge_explorador",
-    ]);
+    expect(useGameUIStore.getState().unlockedBadgeIds).toEqual(["badge_first"]);
   });
 });

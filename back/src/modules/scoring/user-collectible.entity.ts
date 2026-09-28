@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
 } from "typeorm";
 
-export type CollectibleType = "CLUE_VILLAIN";
+export type CollectibleType = "COLLECTIBLE";
 
 @Entity()
 @Index(["userId", "collectibleId", "collectibleType"], { unique: true })

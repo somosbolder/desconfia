@@ -6,7 +6,5 @@ import type { ContentJson } from "./GameDataTypes";
  * keeping coupling minimal and enabling easy mocking in tests.
  */
 export interface GameDataAccessor {
-  getWorks(): ContentJson["works"];
-  getMessages(): ContentJson["messages"];
   getCollectibles(): ContentJson["collectibles"];
 }

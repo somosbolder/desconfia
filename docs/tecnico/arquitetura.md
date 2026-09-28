@@ -57,7 +57,7 @@ iss/
 ## Fronteiras
 
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
-- **Conteúdo fica fora do código.** Textos, perguntas, quizzes, mapas e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON, que é como a Rouanet já faz com `quizzes.json` e `works.json`. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
+- **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
 - **O gameplay roda no cliente.** O back persiste progresso, pontuação e eventos e agrega analytics. Regra de jogo nova vai para o front, a não ser que precise de validação que o cliente não pode fazer.
 - **Tipos entre front e back continuam duplicados.** A Rouanet não resolveu como compartilhar contratos, e criar um `packages/shared` agora é mais do que a fase 1 precisa. Quando um DTO mudar, o PR muda os dois lados.
 
@@ -72,4 +72,31 @@ iss/
 | `README.md` | Reescrito para o ISS |
 | `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do ISS quando os eventos da fase forem definidos |
 | `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O ISS já tem os seus |
-| Arte, som, mapas e textos culturais | Entram para a base rodar. A substituição acontece nas tasks de conteúdo, seguindo a seção 6 do [mapeamento](./mapeamento-componentes.md) |
+| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/iss/issues/54). Ver a seção abaixo |
+
+## O que sai da Rouanet na limpeza
+
+Depois da importação, a base perde o conteúdo e as mecânicas que só faziam sentido na Rouanet. A estrutura, os sistemas genéricos e os assets de player, NPC, tileset do museu, HUD e SFX ficam.
+
+| Sai | Fica |
+|---|---|
+| As três fases, os mapas do Teatro Amazonas e de São João, o parallax e as missões do curador | Uma fase vazia, `level_01`, no tilemap do museu só com chão, paredes, plataformas de mão única e spawn |
+| Música de menu e de fase | `AudioManager`, SFX genéricos e o controle de volume |
+| Quadrinhos, legendas e imagens de loading de cada fase | `LevelCinematic`, `IntroSequence` e `ComicSequence`. Sem `intro_config.json`, a fase abre direto |
+| Seleção no mapa do Brasil, créditos e diálogo de interesse | `PlayLanding` abre o jogo direto. O módulo `user-interested` do back fica |
+| Quiz final e quizzes intermediários | A missão termina quando todos os objetivos são coletados, e a fase termina quando todas as missões terminam. As colunas de quiz ficam no banco, sem uso |
+| Minijogos de pinturas, esculturas, cartazes, foto, figurinos, holofotes, banda, genius e quadrilha | `MechanicsManager`, `ObjectLayerProcessor`, `PlaceholderSystem`, `InteractiveType` vazio, itens arrastáveis e carregáveis |
+| Quadro de evidências, pistas do vilão e o rato | `CollectibleSystem` com o tipo genérico `COLLECTIBLE` |
+| Plataformas móveis, portais, trampolins, luzes com interruptor e plataformas que somem | Colisão e plataformas de mão única do Tiled |
+| Escadas cinematográficas, barras de luz, lustres e placas do museu | `TutorialSystem`, `HintKeySystem`, iluminação da cena |
+| Badges Explorador, Restaurador, Curador, Detetive e Persistente | Módulo de badges, `BadgeSystem` e galeria, com catálogo vazio |
+| Falas, textos de obras, mensagens de sistema e o título Guardião da Cultura | `DialoguePanel`, `ConfirmationPanel`, TTS |
+
+### Onde entra o conteúdo do ISS
+
+- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`
+- **Missões:** `MissionRequirements` e `MissionRegistry` em `front/src/game/data/MissionRegistry.ts`, ligadas à fase por `activeMissions`
+- **Minijogo:** um valor novo em `InteractiveType`, um handler registrado no `MechanicsManager` e um painel React que conversa pelo EventBus
+- **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled
+- **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase
+- **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`

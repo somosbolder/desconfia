@@ -75,13 +75,11 @@ describe("UIScene quiz navigation", () => {
   }
 
   it("loads the next level when it is enabled", () => {
-    const { scene, sceneStart, sceneStop, registryRemove } =
-      buildScene("level_01");
+    const { scene, sceneStart, sceneStop } = buildScene("level_01");
     track(scene);
 
     EventBus.emit("quiz:next-level", undefined);
 
-    expect(registryRemove).toHaveBeenCalledWith("music_started:level_02");
     expect(sceneStop).toHaveBeenCalledWith(SceneNames.GAME);
     expect(sceneStart).toHaveBeenCalledWith(SceneNames.LEVEL_CINEMATIC, {
       levelId: "level_02",

@@ -137,10 +137,36 @@ chore(ci): adiciona relatório de cobertura de testes
    - Uma seção `## Por quê` explicando o problema que existia antes
    - `Closes #N` para a issue que o PR resolve (também vale `Fixes` ou `Resolves`; use `Relacionado a #N` para vincular sem fechar)
    - Se um agente de IA contribuiu, a primeira linha do corpo é `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>`. Vale também para issues. Commits nunca mencionam IA (ver [AGENTS.md](../AGENTS.md#ai-disclosure))
-4. Garanta que o CI passa (lint, build, testes)
+4. Rode `make check` e cole o resultado no corpo do PR. O CI do GitHub Actions está desligado enquanto a organização não tiver billing de Actions, e o `make check` roda os mesmos passos: `typecheck`, `lint`, `build` e `test`
 5. Peça revisão ao time
 6. Responda aos comentários e atualize o PR
 7. Faça o merge com "Squash and merge" ou "Rebase and merge"
+
+O repositório não tem template de PR. Sugestão de corpo, apagando as seções que não se aplicam:
+
+```markdown
+## Por quê
+
+O problema que existia antes deste PR.
+
+## O que muda
+
+- Comportamento novo ou corrigido, do ponto de vista de quem usa
+
+## Como testar
+
+1. Passo que o revisor segue para ver a mudança funcionando
+
+## Verificação
+
+`make check` passou em <commit>: typecheck, lint, build e test.
+
+## Demo
+
+Vídeo ou prints de antes e depois, só para mudança visível.
+
+Closes #N
+```
 
 ### 5. Depois do merge
 
@@ -215,7 +241,8 @@ Todo PR mergeado aparece em um card do board, na coluna de linked PRs.
 ## Definition of Done
 
 - Implementação completa
-- Testes passando, com testes novos para comportamento novo
+- `make check` passando, com o resultado no corpo do PR
+- Testes novos para comportamento novo
 - Revisão aprovada
 - Se a mudança é visível: demo (vídeo ou prints de antes e depois) no PR e aprovação de design/produto quando fizer sentido
 - Documentação atualizada quando o comportamento documentado mudou

@@ -18,7 +18,7 @@ Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bc
 
 ## Pré-requisitos
 
-- Node.js 24.15.0 e npm 11 (a versão que o CI e os Dockerfiles usam)
+- Node.js 24.15.0 e npm 11 (a versão que os Dockerfiles usam)
 - Docker com Compose
 
 ## Rodar com Docker
@@ -37,17 +37,16 @@ O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros
 
 Para parar: `make down`. `make help` lista os outros comandos.
 
-## Verificações do CI
+## Verificações antes do PR
 
-Os mesmos passos que o CI roda em todo PR:
+O CI do GitHub Actions está desligado enquanto a organização não tiver billing de Actions. As verificações rodam na máquina de quem abre o PR:
 
 ```bash
 npm ci
-npm run typecheck
-npm run lint
-npm run build
-npm run test
+make check
 ```
+
+O `make check` roda `typecheck`, `lint`, `build` e `test`, nessa ordem. O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push falha se algum deles falhar.
 
 ## Deploy
 

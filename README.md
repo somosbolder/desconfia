@@ -4,6 +4,14 @@ Jogo que treina profissionais a verificar respostas de IA antes de usá-las no t
 
 A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [docs/tecnico/stack.md](./docs/tecnico/stack.md) e a estrutura do repositório em [docs/tecnico/arquitetura.md](./docs/tecnico/arquitetura.md).
 
+## Primeiro dia
+
+1. Peça acesso à organização bolder42 no GitHub, ao [ISS Board](https://github.com/orgs/bolder42/projects/14) e à pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz) no Drive
+2. Suba o jogo com os passos de [Rodar com Docker](#rodar-com-docker) e clique em Jogar em http://localhost
+3. Rode `npm ci` e `make check` na raiz. Os dois precisam passar antes do primeiro commit
+4. Leia a seção [Por onde começar](./docs/INDEX.md#por-onde-começar) do INDEX e o [CONTRIBUTING](./docs/CONTRIBUTING.md)
+5. Pegue no board um card com a label `good first issue` e abra o primeiro PR seguindo o CONTRIBUTING
+
 ## Origem do código
 
 Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a [arquitetura](./docs/tecnico/arquitetura.md#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do ISS.

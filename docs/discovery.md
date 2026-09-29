@@ -12,6 +12,8 @@ Pergunta central do segundo diamante: como ajudar essas pessoas a transformar ta
 
 **Rafael**, persona primária e usuário final. Colaborador individual de 18 a 30 anos, júnior a pleno, aprendeu IA sozinho. Confia na IA por tarefa, não em geral: delega código e dúvidas pontuais, mas não validação de qualidade nem infraestrutura crítica. Quando a IA alucina, desiste ou volta ao manual. Quer resolver mais rápido sem perder controle da qualidade.
 
+Rafael é a persona da pesquisa. Desde 25/09 ele não aparece no jogo. A protagonista é a Marli, da [narrativa](./design/narrativa.md).
+
 Marina (RH/T&D) foi despriorizada como persona. RH continua como possível comprador, fora do MVP.
 
 Base: 8 entrevistas (E01 a E08, agosto/2026). Rafael se apoia em 3 delas. Nenhum entrevistado tinha uso pouco frequente ou de abandono, então esse perfil não foi validado.

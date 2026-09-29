@@ -8,10 +8,11 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 ## Por onde começar
 
-1. [Primeira fase](./produto/primeira-fase.md): o que construir agora. Fluxo, rubrica, escopo e eventos de telemetria.
-2. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
-3. [Minijogos por bloco de dor](./design/minijogos-blocos.md), [fluxo mínimo dos minijogos](./design/minijogos-fluxo.md) e [narrativa](./design/narrativa.md): a proposta de minijogos para a fase 1 e a história, ainda em aprovação.
-4. [CONTRIBUTING](./CONTRIBUTING.md): branches, commits, PRs e issues.
+1. [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) e [Mini GDD da Fase 1](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view), no Drive: a definição mais recente do que construir, com mapa, reparos, pontuação, eventos e critérios de aceite. Ainda em aprovação, ver [Em aberto](#em-aberto).
+2. [Primeira fase](./produto/primeira-fase.md): o briefing anterior ao PRD. Rubrica e resultado de aprendizagem.
+3. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
+4. [Minijogos por bloco de dor](./design/minijogos-blocos.md), [fluxo mínimo dos minijogos](./design/minijogos-fluxo.md) e [narrativa](./design/narrativa.md): a proposta de minijogos da #43 e a história da #30, ainda em aprovação.
+5. [CONTRIBUTING](./CONTRIBUTING.md): branches, commits, PRs e issues.
 
 ## Documentos no repositório
 
@@ -38,12 +39,12 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 Decisões que ainda mudam o que vai ser construído:
 
-- **Aprovação do briefing da primeira fase** pela Ana (#27).
-- **Tile ou top-down:** manter a plataforma em tiles da Rouanet ou mudar de estilo. Pendente com a Ana ([PRD](./produto/prd-escopo.md#gate-decisório--ana-pendente)).
-- **Narrativa:** a IA foi invadida ou só tem falhas? Ver #30. A Marli substituiu a persona Rafael e o cenário do briefing em 25/09, ver #48.
-- **Quais minijogos entram** na fase 1 e o que fazer com o bloco "saber quando usar IA", que não tem candidato forte. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
-- **Comandos de instalação e execução** da base herdada ainda não foram comprovados (#32).
-- **Métricas de sucesso** do produto não foram definidas.
+- **Aprovação do PRD v1.0 e do Mini GDD v0.2 da Fase 1** pela Ana, na reunião de 29/09. Se aprovados, eles substituem as propostas abaixo onde divergem.
+- **Quais minijogos entram.** A #43 sugere 5 minijogos em 3 blocos de dor. O PRD propõe 3 reparos em sequência, Prompt, Evidências e Verificação, seguidos da supervisão humana. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
+- **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
+- **Cenário do caso.** Em 25/09 o cenário de comunicação executiva saiu junto com a persona Rafael, ver #48. O PRD da Fase 1 volta a usar uma comunicação executiva como a tarefa da Marli.
+- **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1.
+- **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive
 
@@ -80,8 +81,13 @@ Tudo sob [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl
 
 ### [Delivery](https://drive.google.com/drive/folders/1PRe8z-RhJxhFkFgvGJfL6I2mENRPJxMV)
 
+As entregas de task ficam na subpasta [[ISS-26] Documentação das tasks](https://drive.google.com/drive/folders/1KH5-LQHWGwxnBNatClATs3jXnpuixei9). As definições de produto da Fase 1 ficam na subpasta [[ISS-26][MVP]](https://drive.google.com/drive/folders/1sVl8roqTqaUBeQJnfdGBNhRI5TdltoPq).
+
 | Documento | No repo |
 |---|---|
+| [PRD da Fase 1, Arquivo Interno, v1.0](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) (.docx, 28/09): requisitos, critérios de aceite, estado da sessão e eventos | Só no Drive, em aprovação |
+| [Mini GDD da Fase 1, v0.2](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view) (.docx, 28/09): narrativa, fluxo, pontuação e Definition of Done da fase | Só no Drive, em aprovação |
+| [Board Fase 1 - ISS GAME](https://miro.com/app/board/uXjVHBOg8_k=/) no Miro: fluxo vertical, desbloqueios e colecionáveis. O protótipo de mecânica no Lovable está linkado no PRD | Só no Miro |
 | [Task 27: briefing da primeira fase e resultado de aprendizagem](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) | Espelhado em [primeira-fase.md](./produto/primeira-fase.md) |
 | [Task 28: mapeamento de componentes e assets reutilizáveis](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) | Espelhado em [mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) |
 | [Task 43: minijogos por bloco de dor](https://docs.google.com/document/d/1uEgANl3Wt_wpiOKSm9lWMywVNBhqaMWr9bEDI1ZoHs0/edit) | Espelhado em [minijogos-blocos.md](./design/minijogos-blocos.md) |
@@ -105,6 +111,7 @@ Registro de gestão do projeto. Nada disso está reproduzido no repositório.
 |---|---|
 | [[Labs Rouanet] GDD Full](https://docs.google.com/presentation/d/1xH7OaH1OdaJa8IiABA7mDqxg8b9cPHy7ax929vsVA2M/edit) (slides) | Core loop, progressão, pistas e quiz de origem da Rouanet |
 | [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o ISS subproduto da Rouanet |
+| [Anotações da daily de 28/09](https://docs.google.com/document/d/1JExSqOsS0djWsloNR8HRE0_ZpvsgWHE6uS4x2-zvqRw/edit) | Demonstração do protótipo no Lovable com os 3 reparos e a supervisão final |
 | [[Bolder] To-dos pré-férias](https://docs.google.com/document/d/1nmw4uhjdfaAss-wZZ3cpqYG9Cb-thAxFYUMzhulQQmE/edit) | Responsabilidades e entregas do épico #26 |
 
 ## Como manter

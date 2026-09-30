@@ -83,7 +83,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 | As três fases, os mapas do Teatro Amazonas e de São João, o parallax e as missões do curador | Uma fase vazia, `level_01`, no tilemap do museu só com chão, paredes, plataformas de mão única e spawn |
 | Música de menu e de fase | `AudioManager`, SFX genéricos e o controle de volume |
 | Quadrinhos, legendas e imagens de loading de cada fase | `LevelCinematic`, `IntroSequence` e `ComicSequence`. Sem `intro_config.json`, a fase abre direto |
-| Seleção no mapa do Brasil, créditos e diálogo de interesse | `PlayLanding` abre o jogo direto. O módulo `user-interested` do back fica |
+| Seleção no mapa do Brasil, créditos e diálogo de interesse | A rota `/` redireciona para `/game`. O módulo `user-interested` do back fica |
 | Quiz final e quizzes intermediários | A missão termina quando todos os objetivos são coletados, e a fase termina quando todas as missões terminam. As colunas de quiz ficam no banco, sem uso |
 | Minijogos de pinturas, esculturas, cartazes, foto, figurinos, holofotes, banda, genius e quadrilha | `MechanicsManager`, `ObjectLayerProcessor`, `PlaceholderSystem`, `InteractiveType` vazio, itens arrastáveis e carregáveis |
 | Quadro de evidências, pistas do vilão e o rato | `CollectibleSystem` com o tipo genérico `COLLECTIBLE` |

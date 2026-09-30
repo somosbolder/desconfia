@@ -16,8 +16,8 @@ Cada premissa aparece em [Decisões em aberto](./minijogos-blocos.md#decisões-e
 
 | # | Etapa | O que acontece | Entrada | Saída | Base na Rouanet |
 |---|---|---|---|---|---|
-| 1 | Início | Tela inicial com o botão de jogar | Abrir o jogo | Clique em jogar | `PlayLanding` |
-| 2 | Abertura | Quadrinhos com o roteiro da #30. Termina com a Marli no arquivo interno | Clique em jogar | Último quadro, ou pular | `ComicSequence` |
+| 1 | Início | A rota `/` abre o jogo direto, sem tela inicial | Abrir o jogo | Carregamento da fase | Redirecionamento de `/` para `/game` |
+| 2 | Abertura | Quadrinhos com o roteiro da #30. Termina com a Marli no arquivo interno | Carregamento da fase | Último quadro, ou pular | `ComicSequence` |
 | 3 | Chegada | O arquivo interno aparece em tons de cinza. A Maria explica a missão. A lista de objetivos mostra os componentes com defeito. O painel de controles ensina a andar e a interagir | Fim da abertura | Fim do diálogo da Maria | `initialGrayscale`, `DialoguePanel`, `ObjectiveList`, `ControlsPanel` |
 | 4 | Exploração | A Marli anda pelo mapa. Só o próximo componente fica ativo e destacado. Os outros aparecem apagados. Ao se aproximar de um apagado, a Maria diz qual precisa ser consertado antes | Fim da chegada, ou fim de um minijogo | Interação com o componente ativo | `MapManager`, `InteractionComponent` |
 | 5 | Minijogo | O minijogo segue o [loop comum](#loop-comum) | Interação com o componente ativo | Acerto | Novo, em overlay |
@@ -42,7 +42,7 @@ Se algum minijogo for cortado, o seguinte assume a posição dele na ordem.
 
 | Evento | Quando |
 |---|---|
-| `phase_started` | Clique em jogar |
+| `phase_started` | Carregamento da fase |
 | `intro_skipped` | Abertura pulada |
 | `minigame_started` | Abertura de um minijogo, com o id |
 | `minigame_attempt` | Cada validação, com o id e se acertou |

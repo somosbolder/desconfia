@@ -44,13 +44,6 @@ export function FeatureFlagProvider({
   );
 }
 
-export function useFeatureFlag(
-  flagName: string,
-): string | boolean | number | undefined {
-  const { featureFlags } = useContext(FeatureFlagContext);
-  return featureFlags[flagName];
-}
-
 export function usePostHogDistinctId(): string | null {
   const { distinctId } = useContext(FeatureFlagContext);
   return distinctId;

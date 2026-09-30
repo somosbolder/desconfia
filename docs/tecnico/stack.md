@@ -26,7 +26,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Formulários e validação | React Hook Form + Zod | 7 / 4 |
 | Backend | NestJS | 11.1 |
 | Banco | PostgreSQL + TypeORM | 16 / 0.3.30 |
-| Autenticação | Magic link + JWT de 15 min + refresh opaco rotacionado de 7 dias | |
+| Autenticação | Nenhuma. O jogo só tem modo convidado, identificado por um id no localStorage do front | |
 | Telemetria | PostHog (`posthog-js` e `posthog-node`) | |
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |
@@ -43,9 +43,9 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.2. Qual framework de frontend?** Next.js 16 com React 19 para o shell e os overlays, e Phaser 4 para o jogo. O Phaser fica isolado em `front/src/game` e conversa com o React por um EventBus tipado. A Rouanet migrou para o Phaser 4 recentemente (`docs/phaser-4-upgrade.md` no gameplate). O que existir de exemplo em Phaser 3 na internet não serve direto.
 
-**P.3. Precisa de backend no lançamento?** O backend NestJS continua no repositório e no ambiente local. O gameplay roda no cliente e sincroniza progresso e eventos com o back, como já faz na Rouanet. Login obrigatório não é decisão de stack: os módulos de auth ficam, e se a fase 1 abre com convidado ou com conta é decisão de produto na [#32](https://github.com/bolder42/iss/issues/32).
+**P.3. Precisa de backend no lançamento?** O backend NestJS continua no repositório e no ambiente local. O gameplay roda no cliente e envia os eventos do jogo ao back pelo `POST /api/v1/events`. O jogo só tem modo convidado. O back não tem login, usuários nem papéis. Progresso e conquistas do convidado ficam no localStorage do front.
 
-**P.4. Qual banco?** PostgreSQL 16 com TypeORM e migrações versionadas em `back/src/core/database/migrations`. Progressão, quiz, pontuação e eventos já têm schema.
+**P.4. Qual banco?** PostgreSQL 16 com TypeORM e migrações versionadas em `back/src/core/database/migrations`. O banco guarda os eventos do jogo na tabela `game_event` e o catálogo de conquistas na tabela `badge`. As tabelas de usuário, progressão e pontuação saíram junto com o login.
 
 **P.5. Onde hospedar?** A base publica imagens no GHCR e dispara deploy no Coolify por webhook, com homologação e produção separadas. Produção expõe o app por Cloudflare Tunnel. O pipeline serve para o ISS, mas as imagens, os webhooks, o token do Coolify e o túnel apontam para a Rouanet. Trocar esses destinos pelos do ISS é trabalho da [#32](https://github.com/bolder42/iss/issues/32), e o ambiente de homologação do ISS ainda precisa ser criado.
 

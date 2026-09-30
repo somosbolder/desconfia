@@ -4,6 +4,8 @@
 >
 > Inventário Rouanet → ISS, recomendações de stack/arquitetura e checklist de validação do codebase. Complementa [reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md) com o detalhamento de pontos de extensão, riscos de acoplamento e o sequenciamento técnico recomendado.
 
+> O back do ISS não tem mais os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. Os eventos do jogo e o catálogo de badges continuam no back. O estado atual está em [stack.md](./stack.md).
+
 **Status na origem:** mapeamento documental concluído; validação direta do repositório era pendente na data de referência. Ver nota de status atualizado no fim deste documento.
 
 ## 1. Recomendação executiva

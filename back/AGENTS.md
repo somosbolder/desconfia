@@ -9,7 +9,6 @@ This document defines backend-specific conventions for AI agents working in `/ba
 | Framework | NestJS |
 | Database | PostgreSQL |
 | ORM | TypeORM |
-| Auth | Passport JWT + Custom Magic Link |
 | Validation | class-validator + class-transformer |
 | Testing | Jest + ts-jest |
 | Logging | Pino (nestjs-pino) |
@@ -36,21 +35,14 @@ back/src/
 ├── core/                   # Global infrastructure
 │   ├── config/             # Zod-validated env config
 │   ├── database/           # TypeORM data source, migrations
-│   ├── email/              # Email service (mock + nodemailer)
-│   ├── guards/             # Global JWT guard
 │   ├── health/             # Health check endpoint
 │   └── logger/             # Pino logger module
 │
 ├── modules/                # Feature domains (bounded contexts)
-│   ├── admin/              # Admin user management
-│   ├── analytics/            # Game event ingestion
-│   ├── auth/               # Authentication & Authorization
-│   ├── badges/             # Badge definitions & user badges
+│   ├── analytics/          # Stores game events in game_event
+│   ├── badges/             # Public badge catalog
 │   ├── game/               # Gameplay event ingestion
-│   ├── posthog/            # PostHog server-side integration
-│   ├── progression/        # Player progression tracking
-│   ├── scoring/            # Score & leaderboard management
-│   └── users/              # User profiles & roles
+│   └── posthog/            # PostHog server-side integration
 │
 ├── app.module.ts           # Root module
 └── main.ts                 # Application bootstrap
@@ -71,7 +63,6 @@ back/src/
 - `/back/src/core/database/migrations/` — Migrations affect production data
 - `/back/src/modules/*/entities/` — Entity changes require migration planning
 - `/back/src/core/config/` — Environment variable schema changes
-- `/back/src/core/guards/global-jwt.guard.ts` — Global auth behavior
 - `/back/src/main.ts` — Application bootstrap
 - `/back/src/app.module.ts` — Root module imports
 - `/back/package.json` — Dependency changes
@@ -103,14 +94,13 @@ back/src/
 - Transform payloads with `class-transformer` (`@Type(() => Dto)`).
 - Response DTOs are optional but recommended for consistent API shapes.
 
-### Authentication & Authorization
+### Guest Play
 
-- The auth module implements passwordless magic-link authentication.
-- JWT access tokens expire in 15 minutes. Refresh tokens are opaque strings (7 days).
-- Use `@Public()` to skip JWT guard on specific routes.
-- Use `@Roles(Role.Admin)` + `RolesGuard` for role-based access.
-- Use `@CurrentUser()` decorator to inject the authenticated user.
-- **Never** modify JWT secrets, cookie config, or token rotation logic without human approval.
+- The game only has guest play. There is no login, no user table and no roles.
+- Every route is public. There is no global guard.
+- The front keeps a guest id in localStorage and sends it in the `x-guest-id` header.
+- `POST /events` resolves the player id as `x-guest-id` header, then `payload.userId`, then a random UUID. `navigator.sendBeacon` cannot set headers, so `session.end` relies on `payload.userId`.
+- Adding login or any per-user table back is a product decision. Escalate to a human first.
 
 ### Services
 
@@ -123,7 +113,7 @@ back/src/
 
 - Controllers use `@Controller('path')` with route prefixes.
 - Use HTTP method decorators: `@Get()`, `@Post()`, `@Patch()`, `@Delete()`.
-- Apply guards at the controller or method level: `@UseGuards(JwtAuthGuard)`.
+- Apply guards at the controller or method level with `@UseGuards()`.
 - Use `@Body()`, `@Param()`, `@Query()` for input extraction.
 - Return consistent response shapes; use NestJS `HttpException` for errors.
 

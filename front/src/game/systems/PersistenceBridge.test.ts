@@ -76,8 +76,7 @@ describe("PersistenceBridge", () => {
   beforeEach(() => {
     mocks = createMocks();
     bridge = new PersistenceBridge(
-      "auth",
-      "user-1",
+      "guest-1",
       mocks.scoreManager,
       mocks.progressionManager,
       mocks.collectibleSystem,

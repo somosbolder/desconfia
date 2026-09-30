@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
+import { getGuestId } from "../../lib/api/client";
 import type { BadgeConfig } from "../../lib/badgesApi";
-import { fetchBadges, fetchUserBadges } from "../../lib/badgesApi";
+import { fetchBadges } from "../../lib/badgesApi";
 import { getGuestBadgeIds } from "../../lib/badgesStorage";
 
 let loadGeneration = 0;
@@ -64,8 +65,6 @@ export interface GameUIState {
   badges: BadgeConfig[];
   unlockedBadgeIds: string[];
   badgeError: string | null;
-  isAuthenticated: boolean;
-  guestId: string | null;
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
 
@@ -99,7 +98,6 @@ export interface GameUIState {
   addToast: (message: string, duration: number, iconSrc?: string) => void;
   dismissToast: (id: string) => void;
   removeToast: (id: string) => void;
-  setAuthState: (isAuthenticated: boolean, guestId: string | null) => void;
   setBadgeGalleryOpen: (open: boolean) => void;
   setBadgeData: (badges: BadgeConfig[], unlockedIds: string[]) => void;
   loadBadgeData: () => Promise<void>;
@@ -124,8 +122,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     badges: [],
     unlockedBadgeIds: [],
     badgeError: null,
-    isAuthenticated: false,
-    guestId: null,
     progression: null,
     introData: null,
 
@@ -247,25 +243,14 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         void state.loadBadgeData();
       }
     },
-    setAuthState: (isAuthenticated, guestId) =>
-      set({ isAuthenticated, guestId }),
     setBadgeData: (badges, unlockedIds) =>
       set({ badges, unlockedBadgeIds: unlockedIds }),
     loadBadgeData: async () => {
       const gen = ++loadGeneration;
       try {
-        const { isAuthenticated, guestId } = useGameUIStore.getState();
-        const allBadges = await fetchBadges({
-          source: isAuthenticated ? "auth" : "guest",
-        });
-
-        let unlockedIds: string[] = [];
-        if (isAuthenticated) {
-          const userBadges = await fetchUserBadges();
-          unlockedIds = userBadges.map((ub) => ub.badgeId);
-        } else if (guestId) {
-          unlockedIds = getGuestBadgeIds(guestId);
-        }
+        const guestId = getGuestId();
+        const allBadges = await fetchBadges({ source: "guest" });
+        const unlockedIds = guestId ? getGuestBadgeIds(guestId) : [];
 
         if (gen !== loadGeneration) return;
         set({

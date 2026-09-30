@@ -30,7 +30,7 @@ const baseConfig: Types.Core.GameConfig = {
   render: { maxLights: 32 },
 };
 
-const StartGame = (parent: string, userId: string, isGuest = false) => {
+const StartGame = (parent: string, userId: string) => {
   const game = new Game({
     ...baseConfig,
     parent,
@@ -39,7 +39,6 @@ const StartGame = (parent: string, userId: string, isGuest = false) => {
   if (userId) {
     game.registry.set("userId", userId);
   }
-  game.registry.set("isGuest", isGuest);
   return game;
 };
 

@@ -8,7 +8,7 @@
 
 O ISS mantém o monorepo da Rouanet como está: dois workspaces npm (`front` e `back`), orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
 
-O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Portar uma correção da Rouanet para o ISS depois disso é manual.
+O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
 
 ## Respostas da spike
 
@@ -100,3 +100,60 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled
 - **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase
 - **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`
+
+## Upstream do gameplate
+
+O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O ISS continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
+
+### Configurar o remote
+
+```bash
+git remote add upstream https://github.com/Labs-de-Games/guardiao-da-cultura.git
+git fetch upstream
+```
+
+O `upstream` serve só para leitura. Nenhuma branch do ISS vai para ele.
+
+### Commit de origem no histórico novo
+
+O upstream reescreveu o histórico depois da importação. O commit de origem do ISS, `8376df17`, não é ancestral de `upstream/develop` e não vem no `git fetch upstream`. O equivalente no histórico novo é `f5b39bd5`, o merge do PR #803, com a mesma data e a mesma mensagem.
+
+As árvores dos dois commits são iguais fora de `docs/`. Dentro de `docs/`, 36 arquivos diferem: `docs/handoff/`, `docs/VERSIONING.md` e cinco imagens de `docs/screenshots/`. O ISS não importou `docs/`, então `f5b39bd5` vale como origem do código.
+
+Para ver o que mudou num arquivo do upstream desde a importação:
+
+```bash
+git diff f5b39bd5 upstream/develop -- <caminho>
+```
+
+### Trazer uma correção
+
+1. Encontre o commit da correção em `upstream/develop`.
+2. Numa branch do ISS, rode `git cherry-pick -x <sha>`. O `-x` grava o SHA de origem na mensagem do commit.
+3. Se o cherry-pick não aplicar, rode `git cherry-pick --abort` e porte a mudança à mão. O corpo do commit cita o link do PR do upstream.
+
+### Autenticação diverge
+
+O PR #810 do upstream trocou a autenticação por NextAuth v5, com login de instituição por Google e senha. O ISS remove a autenticação e roda só como visitante. Não traga patches de autenticação ou de NextAuth, nem do front nem do back.
+
+Por causa dessa troca, a maior parte dos patches do front não aplica. Patches do back e de infraestrutura costumam aplicar.
+
+### Peças removidas que a matriz 7.1 manda adaptar
+
+A limpeza da [#69](https://github.com/bolder42/iss/issues/69), no PR [#70](https://github.com/bolder42/iss/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+
+| Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
+|---|---|---|
+| Quiz final vira decisão humana com justificativa | Quiz final e quizzes intermediários por fase, com perguntas embaralhadas | `front/src/game/systems/QuizManager.ts`, `front/src/ui/quiz/Quiz.tsx`, `front/src/game/constants/QuizConstants.ts`, `front/src/game/utils/shuffleQuiz.ts`, `front/public/assets/data/levels/level_0N/quizzes.json`, `front/public/assets/data/levels/level_0N/intermediate-quizzes.json` |
+| Pistas e inventário viram fontes e Fragmentos de Contexto | Pistas do vilão com o tipo `CLUE_VILLAIN`. Coletar uma pista abre o quadro de evidências, e um card do HUD conta as pistas coletadas. O minijogo de foto tinha um inventário de fragmentos arrastáveis para uma grade | `front/src/ui/overlay/EvidenceBoardOverlay.tsx`, `front/src/ui/hud/HintCard.tsx`, `front/src/game/systems/CollectibleSystem.ts`, `front/src/ui/state/game-ui-store.ts`, `front/public/assets/data/levels/level_0N/collectibles.json`, `front/src/ui/panels/ChunkSelectorPanel.tsx`, `front/src/ui/panels/DraggableInventoryItem.tsx`, `front/src/ui/panels/InventoryDropZone.tsx`, `front/src/ui/panels/chunk-selector-types.ts`, `front/src/game/objects/ui/chunkSelectorNavigation.ts` |
+| Portas e elevadores liberam os andares | Portais em pares que levam o jogador de um ponto a outro. Plataformas móveis na horizontal ou na vertical | `front/src/game/objects/Portal.ts`, `front/src/game/objects/MovingPlatform.ts` |
+| Pontuação | Quartos de estrela por andar, pelo quiz final e pelos quizzes intermediários, com nota por faixa fixa de quartos. Na `main`, a nota virou proporção do máximo dos andares | `front/src/game/objects/ScoreManager.ts`, `front/src/game/types/ScoringTypes.ts`, `back/src/modules/scoring/scoring.service.ts` |
+| Badges | Catálogo Explorador, Restaurador, Curador, Detetive e Persistente, com ícones. A migração de seed continua na `main`, e `1780000000008-RemoveSeededBadges.ts` apaga as linhas | `front/src/lib/badges.mock.ts`, `BADGE_ASSETS` em `front/src/game/data/LevelConfig.ts`, `front/public/assets/data/badges/`, `front/src/components/dashboard/BadgeProgress.tsx`, `back/src/core/database/migrations/1777927558353-SeedBadges.ts` |
+
+Para ler um arquivo como ele era na Rouanet:
+
+```bash
+git show f5b39bd5:front/src/game/systems/QuizManager.ts
+```
+
+O diff de cada remoção também está no histórico do ISS. `git show 0d63b5c4` mostra a saída do quiz. `git show 75431bfc` mostra a saída das mecânicas, das pistas, dos portais e das plataformas móveis. `git show 4eb32551` mostra a saída das badges.

@@ -1,9 +1,6 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { ConfigService } from "../../core/config/config.service";
-import { CurrentUser } from "../../modules/auth/decorators/current-user.decorator";
-import { Public } from "../../modules/auth/decorators/public.decorator";
-import type { User } from "../../modules/users/user.entity";
 import { PostHogService } from "./posthog.service";
 
 @Controller("posthog")
@@ -13,17 +10,13 @@ export class PostHogController {
     private readonly config: ConfigService,
   ) {}
 
-  @Public()
   @Get("bootstrap")
-  async bootstrap(
-    @CurrentUser() user: User | undefined,
-    @Query("distinct_id") distinctIdQuery?: string,
-  ): Promise<{
+  async bootstrap(@Query("distinct_id") distinctIdQuery?: string): Promise<{
     distinctId: string;
     featureFlags: Record<string, string | boolean | number>;
   }> {
     const client = this.posthog.getClient();
-    const distinctId = user?.id ?? distinctIdQuery ?? randomUUID();
+    const distinctId = distinctIdQuery ?? randomUUID();
 
     const flags = client
       ? ((await client.getAllFlags(distinctId)) as Record<

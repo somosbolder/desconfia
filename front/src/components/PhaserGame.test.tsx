@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { act, StrictMode } from "react";
+import { FeatureFlagProvider } from "../lib/posthog/FeatureFlagContext";
 import PhaserGame from "./PhaserGame";
 
 // Each mount registers window listeners that only go away on unmount, so
@@ -25,37 +26,52 @@ jest.mock("../game/main", () => ({
   default: (...args: unknown[]) => mockStartGame(...(args as [])),
 }));
 
-jest.mock("../lib/auth/useAuth", () => ({
-  useAuth: () => ({
-    user: {
-      id: "test-user-id",
-      email: "",
-      nickname: "Test",
-      firstName: "",
-      lastName: "",
-      role: "player",
-      isEmailVerified: false,
-    },
-    isAuthenticated: true,
-    isLoading: false,
-    accessToken: "test-token",
-    login: async () => {},
-    confirmLogin: async () => {},
-    register: async () => {},
-    confirmVerifyEmail: async () => {},
-    logout: async () => {},
-    logoutAll: async () => {},
-  }),
-}));
-
 jest.mock("@/ui/overlay/GameOverlay", () => ({
   __esModule: true,
   default: () => null,
 }));
 
+// The game only boots once the PostHog bootstrap has settled, which is what
+// FeatureFlagProvider signals.
+function ReadyPhaserGame() {
+  return (
+    <FeatureFlagProvider>
+      <PhaserGame />
+    </FeatureFlagProvider>
+  );
+}
+
 describe("PhaserGame", () => {
-  it("renders without crashing", async () => {
+  it("waits for the PostHog bootstrap before booting the game", async () => {
+    mockStartGame.mockClear();
+
     const { container } = render(<PhaserGame />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(mockStartGame).not.toHaveBeenCalled();
+    expect(container.querySelector("#game-container")).not.toBeNull();
+  });
+
+  it("boots the game as a guest without a PostHog distinct id", async () => {
+    mockStartGame.mockClear();
+
+    render(<ReadyPhaserGame />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(mockStartGame).toHaveBeenCalledTimes(1);
+    expect(mockStartGame).toHaveBeenCalledWith(
+      "game-container",
+      expect.any(String),
+      true,
+    );
+  });
+
+  it("renders without crashing", async () => {
+    const { container } = render(<ReadyPhaserGame />);
     await act(async () => {
       // Flush the dynamic import + state update.
       await new Promise((r) => setTimeout(r, 0));
@@ -64,7 +80,7 @@ describe("PhaserGame", () => {
   });
 
   it("renders a game container div", async () => {
-    const { container } = render(<PhaserGame />);
+    const { container } = render(<ReadyPhaserGame />);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
@@ -73,7 +89,7 @@ describe("PhaserGame", () => {
   });
 
   it("applies correct styles to container", async () => {
-    const { container } = render(<PhaserGame />);
+    const { container } = render(<ReadyPhaserGame />);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
@@ -93,7 +109,7 @@ describe("PhaserGame", () => {
     destroyGame.mockClear();
     destroyAudioManager.mockClear();
 
-    const { unmount } = render(<PhaserGame />);
+    const { unmount } = render(<ReadyPhaserGame />);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
@@ -114,7 +130,7 @@ describe("PhaserGame", () => {
 
     const { unmount } = render(
       <StrictMode>
-        <PhaserGame />
+        <ReadyPhaserGame />
       </StrictMode>,
     );
     await act(async () => {
@@ -143,7 +159,7 @@ describe("PhaserGame", () => {
     try {
       const { unmount } = render(
         <StrictMode>
-          <PhaserGame />
+          <ReadyPhaserGame />
         </StrictMode>,
       );
       await act(async () => {

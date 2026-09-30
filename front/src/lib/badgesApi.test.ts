@@ -22,7 +22,7 @@ describe("badgesApi", () => {
     expect(badges).toEqual(MOCK_BADGES);
   });
 
-  it("maps badges from API response for auth source", async () => {
+  it("maps badges from the API catalog", async () => {
     mockGet.mockResolvedValueOnce({
       data: [
         {
@@ -40,7 +40,7 @@ describe("badgesApi", () => {
     });
 
     const { fetchBadges } = await import("./badgesApi");
-    const badges = await fetchBadges({ source: "auth" });
+    const badges = await fetchBadges();
 
     expect(mockGet).toHaveBeenCalledWith("/badges");
     expect(badges).toEqual([
@@ -56,13 +56,11 @@ describe("badgesApi", () => {
     ]);
   });
 
-  it("throws when auth source API call fails", async () => {
+  it("throws when the API catalog call fails", async () => {
     mockGet.mockRejectedValueOnce(new Error("Internal Server Error"));
 
     const { fetchBadges } = await import("./badgesApi");
-    await expect(fetchBadges({ source: "auth" })).rejects.toThrow(
-      "Internal Server Error",
-    );
+    await expect(fetchBadges()).rejects.toThrow("Internal Server Error");
     expect(mockGet).toHaveBeenCalledWith("/badges");
   });
 });

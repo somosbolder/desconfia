@@ -16,16 +16,10 @@ export interface ServerBadgeConfig {
   createdAt: string;
 }
 
-export interface UserBadgeRecord {
-  id: string;
-  userId: string;
-  badgeId: string;
-  earnedAt: string;
-  badge: ServerBadgeConfig;
-}
-
 export interface FetchBadgesOptions {
-  source?: "guest" | "auth";
+  // "guest" serves the bundled catalog. Without it, the catalog comes from
+  // GET /badges.
+  source?: "guest";
 }
 
 export async function fetchBadges(
@@ -47,14 +41,4 @@ export async function fetchBadges(
     goal_value: b.goalValue,
     icon_key: b.iconUrl.split("/").pop()?.replace(".png", "") ?? b.id,
   }));
-}
-
-export async function unlockBadgeOnServer(badgeId: string): Promise<boolean> {
-  await apiClient.post("/badges/unlock", { badgeId });
-  return true;
-}
-
-export async function fetchUserBadges(): Promise<UserBadgeRecord[]> {
-  const res = await apiClient.get<UserBadgeRecord[]>("/badges/me");
-  return res.data;
 }

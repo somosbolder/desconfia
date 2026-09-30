@@ -71,10 +71,10 @@ Crie branches curtas a partir da `main`, com nomes descritivos:
 
 ```bash
 # Funcionalidade
-git checkout -b feat/42-autenticacao-de-usuario
+git checkout -b feat/42-inventario-de-pistas
 
 # Correção
-git checkout -b fix/erro-no-login
+git checkout -b fix/erro-no-carregamento-da-fase
 
 # Documentação
 git checkout -b docs/endpoints-da-api

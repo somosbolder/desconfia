@@ -2,7 +2,6 @@ import "reflect-metadata";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import cookieParser from "cookie-parser";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module";
 import { ConfigService } from "./core/config/config.service";
@@ -25,7 +24,6 @@ async function bootstrap() {
   }
 
   app.setGlobalPrefix("api/v1");
-  app.use(cookieParser());
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -47,11 +45,6 @@ async function bootstrap() {
     .setTitle("ISS API")
     .setDescription("The ISS API documentation")
     .setVersion("1.0")
-    .addBearerAuth(
-      { type: "http", scheme: "bearer", bearerFormat: "JWT" },
-      "access-token",
-    )
-    .addCookieAuth("refresh_token", { type: "apiKey" }, "refresh-token")
     .build();
   const documentFactory = () =>
     SwaggerModule.createDocument(app, swaggerConfig);

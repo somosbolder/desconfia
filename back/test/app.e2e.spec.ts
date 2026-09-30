@@ -4,10 +4,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { AppModule } from "../src/app.module";
 import { DatabaseModule } from "../src/core/database/database.module";
 import { GameEvent } from "../src/modules/analytics/game-event.entity";
-import { MagicLinkToken } from "../src/modules/auth/entities/magic-link-token.entity";
-import { RefreshToken } from "../src/modules/auth/entities/refresh-token.entity";
 import { Badge } from "../src/modules/badges/badge.entity";
-import { User } from "../src/modules/users/user.entity";
 
 class MockDatabaseModule {}
 
@@ -16,21 +13,8 @@ describe("AppController (e2e)", () => {
 
   const repo = {
     find: async () => [],
-    findOne: async () => null,
     create: (dto: unknown) => dto,
-    createQueryBuilder: () => ({
-      insert: () => ({
-        into: () => ({
-          values: () => ({
-            orIgnore: () => ({
-              execute: async () => ({ identifiers: [] }),
-            }),
-          }),
-        }),
-      }),
-    }),
     save: async (entity: unknown) => entity,
-    update: async () => ({ affected: 1 }),
   };
 
   beforeAll(async () => {
@@ -39,15 +23,9 @@ describe("AppController (e2e)", () => {
     })
       .overrideModule(DatabaseModule)
       .useModule({ module: MockDatabaseModule })
-      .overrideProvider(getRepositoryToken(User))
-      .useValue(repo)
       .overrideProvider(getRepositoryToken(GameEvent))
       .useValue(repo)
       .overrideProvider(getRepositoryToken(Badge))
-      .useValue(repo)
-      .overrideProvider(getRepositoryToken(MagicLinkToken))
-      .useValue(repo)
-      .overrideProvider(getRepositoryToken(RefreshToken))
       .useValue(repo)
       .compile();
 

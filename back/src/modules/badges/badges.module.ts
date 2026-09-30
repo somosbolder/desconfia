@@ -3,10 +3,9 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { Badge } from "./badge.entity";
 import { BadgesController } from "./badges.controller";
 import { BadgesService } from "./badges.service";
-import { UserBadge } from "./user-badge.entity";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Badge, UserBadge])],
+  imports: [TypeOrmModule.forFeature([Badge])],
   controllers: [BadgesController],
   providers: [BadgesService],
   exports: [BadgesService],

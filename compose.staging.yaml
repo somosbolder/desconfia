@@ -1,7 +1,5 @@
 # Required environment variables for this stack:
 #   DATABASE_URL              - PostgreSQL connection string
-#   JWT_SECRET                - Secret key for JWT signing
-#   MAGIC_LINK_SECRET         - Secret key for magic link signing
 #   POSTGRES_USER             - PostgreSQL username
 #   POSTGRES_PASSWORD         - PostgreSQL password
 #   POSTGRES_DB               - PostgreSQL database name
@@ -12,13 +10,6 @@
 #   BACKEND_PORT              - Backend port (default: 3001)
 #   FRONTEND_URL              - Frontend URL
 #   FRONTEND_API_URL          - Public API URL exposed to frontend
-#   JWT_EXPIRATION            - JWT expiry
-#   JWT_ISSUER                - JWT issuer
-#   MAGIC_LINK_EXPIRATION_MIN - Magic link expiry in minutes
-#   EMAIL_PROVIDER            - mock | nodemailer
-#   EMAIL_FROM                - Sender address
-#   GMAIL_USER                - Gmail address (required if EMAIL_PROVIDER=nodemailer)
-#   GMAIL_APP_PASSWORD        - Gmail app password (required if EMAIL_PROVIDER=nodemailer)
 #
 # You can set them in a .env file in the project root.
 
@@ -133,16 +124,7 @@ services:
       - NODE_ENV=production
       - BACKEND_PORT=${BACKEND_PORT:-3001}
       - DATABASE_URL=${DATABASE_URL}
-      - JWT_SECRET=${JWT_SECRET}
-      - JWT_EXPIRATION=${JWT_EXPIRATION}
-      - JWT_ISSUER=${JWT_ISSUER}
-      - MAGIC_LINK_SECRET=${MAGIC_LINK_SECRET}
-      - MAGIC_LINK_EXPIRATION_MIN=${MAGIC_LINK_EXPIRATION_MIN}
       - FRONTEND_URL=${FRONTEND_URL}
-      - EMAIL_PROVIDER=${EMAIL_PROVIDER}
-      - EMAIL_FROM=${EMAIL_FROM}
-      - GMAIL_USER=${GMAIL_USER}
-      - GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD}
       - POSTHOG_API_KEY=${POSTHOG_API_KEY}
       - POSTHOG_HOST=${POSTHOG_HOST:-https://us.i.posthog.com}
     healthcheck:

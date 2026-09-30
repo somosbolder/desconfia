@@ -151,7 +151,11 @@ lint: ## Run Biome (lint + format)
 test: ## Run tests via Turbo
 	@$(PKG) run test
 
-check: lint test ## Run lint and tests in one go
+check: ## Run typecheck, lint, build and test, the checks every PR needs
+	@$(PKG) run typecheck
+	@$(PKG) run lint
+	@$(PKG) run build
+	@$(PKG) run test
 
 # =============================================================================
 # Database

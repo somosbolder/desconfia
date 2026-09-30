@@ -12,26 +12,13 @@ interface PostHogBootstrapData {
   featureFlags: Record<string, string | boolean | number>;
 }
 
-function setGuestPlayCookie(enabled: boolean): void {
-  if (typeof document === "undefined") return;
-  const value = enabled ? "1" : "0";
-  document.cookie = `gp_guest_play=${value}; path=/; SameSite=Lax`;
-}
-
-function setDistinctIdCookie(distinctId: string): void {
-  if (typeof document === "undefined") return;
-  document.cookie = `gp_distinct_id=${distinctId}; path=/; SameSite=Lax`;
-}
-
 async function fetchBootstrap(): Promise<PostHogBootstrapData | null> {
   try {
     const apiUrl = env.client.apiUrl || "";
     const url = apiUrl
       ? `${apiUrl}/api/v1/posthog/bootstrap`
       : "/api/v1/posthog/bootstrap";
-    const response = await fetch(url, {
-      credentials: "include",
-    });
+    const response = await fetch(url);
     if (!response.ok) {
       return null;
     }
@@ -64,13 +51,6 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     void (async () => {
       const bootstrap = await fetchBootstrap();
       setBootstrapData(bootstrap);
-
-      if (bootstrap) {
-        const guestPlayEnabled =
-          bootstrap.featureFlags.guest_play_enabled === true;
-        setGuestPlayCookie(guestPlayEnabled);
-        setDistinctIdCookie(bootstrap.distinctId);
-      }
 
       const recordSessionsPercent =
         typeof bootstrap?.featureFlags?.session_replay_sampling_rate ===

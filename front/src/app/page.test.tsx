@@ -1,19 +1,23 @@
-import { render, screen } from "@testing-library/react";
 import HomePage from "./page";
 
+const redirect = jest.fn();
+
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(() => {}), replace: jest.fn(() => {}) }),
-  useSearchParams: () => new URLSearchParams(""),
+  redirect: (url: string) => redirect(url),
 }));
 
 describe("HomePage", () => {
-  it("renders the landing page", () => {
-    render(<HomePage />);
-    expect(screen.getByRole("heading", { name: /ISS/i })).toBeDefined();
+  beforeEach(() => redirect.mockClear());
+
+  it("redirects to the game", async () => {
+    await HomePage({ searchParams: Promise.resolve({}) });
+    expect(redirect).toHaveBeenCalledWith("/game");
   });
 
-  it("renders the play button", () => {
-    render(<HomePage />);
-    expect(screen.getByRole("button", { name: /Jogar/i })).toBeDefined();
+  it("keeps the query string", async () => {
+    await HomePage({
+      searchParams: Promise.resolve({ level: "level_01", tag: ["a", "b"] }),
+    });
+    expect(redirect).toHaveBeenCalledWith("/game?level=level_01&tag=a&tag=b");
   });
 });

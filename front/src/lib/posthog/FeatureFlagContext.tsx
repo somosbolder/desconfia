@@ -36,9 +36,11 @@ export function FeatureFlagProvider({
   }, [initialData]);
 
   return (
-    <FeatureFlagContext.Provider value={value}>
-      {children}
-    </FeatureFlagContext.Provider>
+    <BootstrapReadyContext.Provider value={true}>
+      <FeatureFlagContext.Provider value={value}>
+        {children}
+      </FeatureFlagContext.Provider>
+    </BootstrapReadyContext.Provider>
   );
 }
 
@@ -52,4 +54,13 @@ export function useFeatureFlag(
 export function usePostHogDistinctId(): string | null {
   const { distinctId } = useContext(FeatureFlagContext);
   return distinctId;
+}
+
+// PostHogProvider mounts FeatureFlagProvider only once the bootstrap request
+// has finished, whether it succeeded or not. Outside it, the bootstrap is
+// still pending.
+const BootstrapReadyContext = createContext(false);
+
+export function usePostHogBootstrapReady(): boolean {
+  return useContext(BootstrapReadyContext);
 }

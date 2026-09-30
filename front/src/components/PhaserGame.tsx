@@ -9,9 +9,11 @@ import type { AudioManager as AudioManagerType } from "../game/audio";
 import { LayoutConfig } from "../game/constants/LayoutConfig";
 import { setGuestId } from "../lib/api/client";
 import { AudioAccessibilityService } from "../lib/audio";
-import { useAuth } from "../lib/auth/useAuth";
 import { getOrCreateGuestSessionId } from "../lib/guestSession";
-import { usePostHogDistinctId } from "../lib/posthog/FeatureFlagContext";
+import {
+  usePostHogBootstrapReady,
+  usePostHogDistinctId,
+} from "../lib/posthog/FeatureFlagContext";
 import { EventBus } from "../shared/events/event-bus";
 import LoadingGameScreen from "./LoadingGameScreen";
 import LoadingScreen from "./LoadingScreen";
@@ -27,8 +29,10 @@ const GameOverlay = dynamic(
 const MIN_LEVEL_LOADING_MS = 5000;
 
 export default function PhaserGame() {
-  const { user } = useAuth();
   const posthogDistinctId = usePostHogDistinctId();
+  // The guest id reuses the PostHog distinct id on a first visit, so the game
+  // waits for the bootstrap to settle. It settles with or without an id.
+  const bootstrapReady = usePostHogBootstrapReady();
   const gameRef = useRef<Phaser.Game | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasViewportCleanupRef = useRef<(() => void) | null>(null);
@@ -97,7 +101,13 @@ export default function PhaserGame() {
 
     const handleLoadingError = (_event: Event) => {};
 
-    if (typeof window === "undefined" || !containerRef.current) return;
+    if (
+      typeof window === "undefined" ||
+      !containerRef.current ||
+      !bootstrapReady
+    ) {
+      return;
+    }
 
     // Set by the cleanup below, read by the async boot. The previous guard
     // here bailed out of a second effect run whenever an init was already in
@@ -120,20 +130,13 @@ export default function PhaserGame() {
       let stage: "player_id_resolution" | "module_import" | "phaser_init" =
         "player_id_resolution";
       try {
-        const activeUserId = user?.id ?? null;
-        const isGuest = !activeUserId;
-        const guestSessionId = isGuest
-          ? getOrCreateGuestSessionId(posthogDistinctId ?? null)
-          : null;
-        const playerId = activeUserId ?? guestSessionId;
+        const playerId = getOrCreateGuestSessionId(posthogDistinctId);
 
         if (!playerId) {
           throw new Error("Player ID is required to start the game.");
         }
 
-        if (isGuest && guestSessionId) {
-          setGuestId(guestSessionId);
-        }
+        setGuestId(playerId);
 
         stage = "module_import";
         // Same chunk graph, since the scenes already import the audio
@@ -154,7 +157,7 @@ export default function PhaserGame() {
         audioManagerRef.current = AudioManager;
 
         stage = "phaser_init";
-        const game = StartGame("game-container", playerId, isGuest);
+        const game = StartGame("game-container", playerId, true);
         gameRef.current = game;
 
         const emitCanvasViewport = () => {
@@ -257,7 +260,7 @@ export default function PhaserGame() {
         gameLoadFailedSentRef.current = false;
       }
     };
-  }, [user?.id, posthogDistinctId]);
+  }, [bootstrapReady, posthogDistinctId]);
 
   return (
     <div

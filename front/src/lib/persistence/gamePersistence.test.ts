@@ -7,7 +7,7 @@ const mockUnlockBadgeOnServer = jest.fn();
 const mockAddGuestBadge = jest.fn();
 const mockGetGuestBadgeIds = jest.fn();
 const mockGetUserCollectibles = jest.fn();
-const mockSubmitScore = jest.fn();
+const mockSaveUserCollectibles = jest.fn();
 const mockSendGameEvent = jest.fn();
 
 jest.mock("@/lib/badgesApi", () => ({
@@ -21,9 +21,10 @@ jest.mock("@/lib/badgesStorage", () => ({
   getGuestBadgeIds: (...args: unknown[]) => mockGetGuestBadgeIds(...args),
 }));
 
-jest.mock("@/lib/scoresApi", () => ({
+jest.mock("@/lib/collectiblesApi", () => ({
   getUserCollectibles: (...args: unknown[]) => mockGetUserCollectibles(...args),
-  submitScore: (...args: unknown[]) => mockSubmitScore(...args),
+  saveUserCollectibles: (...args: unknown[]) =>
+    mockSaveUserCollectibles(...args),
 }));
 
 jest.mock("@/lib/analyticsApi", () => ({
@@ -39,7 +40,7 @@ describe("createGamePersistence", () => {
     mockAddGuestBadge.mockReset();
     mockGetGuestBadgeIds.mockReset();
     mockGetUserCollectibles.mockReset();
-    mockSubmitScore.mockReset();
+    mockSaveUserCollectibles.mockReset();
     mockSendGameEvent.mockReset();
   });
 
@@ -55,20 +56,12 @@ describe("createGamePersistence", () => {
     await persistence.getBadgeCatalog();
     await persistence.getUnlockedBadgeIds();
     await persistence.unlockBadge("badge-1");
-    await persistence.saveScore({
-      levelId: "level_01",
-      totalQuarters: 4,
-      totalStars: 1,
-      rating: "C",
-      floors: [],
-      collectedCollectibles: [
-        {
-          collectibleId: "clue_1",
-          collectibleType: "CLUE_VILLAIN",
-          levelId: "level_01",
-        },
-      ],
-    });
+    await persistence.saveCollectibles("level_01", [
+      {
+        collectibleId: "clue_1",
+        collectibleType: "COLLECTIBLE",
+      },
+    ]);
 
     const collectibles = await persistence.loadCollectibles("level_01");
 
@@ -78,11 +71,11 @@ describe("createGamePersistence", () => {
     expect(collectibles).toEqual([
       {
         collectibleId: "clue_1",
-        collectibleType: "CLUE_VILLAIN",
+        collectibleType: "COLLECTIBLE",
       },
     ]);
 
-    expect(mockSubmitScore).not.toHaveBeenCalled();
+    expect(mockSaveUserCollectibles).not.toHaveBeenCalled();
     expect(mockGetUserCollectibles).not.toHaveBeenCalled();
     expect(mockSendGameEvent).not.toHaveBeenCalled();
   });
@@ -107,20 +100,12 @@ describe("createGamePersistence", () => {
     await persistence.unlockBadge("badge-auth");
     const collectibles = await persistence.loadCollectibles("level_01");
 
-    await persistence.saveScore({
-      levelId: "level_01",
-      totalQuarters: 8,
-      totalStars: 2,
-      rating: "B",
-      floors: [],
-      collectedCollectibles: [
-        {
-          collectibleId: "villain_1",
-          collectibleType: "CLUE_VILLAIN",
-          levelId: "level_01",
-        },
-      ],
-    });
+    await persistence.saveCollectibles("level_01", [
+      {
+        collectibleId: "villain_1",
+        collectibleType: "COLLECTIBLE",
+      },
+    ]);
 
     await persistence.sendBadgeEarnedEvent({
       badgeId: "badge-auth",
@@ -141,9 +126,13 @@ describe("createGamePersistence", () => {
     expect(mockGetUserCollectibles).toHaveBeenCalledWith("user-1", {
       levelId: "level_01",
     });
-    expect(mockSubmitScore).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "user-1", levelId: "level_01" }),
-    );
+    expect(mockSaveUserCollectibles).toHaveBeenCalledWith("user-1", [
+      {
+        collectibleId: "villain_1",
+        collectibleType: "COLLECTIBLE",
+        levelId: "level_01",
+      },
+    ]);
     expect(mockSendGameEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "user-1",

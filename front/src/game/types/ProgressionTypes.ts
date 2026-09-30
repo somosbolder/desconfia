@@ -1,7 +1,5 @@
 export interface CompletedLevelRecord {
   completedAt: string;
-  score: number;
-  stars: number;
 }
 
 export interface ClueRecord {
@@ -12,7 +10,6 @@ export interface ClueRecord {
 
 export interface UserProgressState {
   currentLevel: number;
-  totalStars: number;
   completedLevels: Record<string, CompletedLevelRecord>;
   clues: Record<string, ClueRecord>;
 }

@@ -54,9 +54,6 @@ export interface GameUIState {
   controlsOpen: boolean;
   gameStarted: boolean;
   levelInfo: { title: string; location: string; shortlocation: string } | null;
-  stars: number;
-  totalStars: number;
-  score: number;
   missions: MissionProgress[];
   collectibles: CollectibleEntry[];
   toasts: ToastEntry[];
@@ -78,8 +75,6 @@ export interface GameUIState {
   setLevelInfo: (
     info: { title: string; location: string; shortlocation: string } | null,
   ) => void;
-  setStars: (current: number, total: number) => void;
-  setScore: (score: number) => void;
   setMissions: (missions: MissionProgress[]) => void;
   addOrUpdateMission: (
     missionId: string,
@@ -114,9 +109,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     controlsOpen: false,
     gameStarted: false,
     levelInfo: null,
-    stars: 0,
-    totalStars: 0,
-    score: 0,
     missions: [],
     collectibles: [],
     toasts: [],
@@ -148,7 +140,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           gameStarted: false,
           sidebarOpen: false,
           controlsOpen: false,
-          score: 0,
           missions: [],
           collectibles: [],
           levelInfo: null,
@@ -156,8 +147,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       }
     },
     setLevelInfo: (info) => set({ levelInfo: info }),
-    setStars: (current, total) => set({ stars: current, totalStars: total }),
-    setScore: (score) => set({ score }),
     setMissions: (missions) => set({ missions }),
     addOrUpdateMission: (
       missionId,

@@ -182,13 +182,6 @@ export default function InstitutionOverviewPage() {
         <Grid container spacing={3}>
           <Grid size={{ xs: 12, md: 6 }}>
             <KPICard
-              title="Média de estrelas"
-              value={`${metrics.pedagogical.averageStarScore.toFixed(1)}/5`}
-              status="neutral"
-            />
-          </Grid>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <KPICard
               title="Interação com pistas e objetos"
               value={formatPercent(metrics.pedagogical.objectInteractionRate)}
               status="neutral"

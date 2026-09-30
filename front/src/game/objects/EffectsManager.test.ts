@@ -77,57 +77,6 @@ describe("EffectsManager", () => {
     manager = new EffectsManager(mockScene);
   });
 
-  describe("Score Feedback", () => {
-    it("should create a star on playScoreFeedback and tween it", () => {
-      manager.playScoreFeedback(100, 200);
-
-      expect(mockScene.add.sprite).toHaveBeenCalledWith(100, -200, "star");
-      expect(mockSprite.setDepth).toHaveBeenCalledWith(50);
-      expect(mockSprite.play).toHaveBeenCalledWith("star_anim");
-      expect(mockTween.add).toHaveBeenCalledTimes(2); // One for float, one for pulse
-    });
-
-    it("should destroy previous star if called while active", () => {
-      manager.playScoreFeedback(100, 200);
-      manager.playScoreFeedback(100, 200);
-
-      expect(mockSprite.destroy).toHaveBeenCalledTimes(1);
-    });
-
-    it("should destroy star when tween completes", () => {
-      let floatCompleteCallback: (() => void) | undefined;
-      mockTween.add.mockImplementation((config: any) => {
-        if (config.scoreFeedbackFloatY !== undefined) {
-          floatCompleteCallback = config.onComplete;
-        }
-      });
-
-      manager.playScoreFeedback(100, 200);
-
-      expect(floatCompleteCallback).toBeDefined();
-      if (floatCompleteCallback) {
-        floatCompleteCallback();
-      }
-
-      expect(mockSprite.destroy).toHaveBeenCalled();
-    });
-
-    it("should update star position on updateScoreFeedback", () => {
-      manager.playScoreFeedback(100, 200);
-
-      manager.updateScoreFeedback(150, 250, 32);
-
-      expect(mockSprite.x).toBe(150);
-      expect(mockSprite.y).toBe(250 - 16 - 65); // y - height/2 - 65 + 0 float
-    });
-
-    it("should not spawn a star if score does not increase (manual check)", () => {
-      // Since the logic of checking the score increase happens in Game.ts,
-      // here we just test that the EffectsManager responds accurately to calls.
-      // The test verifies star is created on trigger.
-    });
-  });
-
   describe("Confetti Burst", () => {
     it("should generate the confetti texture once and spawn two emitters", () => {
       manager.playConfettiBurst(100, 200);

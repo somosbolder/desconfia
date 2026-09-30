@@ -10,13 +10,11 @@ import {
   unlockBadgeOnServer,
 } from "@/lib/badgesApi";
 import { addGuestBadge, getGuestBadgeIds } from "@/lib/badgesStorage";
-import { getProgression, saveProgression } from "@/lib/progressionApi";
 import {
   getUserCollectibles,
-  type SubmitScoreRequest,
   saveUserCollectibles,
-  submitScore,
-} from "@/lib/scoresApi";
+} from "@/lib/collectiblesApi";
+import { getProgression, saveProgression } from "@/lib/progressionApi";
 import { sendGameEvent } from "../analyticsApi";
 import { getOrCreateGuestSessionId } from "../guestSession";
 
@@ -26,8 +24,6 @@ export type PersistedCollectible = {
   collectibleId: string;
   collectibleType: "COLLECTIBLE";
 };
-
-export type ScorePersistencePayload = Omit<SubmitScoreRequest, "userId">;
 
 export interface GamePersistence {
   readonly mode: PersistenceMode;
@@ -39,7 +35,6 @@ export interface GamePersistence {
     levelId: string,
     collectibles: PersistedCollectible[],
   ): Promise<void>;
-  saveScore(payload: ScorePersistencePayload): Promise<void>;
   sendBadgeEarnedEvent(payload: {
     badgeId: string;
     badgeName: string;
@@ -49,12 +44,6 @@ export interface GamePersistence {
 }
 
 type GuestSnapshot = {
-  scores: Array<{
-    levelId: string;
-    savedAt: string;
-    totalStars: number;
-    totalQuarters: number;
-  }>;
   collectiblesByLevel: Record<string, PersistedCollectible[]>;
   events: Array<{
     kind: "badge";
@@ -70,7 +59,6 @@ type GuestPersistenceStore = {
 };
 
 const GUEST_PERSISTENCE_KEY = "gameplate:guest:persistence:v1";
-const MAX_STORED_SCORES = 30;
 const MAX_STORED_EVENTS = 200;
 
 function readGuestStore(): GuestPersistenceStore {
@@ -111,7 +99,6 @@ function getOrCreateGuestSnapshot(
   if (existing) return existing;
 
   const created: GuestSnapshot = {
-    scores: [],
     collectiblesByLevel: {},
     events: [],
   };
@@ -151,30 +138,6 @@ function buildGuestPersistence(guestId: string): GamePersistence {
         collectibleId: c.collectibleId,
         collectibleType: c.collectibleType,
       }));
-      writeGuestStore(store);
-    },
-
-    async saveScore(payload: ScorePersistencePayload) {
-      const store = readGuestStore();
-      const snapshot = getOrCreateGuestSnapshot(store, guestId);
-
-      snapshot.collectiblesByLevel[payload.levelId] =
-        payload.collectedCollectibles.map((item) => ({
-          collectibleId: item.collectibleId,
-          collectibleType: item.collectibleType,
-        }));
-
-      snapshot.scores.push({
-        levelId: payload.levelId,
-        savedAt: new Date().toISOString(),
-        totalStars: payload.totalStars,
-        totalQuarters: payload.totalQuarters,
-      });
-
-      if (snapshot.scores.length > MAX_STORED_SCORES) {
-        snapshot.scores = snapshot.scores.slice(-MAX_STORED_SCORES);
-      }
-
       writeGuestStore(store);
     },
 
@@ -250,13 +213,6 @@ function buildAuthPersistence(userId: string): GamePersistence {
           levelId,
         })),
       );
-    },
-
-    async saveScore(payload: ScorePersistencePayload) {
-      await submitScore({
-        userId,
-        ...payload,
-      });
     },
 
     async sendBadgeEarnedEvent(payload: {

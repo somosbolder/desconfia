@@ -8,8 +8,6 @@ beforeEach(() => {
     toasts: [],
     sidebarOpen: false,
     gameStarted: false,
-    stars: 0,
-    totalStars: 0,
     missions: [],
     collectibles: [],
   });

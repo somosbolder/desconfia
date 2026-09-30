@@ -1,13 +1,10 @@
 import Cookies from "js-cookie";
-import posthog from "posthog-js";
 import {
   createGamePersistence,
   type GamePersistence,
-  type ScorePersistencePayload,
 } from "@/lib/persistence/gamePersistence";
 import type { ProgressionManager } from "../objects/ProgressionManager";
 import type { QuestManager } from "../objects/QuestManager";
-import type { ScoreManager } from "../objects/ScoreManager";
 import type { CollectibleSystem } from "./CollectibleSystem";
 
 /**
@@ -20,7 +17,6 @@ export class PersistenceBridge {
   constructor(
     mode: "guest" | "auth",
     actorId: string | null,
-    private scoreManager: ScoreManager,
     private progressionManager: ProgressionManager,
     private collectibleSystem: CollectibleSystem,
     private questManager: QuestManager,
@@ -63,46 +59,6 @@ export class PersistenceBridge {
       }
     } catch (err) {
       console.warn("[PersistenceBridge] Failed to load progression:", err);
-    }
-  }
-
-  async submitScore(): Promise<void> {
-    try {
-      const payload = this.scoreManager.getPayload();
-
-      const persistencePayload: ScorePersistencePayload = {
-        levelId: payload.levelId,
-        totalQuarters: payload.totalQuarters,
-        totalStars: payload.totalStars,
-        rating: payload.rating,
-        floors: payload.floors.map((f) => ({
-          floorIndex: f.floorIndex,
-          errors: f.errors,
-          quartersEarned: f.quartersEarned,
-        })),
-        collectedCollectibles: this.collectibleSystem
-          .getCollectedCollectibles()
-          .map((c) => ({
-            collectibleId: c.collectibleId,
-            collectibleType: c.collectibleType,
-            levelId: payload.levelId,
-          })),
-      };
-
-      await this.persistence.saveScore(persistencePayload);
-
-      posthog.capture("score_updated", {
-        level_id: payload.levelId,
-        total_quarters: payload.totalQuarters,
-        total_stars: payload.totalStars,
-        rating: payload.rating,
-        floor_scores: payload.floors,
-      });
-    } catch (err) {
-      console.error(
-        "[PersistenceBridge] Failed to save score in persistence layer:",
-        err,
-      );
     }
   }
 

@@ -1,7 +1,5 @@
-import posthog from "posthog-js";
 import type { ProgressionManager } from "../objects/ProgressionManager";
 import type { QuestManager } from "../objects/QuestManager";
-import type { ScoreManager } from "../objects/ScoreManager";
 import type { CollectibleSystem } from "./CollectibleSystem";
 import { PersistenceBridge } from "./PersistenceBridge";
 
@@ -10,15 +8,8 @@ jest.mock("@/lib/persistence/gamePersistence", () => ({
   createGamePersistence: jest.fn(() => ({
     loadCollectibles: jest.fn().mockResolvedValue([]),
     loadProgress: jest.fn().mockResolvedValue(null),
-    saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
   })),
-}));
-
-// Mock posthog
-jest.mock("posthog-js", () => ({
-  __esModule: true,
-  default: { capture: jest.fn() },
 }));
 
 // Mock js-cookie (used by PersistenceBridge to sync currentLevel)
@@ -31,19 +22,8 @@ function createMocks() {
   const persistence = {
     loadCollectibles: jest.fn().mockResolvedValue([]),
     loadProgress: jest.fn().mockResolvedValue(null),
-    saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
   };
-
-  const scoreManager = {
-    getPayload: jest.fn().mockReturnValue({
-      levelId: "level_01",
-      totalQuarters: 100,
-      totalStars: 3,
-      rating: "A",
-      floors: [],
-    }),
-  } as unknown as ScoreManager;
 
   const progressionManager = {
     getState: jest.fn().mockReturnValue({ currentLevel: 1 }),
@@ -62,7 +42,6 @@ function createMocks() {
 
   return {
     persistence,
-    scoreManager,
     progressionManager,
     collectibleSystem,
     questManager,
@@ -78,7 +57,6 @@ describe("PersistenceBridge", () => {
     bridge = new PersistenceBridge(
       "auth",
       "user-1",
-      mocks.scoreManager,
       mocks.progressionManager,
       mocks.collectibleSystem,
       mocks.questManager,
@@ -125,7 +103,7 @@ describe("PersistenceBridge", () => {
 
   describe("initializeProgression", () => {
     it("hydrates progressionManager when snapshot exists", async () => {
-      const snapshot = { currentLevel: 2, totalStars: 5 };
+      const snapshot = { currentLevel: 2 };
       mocks.persistence.loadProgress.mockResolvedValue(snapshot);
 
       await bridge.initializeProgression();
@@ -139,28 +117,6 @@ describe("PersistenceBridge", () => {
       await bridge.initializeProgression();
 
       expect(mocks.progressionManager.hydrate).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("submitScore", () => {
-    it("saves score and captures posthog event", async () => {
-      await bridge.submitScore();
-
-      expect(mocks.persistence.saveScore).toHaveBeenCalledTimes(1);
-      expect(mocks.persistence.saveScore).toHaveBeenCalledWith(
-        expect.objectContaining({ levelId: "level_01" }),
-      );
-      expect(posthog.capture).toHaveBeenCalledWith(
-        "score_updated",
-        expect.any(Object),
-      );
-    });
-
-    it("handles errors gracefully", async () => {
-      jest.spyOn(console, "error").mockImplementation();
-      mocks.persistence.saveScore.mockRejectedValue(new Error("fail"));
-
-      await expect(bridge.submitScore()).resolves.toBeUndefined();
     });
   });
 

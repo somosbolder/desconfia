@@ -8,7 +8,6 @@ const replayableEvents = new Set<keyof GameEventMap>([
   "game:started",
   "game:ended",
   "sidebar:toggled",
-  "player:stars-changed",
   "quest:progress-changed",
   "collectible:collectibles-sync",
   "dialogue:camera-sync",

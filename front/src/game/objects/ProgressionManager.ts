@@ -7,7 +7,6 @@ import type {
 
 const DEFAULT_STATE: UserProgressState = {
   currentLevel: 1,
-  totalStars: 0,
   completedLevels: {},
   clues: {},
 };
@@ -27,7 +26,6 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
   hydrate(snapshot: UserProgressState): void {
     this.state = {
       currentLevel: snapshot.currentLevel ?? 1,
-      totalStars: snapshot.totalStars ?? 0,
       completedLevels: { ...(snapshot.completedLevels ?? {}) },
       clues: { ...(snapshot.clues ?? {}) },
     };
@@ -37,28 +35,11 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
   recordLevelCompleted(
     levelId: string,
     levelNumber: number,
-    stars: number,
-    score: number,
     completedAt: string,
   ): void {
-    const existing = this.state.completedLevels[levelId];
-    const previousStars = existing?.stars ?? 0;
-    const previousScore = existing?.score ?? 0;
-
-    const newStars = Math.max(previousStars, stars);
-    const newScore = Math.max(previousScore, score);
-
-    if (!existing || newStars > previousStars || newScore > previousScore) {
-      const record: CompletedLevelRecord = {
-        completedAt,
-        score: newScore,
-        stars: newStars,
-      };
+    if (!this.state.completedLevels[levelId]) {
+      const record: CompletedLevelRecord = { completedAt };
       this.state.completedLevels[levelId] = record;
-
-      if (newStars > previousStars) {
-        this.state.totalStars += newStars - previousStars;
-      }
     }
 
     this.state.currentLevel = Math.max(
@@ -82,7 +63,6 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
   getState(): UserProgressState {
     return {
       currentLevel: this.state.currentLevel,
-      totalStars: this.state.totalStars,
       completedLevels: { ...this.state.completedLevels },
       clues: { ...this.state.clues },
     };

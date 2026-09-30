@@ -18,7 +18,6 @@ export type SfxKey =
   | "sfx.puzzle.failure"
   | "sfx.badge.unlock"
   | "sfx.level.complete"
-  | "sfx.star.earned"
   | "sfx.camera.click";
 
 /** Semantic keys for music tracks.

@@ -7,7 +7,6 @@ describe("ProgressionManager", () => {
 
   const DEFAULT_STATE: UserProgressState = {
     currentLevel: 1,
-    totalStars: 0,
     completedLevels: {},
     clues: {},
   };
@@ -26,12 +25,9 @@ describe("ProgressionManager", () => {
     it("replaces state from complete snapshot", () => {
       const snapshot: UserProgressState = {
         currentLevel: 3,
-        totalStars: 42,
         completedLevels: {
           "level-1": {
             completedAt: "2024-01-01",
-            score: 100,
-            stars: 3,
           },
         },
         clues: {
@@ -51,7 +47,6 @@ describe("ProgressionManager", () => {
     it("emits PROGRESSION_UPDATED with full state", () => {
       const snapshot: UserProgressState = {
         currentLevel: 2,
-        totalStars: 10,
         completedLevels: {},
         clues: {},
       };
@@ -67,12 +62,9 @@ describe("ProgressionManager", () => {
     it("returns a defensive copy", () => {
       manager.hydrate({
         currentLevel: 2,
-        totalStars: 10,
         completedLevels: {
           "level-1": {
             completedAt: "2024-01-01",
-            score: 100,
-            stars: 3,
           },
         },
         clues: { "clue-1": { unlockedAt: "2024-01-01", levelId: "level-1" } },
@@ -80,17 +72,11 @@ describe("ProgressionManager", () => {
 
       const state = manager.getState();
       state.currentLevel = 99;
-      state.totalStars = 999;
-      state.completedLevels["new-level"] = {
-        completedAt: "x",
-        score: 0,
-        stars: 0,
-      };
+      state.completedLevels["new-level"] = { completedAt: "x" };
       state.clues["new-clue"] = { unlockedAt: "x", levelId: "x" };
 
       const fresh = manager.getState();
       expect(fresh.currentLevel).toBe(2);
-      expect(fresh.totalStars).toBe(10);
       expect(fresh.completedLevels["new-level"]).toBeUndefined();
       expect(fresh.clues["new-clue"]).toBeUndefined();
     });
@@ -98,54 +84,35 @@ describe("ProgressionManager", () => {
 
   describe("recordLevelCompleted", () => {
     it("stores new completed level record when none exists", () => {
-      manager.recordLevelCompleted("level-1", 1, 3, 100, "2024-01-01");
+      manager.recordLevelCompleted("level-1", 1, "2024-01-01");
       const state = manager.getState();
       expect(state.completedLevels["level-1"]).toEqual({
         completedAt: "2024-01-01",
-        score: 100,
-        stars: 3,
       });
     });
 
-    it("upserts best score when existing record has lower values", () => {
-      manager.recordLevelCompleted("level-1", 1, 1, 50, "2024-01-01");
-      manager.recordLevelCompleted("level-1", 1, 3, 100, "2024-01-02");
-      const state = manager.getState();
-      expect(state.completedLevels["level-1"]).toEqual({
-        completedAt: "2024-01-02",
-        score: 100,
-        stars: 3,
+    it("keeps the first completion date when the level is completed again", () => {
+      manager.recordLevelCompleted("level-1", 1, "2024-01-01");
+      manager.recordLevelCompleted("level-1", 1, "2024-01-02");
+      expect(manager.getState().completedLevels["level-1"]).toEqual({
+        completedAt: "2024-01-01",
       });
-    });
-
-    it("computes delta stars correctly", () => {
-      manager.recordLevelCompleted("level-1", 1, 1, 50, "2024-01-01");
-      expect(manager.getState().totalStars).toBe(1);
-      manager.recordLevelCompleted("level-1", 1, 3, 100, "2024-01-02");
-      expect(manager.getState().totalStars).toBe(3);
-    });
-
-    it("does not mutate state when existing record has higher values", () => {
-      manager.recordLevelCompleted("level-1", 1, 3, 100, "2024-01-02");
-      const stateBefore = manager.getState();
-      manager.recordLevelCompleted("level-1", 1, 1, 50, "2024-01-01");
-      expect(manager.getState()).toEqual(stateBefore);
     });
 
     it("advances currentLevel to levelNumber + 1", () => {
-      manager.recordLevelCompleted("level-5", 5, 3, 100, "2024-01-01");
+      manager.recordLevelCompleted("level-5", 5, "2024-01-01");
       expect(manager.getState().currentLevel).toBe(6);
     });
 
     it("does not regress currentLevel", () => {
-      manager.recordLevelCompleted("level-10", 10, 3, 100, "2024-01-01");
+      manager.recordLevelCompleted("level-10", 10, "2024-01-01");
       expect(manager.getState().currentLevel).toBe(11);
-      manager.recordLevelCompleted("level-1", 1, 1, 50, "2024-01-01");
+      manager.recordLevelCompleted("level-1", 1, "2024-01-01");
       expect(manager.getState().currentLevel).toBe(11);
     });
 
     it("emits PROGRESSION_UPDATED event", () => {
-      manager.recordLevelCompleted("level-1", 1, 3, 100, "2024-01-01");
+      manager.recordLevelCompleted("level-1", 1, "2024-01-01");
       expect(manager.emit).toHaveBeenCalledWith(
         ProgressionEvents.PROGRESSION_UPDATED,
         manager.getState(),

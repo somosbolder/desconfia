@@ -1,9 +1,3 @@
-export interface StarsChangedData {
-  current: number;
-  total: number;
-  score: number;
-}
-
 export interface StepProgress {
   filled: number;
   total: number;
@@ -117,7 +111,6 @@ export interface GameEventMap {
   "game:ended": undefined;
   "game:pause-requested": GamePauseData;
   "game:resume-requested": GameResumeData;
-  "player:stars-changed": StarsChangedData;
   "quest:progress-changed": QuestProgressData;
   "quest:mission-status-changed": {
     missionId: string;
@@ -148,7 +141,6 @@ export interface GameEventMap {
   "intro:start": { levelId: string; config: IntroConfig };
   "intro:complete": { levelId: string };
   "intro:rollout-start": { levelId: string };
-  "star-animation-complete": undefined;
   "tutorial:shown": { tutorialId: string };
   "tutorial:dismissed": { tutorialId: string };
 }

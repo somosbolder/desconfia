@@ -15,7 +15,6 @@ function parseJsonField<T>(value: string | T): T {
 function normalizeProgress(data: Record<string, unknown>): UserProgressState {
   return {
     currentLevel: (data.currentLevel as number) ?? 1,
-    totalStars: (data.totalStars as number) ?? 0,
     completedLevels: parseJsonField<Record<string, unknown>>(
       data.completedLevels as string | Record<string, unknown>,
     ) as UserProgressState["completedLevels"],

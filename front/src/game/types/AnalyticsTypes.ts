@@ -30,8 +30,6 @@ export interface GameEventPayload {
 export interface LevelEventMetadata {
   levelId: string;
   levelNumber?: number;
-  score?: number;
-  stars?: number;
   timeSpentMs?: number;
   attempts?: number;
 }

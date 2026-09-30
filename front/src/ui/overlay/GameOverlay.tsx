@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/auth/useAuth";
 import { EventBus } from "@/shared/events/event-bus";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
-import { ScorePanel } from "@/ui/hud/ScorePanel";
 import { Sidebar } from "@/ui/hud/Sidebar";
 import { IntroSequence } from "@/ui/intro/IntroSequence";
 import BadgeGalleryPanel from "@/ui/panels/BadgeGalleryPanel";
@@ -177,7 +176,6 @@ function OverlayContent() {
 
   return (
     <>
-      <ScorePanel />
       <Sidebar />
       <ToastNotification />
       <ErrorBoundary fallback={null}>

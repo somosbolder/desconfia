@@ -13,7 +13,6 @@ import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
-import { ScoringEvents } from "../constants/ScoringEvents";
 import {
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
@@ -32,7 +31,6 @@ import { Player } from "../objects/Player";
 import { PLAYER_MOVEMENT, PLAYER_SPAWN } from "../objects/PlayerConfig";
 import { ProgressionManager } from "../objects/ProgressionManager";
 import { QuestManager, QuestStatus } from "../objects/QuestManager";
-import { ScoreManager } from "../objects/ScoreManager";
 import { AnalyticsSystem } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
@@ -51,7 +49,6 @@ import type {
   MissionDef,
 } from "../types/GameDataTypes";
 import type { UserProgressState } from "../types/ProgressionTypes";
-import type { ScoringPayload } from "../types/ScoringTypes";
 
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
@@ -59,7 +56,6 @@ export class Game extends Scene implements GameDataAccessor {
   player!: Player;
   npcs: Npc[] = [];
   questManager!: QuestManager;
-  private scoreManager!: ScoreManager;
   private readonly mapScale = LayoutConfig.GAME.MAP_SCALE;
 
   private startedFloors: Set<number> = new Set();
@@ -71,6 +67,7 @@ export class Game extends Scene implements GameDataAccessor {
   private isDialogueOpen: boolean = false;
   private tutorialSetDialogueOpen: boolean = false;
   private levelCompleted: boolean = false;
+  private levelStartedAt = 0;
   private objectLayerProcessor!: ObjectLayerProcessor;
   private collectibleSystem!: CollectibleSystem;
   public placeholderSystem!: PlaceholderSystem;
@@ -223,7 +220,7 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     this.questManager = new QuestManager(MissionRequirements);
-    this.scoreManager = new ScoreManager({ levelId: this.levelId });
+    this.levelStartedAt = Date.now();
 
     this.progressionManager = new ProgressionManager();
 
@@ -231,47 +228,6 @@ export class Game extends Scene implements GameDataAccessor {
       ProgressionEvents.PROGRESSION_UPDATED,
       (state: UserProgressState) => {
         EventBus.emit("progression:updated", state);
-      },
-    );
-
-    this.registry.set("scoreManager", this.scoreManager);
-
-    let lastTotalQuarters = this.scoreManager.getPayload().totalQuarters || 0;
-
-    this.scoreManager.on(
-      ScoringEvents.SCORE_UPDATED,
-      (payload: ScoringPayload) => {
-        const previousStars = Math.floor(lastTotalQuarters / 4);
-        const currentStars = Math.floor(payload.totalQuarters / 4);
-
-        if (payload.totalQuarters > lastTotalQuarters) {
-          posthog.capture("player_scored", {
-            level_id: this.levelId,
-            total_quarters: payload.totalQuarters,
-            total_stars: currentStars,
-            quarters_earned: payload.totalQuarters - lastTotalQuarters,
-          });
-        }
-
-        if (currentStars > previousStars) {
-          this.effects.playScoreFeedback(this.player.x, this.player.y);
-          posthog.capture("star_collected", {
-            level_id: this.levelId,
-            total_stars: currentStars,
-            previous_stars: previousStars,
-            total_quarters: payload.totalQuarters,
-          });
-        }
-        lastTotalQuarters = payload.totalQuarters;
-
-        const stars = Number.isFinite(payload.totalStars)
-          ? Math.max(0, payload.totalStars)
-          : 0;
-        EventBus.emit("player:stars-changed", {
-          current: stars,
-          total: this.scoreManager.getMaxStars(),
-          score: payload.totalQuarters,
-        });
       },
     );
 
@@ -311,7 +267,6 @@ export class Game extends Scene implements GameDataAccessor {
     this.persistenceBridge = new PersistenceBridge(
       isGuest ? "guest" : "auth",
       actorId,
-      this.scoreManager,
       this.progressionManager,
       this.collectibleSystem,
       this.questManager,
@@ -534,16 +489,6 @@ export class Game extends Scene implements GameDataAccessor {
     const userId = this.registry.get("userId") as string | undefined;
     EventBus.emit("game:ready", { userId: userId || "" });
 
-    const initialPayload = this.scoreManager.getPayload();
-    const initialStars = Number.isFinite(initialPayload.totalStars)
-      ? Math.max(0, initialPayload.totalStars)
-      : 0;
-    EventBus.emit("player:stars-changed", {
-      current: initialStars,
-      total: this.scoreManager.getMaxStars(),
-      score: initialPayload.totalQuarters,
-    });
-
     EventBus.emit("collectible:collectibles-sync", {
       entries: this.buildCollectibleEntries(new Set()),
     });
@@ -721,18 +666,6 @@ export class Game extends Scene implements GameDataAccessor {
         repeat: -1,
       });
     }
-
-    if (!this.anims.exists("star_anim")) {
-      this.anims.create({
-        key: "star_anim",
-        frames: this.anims.generateFrameNumbers("star", {
-          start: 0,
-          end: 31,
-        }),
-        frameRate: 10,
-        repeat: -1,
-      });
-    }
   }
 
   private createEntities(mapData: MapData) {
@@ -842,7 +775,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * Completes the level once every active mission is done: records the
-   * result, submits the score and saves progression.
+   * result and saves progression.
    */
   private completeLevelIfAllMissionsDone() {
     if (this.levelCompleted) return;
@@ -854,35 +787,24 @@ export class Game extends Scene implements GameDataAccessor {
     if (!allDone) return;
 
     this.levelCompleted = true;
-    const payload = this.scoreManager.getPayload();
 
     this.analyticsSystem.trackLevelEvent(
       GameEventType.LEVEL_COMPLETED,
       this.levelId,
       {
         levelNumber: this.levelDef.levelNumber,
-        score: payload.totalQuarters,
-        stars: payload.totalStars,
-        rating: payload.rating,
       },
     );
 
     posthog.capture("level_completed", {
       level_id: this.levelId,
       level_number: this.levelDef.levelNumber,
-      score: payload.totalQuarters,
-      stars: payload.totalStars,
-      rating: payload.rating,
-      time_spent_ms: Date.now() - new Date(payload.startedAt).getTime(),
+      time_spent_ms: Date.now() - this.levelStartedAt,
     });
-
-    void this.persistenceBridge.submitScore();
 
     this.progressionManager.recordLevelCompleted(
       this.levelId,
       this.levelDef.levelNumber,
-      payload.totalStars,
-      payload.totalQuarters,
       new Date().toISOString(),
     );
     void this.persistenceBridge.saveProgress();
@@ -892,7 +814,6 @@ export class Game extends Scene implements GameDataAccessor {
       level_id: this.levelId,
       level_number: this.levelDef.levelNumber,
       current_level: progressState.currentLevel,
-      total_stars: progressState.totalStars,
       completed_levels_count: Object.keys(progressState.completedLevels).length,
     });
 
@@ -1003,12 +924,6 @@ export class Game extends Scene implements GameDataAccessor {
       });
     }
 
-    this.effects.updateScoreFeedback(
-      this.player.x,
-      this.player.y,
-      this.player.displayHeight,
-    );
-
     if (this.player && this.hintKeySystem) {
       const isPanelOpen = this.isDialogueOpen || this.isControlsOpen;
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
@@ -1037,25 +952,6 @@ export class Game extends Scene implements GameDataAccessor {
     return true;
   }
 
-  public recordFloorError(floorIndex: number) {
-    this.scoreManager.recordFloorError(floorIndex);
-  }
-
-  public completeFloor(floorIndex: number) {
-    const alreadyCompleted =
-      !!this.scoreManager.getPayload().floors[floorIndex]?.completedAt;
-    this.scoreManager.completeFloor(floorIndex);
-    if (!alreadyCompleted) {
-      const floor = this.scoreManager.getPayload().floors[floorIndex];
-      posthog.capture("minigame_completed", {
-        minigame_number: floorIndex + 1,
-        level_id: this.levelId,
-        errors: floor.errors,
-        quarters_earned: floor.quartersEarned,
-      });
-    }
-  }
-
   public captureMinigameStarted(floorIndex: number) {
     if (this.markFloorStarted(floorIndex)) {
       posthog.capture("minigame_started", {
@@ -1071,10 +967,6 @@ export class Game extends Scene implements GameDataAccessor {
 
   public playConfettiBurst(px: number, py: number) {
     this.effects.playConfettiBurst(px, py);
-  }
-
-  public getScoringPayload(): ScoringPayload {
-    return this.scoreManager.getPayload();
   }
 
   public getMissionStepProgress(

@@ -19,7 +19,6 @@ export interface AggregatedMetrics {
   totalStudents: number;
   activeStudents: number;
   averageCompletionRate: number;
-  totalStarsCollected: number;
   recentActivity: RecentActivity[];
   studentsWithDifficulty: StudentWithDifficulty[];
 }
@@ -29,7 +28,6 @@ export interface ClassMetrics {
   name: string;
   studentsCount: number;
   completionRate: number;
-  averageStars: number;
 }
 
 export interface DashboardFunnelMetrics {
@@ -44,7 +42,6 @@ export interface DashboardEngagementMetrics {
 }
 
 export interface DashboardPedagogicalMetrics {
-  averageStarScore: number;
   objectInteractionRate: number;
 }
 

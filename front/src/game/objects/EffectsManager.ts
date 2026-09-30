@@ -1,5 +1,4 @@
 import * as Phaser from "phaser";
-import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 
 /**
@@ -11,9 +10,6 @@ export class EffectsManager {
   private camera: Phaser.Cameras.Scene2D.Camera;
   private colorMatrix?: Phaser.Display.ColorMatrix;
   private vignette?: Phaser.Filters.Vignette;
-  private scoreFeedbackStar: Phaser.GameObjects.Sprite | null = null;
-  private scoreFeedbackActive = false;
-  public scoreFeedbackFloatY = 0;
 
   static preload(_scene: Phaser.Scene) {
     // Sounds are now loaded via AudioManager/registry
@@ -95,60 +91,6 @@ export class EffectsManager {
     // solved" hook for paintings, sculptures, posters, costumes and photo
     // puzzles, so the success sound must still play.
     AudioManager.playSfx("sfx.puzzle.success", 0.7);
-  }
-
-  public playScoreFeedback(x: number, y: number) {
-    if (this.scoreFeedbackActive && this.scoreFeedbackStar) {
-      this.scoreFeedbackStar.destroy();
-    }
-
-    this.scoreFeedbackActive = true;
-    this.scoreFeedbackFloatY = 0;
-
-    AudioManager.playSfx("sfx.star.earned");
-
-    this.scoreFeedbackStar = this.scene.add.sprite(x, y - 400, "star");
-    this.scoreFeedbackStar.setDepth(50);
-    this.scoreFeedbackStar.setScale(4);
-    this.scoreFeedbackStar.play("star_anim");
-
-    this.scene.tweens.add({
-      targets: this,
-      scoreFeedbackFloatY: -10,
-      duration: 3240,
-      ease: "Sine.easeOut",
-      onComplete: () => {
-        if (this.scoreFeedbackStar) {
-          this.scoreFeedbackStar.destroy();
-          this.scoreFeedbackStar = null;
-        }
-        this.scoreFeedbackActive = false;
-
-        // Notify systems that the star animation has finished
-        EventBus.emit("star-animation-complete", undefined);
-      },
-    });
-
-    this.scene.tweens.add({
-      targets: this.scoreFeedbackStar,
-      scaleX: 3,
-      scaleY: 3,
-      yoyo: true,
-      duration: 450,
-      repeat: -1,
-    });
-  }
-
-  public updateScoreFeedback(
-    playerX: number,
-    playerY: number,
-    playerHeight: number = 32,
-  ) {
-    if (this.scoreFeedbackActive && this.scoreFeedbackStar) {
-      this.scoreFeedbackStar.x = playerX;
-      this.scoreFeedbackStar.y =
-        playerY - playerHeight / 2 - 65 + this.scoreFeedbackFloatY;
-    }
   }
 
   private static readonly CONFETTI_TEXTURE = "confetti";

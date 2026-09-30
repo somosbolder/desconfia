@@ -23,7 +23,7 @@ describe("EventBus", () => {
 
   it("does not replay unrelated events without a prior emit", () => {
     const handler = jest.fn();
-    EventBus.on("player:stars-changed", handler);
+    EventBus.on("collectible:collectibles-sync", handler);
 
     expect(handler).not.toHaveBeenCalled();
   });

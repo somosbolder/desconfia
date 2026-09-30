@@ -25,7 +25,6 @@ export class ProgressionService {
 
     if (dto.currentLevel !== undefined)
       updateData.currentLevel = dto.currentLevel;
-    if (dto.totalStars !== undefined) updateData.totalStars = dto.totalStars;
     if (dto.completedLevels !== undefined) {
       updateData.completedLevels = JSON.stringify(dto.completedLevels);
     }

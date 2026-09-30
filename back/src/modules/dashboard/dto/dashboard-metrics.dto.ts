@@ -20,9 +20,6 @@ export class EngagementMetricsDto {
 }
 
 export class PedagogicalMetricsDto {
-  @ApiProperty({ example: 3.8, description: "Average score from 0 to 5" })
-  averageStarScore!: number;
-
   @ApiProperty({ example: 0.92 })
   objectInteractionRate!: number;
 }

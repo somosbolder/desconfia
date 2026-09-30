@@ -40,7 +40,6 @@ const BASE_PROGRESS = {
   userId: "test-user",
   completedLevels: "{}",
   clues: "{}",
-  totalStars: 0,
   currentLevel: 1,
 };
 
@@ -101,22 +100,11 @@ describe("ProgressionService", () => {
       expect(repo.update).toHaveBeenCalledTimes(1);
       const updatePayload = repo.update.mock.calls[0][1] as any;
       expect(updatePayload.currentLevel).toBe(5);
-      expect(updatePayload.totalStars).toBeUndefined();
       expect(updatePayload.completedLevels).toBeUndefined();
     });
 
-    it("partial update — only totalStars provided", async () => {
-      const dto: UpdateProgressionDto = { totalStars: 42 };
-      await service.upsertProgress("test-user", dto);
-
-      expect(repo.update).toHaveBeenCalledTimes(1);
-      const updatePayload = repo.update.mock.calls[0][1] as any;
-      expect(updatePayload.totalStars).toBe(42);
-      expect(updatePayload.currentLevel).toBeUndefined();
-    });
-
     it("completedLevels provided as object → stored as JSON string", async () => {
-      const completedLevels = { level_01: { stars: 3, score: 100 } };
+      const completedLevels = { level_01: { completedAt: "2026-01-01" } };
       const dto: UpdateProgressionDto = { completedLevels };
       await service.upsertProgress("test-user", dto);
 

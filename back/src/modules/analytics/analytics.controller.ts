@@ -20,7 +20,6 @@ export class AnalyticsController {
       totalStudents: 154,
       activeStudents: 128,
       averageCompletionRate: 74.2,
-      totalStarsCollected: 2450,
       recentActivity: [
         {
           id: "1",
@@ -57,21 +56,18 @@ export class AnalyticsController {
         name: "5º Ano A",
         studentsCount: 28,
         completionRate: 85,
-        averageStars: 18.4,
       },
       {
         id: "class-b",
         name: "6º Ano B",
         studentsCount: 32,
         completionRate: 78,
-        averageStars: 16.1,
       },
       {
         id: "class-c",
         name: "7º Ano A",
         studentsCount: 30,
         completionRate: 60,
-        averageStars: 12.8,
       },
     ];
   }

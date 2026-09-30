@@ -64,9 +64,6 @@ export class AnalyticsService {
     const usersWithChapter1Completion = new Set<string>();
     const objectInspectors = new Set<string>();
 
-    let totalStars = 0;
-    let starsCount = 0;
-
     for (const event of events) {
       if (!event.userId) {
         continue;
@@ -92,10 +89,6 @@ export class AnalyticsService {
           if (this.isChapter1Event(event)) {
             usersWithChapter1Completion.add(event.userId);
           }
-          this.registerStars(event, (value) => {
-            totalStars += value;
-            starsCount += 1;
-          });
           break;
         case GameEventType.EVENT_LOGGED:
           if (this.isObjectInteraction(event)) {
@@ -124,7 +117,6 @@ export class AnalyticsService {
     const { averageSessionTime, errorFreeSessionRate } =
       this.calculateSessions(eventsByUser);
 
-    const averageStarScore = starsCount > 0 ? totalStars / starsCount : 0;
     const objectInteractionRate = this.safeRate(
       objectInspectors.size,
       totalPlayers,
@@ -141,7 +133,6 @@ export class AnalyticsService {
         totalPlayers,
       },
       pedagogical: {
-        averageStarScore,
         objectInteractionRate,
       },
       technical: {
@@ -281,14 +272,6 @@ export class AnalyticsService {
     ]);
 
     return levelName ? this.matchesChapterOne(levelName) : false;
-  }
-
-  private registerStars(event: GameEvent, onStar: (value: number) => void) {
-    const metadata = event.metadata ?? {};
-    const stars = Number(metadata.stars ?? metadata.score);
-    if (Number.isFinite(stars)) {
-      onStar(stars);
-    }
   }
 
   private isObjectInteraction(event: GameEvent): boolean {

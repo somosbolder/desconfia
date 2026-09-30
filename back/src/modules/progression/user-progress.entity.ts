@@ -24,9 +24,6 @@ export class UserProgress {
   @Column({ default: 1 })
   currentLevel!: number;
 
-  @Column({ type: "double precision", default: 0 })
-  totalStars!: number;
-
   @Column({ type: "jsonb", default: "{}" })
   completedLevels = "{}";
 

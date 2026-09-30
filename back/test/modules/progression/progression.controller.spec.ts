@@ -14,7 +14,6 @@ describe("ProgressionController", () => {
   const USER_ID = "test-user";
   const BASE_DTO: UpdateProgressionDto = {
     currentLevel: 2,
-    totalStars: 10,
   };
 
   beforeEach(async () => {
@@ -52,7 +51,6 @@ describe("ProgressionController", () => {
           id: "p1",
           userId: USER_ID,
           currentLevel: 2,
-          totalStars: 10,
         } as UserProgress;
 
         mockService.upsertProgress.mockResolvedValue(expectedRecord);

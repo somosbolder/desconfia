@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { getGuestId } from "@/lib/api/client";
-import { useAuth } from "@/lib/auth/useAuth";
 import { EventBus } from "@/shared/events/event-bus";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
@@ -53,13 +51,6 @@ function OverlayContent() {
   const { emitComplete, emitDismiss } = useDialogueBridge();
   const setBadgeGalleryOpen = useGameUIStore((s) => s.setBadgeGalleryOpen);
   const addUnlockedBadge = useGameUIStore((s) => s.addUnlockedBadge);
-  const setAuthState = useGameUIStore((s) => s.setAuthState);
-
-  const { isAuthenticated } = useAuth();
-  useEffect(() => {
-    const guestId = !isAuthenticated ? getGuestId() : null;
-    setAuthState(isAuthenticated, guestId);
-  }, [isAuthenticated, setAuthState]);
 
   useEffect(() => {
     if (gameStarted && !useGameUIStore.getState().sidebarOpen) {

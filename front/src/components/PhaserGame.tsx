@@ -157,7 +157,7 @@ export default function PhaserGame() {
         audioManagerRef.current = AudioManager;
 
         stage = "phaser_init";
-        const game = StartGame("game-container", playerId, true);
+        const game = StartGame("game-container", playerId);
         gameRef.current = game;
 
         const emitCanvasViewport = () => {

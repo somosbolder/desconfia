@@ -1,5 +1,4 @@
 import { Body, Controller, Headers, Post } from "@nestjs/common";
-import { randomUUID } from "crypto";
 import type { GameEventPayload } from "../../shared/events/game-events";
 import { GameService } from "./game.service";
 
@@ -12,8 +11,7 @@ export class GameController {
     @Body() payload: GameEventPayload,
     @Headers("x-guest-id") guestId: string | undefined,
   ): Promise<{ success: boolean }> {
-    const playerId = guestId ?? randomUUID();
-    await this.gameService.processEvent(payload, playerId);
+    await this.gameService.processEvent(payload, guestId);
     return { success: true };
   }
 }

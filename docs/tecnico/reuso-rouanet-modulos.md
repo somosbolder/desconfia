@@ -4,6 +4,8 @@
 >
 > As versões desta tabela estão desatualizadas. A stack decidida, com as versões reais, está em [stack.md](./stack.md).
 >
+> O back do ISS não tem os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. O que continua no back está em [stack.md](./stack.md).
+>
 > Fonte: repositório `Labs-de-Games/gameplate` (branch `develop`, 97 commits à frente de `master`; ver `docs/ARCHITECTURE.md` lá). Ver também [mapeamento-componentes.md](./mapeamento-componentes.md) para o mapeamento detalhado de pontos de extensão e riscos de acoplamento.
 
 ## Stack técnico

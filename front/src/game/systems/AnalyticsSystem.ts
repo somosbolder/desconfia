@@ -62,7 +62,7 @@ export class AnalyticsSystem {
    * single-fire (sessionStorage guard) regardless of which of the three
    * triggers — `pagehide`, `visibilitychange`, or `beforeunload` — fires
    * first. `beforeunload` alone is unreliable on iOS Safari, which is why
-   * all three are wired; see discovery §5.2/§7.
+   * all three are wired.
    *
    * Deliberately does NOT hook Phaser's scene SHUTDOWN event (see
    * Game.ts's SESSION_END capture) — SHUTDOWN fires on every level

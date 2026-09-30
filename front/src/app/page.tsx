@@ -1,10 +1,16 @@
-import { Suspense } from "react";
-import PlayLanding from "@/components/PlayLanding";
+import { redirect } from "next/navigation";
 
-export default function HomePage() {
-  return (
-    <Suspense>
-      <PlayLanding />
-    </Suspense>
-  );
+type HomePageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const item of [value].flat()) {
+      if (item !== undefined) params.append(key, item);
+    }
+  }
+  const query = params.toString();
+  redirect(query ? `/game?${query}` : "/game");
 }

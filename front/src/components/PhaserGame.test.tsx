@@ -66,7 +66,6 @@ describe("PhaserGame", () => {
     expect(mockStartGame).toHaveBeenCalledWith(
       "game-container",
       expect.any(String),
-      true,
     );
   });
 

@@ -96,39 +96,19 @@ export class BadgeSystem {
       badge_id: badge.id,
       badge_name: badge.name,
       level_id: this.scene.registry.get("currentLevelId"),
-      is_guest: this.persistence.mode === "guest",
+      is_guest: true,
     });
   }
 
   private async syncUnlockToPersistence(badgeId: string) {
     try {
       await this.persistence.unlockBadge(badgeId);
-      if (this.persistence.mode === "guest") {
-        console.log(
-          `[BadgeSystem] Saved badge to localStorage for guest: ${badgeId}`,
-        );
-      }
+      console.log(
+        `[BadgeSystem] Saved badge to localStorage for guest: ${badgeId}`,
+      );
     } catch (err) {
       console.error(`[BadgeSystem] Failed to sync unlock for ${badgeId}`, err);
-      if (this.persistence.mode === "auth") {
-        this.retryUnlock(badgeId);
-      }
     }
-  }
-
-  private retryUnlock(badgeId: string, attempt = 1) {
-    if (attempt > 3) return;
-
-    setTimeout(() => {
-      this.persistence
-        .unlockBadge(badgeId)
-        .then(() =>
-          console.log(
-            `[BadgeSystem] Retry ${attempt} succeeded for ${badgeId}`,
-          ),
-        )
-        .catch(() => this.retryUnlock(badgeId, attempt + 1));
-    }, attempt * 1000);
   }
 
   public getUnlockedBadgeIds(): string[] {

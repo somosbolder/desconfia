@@ -18,7 +18,6 @@ export class PersistenceBridge {
   public readonly persistence: GamePersistence;
 
   constructor(
-    mode: "guest" | "auth",
     actorId: string | null,
     private scoreManager: ScoreManager,
     private progressionManager: ProgressionManager,
@@ -26,7 +25,7 @@ export class PersistenceBridge {
     private questManager: QuestManager,
     private levelId: string,
   ) {
-    this.persistence = createGamePersistence({ mode, actorId });
+    this.persistence = createGamePersistence({ actorId });
   }
 
   async initializeCollectibles(): Promise<void> {

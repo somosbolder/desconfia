@@ -308,9 +308,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     const actorId = (this.registry.get("userId") as string | undefined) ?? null;
-    const isGuest = this.registry.get("isGuest") === true;
     this.persistenceBridge = new PersistenceBridge(
-      isGuest ? "guest" : "auth",
       actorId,
       this.scoreManager,
       this.progressionManager,

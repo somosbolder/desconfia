@@ -1,36 +1,31 @@
-import {
-  type GameEventPayload,
-  GameEventType,
-} from "@/game/types/AnalyticsTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
-import {
-  type BadgeConfig,
-  fetchBadges,
-  fetchUserBadges,
-  unlockBadgeOnServer,
-} from "@/lib/badgesApi";
+import { type BadgeConfig, fetchBadges } from "@/lib/badgesApi";
 import { addGuestBadge, getGuestBadgeIds } from "@/lib/badgesStorage";
-import { getProgression, saveProgression } from "@/lib/progressionApi";
-import {
-  getUserCollectibles,
-  type SubmitScoreRequest,
-  saveUserCollectibles,
-  submitScore,
-} from "@/lib/scoresApi";
-import { sendGameEvent } from "../analyticsApi";
 import { getOrCreateGuestSessionId } from "../guestSession";
-
-export type PersistenceMode = "guest" | "auth";
 
 export type PersistedCollectible = {
   collectibleId: string;
   collectibleType: "COLLECTIBLE";
 };
 
-export type ScorePersistencePayload = Omit<SubmitScoreRequest, "userId">;
+export type ScorePersistencePayload = {
+  levelId: string;
+  totalQuarters: number;
+  totalStars: number;
+  rating: string;
+  floors: Array<{
+    floorIndex: number;
+    errors: number;
+    quartersEarned: number;
+  }>;
+  collectedCollectibles: Array<{
+    collectibleId: string;
+    collectibleType: "COLLECTIBLE";
+    levelId: string;
+  }>;
+};
 
 export interface GamePersistence {
-  readonly mode: PersistenceMode;
   getBadgeCatalog(): Promise<BadgeConfig[]>;
   getUnlockedBadgeIds(): Promise<string[]>;
   unlockBadge(badgeId: string): Promise<void>;
@@ -121,8 +116,6 @@ function getOrCreateGuestSnapshot(
 
 function buildGuestPersistence(guestId: string): GamePersistence {
   return {
-    mode: "guest",
-
     async getBadgeCatalog() {
       return fetchBadges({ source: "guest" });
     },
@@ -213,90 +206,10 @@ function buildGuestPersistence(guestId: string): GamePersistence {
   };
 }
 
-function buildAuthPersistence(userId: string): GamePersistence {
-  return {
-    mode: "auth",
-
-    async getBadgeCatalog() {
-      return fetchBadges({ source: "auth" });
-    },
-
-    async getUnlockedBadgeIds() {
-      const userBadges = await fetchUserBadges();
-      return userBadges.map((badge) => badge.badgeId);
-    },
-
-    async unlockBadge(badgeId: string) {
-      await unlockBadgeOnServer(badgeId);
-    },
-
-    async loadCollectibles(levelId: string) {
-      const records = await getUserCollectibles(userId, { levelId });
-      return records.map((record) => ({
-        collectibleId: record.collectibleId,
-        collectibleType: record.collectibleType,
-      }));
-    },
-
-    async saveCollectibles(
-      levelId: string,
-      collectibles: PersistedCollectible[],
-    ) {
-      await saveUserCollectibles(
-        userId,
-        collectibles.map((c) => ({
-          collectibleId: c.collectibleId,
-          collectibleType: c.collectibleType,
-          levelId,
-        })),
-      );
-    },
-
-    async saveScore(payload: ScorePersistencePayload) {
-      await submitScore({
-        userId,
-        ...payload,
-      });
-    },
-
-    async sendBadgeEarnedEvent(payload: {
-      badgeId: string;
-      badgeName: string;
-    }) {
-      const eventPayload: GameEventPayload = {
-        userId,
-        type: GameEventType.BADGE_EARNED,
-        timestamp: new Date().toISOString(),
-        metadata: {
-          badgeId: payload.badgeId,
-          badgeName: payload.badgeName,
-        },
-      };
-
-      await sendGameEvent(eventPayload);
-    },
-
-    async loadProgress() {
-      return getProgression(userId);
-    },
-
-    async saveProgress(state: UserProgressState) {
-      await saveProgression(userId, state);
-    },
-  };
-}
-
 export function createGamePersistence(params: {
-  mode: PersistenceMode;
   actorId: string | null;
 }): GamePersistence {
   const actorId = params.actorId?.trim() || "";
-
-  if (params.mode === "auth" && actorId) {
-    return buildAuthPersistence(actorId);
-  }
-
-  // In guest mode or when auth id is unavailable, always fallback to local guest persistence.
   const guestId = actorId || getOrCreateGuestSessionId();
   return buildGuestPersistence(guestId || "guest-anonymous");
 }

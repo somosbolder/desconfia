@@ -30,7 +30,7 @@ iss/
 │   │   ├── game/             # Phaser: cenas, sistemas, mecânicas, objetos
 │   │   ├── ui/               # overlays React: HUD e painéis
 │   │   ├── components/       # componentes React compartilhados
-│   │   ├── lib/              # clientes de API, auth e áudio
+│   │   ├── lib/              # clientes de API, persistência do convidado e áudio
 │   │   └── shared/           # tipos e utilitários do front
 │   ├── public/assets/        # arte, som, mapas e dados por fase
 │   └── AGENTS.md

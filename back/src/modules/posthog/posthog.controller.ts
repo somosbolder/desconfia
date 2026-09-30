@@ -1,14 +1,10 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { randomUUID } from "crypto";
-import { ConfigService } from "../../core/config/config.service";
 import { PostHogService } from "./posthog.service";
 
 @Controller("posthog")
 export class PostHogController {
-  constructor(
-    private readonly posthog: PostHogService,
-    private readonly config: ConfigService,
-  ) {}
+  constructor(private readonly posthog: PostHogService) {}
 
   @Get("bootstrap")
   async bootstrap(@Query("distinct_id") distinctIdQuery?: string): Promise<{
@@ -24,12 +20,6 @@ export class PostHogController {
           string | boolean | number
         >)
       : {};
-
-    // In development, inject guest_play_enabled so the frontend can test
-    // without creating the flag in PostHog.
-    if (this.config.nodeEnv === "development") {
-      flags.guest_play_enabled = true;
-    }
 
     return {
       distinctId,

@@ -1,7 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { PinoLogger } from "nestjs-pino";
 import type { GameEventPayload } from "../../shared/events/game-events";
+
+function nonEmpty(value: string | undefined): string | undefined {
+  return value?.trim() ? value : undefined;
+}
 
 @Injectable()
 export class GameService {
@@ -10,18 +15,27 @@ export class GameService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
+  /**
+   * Player id precedence: `x-guest-id` header, then `payload.userId`, then a
+   * random UUID. `navigator.sendBeacon` cannot set headers, so `session.end`
+   * arrives without `x-guest-id` and must keep the guest id from the payload.
+   */
+  resolvePlayerId(payload: GameEventPayload, guestId?: string): string {
+    return nonEmpty(guestId) ?? nonEmpty(payload.userId) ?? randomUUID();
+  }
+
   async processEvent(
     payload: GameEventPayload,
-    userId?: string,
+    guestId?: string,
   ): Promise<void> {
-    const finalUserId = userId ?? payload.userId;
+    const playerId = this.resolvePlayerId(payload, guestId);
     this.logger.info(
-      { eventType: payload.type, userId: finalUserId },
+      { eventType: payload.type, userId: playerId },
       "Processing game event",
     );
     const event: GameEventPayload = {
       ...payload,
-      userId: finalUserId,
+      userId: playerId,
       timestamp: payload.timestamp ?? new Date(),
     };
 

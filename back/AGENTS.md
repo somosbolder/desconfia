@@ -49,7 +49,7 @@ back/src/
 │   ├── game/               # Gameplay event ingestion
 │   ├── posthog/            # PostHog server-side integration
 │   ├── progression/        # Player progression tracking
-│   ├── scoring/            # Score & leaderboard management
+│   ├── scoring/            # User collectibles (no score endpoints)
 │   └── users/              # User profiles & roles
 │
 ├── app.module.ts           # Root module

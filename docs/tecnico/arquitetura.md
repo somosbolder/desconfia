@@ -58,7 +58,7 @@ iss/
 
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
 - **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
-- **O gameplay roda no cliente.** O back persiste progresso, pontuação e eventos e agrega analytics. Regra de jogo nova vai para o front, a não ser que precise de validação que o cliente não pode fazer.
+- **O gameplay roda no cliente.** O back persiste progresso, colecionáveis e eventos e agrega analytics. Regra de jogo nova vai para o front, a não ser que precise de validação que o cliente não pode fazer.
 - **Tipos entre front e back continuam duplicados.** A Rouanet não resolveu como compartilhar contratos, e criar um `packages/shared` agora é mais do que a fase 1 precisa. Quando um DTO mudar, o PR muda os dois lados.
 
 ## O que a importação traz e o que fica de fora
@@ -85,6 +85,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 | Quadrinhos, legendas e imagens de loading de cada fase | `LevelCinematic`, `IntroSequence` e `ComicSequence`. Sem `intro_config.json`, a fase abre direto |
 | Seleção no mapa do Brasil, créditos e diálogo de interesse | `PlayLanding` abre o jogo direto. O módulo `user-interested` do back fica |
 | Quiz final e quizzes intermediários | A missão termina quando todos os objetivos são coletados, e a fase termina quando todas as missões terminam. As colunas de quiz ficam no banco, sem uso |
+| Pontuação em quartos de estrela, nota da fase, barra de estrelas no HUD, estrela animada e média de estrelas no dashboard | A fase termina do mesmo jeito. O módulo `scoring` do back guarda só os colecionáveis, em `/scores/:userId/collectibles`. A tabela `user_score` e a coluna `totalStars` de `user_progress` ficam no banco, sem uso |
 | Minijogos de pinturas, esculturas, cartazes, foto, figurinos, holofotes, banda, genius e quadrilha | `MechanicsManager`, `ObjectLayerProcessor`, `PlaceholderSystem`, `InteractiveType` vazio, itens arrastáveis e carregáveis |
 | Quadro de evidências, pistas do vilão e o rato | `CollectibleSystem` com o tipo genérico `COLLECTIBLE` |
 | Plataformas móveis, portais, trampolins, luzes com interruptor e plataformas que somem | Colisão e plataformas de mão única do Tiled |

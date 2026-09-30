@@ -52,31 +52,3 @@ export function addGuestBadge(guestId: string, badgeId: string): void {
     });
   }
 }
-
-export function getAllGuestBadgeIds(): string[] {
-  const data = readStorage();
-  if (!data) return [];
-  return data.badgeIds;
-}
-
-export function getStoredGuestId(): string | null {
-  const data = readStorage();
-  return data?.guestId ?? null;
-}
-
-export function setGuestBadgeIds(guestId: string, badgeIds: string[]): void {
-  if (!guestId || badgeIds.length === 0) return;
-  writeStorage({
-    version: SCHEMA_VERSION,
-    guestId,
-    badgeIds,
-  });
-}
-
-export function clearGuestBadges(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // silently fail
-  }
-}

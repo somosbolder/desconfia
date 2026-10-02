@@ -16,6 +16,7 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
   - [4. Pull requests](#4-pull-requests)
   - [5. Depois do merge](#5-depois-do-merge)
 - [Issues e board](#issues-e-board)
+  - [Labels](#labels)
   - [Fluxo do board](#fluxo-do-board)
   - [Triagem](#triagem)
   - [Definition of Ready](#definition-of-ready)
@@ -186,7 +187,26 @@ Closes #N
 - **Assignee é quem executa.** Quem aprova ou revisa fica descrito no corpo
 - **Target date só com data combinada.** Preencha Start date e Target date apenas quando houver uma data exata. Estimativas de intervalo ("05–13/10, proposta") ficam no corpo até virarem compromisso
 - **Priority** segue a prioridade combinada no refinamento
+- **Size** é o esforço estimado em dias de trabalho. XS vai até meio dia, S até 1 dia e M de 2 a 3 dias. L e XL ficam para épicos, porque task maior que M não passa na [triagem](#triagem)
 - **Entrega com prazo é milestone.** Os épicos agrupam as tasks por tema dentro da milestone. O prazo fica na milestone, não no corpo do épico
+
+### Labels
+
+Um card leva a label da área que ele toca e, quando couber, a label do tipo de trabalho. Pode levar mais de uma.
+
+| Label | Quando usar |
+|---|---|
+| `front` | Muda o Next.js, o React ou o Phaser em `front/` |
+| `back` | Muda o NestJS em `back/` |
+| `infra` | Muda Docker, Compose, nginx, CI, CD ou deploy |
+| `observability` | Muda logs, health checks, monitoramento ou a marcação de ambiente |
+| `analytics` | Muda eventos de jogo ou a integração com o PostHog |
+| `documentation` | Muda só documentação |
+| `bug` | Corrige um comportamento errado |
+| `enhancement` | Adiciona uma funcionalidade |
+| `spike` | Investiga para embasar uma decisão |
+| `epic` | Agrupa tasks de um mesmo tema |
+| `good first issue` | Serve de primeiro card para quem chega ao projeto |
 
 ### Fluxo do board
 

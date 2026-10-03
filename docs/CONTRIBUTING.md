@@ -192,7 +192,7 @@ Closes #N
 
 ### Labels
 
-Um card leva a label da área que ele toca e, quando couber, a label do tipo de trabalho. Pode levar mais de uma.
+Um card leva a label da área que ele toca e, quando couber, a label do tipo de trabalho. Pode levar mais de uma. A label acrescenta uma característica ao card e não repete o Type. Um épico tem Type Epic e nenhuma label de tipo.
 
 | Label | Quando usar |
 |---|---|
@@ -205,7 +205,6 @@ Um card leva a label da área que ele toca e, quando couber, a label do tipo de 
 | `bug` | Corrige um comportamento errado |
 | `enhancement` | Adiciona uma funcionalidade |
 | `spike` | Investiga para embasar uma decisão |
-| `epic` | Agrupa tasks de um mesmo tema |
 | `good first issue` | Serve de primeiro card para quem chega ao projeto |
 
 ### Fluxo do board

@@ -85,6 +85,7 @@ export class Game extends Scene implements GameDataAccessor {
   private carryableItems: CarryableItem[] = [];
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
+  private sceneEventUnsubs: Array<() => void> = [];
 
   private levelId: string = "level_01";
   private levelDef!: LevelDefinition;
@@ -474,7 +475,7 @@ export class Game extends Scene implements GameDataAccessor {
     }
     this.setupCameras(map);
 
-    this.events.on(
+    this.onSceneEvent(
       GameEvents.INFO_COLLECTED,
       (payload: string | { infoKey: string; missionId?: string }) => {
         const infoKey = typeof payload === "string" ? payload : payload.infoKey;
@@ -493,7 +494,7 @@ export class Game extends Scene implements GameDataAccessor {
       },
     );
 
-    this.events.on(GameEvents.MISSION_PROGRESS_CHANGED, () => {
+    this.onSceneEvent(GameEvents.MISSION_PROGRESS_CHANGED, () => {
       for (const missionId of this.levelDef.activeMissions || []) {
         if (!MissionRegistry[missionId]) continue;
         const steps = MissionRegistry[missionId]?.steps || [];
@@ -573,7 +574,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.scene.resume(SceneNames.UI);
     });
 
-    this.events.on(
+    this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
       (data: { tutorialId: string; blockMovement: boolean }) => {
         this.isDialogueOpen = data.blockMovement;
@@ -588,7 +589,7 @@ export class Game extends Scene implements GameDataAccessor {
       },
     );
 
-    this.events.on(
+    this.onSceneEvent(
       GameEvents.TUTORIAL_DISMISSED,
       (_data: { tutorialId: string }) => {
         if (this.tutorialSetDialogueOpen) {
@@ -645,7 +646,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupEvents() {
-    this.events.on(GameEvents.DIALOGUE_STARTED, (source?: string) => {
+    this.onSceneEvent(GameEvents.DIALOGUE_STARTED, (source?: string) => {
       this.isDialogueOpen = true;
       this.tutorialSetDialogueOpen = false;
       if (this.player) {
@@ -663,7 +664,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.effects.setZoom(1.2, 400);
     });
 
-    this.events.on(
+    this.onSceneEvent(
       GameEvents.DIALOGUE_ENDED,
       (data?: { dismissed?: boolean; source?: string }) => {
         this.isDialogueOpen = false;
@@ -701,8 +702,12 @@ export class Game extends Scene implements GameDataAccessor {
       }
     });
 
+    // The scene instance and its emitter survive scene restarts, so every
+    // listener added through onSceneEvent, here or later in create, comes
+    // off on SHUTDOWN. Otherwise it stacks up once per level played.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubControls();
+      this.unsubscribeFromSceneEvents();
     });
   }
 
@@ -822,7 +827,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.checkDialogState();
     };
 
-    this.events.on(
+    this.onSceneEvent(
       GameEvents.INTERACTION_SUBMITTED,
       handleInteractionSubmitted,
     );
@@ -915,6 +920,26 @@ export class Game extends Scene implements GameDataAccessor {
       unsubscribe();
     }
     this.eventBusUnsubs = [];
+  }
+
+  // Same idea for this scene's own emitter. Phaser reuses the scene instance
+  // and this.events across restarts, so a listener added in create() without
+  // a matching off() runs once more for every level played in the session.
+  // off() takes the exact handler, so listeners other code added to
+  // this.events stay in place.
+  private onSceneEvent<A extends unknown[]>(
+    event: string,
+    fn: (...args: A) => void,
+  ) {
+    this.events.on(event, fn);
+    this.sceneEventUnsubs.push(() => this.events.off(event, fn));
+  }
+
+  private unsubscribeFromSceneEvents() {
+    for (const unsubscribe of this.sceneEventUnsubs) {
+      unsubscribe();
+    }
+    this.sceneEventUnsubs = [];
   }
 
   private checkDialogState() {

@@ -8,7 +8,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 ## Por onde começar
 
-1. [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) e [Mini GDD da Fase 1](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view), no Drive: a definição mais recente do que construir, com mapa, reparos, pontuação, eventos e critérios de aceite. Ainda em aprovação, ver [Em aberto](#em-aberto).
+1. [PRD da Fase 1 v1.1](https://drive.google.com/file/d/1-CGsdiTooBYGvZkO_R7siLUIQMm_1XWl/view) e [Mini GDD da Fase 1](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view), no Drive: a definição mais recente do que construir, com mapa, reparos, pontuação, eventos e critérios de aceite. Ainda em aprovação, ver [Em aberto](#em-aberto).
 2. [Primeira fase](./produto/primeira-fase.md): o briefing anterior ao PRD. Rubrica e resultado de aprendizagem.
 3. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
 4. [Minijogos por bloco de dor](./design/minijogos-blocos.md), [fluxo mínimo dos minijogos](./design/minijogos-fluxo.md) e [narrativa](./design/narrativa.md): a proposta de minijogos da #43 e a história da #30, ainda em aprovação.
@@ -39,11 +39,12 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 Decisões que ainda mudam o que vai ser construído:
 
-- **Aprovação do PRD v1.0 e do Mini GDD v0.2 da Fase 1** pela Ana, na reunião de 29/09. Se aprovados, eles substituem as propostas abaixo onde divergem.
+- **Aprovação do PRD v1.1 e do Mini GDD v0.2 da Fase 1** pela Ana. Se aprovados, eles substituem as propostas abaixo onde divergem.
 - **Quais minijogos entram.** A #43 sugere 5 minijogos em 3 blocos de dor. O PRD propõe 3 reparos em sequência, Prompt, Evidências e Verificação, seguidos da supervisão humana. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
 - **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
 - **Cenário do caso.** Em 25/09 o cenário de comunicação executiva saiu junto com a persona Rafael, ver #48. O PRD da Fase 1 volta a usar uma comunicação executiva como a tarefa da Marli.
-- **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1.
+- **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1. O PRD v1.1 também exclui hacker e invasão da Fase 1.
+- **Backend na Fase 1.** O PRD v1.1 tira o backend da Fase 1. Estado, pontuação e badge ficam no navegador, sem API, banco de dados ou login. A [stack](./tecnico/stack.md) e a [arquitetura](./tecnico/arquitetura.md) ainda descrevem o back em NestJS herdado da Rouanet.
 - **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive
@@ -85,7 +86,7 @@ As entregas de task ficam na subpasta [[ISS-26] Documentação das tasks](https:
 
 | Documento | No repo |
 |---|---|
-| [PRD da Fase 1, Arquivo Interno, v1.0](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) (.docx, 28/09): requisitos, critérios de aceite, estado da sessão e eventos | Só no Drive, em aprovação |
+| [PRD da Fase 1, Arquivo Interno, v1.1](https://drive.google.com/file/d/1-CGsdiTooBYGvZkO_R7siLUIQMm_1XWl/view) (.docx): requisitos, critérios de aceite, estado da sessão, eventos e ordem das fontes de verdade | Só no Drive, em aprovação |
 | [Mini GDD da Fase 1, v0.2](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view) (.docx, 28/09): narrativa, fluxo, pontuação e Definition of Done da fase | Só no Drive, em aprovação |
 | [Board Fase 1 - ISS GAME](https://miro.com/app/board/uXjVHBOg8_k=/) no Miro: fluxo vertical, desbloqueios e colecionáveis. O protótipo de mecânica no Lovable está linkado no PRD | Só no Miro |
 | [Task 27: briefing da primeira fase e resultado de aprendizagem](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) | Espelhado em [primeira-fase.md](./produto/primeira-fase.md) |

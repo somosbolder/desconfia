@@ -16,6 +16,15 @@ A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [
 
 Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a [arquitetura](./docs/tecnico/arquitetura.md#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do ISS.
 
+Para comparar com o upstream ou trazer uma correção, adicione o remote:
+
+```bash
+git remote add upstream https://github.com/Labs-de-Games/guardiao-da-cultura.git
+git fetch upstream
+```
+
+O upstream reescreveu o histórico, e `8376df17` corresponde a `f5b39bd5` no histórico novo. O fluxo está em [Upstream do gameplate](./docs/tecnico/arquitetura.md#upstream-do-gameplate).
+
 ## Pré-requisitos
 
 - Node.js 24.15.0 e npm 11 (a versão que os Dockerfiles usam)

@@ -3,6 +3,9 @@
 import dynamic from "next/dynamic";
 import posthog from "posthog-js";
 import { useEffect, useRef, useState } from "react";
+// Type-only: the value is pulled in through the dynamic import below, so
+// Phaser stays out of the bundle this component ships with.
+import type { AudioManager as AudioManagerType } from "../game/audio";
 import { LayoutConfig } from "../game/constants/LayoutConfig";
 import { setGuestId } from "../lib/api/client";
 import { AudioAccessibilityService } from "../lib/audio";
@@ -29,7 +32,7 @@ export default function PhaserGame() {
   const gameRef = useRef<Phaser.Game | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasViewportCleanupRef = useRef<(() => void) | null>(null);
-  const isInitializingRef = useRef(false);
+  const audioManagerRef = useRef<typeof AudioManagerType | null>(null);
   const resumeAudioRef = useRef<(() => void) | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingLevelId, setLoadingLevelId] = useState<string | undefined>();
@@ -94,15 +97,24 @@ export default function PhaserGame() {
 
     const handleLoadingError = (_event: Event) => {};
 
+    if (typeof window === "undefined" || !containerRef.current) return;
+
+    // Set by the cleanup below, read by the async boot. The previous guard
+    // here bailed out of a second effect run whenever an init was already in
+    // flight, and bailed out before returning a cleanup. Under React
+    // StrictMode, which mounts, unmounts and remounts in dev, the only
+    // surviving effect run owned no cleanup at all and the game was never
+    // destroyed.
+    let cancelled = false;
+
+    // Registered only once the guard above has passed, so every run that
+    // adds these listeners also returns the cleanup that removes them.
+    // Registering them before an early return leaked one listener set per
+    // bail.
     window.addEventListener("phaser-loading-start", handleLoadingStart);
     window.addEventListener("phaser-loading-progress", handleLoadingProgress);
     window.addEventListener("phaser-loading-complete", handleLoadingComplete);
     window.addEventListener("phaser-loading-error", handleLoadingError);
-
-    if (typeof window === "undefined" || !containerRef.current) return;
-    if (isInitializingRef.current || gameRef.current) return;
-
-    isInitializingRef.current = true;
 
     const initGame = async () => {
       let stage: "player_id_resolution" | "module_import" | "phaser_init" =
@@ -124,7 +136,22 @@ export default function PhaserGame() {
         }
 
         stage = "module_import";
-        const { default: StartGame } = await import("../game/main");
+        // Same chunk graph, since the scenes already import the audio
+        // module. The reference lets the cleanup silence the singleton
+        // without Phaser entering this bundle.
+        const [{ default: StartGame }, { AudioManager }] = await Promise.all([
+          import("../game/main"),
+          import("../game/audio"),
+        ]);
+
+        // The effect can be torn down while the imports above are in
+        // flight. StrictMode does it on every dev mount, and so does a
+        // player who leaves during loading. No cleanup would be left to own
+        // the game, so none is booted. There is no await between this check
+        // and the assignment to gameRef, so the game is owned from the
+        // moment it exists.
+        if (cancelled) return;
+        audioManagerRef.current = AudioManager;
 
         stage = "phaser_init";
         const game = StartGame("game-container", playerId, isGuest);
@@ -182,7 +209,6 @@ export default function PhaserGame() {
           });
         }
         console.error("[PhaserGame] Error initializing game:", err);
-        isInitializingRef.current = false;
         setIsLoading(false);
       }
     };
@@ -190,6 +216,7 @@ export default function PhaserGame() {
     void initGame();
 
     return () => {
+      cancelled = true;
       if (resumeAudioRef.current) {
         document.removeEventListener("click", resumeAudioRef.current);
         document.removeEventListener("keydown", resumeAudioRef.current);
@@ -213,10 +240,20 @@ export default function PhaserGame() {
         canvasViewportCleanupRef.current();
         canvasViewportCleanupRef.current = null;
       }
+      // Before the game: AudioManager is a module-level singleton that
+      // outlives any one Phaser instance, and its sound handles belong to
+      // the sound manager destroy() is about to tear down. Left alone, the
+      // next game's first playMusic() would stop a sound that no longer
+      // exists.
+      if (audioManagerRef.current) {
+        audioManagerRef.current.destroy();
+        audioManagerRef.current = null;
+      }
       if (gameRef.current) {
-        gameRef.current.destroy(false);
+        // removeCanvas: React takes the container with it, and an orphaned
+        // canvas still holds a WebGL context.
+        gameRef.current.destroy(true);
         gameRef.current = null;
-        isInitializingRef.current = false;
         gameLoadFailedSentRef.current = false;
       }
     };

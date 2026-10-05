@@ -12,13 +12,19 @@ interface PostHogBootstrapData {
   featureFlags: Record<string, string | boolean | number>;
 }
 
+// The game boots only once the bootstrap settles, so the request must not
+// hang. Same bound the removed PlayerGuard gave the guest flag.
+export const BOOTSTRAP_TIMEOUT_MS = 5_000;
+
 async function fetchBootstrap(): Promise<PostHogBootstrapData | null> {
   try {
     const apiUrl = env.client.apiUrl || "";
     const url = apiUrl
       ? `${apiUrl}/api/v1/posthog/bootstrap`
       : "/api/v1/posthog/bootstrap";
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(BOOTSTRAP_TIMEOUT_MS),
+    });
     if (!response.ok) {
       return null;
     }
@@ -58,29 +64,36 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           ? (bootstrap.featureFlags.session_replay_sampling_rate as number)
           : 1.0;
 
-      posthog.init(key, {
-        api_host: host || "https://us.i.posthog.com",
-        autocapture: false,
-        capture_pageview: false,
-        capture_web_vitals: true,
-        capture_dead_clicks: true,
-        record_sessions_percent: recordSessionsPercent,
-        record_canvas: environment === "production",
-        opt_in_site_apps: environment === "production",
-        __add_tracing_headers: [],
-        bootstrap: {
-          distinctID: bootstrap?.distinctId,
-          featureFlags: bootstrap?.featureFlags ?? {},
-        },
-        loaded: (ph) => {
-          if (environment === "development") {
-            ph.debug();
-          }
-          ph.register({ environment });
-        },
-      } as Parameters<typeof posthog.init>[1]);
+      try {
+        posthog.init(key, {
+          api_host: host || "https://us.i.posthog.com",
+          autocapture: false,
+          capture_pageview: false,
+          capture_web_vitals: true,
+          capture_dead_clicks: true,
+          record_sessions_percent: recordSessionsPercent,
+          record_canvas: environment === "production",
+          opt_in_site_apps: environment === "production",
+          __add_tracing_headers: [],
+          bootstrap: {
+            distinctID: bootstrap?.distinctId,
+            featureFlags: bootstrap?.featureFlags ?? {},
+          },
+          loaded: (ph) => {
+            if (environment === "development") {
+              ph.debug();
+            }
+            ph.register({ environment });
+          },
+        } as Parameters<typeof posthog.init>[1]);
 
-      setClient(posthog);
+        setClient(posthog);
+      } catch (error) {
+        // Without a client the game never boots. Fall back to the stub, as
+        // when no key is set.
+        console.error("[PostHog] init failed. Using PostHogStub.", error);
+        setClient(new PostHogStub());
+      }
     })();
   }, []);
 

@@ -30,6 +30,7 @@ import { MapManager } from "../objects/MapManager";
 import { Npc } from "../objects/Npc";
 import { Player } from "../objects/Player";
 import { PLAYER_MOVEMENT, PLAYER_SPAWN } from "../objects/PlayerConfig";
+import type { Portal } from "../objects/Portal";
 import { ProgressionManager } from "../objects/ProgressionManager";
 import { QuestManager, QuestStatus } from "../objects/QuestManager";
 import { ScoreManager } from "../objects/ScoreManager";
@@ -58,6 +59,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   player!: Player;
   npcs: Npc[] = [];
+  portals: Portal[] = [];
   questManager!: QuestManager;
   private scoreManager!: ScoreManager;
   private readonly mapScale = LayoutConfig.GAME.MAP_SCALE;
@@ -463,6 +465,24 @@ export class Game extends Scene implements GameDataAccessor {
           },
           interactionDistance: 130,
         })),
+        ...this.portals.map((portal) => ({
+          get x() {
+            return portal.x;
+          },
+          get y() {
+            return portal.y;
+          },
+          get interactionY() {
+            return portal.y;
+          },
+          get displayHeight() {
+            return portal.height;
+          },
+          get active() {
+            return portal.active;
+          },
+          interactionDistance: 130,
+        })),
       ]);
 
       this.analyticsSystem.trackLevelEvent(
@@ -747,6 +767,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.contentData,
       this.mapScale,
     );
+    this.portals = MapManager.createPortals(this, mapData, this.mapScale);
 
     let spawnX = PLAYER_SPAWN.X;
     let spawnY = PLAYER_SPAWN.Y;
@@ -772,6 +793,10 @@ export class Game extends Scene implements GameDataAccessor {
     for (const npc of this.npcs) {
       npc.setPlayerTracking(this.player);
       npc.setQuestManager(this.questManager);
+    }
+
+    for (const portal of this.portals) {
+      portal.setPlayerTracking(this.player);
     }
 
     this.collectibleSystem.registerAllFromLayer(

@@ -102,6 +102,9 @@ export function RepairModal({
             flexDirection: "column",
             overflow: "hidden",
             p: { xs: 2, md: 3 },
+            // The content starts below the close button, so a scrolling
+            // panel keeps its scrollbar clear of it.
+            pt: 6,
             bgcolor: rc("surface"),
             color: rc("foreground"),
             border: `1px solid ${rc("border")}`,

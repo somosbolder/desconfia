@@ -1,12 +1,13 @@
-import { sendGameEvent } from "../../lib/analyticsApi";
+import posthog from "posthog-js";
 import { GameEventType } from "../types/AnalyticsTypes";
 import {
   __resetAbandonmentTrackingForTests,
   AnalyticsSystem,
 } from "./AnalyticsSystem";
 
-jest.mock("../../lib/analyticsApi", () => ({
-  sendGameEvent: jest.fn().mockResolvedValue(true),
+jest.mock("posthog-js", () => ({
+  __esModule: true,
+  default: { capture: jest.fn() },
 }));
 
 function makeScene(currentLevelId = "level_01") {
@@ -21,8 +22,8 @@ function makeScene(currentLevelId = "level_01") {
 }
 
 function sessionEndCalls() {
-  return (sendGameEvent as jest.Mock).mock.calls.filter(
-    ([payload]) => payload.type === GameEventType.SESSION_END,
+  return (posthog.capture as jest.Mock).mock.calls.filter(
+    ([event]) => event === GameEventType.SESSION_END,
   );
 }
 
@@ -33,10 +34,29 @@ function setVisibility(state: DocumentVisibilityState) {
   });
 }
 
+describe("AnalyticsSystem.track", () => {
+  beforeEach(() => {
+    (posthog.capture as jest.Mock).mockClear();
+  });
+
+  it("captures the event under the GameEventType name", () => {
+    const system = new AnalyticsSystem(makeScene());
+    system.trackLevelEvent(GameEventType.LEVEL_STARTED, "level_01", {
+      attempts: 2,
+    });
+
+    expect(posthog.capture).toHaveBeenCalledWith(
+      "level.started",
+      { levelId: "level_01", attempts: 2 },
+      undefined,
+    );
+  });
+});
+
 describe("AnalyticsSystem.setupAbandonmentTracking", () => {
   beforeEach(() => {
     __resetAbandonmentTrackingForTests();
-    (sendGameEvent as jest.Mock).mockClear();
+    (posthog.capture as jest.Mock).mockClear();
   });
 
   it("sends SESSION_END on pagehide with the last level", () => {
@@ -45,11 +65,10 @@ describe("AnalyticsSystem.setupAbandonmentTracking", () => {
 
     window.dispatchEvent(new Event("pagehide"));
 
-    expect(sendGameEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: GameEventType.SESSION_END,
-        metadata: { reason: "pagehide", lastLevelId: "level_01" },
-      }),
+    expect(posthog.capture).toHaveBeenCalledWith(
+      GameEventType.SESSION_END,
+      { reason: "pagehide", lastLevelId: "level_01" },
+      { transport: "sendBeacon" },
     );
   });
 

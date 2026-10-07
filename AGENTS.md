@@ -102,7 +102,7 @@ Nothing else about AI goes in the body.
 
 ### Branch Strategy
 
-1. Create short-lived branches from `main`:
+1. Create short-lived branches from `develop`, the default branch. Pull requests target `develop`. `main` only takes pull requests from `develop`, `release/*` and `hotfix/*`, and the `Branch policy` check enforces it:
 
    ```bash
    git checkout -b docs/readme-improvements
@@ -148,7 +148,7 @@ When working with agents:
 ### Code Quality
 
 - PRs require green CI before merge
-- No force pushes to `main`
+- No force pushes to `develop` or `main`
 
 ## Escalation Paths
 

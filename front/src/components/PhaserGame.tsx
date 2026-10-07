@@ -7,13 +7,12 @@ import { useEffect, useRef, useState } from "react";
 // Phaser stays out of the bundle this component ships with.
 import type { AudioManager as AudioManagerType } from "../game/audio";
 import { LayoutConfig } from "../game/constants/LayoutConfig";
-import { setGuestId } from "../lib/api/client";
 import { AudioAccessibilityService } from "../lib/audio";
 import { getOrCreateGuestSessionId } from "../lib/guestSession";
 import {
-  usePostHogBootstrapReady,
   usePostHogDistinctId,
-} from "../lib/posthog/FeatureFlagContext";
+  usePostHogReady,
+} from "../lib/posthog/PostHogReadyContext";
 import { EventBus } from "../shared/events/event-bus";
 import LoadingGameScreen from "./LoadingGameScreen";
 import LoadingScreen from "./LoadingScreen";
@@ -31,8 +30,8 @@ const MIN_LEVEL_LOADING_MS = 5000;
 export default function PhaserGame() {
   const posthogDistinctId = usePostHogDistinctId();
   // The guest id reuses the PostHog distinct id on a first visit, so the game
-  // waits for the bootstrap to settle. It settles with or without an id.
-  const bootstrapReady = usePostHogBootstrapReady();
+  // waits for PostHog to start. It starts with or without an id.
+  const posthogReady = usePostHogReady();
   const gameRef = useRef<Phaser.Game | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasViewportCleanupRef = useRef<(() => void) | null>(null);
@@ -104,7 +103,7 @@ export default function PhaserGame() {
     if (
       typeof window === "undefined" ||
       !containerRef.current ||
-      !bootstrapReady
+      !posthogReady
     ) {
       return;
     }
@@ -135,8 +134,6 @@ export default function PhaserGame() {
         if (!playerId) {
           throw new Error("Player ID is required to start the game.");
         }
-
-        setGuestId(playerId);
 
         stage = "module_import";
         // Same chunk graph, since the scenes already import the audio
@@ -260,7 +257,7 @@ export default function PhaserGame() {
         gameLoadFailedSentRef.current = false;
       }
     };
-  }, [bootstrapReady, posthogDistinctId]);
+  }, [posthogReady, posthogDistinctId]);
 
   return (
     <div

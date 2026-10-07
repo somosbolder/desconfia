@@ -1,8 +1,8 @@
 "use client";
 
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import { UI_LAYERS } from "@/ui/theme/tokens";
-import type { BadgeConfig } from "../../lib/badgesApi";
 import { useGameUIStore } from "../state/game-ui-store";
 
 export default function BadgeGalleryPanel() {

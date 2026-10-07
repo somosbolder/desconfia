@@ -1,6 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { act, StrictMode } from "react";
-import { FeatureFlagProvider } from "../lib/posthog/FeatureFlagContext";
+import { PostHogReadyProvider } from "../lib/posthog/PostHogReadyContext";
 import PhaserGame from "./PhaserGame";
 
 // Each mount registers window listeners that only go away on unmount, so
@@ -31,18 +31,18 @@ jest.mock("@/ui/overlay/GameOverlay", () => ({
   default: () => null,
 }));
 
-// The game only boots once the PostHog bootstrap has settled, which is what
-// FeatureFlagProvider signals.
+// The game only boots once PostHog has started, which is what
+// PostHogReadyProvider signals.
 function ReadyPhaserGame() {
   return (
-    <FeatureFlagProvider>
+    <PostHogReadyProvider distinctId={null}>
       <PhaserGame />
-    </FeatureFlagProvider>
+    </PostHogReadyProvider>
   );
 }
 
 describe("PhaserGame", () => {
-  it("waits for the PostHog bootstrap before booting the game", async () => {
+  it("waits for PostHog to start before booting the game", async () => {
     mockStartGame.mockClear();
 
     const { container } = render(<PhaserGame />);

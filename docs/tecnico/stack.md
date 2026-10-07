@@ -43,7 +43,7 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.2. Qual framework de frontend?** Next.js 16 com React 19 para o shell e os overlays, e Phaser 4 para o jogo. O Phaser fica isolado em `front/src/game` e conversa com o React por um EventBus tipado. A Rouanet migrou para o Phaser 4 recentemente (`docs/phaser-4-upgrade.md` no gameplate). O que existir de exemplo em Phaser 3 na internet não serve direto.
 
-**P.3. Precisa de backend no lançamento?** O backend NestJS continua no repositório e no ambiente local. O gameplay roda no cliente e envia os eventos do jogo ao back pelo `POST /api/v1/events`. O jogo só tem modo convidado. O back não tem login, usuários nem papéis. Progresso e conquistas do convidado ficam no localStorage do front.
+**P.3. Precisa de backend no lançamento?** O backend NestJS continua no repositório e no ambiente local. O gameplay roda no cliente e envia os eventos do jogo direto ao PostHog, sem passar pelo back. O jogo só tem modo convidado. O back não tem login, usuários nem papéis. Progresso e conquistas do convidado ficam no localStorage do front.
 
 **P.4. Qual banco?** PostgreSQL 16 com TypeORM e migrações versionadas em `back/src/core/database/migrations`. O banco guarda os eventos do jogo na tabela `game_event` e o catálogo de conquistas na tabela `badge`. As tabelas de usuário, progressão e pontuação saíram junto com o login.
 

@@ -3,6 +3,11 @@
 //  Central source of truth for phase settings and dynamic assets.
 // ============================================================
 
+import type { RepairContentBundle } from "../../shared/repairs/content";
+
+/** One JSON file per repair terminal, plus the sources they share. */
+export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
+
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -20,6 +25,7 @@ export interface LevelDefinition {
   data: {
     npcs: string[];
     collectibles: string[];
+    repairs?: RepairContentPaths;
   };
 }
 
@@ -55,6 +61,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     data: {
       npcs: ["data/levels/level_01/npcs.json"],
       collectibles: ["data/levels/level_01/collectibles.json"],
+      repairs: {
+        sources: "data/levels/level_01/repairs/sources.json",
+        prompt: "data/levels/level_01/repairs/prompt.json",
+        grounding: "data/levels/level_01/repairs/grounding.json",
+        verification: "data/levels/level_01/repairs/verification.json",
+      },
     },
   },
 };

@@ -50,7 +50,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       json: "maps/museum-mvp/map.json",
       tileset: "tiles_level_01",
       tilesetImg: "maps/museum-mvp/spritesheet.png",
-      tilesetName: "museum",
+      tilesetName: "archive",
     },
     data: {
       npcs: ["data/levels/level_01/npcs.json"],

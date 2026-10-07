@@ -679,7 +679,6 @@ export class Game extends Scene implements GameDataAccessor {
       if (source === "puzzle") {
         AudioManager.playSfx("sfx.magnifying.up");
       }
-      this.effects.setZoom(1.2, 400);
     });
 
     this.onSceneEvent(
@@ -698,14 +697,13 @@ export class Game extends Scene implements GameDataAccessor {
         });
 
         this.effects.setZoom(
-          1.0,
+          LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
           LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
         );
         // Play magnifying glass zoom-out sound only for puzzle panels
         if (data?.source === "puzzle") {
           AudioManager.playSfx("sfx.magnifying.down");
         }
-        this.effects.setZoom(1.0, 400);
       },
     );
 
@@ -1021,7 +1019,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupCameras(map?: Phaser.Tilemaps.Tilemap) {
-    this.cameras.main.setZoom(1.0);
+    this.cameras.main.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
@@ -1032,7 +1030,14 @@ export class Game extends Scene implements GameDataAccessor {
       // actually clamps against the full level instead of a tiny top-left box.
       this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
     }
-    this.cameras.main.startFollow(this.player, true, 0.2, 0.2, 0, 140);
+    this.cameras.main.startFollow(
+      this.player,
+      true,
+      0.2,
+      0.2,
+      0,
+      LayoutConfig.GAME.CAMERA.FOLLOW_OFFSET_Y,
+    );
     this.levelManager.updateProgress();
   }
 

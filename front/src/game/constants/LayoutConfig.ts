@@ -112,8 +112,10 @@ export const LayoutConfig = {
     HEIGHT: 1080,
     MAP_SCALE: 6,
     CAMERA: {
-      DIALOGUE_ZOOM: 1.2,
+      DEFAULT_ZOOM: 0.75,
+      DIALOGUE_ZOOM: 0.6,
       DIALOGUE_ZOOM_DURATION: 400,
+      FOLLOW_OFFSET_Y: 450,
     },
   },
 } as const;

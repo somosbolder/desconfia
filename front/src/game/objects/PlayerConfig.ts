@@ -5,6 +5,8 @@
 //  control the Player object must be defined here.
 // ============================================================
 
+import { LayoutConfig } from "../constants/LayoutConfig";
+
 // ------------------------------------------------------------
 // ASSETS
 // ------------------------------------------------------------
@@ -12,14 +14,14 @@ export const PLAYER_ASSETS = {
   WALK_SPRITESHEET: {
     key: "player_walk",
     path: "player/animations/walking.png",
-    frameWidth: 64,
-    frameHeight: 44,
+    frameWidth: 40,
+    frameHeight: 37,
   },
   IDLE_SPRITESHEET: {
     key: "player_idle",
-    path: "player/animations/idle.png",
-    frameWidth: 48,
-    frameHeight: 48,
+    path: "player/animations/south.png",
+    frameWidth: 40,
+    frameHeight: 40,
   },
   JUMP_SPRITESHEET: {
     key: "player_jump",
@@ -117,7 +119,8 @@ export const PLAYER_STATS = {
 // PHYSICS
 // ------------------------------------------------------------
 export const PLAYER_PHYSICS = {
-  SCALE: 3.5,
+  // Same as MAP_SCALE so one player pixel matches one 32x32 tileset pixel.
+  SCALE: LayoutConfig.GAME.MAP_SCALE,
 
   /**
    * Hitbox size (setSize) for the default (walk/idle/carry/back/front)
@@ -153,7 +156,7 @@ export const PLAYER_PHYSICS = {
    * character's feet (they stop around y=46). Subtracted from the
    * foot-anchored offset so the idle hitbox tracks the sprite, not the canvas.
    */
-  IDLE_FOOT_PADDING: 2,
+  IDLE_FOOT_PADDING: 1,
 
   /**
    * Shifts the sprite 1px lower relative to the foot-anchored hitbox so the
@@ -162,7 +165,8 @@ export const PLAYER_PHYSICS = {
   GROUND_VISUAL_OFFSET: 1,
 
   DAMPING: true,
-  DRAG: { Y: 1, X: 0.0001 },
+  DRAG: { Y: 1, X: 0.000001
+   },
 
   GRAVITY: {
     X: 0,
@@ -180,10 +184,10 @@ export const PLAYER_PHYSICS = {
 // ------------------------------------------------------------
 export const PLAYER_MOVEMENT = {
   /** Normal horizontal acceleration */
-  WALK_ACCELERATION: 90,
+  WALK_ACCELERATION: 150,
 
   /** Vertical jump velocity */
-  JUMP_VELOCITY_Y: -1270,
+  JUMP_VELOCITY_Y: -1400,
 
   /** Vertical speed when climbing ladders */
   CLIMB_SPEED_Y: 600,
@@ -219,15 +223,15 @@ export const PLAYER_ANIMS = {
   IDLE: {
     key: "idle",
     spritesheet: PLAYER_ASSETS.IDLE_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5],
+    frames: [0],
     frameRate: 7,
     repeat: -1,
   },
   WALK: {
     key: "walk",
     spritesheet: PLAYER_ASSETS.WALK_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
-    frameRate: 15,
+    frames: [0, 1, 2, 3, 4, 5],
+    frameRate: 12,
     repeat: -1,
   },
   CARRY_IDLE: {

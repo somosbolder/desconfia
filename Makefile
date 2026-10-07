@@ -14,6 +14,9 @@ DC_DEV     = -f compose.development.yaml
 DC_STAGING = -f compose.staging.yaml
 DC_PROD    = -f compose.production.yaml
 
+# Mount points of the dev node_modules volumes. Docker creates missing ones as root.
+DEV_MOUNTS = node_modules front/node_modules
+
 # --- Default Target ---
 .DEFAULT_GOAL := help
 
@@ -56,9 +59,11 @@ local-front: install ## Run ONLY front locally
 # =============================================================================
 
 development-up: ## Start all dev services (detached)
+	@mkdir -p $(DEV_MOUNTS)
 	@$(DC) $(DC_DEV) up --build -d
 
 development-front: ## Start ONLY front via Docker
+	@mkdir -p $(DEV_MOUNTS)
 	@$(DC) $(DC_DEV) up --build front -d
 
 development-down: ## Stop dev containers

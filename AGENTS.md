@@ -19,14 +19,14 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS). Skills for Phaser 4, Next.js and NestJS are in `.agents/skills/`.
 
-Run these before opening a PR. GitHub Actions CI is disabled while the organization has no Actions billing, so these local checks replace it:
+Run these before opening a PR. They are the same steps CI runs on every PR:
 
 ```bash
 npm ci
 make check
 ```
 
-`make check` runs `typecheck`, `lint`, `build` and `test`, in this order. Paste its result in the PR body, as described in [Pull requests](./docs/CONTRIBUTING.md#4-pull-requests).
+`make check` runs `typecheck`, `lint`, `build` and `test`, in this order.
 
 Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
 ## Writing
@@ -147,7 +147,7 @@ When working with agents:
 
 ### Code Quality
 
-- PRs require a passing `make check` before merge, with its result in the PR body
+- PRs require green CI before merge
 - No force pushes to `main`
 
 ## Escalation Paths

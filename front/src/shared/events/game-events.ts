@@ -109,7 +109,19 @@ export interface CanvasViewportData {
 }
 
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
+import type { RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
+
+export interface RepairEventData {
+  instanceId: string;
+  kind: RepairKind;
+}
+
+export interface RepairAttemptData extends RepairEventData {
+  correct: boolean;
+  /** How many answers were wrong in this attempt. Never the answers themselves. */
+  wrongCount: number;
+}
 
 export interface GameEventMap {
   "game:ready": { userId: string };
@@ -151,4 +163,8 @@ export interface GameEventMap {
   "star-animation-complete": undefined;
   "tutorial:shown": { tutorialId: string };
   "tutorial:dismissed": { tutorialId: string };
+  "repair:open": RepairEventData;
+  "repair:close": RepairEventData;
+  "repair:attempt": RepairAttemptData;
+  "repair:complete": RepairEventData;
 }

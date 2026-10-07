@@ -13,6 +13,7 @@ import { ControlsPanel } from "@/ui/panels/ControlsPanel";
 import { DialoguePanel } from "@/ui/panels/DialoguePanel";
 import { ErrorBoundary } from "@/ui/panels/ErrorBoundary";
 import { ToastNotification } from "@/ui/panels/ToastNotification";
+import { RepairHost } from "@/ui/repairs/RepairHost";
 import { useDialogueStore } from "@/ui/state/dialogue-store";
 import { UI_Z_INDEX, useGameUIStore } from "@/ui/state/game-ui-store";
 
@@ -179,6 +180,9 @@ function OverlayContent() {
         <ConfirmationPanel onComplete={emitComplete} onDismiss={emitDismiss} />
       )}
       <BadgeGalleryPanel />
+      <ErrorBoundary fallback={null}>
+        <RepairHost />
+      </ErrorBoundary>
     </>
   );
 }

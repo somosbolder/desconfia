@@ -13,7 +13,7 @@ env:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, iss]
     permissions:
       contents: read
       packages: write
@@ -67,7 +67,7 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, iss]
     steps:
       - name: Trigger Coolify staging deploy
         env:

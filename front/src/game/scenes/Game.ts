@@ -7,6 +7,11 @@ import type {
   CollectiblesSyncData,
   GameEventMap,
 } from "../../shared/events/game-events";
+import {
+  parseRepairContent,
+  type RepairContentBundle,
+  type RepairKind,
+} from "../../shared/repairs/content";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager, loadGlobalAudio } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -21,6 +26,7 @@ import {
   type LevelDefinition,
 } from "../data/LevelConfig";
 import { MissionRegistry, MissionRequirements } from "../data/MissionRegistry";
+import { getRepairKind } from "../data/RepairConfig";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
@@ -38,10 +44,14 @@ import { AnalyticsSystem } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
 import { processModularData } from "../systems/GameDataLoader";
-import { HintKeySystem } from "../systems/HintKeySystem";
+import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
-import { PlaceholderSystem } from "../systems/PlaceholderSystem";
+import {
+  type PlaceholderInstance,
+  PlaceholderSystem,
+} from "../systems/PlaceholderSystem";
+import { getInteractionConfig } from "../systems/placeholderInteraction";
 import { type MapData, TiledMapLoader } from "../systems/TiledMapLoader";
 import { TutorialSystem } from "../systems/TutorialSystem";
 import { GameEventType } from "../types/AnalyticsTypes";
@@ -87,6 +97,9 @@ export class Game extends Scene implements GameDataAccessor {
   private carryableItems: CarryableItem[] = [];
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
+  private repairContent: RepairContentBundle | null = null;
+  private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
+  private repairAttempts: Map<string, number> = new Map();
   private sceneEventUnsubs: Array<() => void> = [];
 
   private levelId: string = "level_01";
@@ -122,6 +135,9 @@ export class Game extends Scene implements GameDataAccessor {
     this.isDialogueOpen = false;
     this.levelCompleted = false;
     this.itemsInteracted.clear();
+    this.repairContent = null;
+    this.activeRepair = null;
+    this.repairAttempts.clear();
     this.unsubscribeFromEventBus();
     this.contentData = {
       npcs: {},
@@ -185,6 +201,11 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelDef.data.collectibles.forEach((path, index) => {
       this.load.json(`${this.levelId}__collectibles_${index}`, path);
     });
+    for (const [name, path] of Object.entries(
+      this.levelDef.data.repairs ?? {},
+    )) {
+      this.load.json(`${this.levelId}__repair_${name}`, path);
+    }
 
     this.load.spritesheet("placeholder", "misc/questionmark-spritesheet.png", {
       frameWidth: 315,
@@ -198,10 +219,35 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
+  /**
+   * Parses the repair terminal texts loaded in preload. Invalid content
+   * leaves the terminals inactive instead of breaking the level.
+   */
+  private loadRepairContent() {
+    useGameUIStore.getState().resetRepairs();
+    if (!this.levelDef.data.repairs) return;
+
+    const raw = (name: string) =>
+      this.cache.json.get(`${this.levelId}__repair_${name}`);
+    const result = parseRepairContent({
+      sources: raw("sources"),
+      prompt: raw("prompt"),
+      grounding: raw("grounding"),
+      verification: raw("verification"),
+    });
+
+    if (result.ok) {
+      this.repairContent = result.content;
+    } else {
+      console.error("[Game] Invalid repair content:", result.errors);
+    }
+  }
+
   create() {
     window.dispatchEvent(new CustomEvent("phaser-loading-complete"));
 
     this.processModularData();
+    this.loadRepairContent();
     this.effects = new EffectsManager(this);
     this.createAnimations();
 
@@ -481,6 +527,10 @@ export class Game extends Scene implements GameDataAccessor {
           },
           interactionDistance: 130,
         })),
+        ...this.placeholderSystem
+          .getAll()
+          .filter((p) => getRepairKind(p.id))
+          .map((p) => this.repairHintTarget(p)),
       ]);
 
       this.analyticsSystem.trackLevelEvent(
@@ -591,6 +641,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.scene.resume(SceneNames.GAME);
       this.scene.resume(SceneNames.UI);
     });
+
+    this.setupRepairEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -827,6 +879,11 @@ export class Game extends Scene implements GameDataAccessor {
       }
     });
 
+    this.player.on("interact-placeholder", () => {
+      const nearby = this.findNearbyRepair();
+      if (nearby) this.openRepair(nearby.placeholder.instanceId, nearby.kind);
+    });
+
     this.player.on("item-interacted", (item: DraggableItem | CarryableItem) => {
       if (!this.itemsInteracted.has(item.itemId)) {
         this.itemsInteracted.add(item.itemId);
@@ -965,8 +1022,148 @@ export class Game extends Scene implements GameDataAccessor {
     this.sceneEventUnsubs = [];
   }
 
+  private repairHintTarget(p: PlaceholderInstance): HintTarget {
+    const placeholders = this.placeholderSystem;
+    const isAvailable = () =>
+      this.repairContent !== null && !p.isFilled && !p.isLocked;
+    return {
+      get x() {
+        return placeholders.getInteractionPoint(p).x;
+      },
+      get y() {
+        return placeholders.getInteractionPoint(p).y;
+      },
+      get interactionY() {
+        return placeholders.getInteractionPoint(p).y;
+      },
+      get displayHeight() {
+        return placeholders.getInteractionPoint(p).height;
+      },
+      get hintY() {
+        const sprite = p.hintSprite;
+        return sprite instanceof Phaser.GameObjects.Sprite
+          ? sprite.y - sprite.displayHeight * sprite.originY
+          : placeholders.getInteractionPoint(p).top;
+      },
+      get active() {
+        return isAvailable();
+      },
+      interactionDistance: getInteractionConfig(p.type).range,
+    };
+  }
+
+  private findNearbyRepair(): {
+    placeholder: PlaceholderInstance;
+    kind: RepairKind;
+  } | null {
+    if (!this.repairContent || this.activeRepair) return null;
+
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    let nearest: { placeholder: PlaceholderInstance; kind: RepairKind } | null =
+      null;
+    let nearestDist = Number.POSITIVE_INFINITY;
+
+    for (const placeholder of this.placeholderSystem.getAll()) {
+      if (placeholder.isFilled || placeholder.isLocked) continue;
+      const kind = getRepairKind(placeholder.id);
+      if (!kind) continue;
+
+      const point = this.placeholderSystem.getInteractionPoint(placeholder);
+      const dist = Phaser.Math.Distance.Between(
+        this.player.x,
+        footY,
+        point.x,
+        point.y,
+      );
+      const { range } = getInteractionConfig(placeholder.type);
+      if (dist < range && dist < nearestDist) {
+        nearest = { placeholder, kind };
+        nearestDist = dist;
+      }
+    }
+    return nearest;
+  }
+
+  /**
+   * Freezes the player and the world, then hands the terminal to React.
+   * The store write is what the panel reads; the EventBus event mirrors it.
+   */
+  private openRepair(instanceId: string, kind: RepairKind) {
+    if (!this.repairContent) return;
+
+    this.activeRepair = { instanceId, kind };
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    useGameUIStore
+      .getState()
+      .openRepair({ instanceId, kind, content: this.repairContent });
+    EventBus.emit("repair:open", { instanceId, kind });
+
+    this.trackRepair(GameEventType.REPAIR_STARTED, kind, instanceId);
+  }
+
+  /**
+   * Provisional repair events until #35 names them. They go to PostHog like
+   * the other gameplay events in this scene, and to the back event log.
+   * Properties hold counts only, never the player's answers.
+   */
+  private trackRepair(
+    type:
+      | GameEventType.REPAIR_STARTED
+      | GameEventType.REPAIR_ATTEMPTED
+      | GameEventType.REPAIR_COMPLETED,
+    repair: RepairKind,
+    instanceId: string,
+    extra: Record<string, number | boolean> = {},
+  ) {
+    const properties = {
+      level_id: this.levelId,
+      repair,
+      instance_id: instanceId,
+      ...extra,
+    };
+    posthog.capture(type.replace(".", "_"), properties);
+    this.analyticsSystem.track(type, properties);
+  }
+
+  private setupRepairEvents() {
+    this.onEventBus("repair:close", ({ instanceId }) => {
+      if (this.activeRepair?.instanceId !== instanceId) return;
+      this.activeRepair = null;
+      this.physics.resume();
+      this.checkDialogState();
+    });
+
+    this.onEventBus(
+      "repair:attempt",
+      ({ instanceId, kind, correct, wrongCount }) => {
+        const attempt = (this.repairAttempts.get(instanceId) ?? 0) + 1;
+        this.repairAttempts.set(instanceId, attempt);
+        this.trackRepair(GameEventType.REPAIR_ATTEMPTED, kind, instanceId, {
+          attempt,
+          correct,
+          wrong_count: wrongCount,
+        });
+      },
+    );
+
+    // The panel closes right after this, which arrives as repair:close.
+    this.onEventBus("repair:complete", ({ instanceId, kind }) => {
+      const placeholder =
+        this.placeholderSystem.getPlaceholderByInstanceId(instanceId);
+      if (!placeholder || placeholder.isFilled) return;
+      this.placeholderSystem.lockPlaceholder(instanceId);
+      this.trackRepair(GameEventType.REPAIR_COMPLETED, kind, instanceId, {
+        attempts: this.repairAttempts.get(instanceId) ?? 0,
+      });
+    });
+  }
+
   private checkDialogState() {
-    if (!this.isDialogueOpen && !this.isControlsOpen) {
+    if (!this.isDialogueOpen && !this.isControlsOpen && !this.activeRepair) {
       if (this.player) this.player.isInDialogue = false;
     }
   }
@@ -1058,7 +1255,10 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
-      const isPanelOpen = this.isDialogueOpen || this.isControlsOpen;
+      const isPanelOpen =
+        this.isDialogueOpen ||
+        this.isControlsOpen ||
+        this.activeRepair !== null;
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 
       this.hintKeySystem.update(

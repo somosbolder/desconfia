@@ -128,6 +128,8 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled
 - **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase
 - **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`
+- **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato
+- **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
 
 ## Upstream do gameplate
 

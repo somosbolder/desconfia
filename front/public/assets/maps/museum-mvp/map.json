@@ -248,6 +248,12 @@
                  "name":"PH_1",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"instrucao"
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
@@ -261,6 +267,12 @@
                  "name":"PH_2",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"evidencia"
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
@@ -274,6 +286,12 @@
                  "name":"PH_3",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"verificacao"
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,

@@ -27,7 +27,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
-| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, o que a importação traz | Repositório (#3) |
+| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, runner do CI, o que a importação traz | Repositório (#3) |
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do ISS, com as versões reais da base herdada | Repositório (#2) |
 | [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → ISS, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |

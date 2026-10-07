@@ -9,7 +9,6 @@ on:
 env:
   REGISTRY: ghcr.io
   FRONT_IMAGE: ghcr.io/bolder42/iss-front
-  BACK_IMAGE: ghcr.io/bolder42/iss-back
 
 jobs:
   build-and-push:
@@ -54,16 +53,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
-
-      - name: Build and push back image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./back/Dockerfile
-          push: true
-          tags: |
-            ${{ env.BACK_IMAGE }}:develop-${{ steps.vars.outputs.image_tag }}
-            ${{ env.BACK_IMAGE }}:develop
 
   deploy:
     needs: build-and-push

@@ -158,7 +158,7 @@ chore(ci): adiciona relatório de cobertura de testes
    - Uma seção `## Por quê` explicando o problema que existia antes
    - `Closes #N` para a issue que o PR resolve (também vale `Fixes` ou `Resolves`; use `Relacionado a #N` para vincular sem fechar)
    - Se um agente de IA contribuiu, a primeira linha do corpo é `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>`. Vale também para issues. Commits nunca mencionam IA (ver [AGENTS.md](../AGENTS.md#ai-disclosure))
-4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`, os mesmos passos do `make check`
+4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`
 5. Peça revisão ao time
 6. Responda aos comentários e atualize o PR
 7. Faça o merge com "Squash and merge" ou "Rebase and merge"

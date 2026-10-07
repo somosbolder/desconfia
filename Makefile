@@ -18,7 +18,7 @@ DC_PROD    = -f compose.production.yaml
 .DEFAULT_GOAL := help
 
 # --- Phony Declarations ---
-.PHONY: install setup sync local-all local-front local-back development-up development-front development-back development-down development-build development-build-front development-build-back development-logs development-ps development-shell-front development-shell-back development-restart staging-up staging-down staging-logs staging-ps staging-shell-front staging-shell-back production-up production-down production-logs production-ps production-shell-front production-shell-back production-build lint test check db-migrate db-migrate-generate clean deep-clean clean-images help up down logs
+.PHONY: install setup sync local-all local-front local-back development-up development-front development-back development-down development-build development-build-front development-build-back development-logs development-ps development-shell-front development-shell-back development-restart staging-up staging-down staging-logs staging-ps staging-shell-front staging-shell-back production-up production-down production-logs production-ps production-shell-front production-shell-back production-build lint test db-migrate db-migrate-generate clean deep-clean clean-images help up down logs
 
 # =============================================================================
 # Setup & Installation
@@ -149,12 +149,6 @@ lint: ## Run Biome (lint + format)
 	@$(PKG) run lint
 
 test: ## Run tests via Turbo
-	@$(PKG) run test
-
-check: ## Run typecheck, lint, build and test, the checks every PR needs
-	@$(PKG) run typecheck
-	@$(PKG) run lint
-	@$(PKG) run build
 	@$(PKG) run test
 
 # =============================================================================

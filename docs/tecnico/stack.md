@@ -17,17 +17,15 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Camada | Tecnologia | Versão travada no lockfile |
 |---|---|---|
 | Runtime | Node.js | 24.15.0 (CI e Dockerfiles) |
-| Pacotes e workspaces | npm workspaces (`front`, `back`) | npm 11.12.1 |
+| Pacotes e workspaces | npm workspaces (`front`) | npm 11.12.1 |
 | Orquestração | Turborepo | 2.9 |
 | Frontend | Next.js (App Router) + React | 16.2 / 19.2 |
 | Engine do jogo | Phaser, encapsulado em `front/src/game` | 4.2.1 |
 | Estado de UI | Zustand | 5.0 |
 | Componentes e estilo | Material UI + Emotion | 9 / 11 |
 | Formulários e validação | React Hook Form + Zod | 7 / 4 |
-| Backend | NestJS | 11.1 |
-| Banco | PostgreSQL + TypeORM | 16 / 0.3.30 |
 | Autenticação | Nenhuma. O jogo só tem modo convidado, identificado por um id no localStorage do front | |
-| Telemetria | PostHog (`posthog-js` e `posthog-node`) | |
+| Telemetria | PostHog (`posthog-js`) | |
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |
 | Testes | Jest + Testing Library + happy-dom | 30 |
@@ -43,9 +41,9 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.2. Qual framework de frontend?** Next.js 16 com React 19 para o shell e os overlays, e Phaser 4 para o jogo. O Phaser fica isolado em `front/src/game` e conversa com o React por um EventBus tipado. A Rouanet migrou para o Phaser 4 recentemente (`docs/phaser-4-upgrade.md` no gameplate). O que existir de exemplo em Phaser 3 na internet não serve direto.
 
-**P.3. Precisa de backend no lançamento?** O backend NestJS continua no repositório e no ambiente local. O gameplay roda no cliente e envia os eventos do jogo direto ao PostHog, sem passar pelo back. O jogo só tem modo convidado. O back não tem login, usuários nem papéis. Progresso e conquistas do convidado ficam no localStorage do front.
+**P.3. Precisa de backend no lançamento?** Não. O PRD v1.1 tira o backend da Fase 1, e o repositório não tem mais back. O gameplay roda no cliente e envia os eventos do jogo direto ao PostHog. O jogo só tem modo convidado. Progresso e conquistas do convidado ficam no localStorage do front.
 
-**P.4. Qual banco?** PostgreSQL 16 com TypeORM e migrações versionadas em `back/src/core/database/migrations`. O banco guarda os eventos do jogo na tabela `game_event` e o catálogo de conquistas na tabela `badge`. As tabelas de usuário, progressão e pontuação saíram junto com o login.
+**P.4. Qual banco?** Nenhum. O que o jogo guarda fica no localStorage do navegador.
 
 **P.5. Onde hospedar?** A base publica imagens no GHCR e dispara deploy no Coolify por webhook, com homologação e produção separadas. Produção expõe o app por Cloudflare Tunnel. O pipeline serve para o ISS, mas as imagens, os webhooks, o token do Coolify e o túnel apontam para a Rouanet. Trocar esses destinos pelos do ISS é trabalho da [#32](https://github.com/bolder42/iss/issues/32), e o ambiente de homologação do ISS ainda precisa ser criado.
 
@@ -54,7 +52,7 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 ## Riscos
 
 - **Dependências sem versão fixa.** `next`, `react`, `typescript`, `jest`, `turbo` e o Biome estão como `latest` nos `package.json`. O `npm ci` respeita o lockfile, mas um `npm install` sobe majors sem aviso. Fixar as versões do lockfile nos `package.json` entra na [#32](https://github.com/bolder42/iss/issues/32).
-- **Débito herdado.** Queda de frames, jogador atravessando plataformas móveis e contrato de tipos entre front e back ainda sem solução. A fase 1 do ISS não deve depender de plataformas móveis.
+- **Débito herdado.** Queda de frames e jogador atravessando plataformas móveis ainda sem solução. A fase 1 do ISS não deve depender de plataformas móveis.
 - **Documentação da Rouanet atrasada.** O `docs/ARCHITECTURE.md` do gameplate ainda lista o quiz como planejado, e ele já existe. Confira no código antes de confiar no documento.
 
 ## Fontes

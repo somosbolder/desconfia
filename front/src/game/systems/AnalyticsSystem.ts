@@ -1,6 +1,6 @@
 import type { Scene } from "phaser";
-import { sendGameEvent } from "../../lib/analyticsApi";
-import { type GameEventPayload, GameEventType } from "../types/AnalyticsTypes";
+import posthog from "posthog-js";
+import { GameEventType } from "../types/AnalyticsTypes";
 
 /**
  * Module-level, not per-instance: `LevelCinematic.ts` restarts the GAME
@@ -24,19 +24,17 @@ export class AnalyticsSystem {
     this.scene = scene;
   }
 
+  // The PostHog distinct id identifies the player, and PostHog stamps the
+  // time. SESSION_END goes out while the page unloads, where only sendBeacon
+  // survives.
   public track(type: GameEventType, metadata?: Record<string, unknown>) {
-    const userId = this.scene.registry.get("userId");
-
-    const payload: GameEventPayload = {
-      userId,
+    posthog.capture(
       type,
-      timestamp: new Date().toISOString(),
-      metadata: metadata ?? {},
-    };
-
-    sendGameEvent(payload).catch((err) => {
-      console.error(`[AnalyticsSystem] Failed to send event ${type}:`, err);
-    });
+      metadata ?? {},
+      type === GameEventType.SESSION_END
+        ? { transport: "sendBeacon" }
+        : undefined,
+    );
   }
 
   public trackLevelEvent(

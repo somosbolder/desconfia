@@ -20,13 +20,6 @@ export enum GameEventType {
   EVENT_LOGGED = "event.logged",
 }
 
-export interface GameEventPayload {
-  userId?: string;
-  type: GameEventType;
-  timestamp: string;
-  metadata?: Record<string, unknown>;
-}
-
 export interface LevelEventMetadata {
   levelId: string;
   levelNumber?: number;

@@ -61,6 +61,41 @@ iss/
 - **O gameplay roda no cliente.** O back persiste progresso, pontuação e eventos e agrega analytics. Regra de jogo nova vai para o front, a não ser que precise de validação que o cliente não pode fazer.
 - **Tipos entre front e back continuam duplicados.** A Rouanet não resolveu como compartilhar contratos, e criar um `packages/shared` agora é mais do que a fase 1 precisa. Quando um DTO mudar, o PR muda os dois lados.
 
+## Runner do CI
+
+Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, iss]`, num runner registrado só no repositório `bolder42/iss`. O registro está na [#148](https://github.com/bolder42/iss/issues/148).
+
+| Item | Valor |
+|---|---|
+| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
+| Runner | `contabo-iss`, com a label `iss` |
+| Usuário | `iss-runner`, sem sudo |
+| Pasta | `/home/iss-runner/actions-runner` |
+| Serviço | `actions.runner.bolder42-iss.contabo-iss.service` |
+| Docker | Rootless, do próprio `iss-runner`, em `unix:///run/user/1001/docker.sock` |
+| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1001.slice` |
+
+O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
+
+Para ver o estado e os logs do runner, como root na VPS:
+
+```bash
+systemctl status actions.runner.bolder42-iss.contabo-iss.service
+journalctl -u actions.runner.bolder42-iss.contabo-iss.service -f
+```
+
+Para reiniciar o runner:
+
+```bash
+systemctl restart actions.runner.bolder42-iss.contabo-iss.service
+```
+
+Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
+
+```bash
+systemctl --user -M iss-runner@ restart docker.service
+```
+
 ## O que a importação traz e o que fica de fora
 
 | Item do gameplate | Na importação |

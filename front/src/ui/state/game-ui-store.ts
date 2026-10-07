@@ -1,9 +1,9 @@
 import { create } from "zustand";
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
-import { getGuestId } from "../../lib/api/client";
-import type { BadgeConfig } from "../../lib/badgesApi";
-import { fetchBadges } from "../../lib/badgesApi";
+import { BADGE_CATALOG } from "../../lib/badgeCatalog";
 import { getGuestBadgeIds } from "../../lib/badgesStorage";
+import { getGuestSessionId } from "../../lib/guestSession";
 
 let loadGeneration = 0;
 
@@ -248,8 +248,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     loadBadgeData: async () => {
       const gen = ++loadGeneration;
       try {
-        const guestId = getGuestId();
-        const allBadges = await fetchBadges({ source: "guest" });
+        const guestId = getGuestSessionId();
+        const allBadges = BADGE_CATALOG;
         const unlockedIds = guestId ? getGuestBadgeIds(guestId) : [];
 
         if (gen !== loadGeneration) return;

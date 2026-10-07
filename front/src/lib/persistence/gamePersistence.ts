@@ -1,5 +1,6 @@
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
-import { type BadgeConfig, fetchBadges } from "@/lib/badgesApi";
+import { BADGE_CATALOG } from "@/lib/badgeCatalog";
 import { addGuestBadge, getGuestBadgeIds } from "@/lib/badgesStorage";
 import { getOrCreateGuestSessionId } from "../guestSession";
 
@@ -117,7 +118,7 @@ function getOrCreateGuestSnapshot(
 function buildGuestPersistence(guestId: string): GamePersistence {
   return {
     async getBadgeCatalog() {
-      return fetchBadges({ source: "guest" });
+      return BADGE_CATALOG;
     },
 
     async getUnlockedBadgeIds() {

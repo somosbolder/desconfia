@@ -1,0 +1,136 @@
+"use client";
+
+import CloseIcon from "@mui/icons-material/Close";
+import { Box, IconButton } from "@mui/material";
+import { type ReactNode, useEffect, useRef } from "react";
+
+import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
+import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
+import { UI_LAYERS } from "@/ui/theme/tokens";
+
+import { type RepairKeyHandler, RepairKeysProvider } from "./RepairKeys";
+import {
+  REPAIR_ANIMATIONS,
+  REPAIR_FONTS,
+  REPAIR_RADIUS,
+  REPAIR_SHADOWS,
+  rc,
+} from "./repairTokens";
+
+// Keys that would scroll the page if their default ran.
+const SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  " ",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
+export interface RepairModalProps {
+  label: string;
+  closeLabel: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/**
+ * Terminal window over the game canvas. The game stays visible, dimmed,
+ * around it. While open, every keydown stops here: the minigame handler
+ * runs first, then ESC closes, and nothing reaches Phaser or the overlay
+ * shortcuts.
+ */
+export function RepairModal({
+  label,
+  closeLabel,
+  onClose,
+  children,
+}: RepairModalProps) {
+  const viewport = useCanvasViewport();
+  const handlerRef = useRef<RepairKeyHandler | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    panelRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.stopPropagation();
+      const consumed = handlerRef.current?.(e) ?? false;
+      if (consumed) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (SCROLL_KEYS.has(e.key)) e.preventDefault();
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, []);
+
+  return (
+    <CanvasViewportLayer viewport={viewport}>
+      <Box
+        sx={{
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          bgcolor: "rgba(0, 0, 0, 0.55)",
+          pointerEvents: "auto",
+          zIndex: UI_LAYERS.PANEL,
+        }}
+      >
+        <Box
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          tabIndex={-1}
+          sx={{
+            position: "relative",
+            width: "80%",
+            height: "85%",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            p: { xs: 2, md: 3 },
+            bgcolor: rc("surface"),
+            color: rc("foreground"),
+            border: `1px solid ${rc("border")}`,
+            borderRadius: REPAIR_RADIUS.lg,
+            boxShadow: REPAIR_SHADOWS.panel,
+            fontFamily: REPAIR_FONTS.sans,
+            outline: "none",
+            animation: REPAIR_ANIMATIONS.rise,
+          }}
+        >
+          <IconButton
+            aria-label={closeLabel}
+            onClick={onClose}
+            sx={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              zIndex: 1,
+              color: rc("mutedForeground"),
+              "&:hover": { color: rc("foreground") },
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+          <RepairKeysProvider handlerRef={handlerRef}>
+            {children}
+          </RepairKeysProvider>
+        </Box>
+      </Box>
+    </CanvasViewportLayer>
+  );
+}

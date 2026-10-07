@@ -19,14 +19,7 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS). Skills for Phaser 4, Next.js and NestJS are in `.agents/skills/`.
 
-Run these before opening a PR. They are the same steps CI runs on every PR:
-
-```bash
-npm ci
-make check
-```
-
-`make check` runs `typecheck`, `lint`, `build` and `test`, in this order.
+CI runs `typecheck`, `lint`, `build` and `test` on every PR, on the self-hosted runner. A PR needs green CI. There is no local check to run before opening it.
 
 Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
 ## Writing

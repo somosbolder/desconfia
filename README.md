@@ -8,7 +8,7 @@ A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [
 
 1. Peça acesso à organização bolder42 no GitHub, ao [ISS Board](https://github.com/orgs/bolder42/projects/14) e à pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz) no Drive
 2. Suba o jogo com os passos de [Rodar com Docker](#rodar-com-docker) e clique em Jogar em http://localhost
-3. Rode `npm ci` e `make check` na raiz. Os dois precisam passar antes do primeiro commit
+3. Rode `npm ci` na raiz
 4. Leia a seção [Por onde começar](./docs/INDEX.md#por-onde-começar) do INDEX e o [CONTRIBUTING](./docs/CONTRIBUTING.md)
 5. Pegue no board um card com a label `good first issue` e abra o primeiro PR para a `develop`, a branch de trabalho, seguindo o CONTRIBUTING
 
@@ -48,14 +48,9 @@ Para parar: `make down`. `make help` lista os outros comandos.
 
 ## Verificações do CI
 
-O CI roda estes passos em todo PR, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). Para rodar os mesmos passos na sua máquina:
+O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
 
-```bash
-npm ci
-make check
-```
-
-O `make check` roda `typecheck`, `lint`, `build` e `test`, nessa ordem. O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push falha se algum deles falhar.
+O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push falha se algum deles falhar.
 
 ## Deploy
 

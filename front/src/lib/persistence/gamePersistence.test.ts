@@ -1,11 +1,10 @@
 import { createGamePersistence } from "./gamePersistence";
 
-const mockFetchBadges = jest.fn();
 const mockAddGuestBadge = jest.fn();
 const mockGetGuestBadgeIds = jest.fn();
 
-jest.mock("@/lib/badgesApi", () => ({
-  fetchBadges: (...args: unknown[]) => mockFetchBadges(...args),
+jest.mock("@/lib/badgeCatalog", () => ({
+  BADGE_CATALOG: [{ id: "b1" }],
 }));
 
 jest.mock("@/lib/badgesStorage", () => ({
@@ -16,20 +15,18 @@ jest.mock("@/lib/badgesStorage", () => ({
 describe("createGamePersistence", () => {
   beforeEach(() => {
     localStorage.clear();
-    mockFetchBadges.mockReset();
     mockAddGuestBadge.mockReset();
     mockGetGuestBadgeIds.mockReset();
   });
 
   it("keeps badges, scores and collectibles in local storage", async () => {
-    mockFetchBadges.mockResolvedValueOnce([{ id: "b1" }]);
     mockGetGuestBadgeIds.mockReturnValueOnce(["b1"]);
 
     const persistence = createGamePersistence({
       actorId: "guest-1",
     });
 
-    await persistence.getBadgeCatalog();
+    const catalog = await persistence.getBadgeCatalog();
     await persistence.getUnlockedBadgeIds();
     await persistence.unlockBadge("badge-1");
     await persistence.saveScore({
@@ -49,7 +46,7 @@ describe("createGamePersistence", () => {
 
     const collectibles = await persistence.loadCollectibles("level_01");
 
-    expect(mockFetchBadges).toHaveBeenCalledWith({ source: "guest" });
+    expect(catalog).toEqual([{ id: "b1" }]);
     expect(mockGetGuestBadgeIds).toHaveBeenCalledWith("guest-1");
     expect(mockAddGuestBadge).toHaveBeenCalledWith("guest-1", "badge-1");
     expect(collectibles).toEqual([

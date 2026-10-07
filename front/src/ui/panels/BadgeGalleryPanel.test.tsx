@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { BadgeConfig } from "../../lib/badgesApi";
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import { useGameUIStore } from "../state/game-ui-store";
 import BadgeGalleryPanel from "./BadgeGalleryPanel";
 

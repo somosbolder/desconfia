@@ -17,11 +17,5 @@
       "!**/.agents",
       "!**/front/public/assets/maps"
     ]
-  },
-  "overrides": [
-    {
-      "includes": ["back/src/**/*.ts", "back/test/**/*.ts"],
-      "linter": { "rules": { "style": { "useImportType": "off" } } }
-    }
-  ]
+  }
 }

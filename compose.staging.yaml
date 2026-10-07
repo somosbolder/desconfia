@@ -9,7 +9,6 @@
 #   FRONTEND_PORT             - Frontend port (default: 3000)
 #   BACKEND_PORT              - Backend port (default: 3001)
 #   FRONTEND_URL              - Frontend URL
-#   FRONTEND_API_URL          - Public API URL exposed to frontend
 #
 # You can set them in a .env file in the project root.
 
@@ -84,7 +83,6 @@ services:
       - NEXT_PUBLIC_ENV=staging
       - HOSTNAME=0.0.0.0
       - PORT=${FRONTEND_PORT:-3000}
-      - NEXT_PUBLIC_API_URL=${FRONTEND_API_URL}
       - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
       - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST:-https://us.i.posthog.com}
       - RESPONSIVEVOICE_API_KEY=${RESPONSIVEVOICE_API_KEY:-}

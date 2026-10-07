@@ -27,7 +27,7 @@ O upstream reescreveu o histórico, e `8376df17` corresponde a `f5b39bd5` no his
 
 ## Pré-requisitos
 
-- Node.js 24.15.0 e npm 11 (a versão que os Dockerfiles usam)
+- Node.js 24.15.0 e npm 11, a versão que o CI e os Dockerfiles usam
 - Docker com Compose
 
 ## Rodar com Docker
@@ -46,9 +46,9 @@ O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros
 
 Para parar: `make down`. `make help` lista os outros comandos.
 
-## Verificações antes do PR
+## Verificações do CI
 
-O CI do GitHub Actions está desligado enquanto a organização não tiver billing de Actions. As verificações rodam na máquina de quem abre o PR:
+O CI roda estes passos em todo PR, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). Para rodar os mesmos passos na sua máquina:
 
 ```bash
 npm ci

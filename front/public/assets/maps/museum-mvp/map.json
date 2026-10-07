@@ -253,6 +253,11 @@
                          "name":"id",
                          "type":"string",
                          "value":"instrucao"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
@@ -272,6 +277,11 @@
                          "name":"id",
                          "type":"string",
                          "value":"evidencia"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
@@ -291,6 +301,11 @@
                          "name":"id",
                          "type":"string",
                          "value":"verificacao"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",

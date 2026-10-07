@@ -10,7 +10,7 @@ A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [
 2. Suba o jogo com os passos de [Rodar com Docker](#rodar-com-docker) e clique em Jogar em http://localhost
 3. Rode `npm ci` e `make check` na raiz. Os dois precisam passar antes do primeiro commit
 4. Leia a seção [Por onde começar](./docs/INDEX.md#por-onde-começar) do INDEX e o [CONTRIBUTING](./docs/CONTRIBUTING.md)
-5. Pegue no board um card com a label `good first issue` e abra o primeiro PR seguindo o CONTRIBUTING
+5. Pegue no board um card com a label `good first issue` e abra o primeiro PR para a `develop`, a branch de trabalho, seguindo o CONTRIBUTING
 
 ## Origem do código
 

@@ -67,9 +67,23 @@ A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto
 
 ### 1. Criação de branch
 
-Crie branches curtas a partir da `main`, com nomes descritivos:
+O repositório tem duas branches fixas:
+
+| Branch | Papel | Recebe PR de |
+|---|---|---|
+| `develop` | Branch padrão, onde o trabalho do dia a dia entra | Qualquer branch de trabalho, e da `main` no back-merge |
+| `main` | Versão de produção | Só da `develop`, de `release/*` e de `hotfix/*` |
+
+Uma correção urgente em produção sai de uma `hotfix/<descricao>` criada da `main`, com PR para a `main`. Depois do merge, um PR da `main` para a `develop` traz a correção de volta.
+
+O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
+
+Crie branches curtas a partir da `develop`, com nomes descritivos:
 
 ```bash
+git checkout develop
+git pull
+
 # Funcionalidade
 git checkout -b feat/42-inventario-de-pistas
 
@@ -90,6 +104,12 @@ Convenções de nome:
 - `docs/<descricao>` para documentação
 - `chore/<descricao>` para manutenção
 - `refactor/<descricao>` para refatoração
+- `test/<descricao>` para testes
+- `style/<descricao>` para formatação
+- `release/<versao>` para preparar uma release
+- `hotfix/<descricao>` para correção urgente em produção
+
+O nome usa só letras minúsculas sem acento, números, ponto, hífen e sublinhado depois da barra. Nomes gerados por ferramenta, como `claude/...`, são renomeados antes do push.
 
 ### 2. Alterações
 
@@ -132,9 +152,9 @@ chore(ci): adiciona relatório de cobertura de testes
 
 ### 4. Pull requests
 
-1. Faça rebase na `main` antes de pedir revisão, porque outros PRs podem entrar enquanto o seu está aberto
+1. Faça rebase na `develop` antes de pedir revisão, porque outros PRs podem entrar enquanto o seu está aberto
 2. Faça push da branch
-3. Abra o PR para a `main`. O título segue o mesmo formato do commit. O corpo precisa ter:
+3. Abra o PR para a `develop`. O título segue o mesmo formato do commit. O corpo precisa ter:
    - Uma seção `## Por quê` explicando o problema que existia antes
    - `Closes #N` para a issue que o PR resolve (também vale `Fixes` ou `Resolves`; use `Relacionado a #N` para vincular sem fechar)
    - Se um agente de IA contribuiu, a primeira linha do corpo é `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>`. Vale também para issues. Commits nunca mencionam IA (ver [AGENTS.md](../AGENTS.md#ai-disclosure))

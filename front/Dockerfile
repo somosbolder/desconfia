@@ -2,7 +2,6 @@ FROM node:24.15.0-alpine AS prune
 WORKDIR /app
 COPY package.json package-lock.json turbo.json ./
 COPY front/package.json ./front/
-COPY back/package.json ./back/
 RUN npm ci && npx turbo prune front --docker
 
 FROM node:24.15.0-alpine AS deps
@@ -11,7 +10,6 @@ COPY --from=prune /app/package.json ./package.json
 COPY --from=prune /app/package-lock.json ./package-lock.json
 COPY --from=prune /app/turbo.json ./turbo.json
 COPY --from=prune /app/front/package.json ./front/package.json
-COPY --from=prune /app/back/package.json ./back/package.json
 RUN --mount=type=cache,target=/root/.npm \
     npm ci
 

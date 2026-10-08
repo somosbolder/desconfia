@@ -7,9 +7,11 @@ const clientSchema = z.object({
 });
 
 const clientEnv = clientSchema.parse({
-  env: process.env.NEXT_PUBLIC_ENV,
-  posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-  posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  // A Docker build arg the CD does not set reaches `next build` as "" instead
+  // of leaving the variable unset. Treat it as unset so the defaults apply.
+  env: process.env.NEXT_PUBLIC_ENV || undefined,
+  posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || undefined,
+  posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST || undefined,
 });
 
 export const env = {

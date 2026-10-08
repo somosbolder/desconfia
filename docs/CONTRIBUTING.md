@@ -213,7 +213,6 @@ Um card leva a label da área que ele toca e, quando couber, a label do tipo de 
 | Label | Quando usar |
 |---|---|
 | `front` | Muda o Next.js, o React ou o Phaser em `front/` |
-| `back` | Muda o NestJS em `back/` |
 | `infra` | Muda Docker, Compose, nginx, CI, CD ou deploy |
 | `observability` | Muda logs, health checks, monitoramento ou a marcação de ambiente |
 | `analytics` | Muda eventos de jogo ou a integração com o PostHog |

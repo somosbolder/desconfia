@@ -32,15 +32,14 @@ O upstream reescreveu o histórico, e `8376df17` corresponde a `f5b39bd5` no his
 
 ## Rodar com Docker
 
-Sobe front, back, PostgreSQL e nginx:
+Sobe o front e o nginx:
 
 ```bash
 cp .env.example .env
 make up
-make db-migrate
 ```
 
-O jogo abre em http://localhost, e o botão Jogar entra como convidado numa fase vazia. A API responde em http://localhost/api/v1. O `make db-migrate` só é necessário na primeira vez e depois de cada migração nova, porque o back não roda migrações sozinho.
+O jogo abre em http://localhost, e o botão Jogar entra como convidado numa fase vazia.
 
 O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros do PostHog no console são esperados enquanto a chave do `.env` for a de exemplo.
 

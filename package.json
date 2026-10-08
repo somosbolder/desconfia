@@ -2,8 +2,7 @@
   "name": "iss",
   "private": true,
   "workspaces": [
-    "front",
-    "back"
+    "front"
   ],
   "scripts": {
     "dev": "turbo run dev",
@@ -18,7 +17,6 @@
     "@biomejs/biome": "^2.4.16",
     "@commitlint/cli": "^21.0.1",
     "@commitlint/config-conventional": "^21.0.1",
-    "@types/express": "^5.0.6",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.5",
     "turbo": "^2.9.16"
@@ -28,9 +26,5 @@
       "biome check --write"
     ]
   },
-  "packageManager": "npm@11.12.1",
-  "dependencies": {
-    "@nestjs/throttler": "^6.5.0",
-    "rxjs": "^7.8.2"
-  }
+  "packageManager": "npm@11.12.1"
 }

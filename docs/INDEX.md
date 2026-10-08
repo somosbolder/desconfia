@@ -27,7 +27,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
-| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, runner do CI, o que a importação traz | Repositório (#3) |
+| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do ISS, com as versões reais da base herdada | Repositório (#2) |
 | [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → ISS, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
@@ -44,7 +44,6 @@ Decisões que ainda mudam o que vai ser construído:
 - **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
 - **Cenário do caso.** Em 25/09 o cenário de comunicação executiva saiu junto com a persona Rafael, ver #48. O PRD da Fase 1 volta a usar uma comunicação executiva como a tarefa da Marli.
 - **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1. O PRD v1.1 também exclui hacker e invasão da Fase 1.
-- **Backend na Fase 1.** O PRD v1.1 tira o backend da Fase 1. Estado, pontuação e badge ficam no navegador, sem API, banco de dados ou login. A [stack](./tecnico/stack.md) e a [arquitetura](./tecnico/arquitetura.md) ainda descrevem o back em NestJS herdado da Rouanet.
 - **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive

@@ -53,4 +53,14 @@ O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push fa
 
 ## Deploy
 
-O pipeline herdado publica imagens em `ghcr.io/bolder42/iss-*` e dispara o Coolify por webhook. O ISS ainda não tem ambiente de homologação, então os workflows de CD falham de propósito até os secrets `COOLIFY_WEBHOOK_URL_STAGING`, `COOLIFY_WEBHOOK_URL_PRODUCTION` e `COOLIFY_TOKEN` existirem no repositório.
+Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/iss-front` e disparam o deploy no Coolify por webhook. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+
+### Homologação
+
+Todo merge na `develop` roda o `cd-staging.yml`. Ele publica a imagem como `iss-front:develop` e `iss-front:develop-<sha curto>` e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
+
+A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam na [#72](https://github.com/bolder42/iss/issues/72). Até ele existir, o passo de deploy falha porque faltam os secrets `COOLIFY_WEBHOOK_URL_STAGING` e `COOLIFY_TOKEN`.
+
+### Produção
+
+O ISS ainda não tem ambiente de produção. O `cd-production.yml` falha de propósito até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir. O processo de release fica na [#150](https://github.com/bolder42/iss/issues/150).

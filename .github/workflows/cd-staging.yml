@@ -48,11 +48,14 @@ jobs:
           file: ./front/Dockerfile
           push: true
           tags: |
-            ${{ env.FRONT_IMAGE }}:develop-${{ steps.vars.outputs.image_tag }}
+            ${{ env.FRONT_IMAGE }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.FRONT_IMAGE }}:develop
+          # Next.js inlines NEXT_PUBLIC_* at build time, so the staging value
+          # has to be set here. The Dockerfile defaults it to production.
           build-args: |
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
+            NEXT_PUBLIC_ENV=staging
 
   deploy:
     needs: build-and-push

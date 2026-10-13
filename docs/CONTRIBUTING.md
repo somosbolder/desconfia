@@ -66,7 +66,23 @@ A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto
 
 ### Documentação no PR
 
-Todo PR que muda o comportamento do código atualiza a documentação afetada no mesmo PR. O check `Docs policy` falha quando o PR muda `front/src`, `front/public/assets/data`, `nginx/`, `compose.*.yaml`, `Makefile`, `.env.example`, `package.json`, `front/package.json` ou `.github/workflows` e não muda `docs/`, `README.md`, `AGENTS.md` nem `front/AGENTS.md`. Mudança só em arquivos `*.test.ts` ou `*.test.tsx` não conta.
+Todo PR que muda o comportamento do código atualiza a documentação afetada no mesmo PR. Para decidir, pergunte: depois do merge, quem ler a documentação vai encontrar algo diferente do código? Se sim, a documentação muda no mesmo PR.
+
+| Precisa de documentação | Não precisa |
+|---|---|
+| Comando, variável de ambiente, porta ou workflow novo, renomeado ou removido | Fix que faz o código seguir a documentação |
+| Pasta, módulo ou fronteira nova, como uma cena ou um sistema | Refatoração sem mudança de comportamento |
+| Evento do PostHog novo, renomeado ou com propriedade nova | PR só de teste |
+| Mudança no formato do conteúdo das fases | Formatação e lint |
+| Dependência nova ou versão major | Fix de algo que a documentação não descreve |
+| Fix em que a documentação estava errada, não o código | |
+
+O check `Docs policy` falha quando o PR muda `front/src`, `front/public/assets/data`, `nginx/`, `compose.*.yaml`, `Makefile`, `.env.example`, `package.json`, `front/package.json` ou `.github/workflows` e não muda `docs/`, `README.md`, `AGENTS.md` nem `front/AGENTS.md`. O check não avalia o conteúdo. Ele só exige que a decisão fique escrita no PR, e quem revisa confere.
+
+O check não roda a regra em dois casos:
+
+- PR com título `refactor`, `test` ou `style`, porque esses tipos não mudam comportamento
+- PR que muda só arquivos `*.test.ts` ou `*.test.tsx`
 
 Quando a mudança não afeta nenhum documento, ou o documento afetado fica no Drive, o corpo do PR diz isso numa linha própria:
 

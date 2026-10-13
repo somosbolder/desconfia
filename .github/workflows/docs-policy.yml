@@ -1,0 +1,62 @@
+name: Docs policy
+
+on:
+  pull_request:
+    # `edited` re-runs the check when the pull request body changes.
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-policy:
+    runs-on: [self-hosted, linux, iss]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check documentation
+        # The pull request body comes from the contributor, so it reaches the
+        # script through env and is never interpolated into it.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          guide="Veja a seção Documentação do docs/CONTRIBUTING.md."
+
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+
+          code_pattern='^(front/src/|front/public/assets/data/|nginx/|compose\.[a-z]+\.yaml$|Makefile$|\.env\.example$|(front/)?package\.json$|\.github/workflows/)'
+          test_pattern='\.test\.tsx?$'
+          docs_pattern='^(docs/|README\.md$|AGENTS\.md$|front/AGENTS\.md$)'
+
+          code=$(printf '%s\n' "$changed" | grep -E "$code_pattern" | grep -vE "$test_pattern" || true)
+          if [[ -z "$code" ]]; then
+            echo "OK: o PR não muda nada que a documentação descreve."
+            exit 0
+          fi
+
+          if printf '%s\n' "$changed" | grep -qE "$docs_pattern"; then
+            echo "OK: o PR muda a documentação."
+            exit 0
+          fi
+
+          # The template explains the exemption lines inside HTML comments,
+          # so comments are stripped before looking for them.
+          body=$(printf '%s' "$PR_BODY" | perl -0pe 's/<!--.*?-->//gs')
+          if printf '%s\n' "$body" | grep -qE '^[[:space:]]*Documentação: não se aplica[,.:]?[[:space:]]+[^<[:space:]]'; then
+            echo "OK: o corpo do PR diz por que a documentação não se aplica."
+            exit 0
+          fi
+          if printf '%s\n' "$body" | grep -qE '^[[:space:]]*Documentação: atualizada no Drive[,.:]?[[:space:]]+.*https://'; then
+            echo "OK: o corpo do PR aponta a documentação no Drive."
+            exit 0
+          fi
+
+          echo "Arquivos que pedem documentação:"
+          printf '  %s\n' $code
+          echo "::error::O PR muda código sem mudar a documentação. Atualize docs/, README.md, AGENTS.md ou front/AGENTS.md, ou escreva no corpo 'Documentação: não se aplica, porque <motivo>' ou 'Documentação: atualizada no Drive, <link>'. $guide"
+          exit 1

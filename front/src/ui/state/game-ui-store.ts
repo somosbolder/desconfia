@@ -21,7 +21,14 @@ export interface ToastEntry {
   exiting: boolean;
 }
 
+import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
+
+export interface ActiveRepair {
+  instanceId: string;
+  kind: RepairKind;
+  content: RepairContentBundle;
+}
 
 export const UI_Z_INDEX = {
   OVERLAY: 10,
@@ -67,6 +74,9 @@ export interface GameUIState {
   badgeError: string | null;
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
+  activeRepair: ActiveRepair | null;
+  /** Partial repair state per placeholder, so closing a terminal keeps it. */
+  repairProgress: Record<string, unknown>;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
@@ -104,6 +114,10 @@ export interface GameUIState {
   addUnlockedBadge: (badgeId: string) => void;
   setProgression: (state: UserProgressState) => void;
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
+  openRepair: (repair: ActiveRepair) => void;
+  closeRepair: () => void;
+  setRepairProgress: (instanceId: string, progress: unknown) => void;
+  resetRepairs: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -124,6 +138,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     badgeError: null,
     progression: null,
     introData: null,
+    activeRepair: null,
+    repairProgress: {},
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -271,5 +287,12 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       }),
     setProgression: (state) => set({ progression: state }),
     setIntroData: (data) => set({ introData: data }),
+    openRepair: (repair) => set({ activeRepair: repair }),
+    closeRepair: () => set({ activeRepair: null }),
+    setRepairProgress: (instanceId, progress) =>
+      set((s) => ({
+        repairProgress: { ...s.repairProgress, [instanceId]: progress },
+      })),
+    resetRepairs: () => set({ activeRepair: null, repairProgress: {} }),
   };
 });

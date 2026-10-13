@@ -136,6 +136,10 @@ export class PlaceholderSystem {
       } else if (primaryId) {
         textureKey = `${primaryId}_ph`;
       }
+      // Terminals without their own art yet fall back to the question mark.
+      if (!this.scene.textures.exists(textureKey)) {
+        textureKey = "placeholder";
+      }
 
       const placeholder = this.scene.add.sprite(
         rect.centerX,

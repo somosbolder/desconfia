@@ -45,7 +45,7 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.4. Qual banco?** Nenhum. O que o jogo guarda fica no localStorage do navegador.
 
-**P.5. Onde hospedar?** A base publica imagens no GHCR e dispara deploy no Coolify por webhook, com homologação e produção separadas. Produção expõe o app por Cloudflare Tunnel. O pipeline serve para o ISS, mas as imagens, os webhooks, o token do Coolify e o túnel apontam para a Rouanet. Trocar esses destinos pelos do ISS é trabalho da [#32](https://github.com/bolder42/iss/issues/32), e o ambiente de homologação do ISS ainda precisa ser criado.
+**P.5. Onde hospedar?** No Coolify da VPS da Contabo, a mesma do runner do CI. O CD publica a imagem do front no GHCR e dispara o deploy por webhook, com homologação e produção separadas. Os Compose dos dois ambientes expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
 
 **P.6. Qual ferramental mínimo para ter CI desde o primeiro dia?** O que a base já tem: `npm ci`, `typecheck`, `lint` (Biome), `build` e `test` (Jest), nessa ordem, no GitHub Actions com Node 24.15.0, num runner self-hosted. Husky roda commitlint e typecheck no commit, e lint e testes no push.
 

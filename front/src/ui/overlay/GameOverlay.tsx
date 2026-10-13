@@ -180,9 +180,7 @@ function OverlayContent() {
         <ConfirmationPanel onComplete={emitComplete} onDismiss={emitDismiss} />
       )}
       <BadgeGalleryPanel />
-      <ErrorBoundary fallback={null}>
-        <RepairHost />
-      </ErrorBoundary>
+      <RepairHost />
     </>
   );
 }

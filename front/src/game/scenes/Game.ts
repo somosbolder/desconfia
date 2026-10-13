@@ -1106,8 +1106,8 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Provisional repair events until #35 names them. They go to PostHog like
-   * the other gameplay events in this scene, and to the back event log.
+   * Provisional repair events until #35 names them. They go to PostHog
+   * through `AnalyticsSystem`, under the `GameEventType` name.
    * Properties hold counts only, never the player's answers.
    */
   private trackRepair(
@@ -1125,7 +1125,6 @@ export class Game extends Scene implements GameDataAccessor {
       instance_id: instanceId,
       ...extra,
     };
-    posthog.capture(type.replace(".", "_"), properties);
     this.analyticsSystem.track(type, properties);
   }
 

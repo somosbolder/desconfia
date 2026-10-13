@@ -49,6 +49,8 @@ Para parar: `make down`. `make help` lista os outros comandos.
 
 O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
 
+Dois checks rodam junto. O `Branch policy` confere o nome da branch e a base do PR. O `Docs policy` falha quando o PR muda código sem mudar a documentação, como explica a seção [Documentação no PR](./docs/CONTRIBUTING.md#documentação-no-pr) do CONTRIBUTING.
+
 O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push falha se algum deles falhar.
 
 ## Deploy

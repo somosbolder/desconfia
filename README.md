@@ -45,6 +45,8 @@ O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros
 
 Para parar: `make down`. `make help` lista os outros comandos.
 
+O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.
+
 ## Verificações do CI
 
 O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.

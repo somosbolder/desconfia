@@ -18,14 +18,21 @@ jobs:
           fetch-depth: 0
 
       - name: Check documentation
-        # The pull request body comes from the contributor, so it reaches the
-        # script through env and is never interpolated into it.
+        # The pull request title and body come from the contributor, so they
+        # reach the script through env and are never interpolated into it.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           guide="Veja a seção Documentação do docs/CONTRIBUTING.md."
+
+          # Refactors, tests and formatting do not change documented behavior.
+          if [[ "$PR_TITLE" =~ ^(refactor|test|style)(\([^\)]*\))?!?: ]]; then
+            echo "OK: PR de refactor, test ou style não precisa de documentação."
+            exit 0
+          fi
 
           changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
 

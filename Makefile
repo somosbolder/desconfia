@@ -32,7 +32,7 @@ endif
 .DEFAULT_GOAL := help
 
 # --- Phony Declarations ---
-.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
+.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
 
 # =============================================================================
 # Setup & Installation
@@ -97,6 +97,11 @@ development-shell-front: ## Shell into front container
 
 development-restart: ## Restart dev containers
 	@$(DC) $(DC_DEV) restart
+
+development-reset: ## Remove dev volumes and give root-owned files back to the host user
+	@$(DC) $(DC_DEV) down -v
+	@docker run --rm -v "$(CURDIR):/app" -w /app node:24.15.0-alpine \
+		find . -path ./.git -prune -o -user root -exec chown $(HOST_UID):$(HOST_GID) {} +
 
 # =============================================================================
 # Staging

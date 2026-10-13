@@ -20,13 +20,14 @@
 
 <!--
 O check Docs policy falha se o PR muda código, infraestrutura ou workflows sem mudar docs/, README.md, AGENTS.md ou front/AGENTS.md.
+PRs com título refactor, test ou style não passam pela regra.
 Se a documentação mudou no repositório, liste os arquivos abaixo.
 Se não, escreva uma destas linhas, fora deste comentário:
 
 Documentação: não se aplica, porque <motivo>
 Documentação: atualizada no Drive, <link>
 
-Qual documento cobre cada parte do código: docs/CONTRIBUTING.md, seção Documentação.
+Como decidir e qual documento cobre cada parte do código: docs/CONTRIBUTING.md, seção Documentação no PR.
 -->
 
 - 

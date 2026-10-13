@@ -17,6 +17,17 @@ DC_PROD    = -f compose.production.yaml
 # Mount points of the dev node_modules volumes. Docker creates missing ones as root.
 DEV_MOUNTS = node_modules front/node_modules
 
+# Host user the dev containers run as, so files on the bind mount keep the host owner.
+# Rootless Docker maps container root to the host user, so the container runs as root there.
+ROOTLESS := $(shell docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless && echo 1)
+ifeq ($(ROOTLESS),1)
+export HOST_UID := 0
+export HOST_GID := 0
+else
+export HOST_UID := $(shell id -u)
+export HOST_GID := $(shell id -g)
+endif
+
 # --- Default Target ---
 .DEFAULT_GOAL := help
 

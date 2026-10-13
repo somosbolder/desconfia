@@ -248,6 +248,17 @@
                  "name":"PH_1",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"instrucao"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
@@ -261,6 +272,17 @@
                  "name":"PH_2",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"evidencia"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
@@ -274,6 +296,17 @@
                  "name":"PH_3",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"verificacao"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":0.3
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,

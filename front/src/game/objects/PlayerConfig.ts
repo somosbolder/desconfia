@@ -5,27 +5,29 @@
 //  control the Player object must be defined here.
 // ============================================================
 
+import { LayoutConfig } from "../constants/LayoutConfig";
+
 // ------------------------------------------------------------
 // ASSETS
 // ------------------------------------------------------------
 export const PLAYER_ASSETS = {
   WALK_SPRITESHEET: {
     key: "player_walk",
-    path: "player/animations/walking.png",
-    frameWidth: 64,
-    frameHeight: 44,
+    path: "player/animations/marli-walking.png",
+    frameWidth: 80,
+    frameHeight: 46,
   },
   IDLE_SPRITESHEET: {
     key: "player_idle",
-    path: "player/animations/idle.png",
-    frameWidth: 48,
-    frameHeight: 48,
+    path: "player/animations/marli-idle.png",
+    frameWidth: 68,
+    frameHeight: 46,
   },
   JUMP_SPRITESHEET: {
     key: "player_jump",
-    path: "player/animations/jump.png",
-    frameWidth: 64,
-    frameHeight: 48,
+    path: "player/animations/marli-jumping.png",
+    frameWidth: 80,
+    frameHeight: 47,
   },
   CLIMB_SPRITESHEET: {
     key: "player_climb",
@@ -35,33 +37,33 @@ export const PLAYER_ASSETS = {
   },
   DRAGGING_SPRITESHEET: {
     key: "player_dragging",
-    path: "player/animations/dragging.png",
-    frameWidth: 64,
+    path: "player/animations/marli-dragging.png",
+    frameWidth: 80,
     frameHeight: 42,
   },
   CARRYING_IDLE_SPRITESHEET: {
     key: "player_carrying_idle",
-    path: "player/animations/carrying_idle.png",
-    frameWidth: 64,
-    frameHeight: 45,
+    path: "player/animations/marli-carrying-idle.png",
+    frameWidth: 68,
+    frameHeight: 47,
   },
   CARRYING_WALK_SPRITESHEET: {
     key: "player_carrying_walk",
-    path: "player/animations/carrying_walk.png",
-    frameWidth: 64,
-    frameHeight: 46,
+    path: "player/animations/marli-carrying-walk.png",
+    frameWidth: 68,
+    frameHeight: 47,
   },
   CARRYING_JUMP_SPRITESHEET: {
     key: "player_carrying_jump",
-    path: "player/animations/carrying_jump.png",
-    frameWidth: 64,
-    frameHeight: 64,
+    path: "player/animations/marli-carrying-jump.png",
+    frameWidth: 68,
+    frameHeight: 47,
   },
   BACK_SPRITESHEET: {
     key: "player_back",
-    path: "player/animations/walk_north.png",
-    frameWidth: 64,
-    frameHeight: 64,
+    path: "player/animations/marli-walk-north.png",
+    frameWidth: 80,
+    frameHeight: 46,
   },
   BACK_CARRYING_SPRITESHEET: {
     key: "player_back_carrying",
@@ -71,8 +73,8 @@ export const PLAYER_ASSETS = {
   },
   FRONT_SPRITESHEET: {
     key: "player_front",
-    path: "player/animations/walk_south.png",
-    frameWidth: 64,
+    path: "player/animations/marli-walk-south.png",
+    frameWidth: 80,
     frameHeight: 47,
   },
   FRONT_CARRYING_SPRITESHEET: {
@@ -83,9 +85,9 @@ export const PLAYER_ASSETS = {
   },
   IDLE_SOUTH_SPRITESHEET: {
     key: "player_idle_south",
-    path: "player/animations/idle_south.png",
-    frameWidth: 64,
-    frameHeight: 45,
+    path: "player/animations/marli-idle-south.png",
+    frameWidth: 80,
+    frameHeight: 47,
   },
   CARRY_IDLE_SOUTH_SPRITESHEET: {
     key: "player_carry_idle_south",
@@ -117,7 +119,7 @@ export const PLAYER_STATS = {
 // PHYSICS
 // ------------------------------------------------------------
 export const PLAYER_PHYSICS = {
-  SCALE: 3.5,
+  SCALE: LayoutConfig.GAME.MAP_SCALE - 0.5,
 
   /**
    * Hitbox size (setSize) for the default (walk/idle/carry/back/front)
@@ -153,7 +155,7 @@ export const PLAYER_PHYSICS = {
    * character's feet (they stop around y=46). Subtracted from the
    * foot-anchored offset so the idle hitbox tracks the sprite, not the canvas.
    */
-  IDLE_FOOT_PADDING: 2,
+  IDLE_FOOT_PADDING: 0,
 
   /**
    * Shifts the sprite 1px lower relative to the foot-anchored hitbox so the
@@ -162,7 +164,7 @@ export const PLAYER_PHYSICS = {
   GROUND_VISUAL_OFFSET: 1,
 
   DAMPING: true,
-  DRAG: { Y: 1, X: 0.0001 },
+  DRAG: { Y: 1, X: 0.000001 },
 
   GRAVITY: {
     X: 0,
@@ -180,10 +182,10 @@ export const PLAYER_PHYSICS = {
 // ------------------------------------------------------------
 export const PLAYER_MOVEMENT = {
   /** Normal horizontal acceleration */
-  WALK_ACCELERATION: 90,
+  WALK_ACCELERATION: 150,
 
   /** Vertical jump velocity */
-  JUMP_VELOCITY_Y: -1270,
+  JUMP_VELOCITY_Y: -1400,
 
   /** Vertical speed when climbing ladders */
   CLIMB_SPEED_Y: 600,
@@ -219,15 +221,15 @@ export const PLAYER_ANIMS = {
   IDLE: {
     key: "idle",
     spritesheet: PLAYER_ASSETS.IDLE_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5],
-    frameRate: 7,
+    frames: [0, 1, 2, 3],
+    frameRate: 6,
     repeat: -1,
   },
   WALK: {
     key: "walk",
     spritesheet: PLAYER_ASSETS.WALK_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
-    frameRate: 15,
+    frames: [0, 1, 2, 3, 4, 5],
+    frameRate: 10,
     repeat: -1,
   },
   CARRY_IDLE: {

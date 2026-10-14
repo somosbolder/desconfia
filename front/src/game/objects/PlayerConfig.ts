@@ -134,26 +134,27 @@ export const PLAYER_PHYSICS = {
   },
 
   /**
-   * carrying_jump.png's frame canvas (64px tall) is taller than the other
-   * carry frames (45-46px) to fit the raised jump pose, which leaves ~10px
-   * of transparent padding below the character's feet. Subtracted from the
-   * foot-anchored offset so the hitbox tracks the sprite, not the canvas.
+   * Transparent padding below the character's feet in the carry-jump frames.
+   * Subtracted from the foot-anchored offset so the hitbox tracks the sprite,
+   * not the canvas. marli-carrying-jump.png shares the other carry frames'
+   * 47px canvas with the feet on its bottom edge, so there is none to remove.
    */
-  CARRY_JUMP_FOOT_PADDING: 10,
+  CARRY_JUMP_FOOT_PADDING: 0,
 
   /**
-   * Total vertical padding baked into carrying_jump.png's 64px-tall canvas
-   * (~9px above, ~10px below the character) versus the other carry frames'
-   * tight 45-46px canvas. Subtracted from the frame height anywhere the
-   * carried item's offset is derived from it, so the item doesn't jump
-   * further from the player just because that texture's canvas is taller.
+   * Extra vertical padding in the carry-jump canvas versus the other carry
+   * frames. Subtracted from the frame height anywhere the carried item's
+   * offset is derived from it, so the item doesn't jump further from the
+   * player just because that texture's canvas is taller.
+   * marli-carrying-jump.png is as tall as the other carry frames (47px).
    */
-  CARRY_JUMP_CANVAS_PADDING: 18,
+  CARRY_JUMP_CANVAS_PADDING: 0,
 
   /**
-   * idle.png's 48px-tall canvas leaves ~2px of transparent padding below the
-   * character's feet (they stop around y=46). Subtracted from the
-   * foot-anchored offset so the idle hitbox tracks the sprite, not the canvas.
+   * Transparent padding below the character's feet in the idle frames.
+   * Subtracted from the foot-anchored offset so the idle hitbox tracks the
+   * sprite, not the canvas. marli-idle.png's feet sit on the bottom edge of
+   * its 46px canvas, so there is none to remove.
    */
   IDLE_FOOT_PADDING: 0,
 

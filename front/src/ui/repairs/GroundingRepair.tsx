@@ -148,7 +148,6 @@ function EvidenceCarousel({
     <Box
       onPointerDownCapture={onInteract}
       sx={{
-        mt: 1.5,
         display: "flex",
         alignItems: "center",
         gap: 1,
@@ -188,14 +187,14 @@ function EvidenceCarousel({
                   sx={{
                     minWidth: 0,
                     flex: `0 0 ${100 / slides.length}%`,
-                    p: 0.75,
+                    p: 0.5,
                     transition: "opacity 150ms",
                   }}
                 >
                   <Box
                     sx={{
                       display: "flex",
-                      height: 48,
+                      height: 36,
                       alignItems: "center",
                       justifyContent: "center",
                       borderRadius: REPAIR_RADIUS.md,
@@ -338,7 +337,8 @@ export function GroundingRepair({
     <Box
       sx={{
         display: "flex",
-        height: "100%",
+        // Lets the panel shrink inside the modal and scroll on short screens.
+        minHeight: 0,
         flexDirection: "column",
         gap: 2.5,
         overflowY: "auto",
@@ -358,12 +358,11 @@ export function GroundingRepair({
         sx={{
           mx: "auto",
           width: "100%",
-          maxWidth: 768,
+          // maxWidth: 1024,
           display: "flex",
           flexDirection: "column",
-          gap: 3,
+          gap: 1.5,
           px: 1,
-          textAlign: "center",
         }}
       >
         {claims.map((c, i) => {
@@ -378,11 +377,23 @@ export function GroundingRepair({
               ref={(el: HTMLElement | null) => {
                 nodes.current[i] = el;
               }}
+              // Claim and carousel share a row, so the list fits the modal
+              // without scrolling. Narrow screens stack them again.
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "1fr minmax(360px, 2fr)",
+                },
+                alignItems: "center",
+                gap: { xs: 1, sm: 2 },
+              }}
             >
               <Box
                 component="p"
                 sx={{
                   m: 0,
+                  textAlign: { xs: "center", sm: "left" },
                   fontSize: "0.875rem",
                   transition: "color 150ms",
                   color: isWrong ? rc("destructive") : rc("foreground"),
@@ -407,11 +418,13 @@ export function GroundingRepair({
       <Box
         sx={{
           mx: "auto",
-          display: "flex",
+          width: "100%",
           maxWidth: 768,
+          display: "flex",
           flexDirection: "column",
           alignItems: "center",
           gap: 1.5,
+          px: 1,
           textAlign: "center",
         }}
       >

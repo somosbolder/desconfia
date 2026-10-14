@@ -33,7 +33,7 @@ services:
         - NGINX_CONFIG=nginx.production.conf
     environment:
       - FRONTEND_PORT=${FRONTEND_PORT:-3000}
-    image: iss-nginx:latest
+    image: desconfia-nginx:latest
     # Bound to localhost: cloudflared reaches nginx over the frontend network,
     # and a public port would expose the site by IP, bypassing the tunnel.
     ports:
@@ -67,7 +67,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/bolder42/iss-front:${IMAGE_TAG:-main}
+    image: ghcr.io/bolder42/desconfia-front:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     environment:

@@ -8,11 +8,11 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  FRONT_IMAGE: ghcr.io/bolder42/iss-front
+  FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
 
 jobs:
   build-and-push:
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     permissions:
       contents: read
       packages: write
@@ -59,7 +59,7 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     steps:
       - name: Trigger Coolify staging deploy
         env:

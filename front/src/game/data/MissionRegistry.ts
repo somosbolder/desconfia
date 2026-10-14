@@ -2,7 +2,7 @@ import type { MissionDef } from "../types/GameDataTypes";
 
 /**
  * Required info keys per mission. A mission is completed once every key
- * is collected. The ISS has no missions yet.
+ * is collected. DesconfIA has no missions yet.
  */
 export const MissionRequirements: { id: string; requiredInfos: string[] }[] =
   [];

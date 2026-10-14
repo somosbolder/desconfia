@@ -51,7 +51,7 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
 - Arquivos:
   - `assets/player/animations/climbing.png`, `carrying_north_walk.png`, `carrying_south_walk.png`, `carrying_south_idle.png`
   - `assets/npcs/04_npc_female/idle.png`
-  - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no ISS
+  - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no DesconfIA
   - `assets/misc/exclamation.png`, `questionmark-spritesheet.png`, `star.png`
 
 ## Atenção para uso comercial
@@ -61,7 +61,7 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
 O `ASSETS-LICENSE.md` do gameplate, §5, lista estes arquivos como não liberados para uso comercial.
 
 - `assets/sound/sfx/camera.click.wav`. A licença Sampling+ não permite uso comercial do trecho sem transformação. O jogo toca o som em `front/src/game/systems/CollectibleSystem.ts` ao coletar um item.
-- `hmmm.wav por agent vivid`, Sampling+. A matriz do gameplate não liga o crédito a nenhum arquivo. O som pode estar entre os `clue.inspect_*.mp3` do ISS.
+- `hmmm.wav por agent vivid`, Sampling+. A matriz do gameplate não liga o crédito a nenhum arquivo. O som pode estar entre os `clue.inspect_*.mp3` do DesconfIA.
 
 ### Licença não determinada
 

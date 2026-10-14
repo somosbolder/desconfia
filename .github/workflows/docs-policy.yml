@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   docs-policy:
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     steps:
       - name: Checkout
         uses: actions/checkout@v4

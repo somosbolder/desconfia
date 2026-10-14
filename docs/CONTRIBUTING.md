@@ -9,6 +9,7 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
 - [Idioma](#idioma)
 - [Escrita](#escrita)
 - [Documentação](#documentação)
+  - [Documentação no PR](#documentação-no-pr)
 - [Fluxo de desenvolvimento](#fluxo-de-desenvolvimento)
   - [1. Criação de branch](#1-criação-de-branch)
   - [2. Alterações](#2-alterações)
@@ -62,6 +63,44 @@ A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto
 - **Na divergência, o Drive vence.** Atualize o espelho, não o contrário
 - **Documentos sobre o código nascem no repositório.** Stack, arquitetura, CONTRIBUTING e AGENTS não têm original no Drive
 - **Todo documento aparece no [INDEX](./INDEX.md)**, com o link do original no Drive
+
+### Documentação no PR
+
+Todo PR que muda o comportamento do código atualiza a documentação afetada no mesmo PR. Para decidir, pergunte: depois do merge, quem ler a documentação vai encontrar algo diferente do código? Se sim, a documentação muda no mesmo PR.
+
+| Precisa de documentação | Não precisa |
+|---|---|
+| Comando, variável de ambiente, porta ou workflow novo, renomeado ou removido | Fix que faz o código seguir a documentação |
+| Pasta, módulo ou fronteira nova, como uma cena ou um sistema | Refatoração sem mudança de comportamento |
+| Evento do PostHog novo, renomeado ou com propriedade nova | PR só de teste |
+| Mudança no formato do conteúdo das fases | Formatação e lint |
+| Dependência nova ou versão major | Fix de algo que a documentação não descreve |
+| Fix em que a documentação estava errada, não o código | |
+
+O check `Docs policy` falha quando o PR muda `front/src`, `front/public/assets/data`, `nginx/`, `compose.*.yaml`, `Makefile`, `.env.example`, `package.json`, `front/package.json` ou `.github/workflows` e não muda `docs/`, `README.md`, `AGENTS.md` nem `front/AGENTS.md`. O check não avalia o conteúdo. Ele só exige que a decisão fique escrita no PR, e quem revisa confere.
+
+O check não roda a regra em dois casos:
+
+- PR com título `refactor`, `test` ou `style`, porque esses tipos não mudam comportamento
+- PR que muda só arquivos `*.test.ts` ou `*.test.tsx`
+
+Quando a mudança não afeta nenhum documento, ou o documento afetado fica no Drive, o corpo do PR diz isso numa linha própria:
+
+- `Documentação: não se aplica, porque` seguido do motivo
+- `Documentação: atualizada no Drive,` seguido do link
+
+O documento que cobre cada parte do código:
+
+| Área | Documento |
+|---|---|
+| `front/src/game`, cenas, sistemas e objetos do Phaser | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
+| `front/src/ui`, `front/src/components` e `front/src/app` | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
+| `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do ISS |
+| Eventos do PostHog | [front/AGENTS.md](../front/AGENTS.md), seção Analytics, e [primeira-fase.md](./produto/primeira-fase.md) |
+| `package.json` e `front/package.json`, versões e dependências | [stack.md](./tecnico/stack.md) |
+| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [README](../README.md), seções Rodar com Docker e Deploy |
+| `.github/workflows`, CI e CD | [README](../README.md), seções Verificações do CI e Deploy, e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
+| Branches, commits, PRs e issues | Este CONTRIBUTING e o [AGENTS.md](../AGENTS.md) |
 
 ## Fluxo de desenvolvimento
 
@@ -163,27 +202,7 @@ chore(ci): adiciona relatório de cobertura de testes
 6. Responda aos comentários e atualize o PR
 7. Faça o merge com "Squash and merge" ou "Rebase and merge". PR de `release/*` ou `hotfix/*` para a `main` e o back-merge da `main` para a `develop` usam "Create a merge commit", para a tag da release apontar para o commit que vai para produção
 
-O repositório não tem template de PR. Sugestão de corpo, apagando as seções que não se aplicam:
-
-```markdown
-## Por quê
-
-O problema que existia antes deste PR.
-
-## O que muda
-
-- Comportamento novo ou corrigido, do ponto de vista de quem usa
-
-## Como testar
-
-1. Passo que o revisor segue para ver a mudança funcionando
-
-## Demo
-
-Vídeo ou prints de antes e depois, só para mudança visível.
-
-Closes #N
-```
+O template em `.github/pull_request_template.md` já traz as seções do corpo: Por quê, O que muda, Como testar, Demo e Documentação. Apague as que não se aplicam.
 
 ### 5. Depois do merge
 
@@ -279,7 +298,7 @@ Todo PR mergeado aparece em um card do board, na coluna de linked PRs.
 - Testes novos para comportamento novo
 - Revisão aprovada
 - Se a mudança é visível: demo (vídeo ou prints de antes e depois) no PR e aprovação de design/produto quando fizer sentido
-- Documentação atualizada quando o comportamento documentado mudou
+- Documentação atualizada quando o comportamento documentado mudou, como pede a seção [Documentação no PR](#documentação-no-pr)
 - PR mergeado e branch apagada
 
 Código mergeado com documentação desatualizada não está pronto.

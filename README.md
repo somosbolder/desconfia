@@ -65,4 +65,6 @@ A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam
 
 ### Produção
 
-O ISS ainda não tem ambiente de produção. O `cd-production.yml` falha de propósito até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir. O processo de release fica na [#150](https://github.com/bolder42/iss/issues/150).
+Produção recebe só releases SemVer, publicadas a partir da `main`. Para abrir uma release, crie a `release/vX.Y.Z` a partir da `develop` e abra o PR para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `iss-front:main` e `iss-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, as janelas de release e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
+
+O ISS ainda não tem ambiente de produção. O deploy falha até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir.

@@ -53,9 +53,9 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     activeMissions: [],
     map: {
       key: "map_level_01",
-      json: "maps/museum-mvp/map.json",
+      json: "maps/archive-mvp/map.json",
       tileset: "tiles_level_01",
-      tilesetImg: "maps/museum-mvp/spritesheet.png",
+      tilesetImg: "maps/archive-mvp/spritesheet.png",
       tilesetName: "archive",
     },
     data: {

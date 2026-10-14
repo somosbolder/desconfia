@@ -122,7 +122,9 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 
 ### Onde entra o conteúdo do ISS
 
-- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`
+- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`. A Fase 1 usa `maps/archive-mvp/`, com tiles de 32px. O `tilesetName` da fase precisa ser igual ao nome do tileset dentro do `map.json`, hoje `archive`
+- **Personagem:** os sprites da Marli ficam em `front/public/assets/player/animations/` e são registrados em `PLAYER_ASSETS` em `front/src/game/objects/PlayerConfig.ts`, com o tamanho de cada frame. O `Player` carrega todas as entradas de `PLAYER_ASSETS`. Ao trocar um sprite, confira os paddings em `PLAYER_PHYSICS`, que descontam o espaço transparente sob os pés para a hitbox seguir o desenho
+- **Câmera:** o zoom e o enquadramento ficam em `LayoutConfig.GAME.CAMERA`, em `front/src/game/constants/LayoutConfig.ts`. O `FOLLOW_OFFSET_Y` é medido em pixels de tela. O `resolveFollowOffsetY`, em `front/src/game/utils/CameraFraming.ts`, converte o valor para o zoom atual e o limita para manter visível o chão sob a personagem. A cena do jogo e os portais usam a mesma função
 - **Missões:** `MissionRequirements` e `MissionRegistry` em `front/src/game/data/MissionRegistry.ts`, ligadas à fase por `activeMissions`
 - **Minijogo:** um valor novo em `InteractiveType`, um handler registrado no `MechanicsManager` e um painel React que conversa pelo EventBus
 - **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled

@@ -2,7 +2,7 @@
 
 O DesconfIA é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
 
-**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/iss/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/iss/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/iss/issues/53), base técnica em [#54](https://github.com/bolder42/iss/issues/54), testes e entrega em [#55](https://github.com/bolder42/iss/issues/55).
+**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/desconfia/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/desconfia/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/desconfia/issues/53), base técnica em [#54](https://github.com/bolder42/desconfia/issues/54), testes e entrega em [#55](https://github.com/bolder42/desconfia/issues/55).
 
 Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
 

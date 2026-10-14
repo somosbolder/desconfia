@@ -1,14 +1,14 @@
 # Arquitetura e estrutura do repositório
 
-> Decisão da spike [#3](https://github.com/bolder42/iss/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
+> Decisão da spike [#3](https://github.com/bolder42/desconfia/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
 >
-> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o DesconfIA terá depois da importação da [#32](https://github.com/bolder42/iss/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
+> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o DesconfIA terá depois da importação da [#32](https://github.com/bolder42/desconfia/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
 
 ## Decisão
 
-O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/iss/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
+O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/desconfia/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
 
-O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
+O código entra no `bolder42/desconfia` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
 
 ## Respostas da spike
 
@@ -23,7 +23,7 @@ O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit
 ## Estrutura
 
 ```
-iss/
+desconfia/
 ├── front/                    # workspace Next.js
 │   ├── src/
 │   │   ├── app/              # rotas do App Router
@@ -54,12 +54,12 @@ iss/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, iss]`, num runner registrado só no repositório `bolder42/iss`. O registro está na [#148](https://github.com/bolder42/iss/issues/148).
+Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148). A troca do nome do runner, do usuário e do serviço para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186).
 
 | Item | Valor |
 |---|---|
 | Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-iss`, com a label `iss` |
+| Runner | `contabo-iss`, com as labels `iss` e `desconfia` |
 | Usuário | `iss-runner`, sem sudo |
 | Pasta | `/home/iss-runner/actions-runner` |
 | Serviço | `actions.runner.bolder42-iss.contabo-iss.service` |
@@ -98,9 +98,9 @@ systemctl --user -M iss-runner@ restart docker.service
 | `README.md` | Reescrito para o DesconfIA |
 | `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do DesconfIA quando os eventos da fase forem definidos |
 | `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O DesconfIA já tem os seus |
-| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/iss/issues/54). Ver a seção abaixo |
+| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/desconfia/issues/54). Ver a seção abaixo |
 
-O `back/`, o `back/AGENTS.md` e a skill de NestJS entraram na importação e saíram na [#116](https://github.com/bolder42/iss/issues/116).
+O `back/`, o `back/AGENTS.md` e a skill de NestJS entraram na importação e saíram na [#116](https://github.com/bolder42/desconfia/issues/116).
 
 ## O que sai da Rouanet na limpeza
 
@@ -172,7 +172,7 @@ Por causa dessa troca, a maior parte dos patches do front não aplica. Patches d
 
 ### Peças removidas que a matriz 7.1 manda adaptar
 
-A limpeza da [#69](https://github.com/bolder42/iss/issues/69), no PR [#70](https://github.com/bolder42/iss/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
 
 | Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
 |---|---|---|

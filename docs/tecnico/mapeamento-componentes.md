@@ -1,6 +1,6 @@
 # Mapeamento de componentes e assets reutilizáveis (Task #28)
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) produzido para a [issue #28](https://github.com/bolder42/iss/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
+> Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) produzido para a [issue #28](https://github.com/bolder42/desconfia/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
 >
 > **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
 >

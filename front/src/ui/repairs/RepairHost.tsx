@@ -19,6 +19,9 @@ const REPAIR_PANELS: Record<RepairKind, ComponentType<RepairPanelProps>> = {
   verification: VerificationRepair,
 };
 
+// Panels with a fixed layout that leaves free space in a full-height modal.
+const FIT_CONTENT: ReadonlySet<RepairKind> = new Set(["grounding"]);
+
 /**
  * Opens the terminal the game asked for through the UI store, and reports
  * attempts, completion and closing back to the game through the EventBus.
@@ -63,6 +66,7 @@ export function RepairHost() {
         label={active.content[active.kind].terminal}
         closeLabel="Fechar"
         onClose={close}
+        fitContent={FIT_CONTENT.has(active.kind)}
       >
         <Panel
           instanceId={active.instanceId}

@@ -2,6 +2,8 @@
 
 > Espelha o [briefing da Task #27](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit), de 21/09/2026. O Drive é a fonte oficial; em caso de divergência, ele prevalece até este arquivo ser atualizado. Épico: [#52](https://github.com/bolder42/iss/issues/52).
 >
+> **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
+>
 > **Status na origem:** pronto para aprovação de produto (Ana), com riscos não testados registrados.
 >
 > **Atualização de 25/09:** a [narrativa da Marli](../design/narrativa.md) substituiu a persona Rafael e o cenário "Quality Gate" de comunicação executiva descritos abaixo. Continuam valendo o resultado de aprendizagem, a rubrica e o escopo. O fluxo do jogador e os eventos de instrumentação desta página são do cenário antigo e serão refeitos na [#43](https://github.com/bolder42/iss/issues/43) e na [#35](https://github.com/bolder42/iss/issues/35).

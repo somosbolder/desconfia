@@ -52,10 +52,11 @@ Vale para issues, comentários, PRs, documentos em `docs/` e documentos no Drive
 - **Uma ideia por frase.** Corte parágrafos de contexto que não mudam o que alguém vai fazer
 - **Decisões juntas.** Num documento com decisões pendentes, todas ficam numa única seção "Decisões em aberto", com as opções de cada uma
 - **Nada vago.** Cada item precisa ser verificável por quem lê. "Melhorar a UI" e "task bem definida" não dizem o que fazer
+- **Nome do jogo.** Escreva DesconfIA, com "IA" em maiúsculas. Em nome de branch, slug, pacote, imagem e outros identificadores, o nome vai em minúsculas: `desconfia`. O prefixo `[ISS-26]` dos documentos do Drive e o nome do ISS Board continuam como estão
 
 ## Documentação
 
-A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o ISS como produto.
+A documentação oficial do DesconfIA fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
 
 - **Documento novo nasce no Drive.** Produto, design, pesquisa, planejamento e cerimônias são escritos primeiro no Drive, na pasta do assunto. Entregas de task vão para a pasta Delivery com o nome `[ISS-26][Task N] Título`
 - **O espelho vem depois.** Um documento do Drive ganha espelho em `docs/` quando afeta o código ou o produto. Pesquisa bruta, atas e cerimônias ficam só no Drive
@@ -95,7 +96,7 @@ O documento que cobre cada parte do código:
 |---|---|
 | `front/src/game`, cenas, sistemas e objetos do Phaser | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
 | `front/src/ui`, `front/src/components` e `front/src/app` | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
-| `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do ISS |
+| `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do DesconfIA |
 | Eventos do PostHog | [front/AGENTS.md](../front/AGENTS.md), seção Analytics, e [primeira-fase.md](./produto/primeira-fase.md) |
 | `package.json` e `front/package.json`, versões e dependências | [stack.md](./tecnico/stack.md) |
 | `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [README](../README.md), seções Rodar com Docker e Deploy |

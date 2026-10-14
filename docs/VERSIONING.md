@@ -1,6 +1,6 @@
 # Versionamento e release
 
-Como o ISS numera versões, abre releases e publica em produção. Adaptado do `docs/pt-BR/VERSIONING.md` do [Guardião da Cultura](https://github.com/Labs-de-Games/guardiao-da-cultura). O ISS não tem back nem banco, então os passos de backup e de migração do Guardião não entram.
+Como o DesconfIA numera versões, abre releases e publica em produção. Adaptado do `docs/pt-BR/VERSIONING.md` do [Guardião da Cultura](https://github.com/Labs-de-Games/guardiao-da-cultura). O DesconfIA não tem back nem banco, então os passos de backup e de migração do Guardião não entram.
 
 ## Ambientes
 
@@ -13,7 +13,7 @@ O `cd-production.yml` falha se for disparado de qualquer branch que não seja a 
 
 ## Números de versão
 
-O ISS segue o [Semantic Versioning](https://semver.org/lang/pt-BR/), no formato `MAJOR.MINOR.PATCH`.
+O DesconfIA segue o [Semantic Versioning](https://semver.org/lang/pt-BR/), no formato `MAJOR.MINOR.PATCH`.
 
 - **MAJOR** sobe quando a versão nova quebra algo que o jogador ou quem integra o jogo já usa, como o progresso salvo no navegador
 - **MINOR** sobe quando entra funcionalidade nova compatível, como uma fase ou um minijogo
@@ -32,7 +32,7 @@ Toda release publicada ganha uma tag imutável `vX.Y.Z` no commit de merge da `m
 
 ## Janelas de release
 
-Por enquanto, o ISS usa as janelas do Guardião, no horário de Brasília.
+Por enquanto, o DesconfIA usa as janelas do Guardião, no horário de Brasília.
 
 | Tipo | Dias | Horário |
 |---|---|---|

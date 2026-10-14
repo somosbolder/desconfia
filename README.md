@@ -1,4 +1,4 @@
-# ISS
+# DesconfIA
 
 Jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o código dela.
 
@@ -14,7 +14,7 @@ A documentação começa em [docs/INDEX.md](./docs/INDEX.md). A stack está em [
 
 ## Origem do código
 
-Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a [arquitetura](./docs/tecnico/arquitetura.md#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do ISS.
+Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a [arquitetura](./docs/tecnico/arquitetura.md#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do DesconfIA.
 
 Para comparar com o upstream ou trazer uma correção, adicione o remote:
 
@@ -69,4 +69,4 @@ A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam
 
 Produção recebe só releases SemVer, publicadas a partir da `main`. Para abrir uma release, crie a `release/vX.Y.Z` a partir da `develop` e abra o PR para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `iss-front:main` e `iss-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, as janelas de release e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
-O ISS ainda não tem ambiente de produção. O deploy falha até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir.
+O DesconfIA ainda não tem ambiente de produção. O deploy falha até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir.

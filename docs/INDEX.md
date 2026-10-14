@@ -1,10 +1,10 @@
-# Documentação do ISS
+# Documentação do DesconfIA
 
-O ISS é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
+O DesconfIA é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
 
 **Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/iss/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/iss/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/iss/issues/53), base técnica em [#54](https://github.com/bolder42/iss/issues/54), testes e entrega em [#55](https://github.com/bolder42/iss/issues/55).
 
-Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o ISS como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
+Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
 
 ## Por onde começar
 
@@ -20,7 +20,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 |---|---|---|
 | **Produto** | | |
 | [produto/primeira-fase.md](./produto/primeira-fase.md) | O que entra na primeira fase e como medir se o jogador aprendeu | Briefing Task #27 (espelho) |
-| [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao ISS, escopo do MVP | PRD de Escopo (resumo) |
+| [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao DesconfIA, escopo do MVP | PRD de Escopo (resumo) |
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
 | [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Task 43, espelho |
@@ -28,8 +28,8 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
-| [tecnico/stack.md](./tecnico/stack.md) | Stack do ISS, com as versões reais da base herdada | Repositório (#2) |
-| [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → ISS, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
+| [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |
+| [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → DesconfIA, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
@@ -112,7 +112,7 @@ Registro de gestão do projeto. Nada disso está reproduzido no repositório.
 | Documento | Por que importa |
 |---|---|
 | [[Labs Rouanet] GDD Full](https://docs.google.com/presentation/d/1xH7OaH1OdaJa8IiABA7mDqxg8b9cPHy7ax929vsVA2M/edit) (slides) | Core loop, progressão, pistas e quiz de origem da Rouanet |
-| [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o ISS subproduto da Rouanet |
+| [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o DesconfIA subproduto da Rouanet |
 | [Anotações da daily de 28/09](https://docs.google.com/document/d/1JExSqOsS0djWsloNR8HRE0_ZpvsgWHE6uS4x2-zvqRw/edit) | Demonstração do protótipo no Lovable com os 3 reparos e a supervisão final |
 | [[Bolder] To-dos pré-férias](https://docs.google.com/document/d/1nmw4uhjdfaAss-wZZ3cpqYG9Cb-thAxFYUMzhulQQmE/edit) | Responsabilidades e entregas do épico #26 |
 

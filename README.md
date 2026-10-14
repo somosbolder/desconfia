@@ -57,16 +57,16 @@ O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push fa
 
 ## Deploy
 
-Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/iss-front` e disparam o deploy no Coolify por webhook. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e disparam o deploy no Coolify por webhook. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
 
 ### Homologação
 
-Todo merge na `develop` roda o `cd-staging.yml`. Ele publica a imagem como `iss-front:develop` e `iss-front:develop-<sha curto>` e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
+Todo merge na `develop` roda o `cd-staging.yml`. Ele publica a imagem como `desconfia-front:develop` e `desconfia-front:develop-<sha curto>` e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
 
-A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam na [#72](https://github.com/bolder42/iss/issues/72). Até ele existir, o passo de deploy falha porque faltam os secrets `COOLIFY_WEBHOOK_URL_STAGING` e `COOLIFY_TOKEN`.
+A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam na [#72](https://github.com/bolder42/desconfia/issues/72). Até ele existir, o passo de deploy falha porque faltam os secrets `COOLIFY_WEBHOOK_URL_STAGING` e `COOLIFY_TOKEN`.
 
 ### Produção
 
-Produção recebe só releases SemVer, publicadas a partir da `main`. Para abrir uma release, crie a `release/vX.Y.Z` a partir da `develop` e abra o PR para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `iss-front:main` e `iss-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, as janelas de release e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
+Produção recebe só releases SemVer, publicadas a partir da `main`. Para abrir uma release, crie a `release/vX.Y.Z` a partir da `develop` e abra o PR para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `desconfia-front:main` e `desconfia-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, as janelas de release e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
 O DesconfIA ainda não tem ambiente de produção. O deploy falha até o secret `COOLIFY_WEBHOOK_URL_PRODUCTION` existir.

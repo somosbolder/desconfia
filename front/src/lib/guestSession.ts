@@ -1,4 +1,4 @@
-const GUEST_SESSION_ID_KEY = "gp_fallback_guest_id";
+const GUEST_SESSION_ID_KEY = "desconfia_fallback_guest_id";
 
 function sanitize(id: string | null | undefined): string {
   return typeof id === "string" ? id.trim() : "";

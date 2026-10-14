@@ -4,6 +4,7 @@ import { type ComponentType, useCallback } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import type { RepairKind } from "@/shared/repairs/content";
+import { ErrorBoundary } from "@/ui/panels/ErrorBoundary";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
 import { GroundingRepair } from "./GroundingRepair";
@@ -17,6 +18,9 @@ const REPAIR_PANELS: Record<RepairKind, ComponentType<RepairPanelProps>> = {
   grounding: GroundingRepair,
   verification: VerificationRepair,
 };
+
+// Panels with a fixed layout that leaves free space in a full-height modal.
+const FIT_CONTENT: ReadonlySet<RepairKind> = new Set(["grounding"]);
 
 /**
  * Opens the terminal the game asked for through the UI store, and reports
@@ -53,20 +57,24 @@ export function RepairHost() {
 
   if (!active) return null;
 
+  // A crash closes the terminal the same way ESC does, so the game resumes
+  // its physics. The key gives each opening a clean boundary.
   const Panel = REPAIR_PANELS[active.kind];
   return (
-    <RepairModal
-      label={active.content[active.kind].terminal}
-      closeLabel="Fechar"
-      onClose={close}
-    >
-      <Panel
-        key={active.instanceId}
-        instanceId={active.instanceId}
-        content={active.content}
-        onAttempt={onAttempt}
-        onSolved={onSolved}
-      />
-    </RepairModal>
+    <ErrorBoundary key={active.instanceId} fallback={null} onError={close}>
+      <RepairModal
+        label={active.content[active.kind].terminal}
+        closeLabel="Fechar"
+        onClose={close}
+        fitContent={FIT_CONTENT.has(active.kind)}
+      >
+        <Panel
+          instanceId={active.instanceId}
+          content={active.content}
+          onAttempt={onAttempt}
+          onSolved={onSolved}
+        />
+      </RepairModal>
+    </ErrorBoundary>
   );
 }

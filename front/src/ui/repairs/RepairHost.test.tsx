@@ -15,8 +15,15 @@ jest.mock("./PromptRepair", () => ({
   ),
 }));
 
+jest.mock("./GroundingRepair", () => ({
+  GroundingRepair: () => {
+    throw new Error("panel crashed");
+  },
+}));
+
 const content = {
   prompt: { terminal: "Terminal de Instruções" },
+  grounding: { terminal: "Terminal de Evidências" },
 } as unknown as RepairContentBundle;
 
 describe("RepairHost", () => {
@@ -47,6 +54,26 @@ describe("RepairHost", () => {
     ]);
     expect(useGameUIStore.getState().activeRepair).toBeNull();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    emit.mockRestore();
+  });
+
+  it("closes the repair when the panel crashes, so the game resumes", () => {
+    const emit = jest.spyOn(EventBus, "emit");
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    useGameUIStore
+      .getState()
+      .openRepair({ instanceId: "PH_2", kind: "grounding", content });
+    render(<RepairHost />);
+
+    expect(emit).toHaveBeenCalledWith("repair:close", {
+      instanceId: "PH_2",
+      kind: "grounding",
+    });
+    expect(useGameUIStore.getState().activeRepair).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    consoleError.mockRestore();
     emit.mockRestore();
   });
 });

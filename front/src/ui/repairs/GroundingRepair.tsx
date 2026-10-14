@@ -1,19 +1,460 @@
 "use client";
 
-import { Box } from "@mui/material";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { Box, ButtonBase } from "@mui/material";
+import useEmblaCarousel from "embla-carousel-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { RepairHeader } from "./primitives";
-import { rc } from "./repairTokens";
+import type { GroundingContent } from "@/shared/repairs/content";
+
+import { RepairButton, RepairHeader, SourcesPanel } from "./primitives";
+import { takeKey, useRepairKeys } from "./RepairKeys";
+import {
+  cursorOutline,
+  REPAIR_ANIMATIONS,
+  REPAIR_FONTS,
+  REPAIR_RADIUS,
+  rc,
+} from "./repairTokens";
 import type { RepairPanelProps } from "./types";
+import { useRepairProgress } from "./useRepairProgress";
+import { type EmblaApi, useSlideOpacity } from "./useSlideOpacity";
 
-// Placeholder until this terminal is implemented in its own issue.
-export function GroundingRepair({ content }: RepairPanelProps) {
-  const { terminal, title } = content.grounding;
+type Answers = Record<string, string | undefined>;
+type Slide = { key: string; label: string; target: string | undefined };
+
+/** Target that means "no source backs this claim". It gets the warning tone. */
+const NO_EVIDENCE_ID = "nenhuma";
+
+// Carousel order: the empty slide sits in the middle, so every row starts
+// without an answer.
+function buildSlides(content: GroundingContent): Slide[] {
+  const targets = content.targets.map((t) => ({
+    key: t.id,
+    label: t.label,
+    target: t.id,
+  }));
+  const middle = Math.floor(targets.length / 2);
+  return [
+    ...targets.slice(0, middle),
+    { key: "vazio", label: content.emptyLabel, target: undefined },
+    ...targets.slice(middle),
+  ];
+}
+
+function slideTone(slide: Slide, center: boolean) {
+  if (slide.target === undefined) {
+    return center
+      ? {
+          borderStyle: "dashed",
+          borderColor: rc("empty"),
+          bgcolor: rc("empty", 0.15),
+          color: rc("empty"),
+        }
+      : {
+          borderStyle: "dashed",
+          borderColor: rc("border"),
+          color: rc("mutedForeground"),
+        };
+  }
+  if (!center) {
+    return {
+      borderColor: rc("border"),
+      bgcolor: rc("card"),
+      color: rc("mutedForeground"),
+    };
+  }
+  return slide.target === NO_EVIDENCE_ID
+    ? {
+        borderColor: rc("warning"),
+        bgcolor: rc("warning", 0.2),
+        color: rc("warning"),
+      }
+    : {
+        borderColor: rc("primary"),
+        bgcolor: rc("primary", 0.2),
+        color: rc("primary"),
+      };
+}
+
+const arrowSx = {
+  display: "flex",
+  width: 32,
+  height: 32,
+  flexShrink: 0,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: REPAIR_RADIUS.md,
+  color: rc("mutedForeground"),
+  transition: "color 150ms, background-color 150ms",
+  "&:hover": { bgcolor: rc("primary", 0.1), color: rc("primary") },
+} as const;
+
+function EvidenceCarousel({
+  slides,
+  startIndex,
+  wrong,
+  focused,
+  onChange,
+  onApi,
+  onInteract,
+}: {
+  slides: Slide[];
+  startIndex: number;
+  wrong: boolean;
+  focused: boolean;
+  onChange: (target: string | undefined) => void;
+  onApi: (api: EmblaApi | undefined) => void;
+  onInteract: () => void;
+}) {
+  // The start index comes from the saved answer, which changes on every
+  // pick. Read once: new options make Embla reinit, which skips the slide
+  // animation and resets a drag in progress.
+  const [initialIndex] = useState(startIndex);
+  const [emblaRef, api] = useEmblaCarousel({
+    loop: true,
+    align: "center",
+    startIndex: initialIndex,
+  });
+  const [selected, setSelected] = useState(initialIndex);
+
+  // The slides exactly fill the visible width, and Embla turns the loop off
+  // when nothing is left over. A second copy keeps the row turning like a wheel.
+  const track = ["a", "b"].flatMap((copy) =>
+    slides.map((slide) => ({ ...slide, trackKey: `${slide.key}-${copy}` })),
+  );
+
+  useSlideOpacity(api);
+
+  useEffect(() => {
+    onApi(api);
+  }, [api, onApi]);
+
+  useEffect(() => {
+    if (!api) return;
+    const onSelect = () => {
+      const index = api.selectedScrollSnap() % slides.length;
+      setSelected(index);
+      onChange(slides[index]?.target);
+    };
+    api.on("select", onSelect);
+    return () => {
+      api.off("select", onSelect);
+    };
+  }, [api, onChange, slides]);
+
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <RepairHeader terminal={terminal} title={title} />
-      <Box component="p" sx={{ m: 0, color: rc("mutedForeground") }}>
-        Reparo em construção.
+    <Box
+      onPointerDownCapture={onInteract}
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        borderRadius: REPAIR_RADIUS.md,
+        transition: "all 150ms",
+        ...(focused && cursorOutline(4)),
+      }}
+    >
+      <ButtonBase
+        aria-label="Anterior"
+        onClick={() => api?.scrollPrev()}
+        sx={arrowSx}
+      >
+        <ChevronLeftIcon />
+      </ButtonBase>
+
+      <Box
+        sx={{
+          flex: 1,
+          overflow: "hidden",
+          borderRadius: REPAIR_RADIUS.md,
+          border: "1px solid",
+          borderColor: wrong ? rc("destructive") : rc("border"),
+          bgcolor: rc("surface"),
+          ...(wrong && { animation: REPAIR_ANIMATIONS.shake }),
+        }}
+      >
+        <Box ref={emblaRef} sx={{ cursor: "grab" }}>
+          <Box sx={{ display: "flex", touchAction: "pan-y" }}>
+            {track.map((slide, i) => {
+              const center = i % slides.length === selected;
+              return (
+                <Box
+                  key={slide.trackKey}
+                  // Embla already drops the click that follows a drag.
+                  onClick={() => api?.scrollTo(i)}
+                  sx={{
+                    minWidth: 0,
+                    flex: `0 0 ${100 / slides.length}%`,
+                    p: 0.5,
+                    transition: "opacity 150ms",
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: "flex",
+                      height: 36,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: REPAIR_RADIUS.md,
+                      border: "1px solid",
+                      px: 0.5,
+                      textAlign: "center",
+                      fontFamily: REPAIR_FONTS.mono,
+                      fontSize: "0.62rem",
+                      lineHeight: 1.25,
+                      letterSpacing: "0.1em",
+                      userSelect: "none",
+                      ...slideTone(slide, center),
+                    }}
+                  >
+                    {slide.label}
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
+        </Box>
+      </Box>
+
+      <ButtonBase
+        aria-label="Próximo"
+        onClick={() => api?.scrollNext()}
+        sx={arrowSx}
+      >
+        <ChevronRightIcon />
+      </ButtonBase>
+    </Box>
+  );
+}
+
+export function GroundingRepair({
+  instanceId,
+  content,
+  onAttempt,
+  onSolved,
+}: RepairPanelProps) {
+  const grounding = content.grounding;
+  const { claims } = grounding;
+  const [slides] = useState(() => buildSlides(grounding));
+  const emptyIndex = slides.findIndex((s) => s.target === undefined);
+
+  const [answers, setAnswers] = useRepairProgress<Answers>(
+    instanceId,
+    () => ({}),
+  );
+  const [wrong, setWrong] = useState<string[]>([]);
+
+  // Keyboard cursor: 0..n-1 are the claims, n is the confirm button.
+  const [cursor, setCursor] = useState(0);
+  const CONFIRM = claims.length;
+  const apis = useRef<(EmblaApi | undefined)[]>([]);
+  const nodes = useRef<(HTMLElement | null)[]>([]);
+  const apiSetters = useRef<((api: EmblaApi | undefined) => void)[]>([]);
+  const choosers = useRef(new Map<string, (t: string | undefined) => void>());
+
+  const complete = claims.every((c) => answers[c.id]);
+
+  // Stable callbacks per row, so the carousel effects do not rerun each render.
+  function apiSetter(i: number) {
+    let fn = apiSetters.current[i];
+    if (!fn) {
+      fn = (api) => {
+        apis.current[i] = api;
+      };
+      apiSetters.current[i] = fn;
+    }
+    return fn;
+  }
+
+  const chooser = useCallback(
+    (claimId: string) => {
+      let fn = choosers.current.get(claimId);
+      if (!fn) {
+        fn = (target) => {
+          setAnswers((a) => ({ ...a, [claimId]: target }));
+          setWrong((w) => w.filter((id) => id !== claimId));
+        };
+        choosers.current.set(claimId, fn);
+      }
+      return fn;
+    },
+    [setAnswers],
+  );
+
+  function check() {
+    const misses = claims
+      .filter((c) => answers[c.id] !== c.answer)
+      .map((c) => c.id);
+    onAttempt({ correct: misses.length === 0, wrongCount: misses.length });
+    if (misses.length === 0) {
+      onSolved();
+    } else {
+      setWrong(misses);
+      setCursor(claims.findIndex((c) => misses.includes(c.id)));
+    }
+  }
+
+  useRepairKeys((e) => {
+    const key = e.key.toLowerCase();
+    if (key === "w" || key === "arrowup") {
+      takeKey(e);
+      setCursor((c) => Math.max(0, c - 1));
+      return true;
+    }
+    if (key === "s" || key === "arrowdown") {
+      takeKey(e);
+      setCursor((c) => Math.min(CONFIRM, c + 1));
+      return true;
+    }
+    if (key === "a" || key === "arrowleft") {
+      takeKey(e);
+      apis.current[cursor]?.scrollPrev();
+      return true;
+    }
+    if (key === "d" || key === "arrowright") {
+      takeKey(e);
+      apis.current[cursor]?.scrollNext();
+      return true;
+    }
+    if (key === "enter" || key === " ") {
+      takeKey(e);
+      if (!e.repeat && cursor === CONFIRM && complete) check();
+      return true;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    nodes.current[cursor]?.scrollIntoView?.({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [cursor]);
+
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        // Lets the panel shrink inside the modal and scroll on short screens.
+        minHeight: 0,
+        flexDirection: "column",
+        gap: 2.5,
+        overflowY: "auto",
+        pr: 5,
+        pb: 0.5,
+      }}
+    >
+      <RepairHeader
+        terminal={grounding.terminal}
+        title={grounding.title}
+        instructions={grounding.instructions}
+      />
+
+      <SourcesPanel sources={content.sources} />
+
+      <Box
+        sx={{
+          mx: "auto",
+          width: "100%",
+          // maxWidth: 1024,
+          display: "flex",
+          flexDirection: "column",
+          gap: 1.5,
+          px: 1,
+        }}
+      >
+        {claims.map((c, i) => {
+          const isWrong = wrong.includes(c.id);
+          const answerIndex = slides.findIndex(
+            (s) => s.target !== undefined && s.target === answers[c.id],
+          );
+          return (
+            <Box
+              key={c.id}
+              data-testid={`claim-${c.id}`}
+              ref={(el: HTMLElement | null) => {
+                nodes.current[i] = el;
+              }}
+              // Claim and carousel share a row, so the list fits the modal
+              // without scrolling. Narrow screens stack them again.
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "1fr minmax(360px, 2fr)",
+                },
+                alignItems: "center",
+                gap: { xs: 1, sm: 2 },
+              }}
+            >
+              <Box
+                component="p"
+                sx={{
+                  m: 0,
+                  textAlign: { xs: "center", sm: "left" },
+                  fontSize: "0.875rem",
+                  transition: "color 150ms",
+                  color: isWrong ? rc("destructive") : rc("foreground"),
+                }}
+              >
+                {c.text}
+              </Box>
+              <EvidenceCarousel
+                slides={slides}
+                startIndex={answerIndex >= 0 ? answerIndex : emptyIndex}
+                wrong={isWrong}
+                focused={cursor === i}
+                onChange={chooser(c.id)}
+                onApi={apiSetter(i)}
+                onInteract={() => setCursor(i)}
+              />
+            </Box>
+          );
+        })}
+      </Box>
+
+      <Box
+        sx={{
+          mx: "auto",
+          width: "100%",
+          maxWidth: 768,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 1.5,
+          px: 1,
+          textAlign: "center",
+        }}
+      >
+        <Box
+          ref={(el: HTMLElement | null) => {
+            nodes.current[CONFIRM] = el;
+          }}
+          onPointerDownCapture={() => setCursor(CONFIRM)}
+          sx={{
+            width: "fit-content",
+            borderRadius: REPAIR_RADIUS.md,
+            transition: "all 150ms",
+            ...(cursor === CONFIRM && cursorOutline(4)),
+          }}
+        >
+          <RepairButton disabled={!complete} onClick={check}>
+            {grounding.confirmLabel}
+          </RepairButton>
+        </Box>
+        <Box
+          component="p"
+          sx={{
+            m: 0,
+            fontFamily: REPAIR_FONTS.mono,
+            fontSize: "0.65rem",
+            color: rc("mutedForeground"),
+          }}
+        >
+          {grounding.controls}
+        </Box>
       </Box>
     </Box>
   );

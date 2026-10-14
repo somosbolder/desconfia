@@ -34,6 +34,8 @@ export interface RepairModalProps {
   label: string;
   closeLabel: string;
   onClose: () => void;
+  /** Shrink the panel to its content, up to the full panel height. */
+  fitContent?: boolean;
   children: ReactNode;
 }
 
@@ -47,6 +49,7 @@ export function RepairModal({
   label,
   closeLabel,
   onClose,
+  fitContent = false,
   children,
 }: RepairModalProps) {
   const viewport = useCanvasViewport();
@@ -97,7 +100,9 @@ export function RepairModal({
           sx={{
             position: "relative",
             width: "80%",
-            height: "85%",
+            ...(fitContent
+              ? { height: "auto", maxHeight: "85%" }
+              : { height: "85%" }),
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { Actions } from "../constants/KeyBindings";
+import { resolveFollowOffsetY } from "../utils/CameraFraming";
 import { InteractionComponent } from "./InteractionComponent";
 import type { Player } from "./Player";
 import { PLAYER_ANIMS } from "./PlayerConfig";
@@ -106,7 +107,12 @@ export class Portal extends Phaser.GameObjects.Zone {
             body.reset(target.x - 40, target.y);
           }
 
-          cam.pan(target.x, target.y, 1000, "Sine.easeInOut");
+          cam.pan(
+            target.x,
+            target.y - resolveFollowOffsetY(cam, p),
+            1000,
+            "Sine.easeInOut",
+          );
 
           this.scene.time.delayedCall(1000, () => {
             const frontAnim = p.isCarrying
@@ -151,7 +157,14 @@ export class Portal extends Phaser.GameObjects.Zone {
                 if (body) {
                   body.enable = true;
                 }
-                cam.startFollow(p, true, 0.05, 0.05, -40, 0);
+                cam.startFollow(
+                  p,
+                  true,
+                  0.05,
+                  0.05,
+                  -40,
+                  resolveFollowOffsetY(cam, p),
+                );
                 p.isInDialogue = false;
               },
             });

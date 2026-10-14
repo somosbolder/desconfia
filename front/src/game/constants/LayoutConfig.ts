@@ -112,8 +112,22 @@ export const LayoutConfig = {
     HEIGHT: 1080,
     MAP_SCALE: 6,
     CAMERA: {
-      DIALOGUE_ZOOM: 1.2,
+      DEFAULT_ZOOM: 0.9,
+      DIALOGUE_ZOOM: 0.6,
       DIALOGUE_ZOOM_DURATION: 400,
+
+      /**
+       * How far above the player the camera looks, in *screen* pixels — see
+       * resolveFollowOffsetY, which converts it to world pixels for the
+       * current zoom and caps it so the ground under the player stays framed.
+       */
+      FOLLOW_OFFSET_Y: 140,
+
+      /**
+       * World pixels of ground kept visible below the player's feet when the
+       * follow offset is applied. One scaled tile (32 * MAP_SCALE).
+       */
+      FOLLOW_BOTTOM_MARGIN: 192,
     },
   },
 } as const;

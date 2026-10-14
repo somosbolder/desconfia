@@ -38,6 +38,7 @@ services:
         - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY:-}
         - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST:-https://us.i.posthog.com}
         - RESPONSIVEVOICE_API_KEY=${RESPONSIVEVOICE_API_KEY:-}
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     command: npm run dev
     ports:
       - "${FRONTEND_PORT:-3000}:${FRONTEND_PORT:-3000}"

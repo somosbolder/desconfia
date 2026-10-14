@@ -74,7 +74,7 @@ O repositório tem duas branches fixas:
 | `develop` | Branch padrão, onde o trabalho do dia a dia entra | Qualquer branch de trabalho, e da `main` no back-merge |
 | `main` | Versão de produção | Só da `develop`, de `release/*` e de `hotfix/*` |
 
-Uma correção urgente em produção sai de uma `hotfix/<descricao>` criada da `main`, com PR para a `main`. Depois do merge, um PR da `main` para a `develop` traz a correção de volta.
+Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
 
 O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
 
@@ -106,8 +106,8 @@ Convenções de nome:
 - `refactor/<descricao>` para refatoração
 - `test/<descricao>` para testes
 - `style/<descricao>` para formatação
-- `release/<versao>` para preparar uma release
-- `hotfix/<descricao>` para correção urgente em produção
+- `release/vX.Y.Z` para preparar uma release
+- `hotfix/vX.Y.Z` para correção urgente em produção
 
 O nome usa só letras minúsculas sem acento, números, ponto, hífen e sublinhado depois da barra. Nomes gerados por ferramenta, como `claude/...`, são renomeados antes do push.
 
@@ -161,7 +161,7 @@ chore(ci): adiciona relatório de cobertura de testes
 4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`
 5. Peça revisão ao time
 6. Responda aos comentários e atualize o PR
-7. Faça o merge com "Squash and merge" ou "Rebase and merge"
+7. Faça o merge com "Squash and merge" ou "Rebase and merge". PR de `release/*` ou `hotfix/*` para a `main` e o back-merge da `main` para a `develop` usam "Create a merge commit", para a tag da release apontar para o commit que vai para produção
 
 O repositório não tem template de PR. Sugestão de corpo, apagando as seções que não se aplicam:
 

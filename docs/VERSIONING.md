@@ -1,0 +1,77 @@
+# Versionamento e release
+
+Como o ISS numera versões, abre releases e publica em produção. Adaptado do `docs/pt-BR/VERSIONING.md` do [Guardião da Cultura](https://github.com/Labs-de-Games/guardiao-da-cultura). O ISS não tem back nem banco, então os passos de backup e de migração do Guardião não entram.
+
+## Ambientes
+
+| Ambiente | Branch | Como publica | Versão |
+|---|---|---|---|
+| Homologação | `develop` | `cd-staging.yml`, a cada merge na `develop` | Sem tag. A imagem sai como `develop-<sha curto>` |
+| Produção | `main` | `cd-production.yml`, por disparo manual | Tag SemVer no commit da `main`. A imagem sai como `main-<sha curto>` |
+
+O `cd-production.yml` falha se for disparado de qualquer branch que não seja a `main`.
+
+## Números de versão
+
+O ISS segue o [Semantic Versioning](https://semver.org/lang/pt-BR/), no formato `MAJOR.MINOR.PATCH`.
+
+- **MAJOR** sobe quando a versão nova quebra algo que o jogador ou quem integra o jogo já usa, como o progresso salvo no navegador
+- **MINOR** sobe quando entra funcionalidade nova compatível, como uma fase ou um minijogo
+- **PATCH** sobe quando entra só correção compatível
+
+Enquanto o MAJOR for 0, o jogo está em desenvolvimento, e um MINOR também pode quebrar compatibilidade. A primeira release é a `v0.1.0`, com a Fase 1.
+
+## Branches e tags
+
+- `main` reflete o que está em produção
+- `develop` tem o código mais recente, em validação na homologação
+- `release/vX.Y.Z` prepara uma release. Sai da `develop` e abre PR para a `main`
+- `hotfix/vX.Y.Z` corrige produção com urgência. Sai da `main` e abre PR para a `main`
+
+Toda release publicada ganha uma tag imutável `vX.Y.Z` no commit de merge da `main`. Depois do merge de uma release ou de um hotfix, um PR da `main` para a `develop` traz o merge de volta.
+
+## Janelas de release
+
+Por enquanto, o ISS usa as janelas do Guardião, no horário de Brasília.
+
+| Tipo | Dias | Horário |
+|---|---|---|
+| MINOR ou PATCH | Segunda | 13h a 15h |
+| MINOR ou PATCH | Terça e quinta | 13h a 19h |
+| MAJOR | Quinta | 13h a 15h |
+| Hotfix | Qualquer dia, com aprovação | Logo depois da validação, evitando o fim do dia |
+
+Release fora de hotfix não sai na sexta, em véspera de feriado nem em dia de divulgação pública.
+
+## Como fazer uma release
+
+### Antes
+
+1. Confira que o CI está verde na `develop` e que a homologação roda o código que vai sair
+2. Crie a branch `release/vX.Y.Z` a partir da `develop`
+3. Na branch de release, mova as entradas de `[Não lançado]` do [CHANGELOG](./CHANGELOG.md) para uma seção `[X.Y.Z]` com a data
+4. Abra o PR da `release/vX.Y.Z` para a `main`. A partir daqui, só entram correções da release
+
+### Publicação
+
+1. Faça o merge do PR na `main` com merge commit, para a tag apontar para o commit que vai para produção
+2. Crie a tag `vX.Y.Z` no commit de merge e publique a tag
+3. Rode o workflow CD Production na aba Actions, com a `main` selecionada
+4. Acompanhe o deploy no Coolify até o container do front ficar saudável
+
+### Depois
+
+1. Abra o jogo em produção e jogue a fase do início ao fim como convidado
+2. Confira no PostHog se os eventos da sessão chegaram
+3. Abra um PR da `main` para a `develop` com o merge da release
+
+## Rollback
+
+Volte para a versão anterior quando a release deixar o jogo indisponível sem diagnóstico rápido ou quebrar um fluxo central, como abrir a fase, completar um reparo ou concluir a fase.
+
+1. Abra uma `hotfix/vX.Y.Z` a partir da `main`, com o revert do que quebrou
+2. Faça o merge na `main`, crie a tag e rode o CD Production de novo
+3. Avise o time no canal do projeto
+4. Registre a causa no card da release em até 24 horas
+
+As imagens anteriores continuam no GHCR como `main-<sha curto>`. A tag da release anterior diz qual commit, e portanto qual imagem, estava em produção.

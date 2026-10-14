@@ -67,7 +67,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/bolder42/iss-front:${IMAGE_TAG:-master}
+    image: ghcr.io/bolder42/iss-front:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     environment:

@@ -49,10 +49,8 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
 
 - Crédito: `Guardião da Cultura — Labs de Games / 42 Rio — CC BY 4.0`
 - Arquivos:
-  - `assets/player/animations/`, 14 arquivos
+  - `assets/player/animations/climbing.png`, `carrying_north_walk.png`, `carrying_south_walk.png`, `carrying_south_idle.png`
   - `assets/npcs/04_npc_female/idle.png`
-  - `assets/maps/museum-mvp/spritesheet.png`
-  - `assets/maps/museum-mvp/map.json`, alterado no ISS
   - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no ISS
   - `assets/misc/exclamation.png`, `questionmark-spritesheet.png`, `star.png`
 
@@ -79,7 +77,7 @@ Estes arquivos ficam fora de `front/public/assets/` e não aparecem na matriz do
 - `front/public/favicon.ico`
 - `front/public/images/etiqueta/icon-text-to-speech.svg`
 
-`assets/maps/museum-mvp/INSTRUCTIONS.txt` é o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega o arquivo.
+`assets/maps/archive-mvp/INSTRUCTIONS.txt` é o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega o arquivo.
 
 ### Termos da plataforma não conferidos
 

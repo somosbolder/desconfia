@@ -63,6 +63,7 @@ import type {
 } from "../types/GameDataTypes";
 import type { UserProgressState } from "../types/ProgressionTypes";
 import type { ScoringPayload } from "../types/ScoringTypes";
+import { resolveFollowOffsetY } from "../utils/CameraFraming";
 
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
@@ -731,7 +732,6 @@ export class Game extends Scene implements GameDataAccessor {
       if (source === "puzzle") {
         AudioManager.playSfx("sfx.magnifying.up");
       }
-      this.effects.setZoom(1.2, 400);
     });
 
     this.onSceneEvent(
@@ -750,14 +750,13 @@ export class Game extends Scene implements GameDataAccessor {
         });
 
         this.effects.setZoom(
-          1.0,
+          LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
           LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
         );
         // Play magnifying glass zoom-out sound only for puzzle panels
         if (data?.source === "puzzle") {
           AudioManager.playSfx("sfx.magnifying.down");
         }
-        this.effects.setZoom(1.0, 400);
       },
     );
 
@@ -1217,7 +1216,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupCameras(map?: Phaser.Tilemaps.Tilemap) {
-    this.cameras.main.setZoom(1.0);
+    this.cameras.main.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
@@ -1228,7 +1227,14 @@ export class Game extends Scene implements GameDataAccessor {
       // actually clamps against the full level instead of a tiny top-left box.
       this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
     }
-    this.cameras.main.startFollow(this.player, true, 0.2, 0.2, 0, 140);
+    this.cameras.main.startFollow(
+      this.player,
+      true,
+      0.2,
+      0.2,
+      0,
+      resolveFollowOffsetY(this.cameras.main, this.player),
+    );
     this.levelManager.updateProgress();
   }
 
@@ -1237,6 +1243,15 @@ export class Game extends Scene implements GameDataAccessor {
     const dtClamped = Math.min(delta, 50);
     const adjusted = 1 - (1 - 0.2) ** (dtClamped / NOMINAL_DT);
     this.cameras.main.lerp.set(adjusted, adjusted);
+
+    // Re-resolved every frame: the affordable offset depends on the live zoom
+    // (the dialogue tween moves it) and on the current frame's sprite height.
+    if (this.player) {
+      this.cameras.main.followOffset.y = resolveFollowOffsetY(
+        this.cameras.main,
+        this.player,
+      );
+    }
 
     if (this.isDialogueOpen) {
       const cam = this.cameras.main;

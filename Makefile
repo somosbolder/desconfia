@@ -14,11 +14,25 @@ DC_DEV     = -f compose.development.yaml
 DC_STAGING = -f compose.staging.yaml
 DC_PROD    = -f compose.production.yaml
 
+# Mount points of the dev node_modules volumes. Docker creates missing ones as root.
+DEV_MOUNTS = node_modules front/node_modules
+
+# Host user the dev containers run as, so files on the bind mount keep the host owner.
+# Rootless Docker maps container root to the host user, so the container runs as root there.
+ROOTLESS := $(shell docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless && echo 1)
+ifeq ($(ROOTLESS),1)
+export HOST_UID := 0
+export HOST_GID := 0
+else
+export HOST_UID := $(shell id -u)
+export HOST_GID := $(shell id -g)
+endif
+
 # --- Default Target ---
 .DEFAULT_GOAL := help
 
 # --- Phony Declarations ---
-.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
+.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
 
 # =============================================================================
 # Setup & Installation
@@ -56,9 +70,11 @@ local-front: install ## Run ONLY front locally
 # =============================================================================
 
 development-up: ## Start all dev services (detached)
+	@mkdir -p $(DEV_MOUNTS)
 	@$(DC) $(DC_DEV) up --build -d
 
 development-front: ## Start ONLY front via Docker
+	@mkdir -p $(DEV_MOUNTS)
 	@$(DC) $(DC_DEV) up --build front -d
 
 development-down: ## Stop dev containers
@@ -81,6 +97,11 @@ development-shell-front: ## Shell into front container
 
 development-restart: ## Restart dev containers
 	@$(DC) $(DC_DEV) restart
+
+development-reset: ## Remove dev volumes and give root-owned files back to the host user
+	@$(DC) $(DC_DEV) down -v
+	@docker run --rm -v "$(CURDIR):/app" -w /app node:24.15.0-alpine \
+		find . -path ./.git -prune -o -user root -exec chown $(HOST_UID):$(HOST_GID) {} +
 
 # =============================================================================
 # Staging

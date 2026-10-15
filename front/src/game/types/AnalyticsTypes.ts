@@ -18,6 +18,9 @@ export enum GameEventType {
   REPAIR_STARTED = "repair.started",
   REPAIR_ATTEMPTED = "repair.attempted",
   REPAIR_COMPLETED = "repair.completed",
+  CLUE_OPENED = "clue.opened",
+  FLOOR_PUZZLE_ATTEMPTED = "floor_puzzle.attempted",
+  FLOOR_PUZZLE_COMPLETED = "floor_puzzle.completed",
 
   BADGE_EARNED = "badge.earned",
   BADGE_VIEWED = "badge.viewed",

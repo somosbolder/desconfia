@@ -25,6 +25,7 @@ import {
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
   type LevelDefinition,
+  START_LEVEL_ID,
 } from "../data/LevelConfig";
 import {
   FLOOR_MISSIONS,
@@ -114,7 +115,7 @@ export class Game extends Scene implements GameDataAccessor {
   private floorPuzzles: FloorPuzzleSystem[] = [];
   private sceneEventUnsubs: Array<() => void> = [];
 
-  private levelId: string = "level_01";
+  private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
   public contentData: ContentJson = {
     npcs: {},
@@ -131,15 +132,15 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   init(data?: { levelId: string }) {
-    this.levelId = data?.levelId || "level_01";
+    this.levelId = data?.levelId || START_LEVEL_ID;
     this.levelDef = LEVEL_REGISTRY[this.levelId];
 
     if (!this.levelDef) {
       console.error(
         `[Game] Level definition not found for ID: ${this.levelId}`,
       );
-      this.levelId = "level_01";
-      this.levelDef = LEVEL_REGISTRY.level_01;
+      this.levelId = START_LEVEL_ID;
+      this.levelDef = LEVEL_REGISTRY[START_LEVEL_ID];
     }
 
     // Reset state for scene restarts

@@ -1,4 +1,4 @@
-const STORAGE_KEY = "gameplate:badges:v1";
+const STORAGE_KEY = "desconfia:badges:v1";
 const SCHEMA_VERSION = 1;
 
 interface GuestBadgeData {

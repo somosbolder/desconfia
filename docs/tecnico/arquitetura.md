@@ -1,14 +1,14 @@
 # Arquitetura e estrutura do repositório
 
-> Decisão da spike [#3](https://github.com/bolder42/iss/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
+> Decisão da spike [#3](https://github.com/bolder42/desconfia/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
 >
-> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o ISS terá depois da importação da [#32](https://github.com/bolder42/iss/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
+> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o DesconfIA terá depois da importação da [#32](https://github.com/bolder42/desconfia/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
 
 ## Decisão
 
-O ISS mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/iss/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
+O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/desconfia/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
 
-O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
+O código entra no `bolder42/desconfia` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
 
 ## Respostas da spike
 
@@ -18,12 +18,12 @@ O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit
 
 **P.3. Qual a estrutura de pastas?** A da seção abaixo.
 
-**P.4. O repositório precisa de um documento de arquitetura próprio?** Sim, é este. O `docs/ARCHITECTURE.md` do gameplate não vem na importação: ele está em inglês, descreve os minijogos culturais da Rouanet e já diverge do código em pontos como o quiz. Os contratos de API que ele documenta eram do back, que o ISS não tem mais.
+**P.4. O repositório precisa de um documento de arquitetura próprio?** Sim, é este. O `docs/ARCHITECTURE.md` do gameplate não vem na importação: ele está em inglês, descreve os minijogos culturais da Rouanet e já diverge do código em pontos como o quiz. Os contratos de API que ele documenta eram do back, que o DesconfIA não tem mais.
 
 ## Estrutura
 
 ```
-iss/
+desconfia/
 ├── front/                    # workspace Next.js
 │   ├── src/
 │   │   ├── app/              # rotas do App Router
@@ -35,7 +35,7 @@ iss/
 │   ├── public/assets/        # arte, som, mapas e dados por fase
 │   └── AGENTS.md
 ├── nginx/                    # proxy reverso e templates por ambiente
-├── docs/                     # documentação do ISS
+├── docs/                     # documentação do DesconfIA
 ├── .agents/skills/           # skills de agente herdadas (Phaser 4 e Next)
 ├── .github/                  # CI/CD, templates de issue e PR
 ├── compose.{development,staging,production}.yaml
@@ -50,16 +50,16 @@ iss/
 
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
 - **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
-- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `posthog.capture`. O ISS não tem API própria.
+- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `posthog.capture`. O DesconfIA não tem API própria.
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, iss]`, num runner registrado só no repositório `bolder42/iss`. O registro está na [#148](https://github.com/bolder42/iss/issues/148).
+Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148). A troca do nome do runner, do usuário e do serviço para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186).
 
 | Item | Valor |
 |---|---|
 | Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-iss`, com a label `iss` |
+| Runner | `contabo-iss`, com as labels `iss` e `desconfia` |
 | Usuário | `iss-runner`, sem sudo |
 | Pasta | `/home/iss-runner/actions-runner` |
 | Serviço | `actions.runner.bolder42-iss.contabo-iss.service` |
@@ -94,13 +94,13 @@ systemctl --user -M iss-runner@ restart docker.service
 | `front/`, `back/`, `nginx/`, Compose, `Makefile`, `turbo.json`, `biome.json`, `tsconfig.json`, `package*.json` | Entra |
 | `.github/workflows/`, `.husky/`, `commitlint.config.js`, `.env.example`, `.dockerignore`, `.gitattributes`, `.gitignore` | Entra, com destinos e segredos da Rouanet trocados |
 | `front/AGENTS.md`, `back/AGENTS.md`, `.agents/skills/`, `skills-lock.json` | Entra |
-| `AGENTS.md` da raiz | Não entra. O do ISS já é derivado dele. As seções de comandos e estrutura entram no do ISS |
-| `README.md` | Reescrito para o ISS |
-| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do ISS quando os eventos da fase forem definidos |
-| `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O ISS já tem os seus |
-| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/iss/issues/54). Ver a seção abaixo |
+| `AGENTS.md` da raiz | Não entra. O do DesconfIA já é derivado dele. As seções de comandos e estrutura entram no do DesconfIA |
+| `README.md` | Reescrito para o DesconfIA |
+| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do DesconfIA quando os eventos da fase forem definidos |
+| `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O DesconfIA já tem os seus |
+| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/desconfia/issues/54). Ver a seção abaixo |
 
-O `back/`, o `back/AGENTS.md` e a skill de NestJS entraram na importação e saíram na [#116](https://github.com/bolder42/iss/issues/116).
+O `back/`, o `back/AGENTS.md` e a skill de NestJS entraram na importação e saíram na [#116](https://github.com/bolder42/desconfia/issues/116).
 
 ## O que sai da Rouanet na limpeza
 
@@ -120,7 +120,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 | Badges Explorador, Restaurador, Curador, Detetive e Persistente | `BadgeSystem` e galeria, com catálogo vazio |
 | Falas, textos de obras, mensagens de sistema e o título Guardião da Cultura | `DialoguePanel`, `ConfirmationPanel`, TTS |
 
-### Onde entra o conteúdo do ISS
+### Onde entra o conteúdo do DesconfIA
 
 - **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`. A Fase 1 usa `maps/archive-mvp/`, com tiles de 32px. O `tilesetName` da fase precisa ser igual ao nome do tileset dentro do `map.json`, hoje `archive`
 - **Personagem:** os sprites da Marli ficam em `front/public/assets/player/animations/` e são registrados em `PLAYER_ASSETS` em `front/src/game/objects/PlayerConfig.ts`, com o tamanho de cada frame. O `Player` carrega todas as entradas de `PLAYER_ASSETS`. Ao trocar um sprite, confira os paddings em `PLAYER_PHYSICS`, que descontam o espaço transparente sob os pés para a hitbox seguir o desenho
@@ -135,7 +135,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 
 ## Upstream do gameplate
 
-O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O ISS continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
+O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O DesconfIA continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
 
 ### Configurar o remote
 
@@ -144,13 +144,13 @@ git remote add upstream https://github.com/Labs-de-Games/guardiao-da-cultura.git
 git fetch upstream
 ```
 
-O `upstream` serve só para leitura. Nenhuma branch do ISS vai para ele.
+O `upstream` serve só para leitura. Nenhuma branch do DesconfIA vai para ele.
 
 ### Commit de origem no histórico novo
 
-O upstream reescreveu o histórico depois da importação. O commit de origem do ISS, `8376df17`, não é ancestral de `upstream/develop` e não vem no `git fetch upstream`. O equivalente no histórico novo é `f5b39bd5`, o merge do PR #803, com a mesma data e a mesma mensagem.
+O upstream reescreveu o histórico depois da importação. O commit de origem do DesconfIA, `8376df17`, não é ancestral de `upstream/develop` e não vem no `git fetch upstream`. O equivalente no histórico novo é `f5b39bd5`, o merge do PR #803, com a mesma data e a mesma mensagem.
 
-As árvores dos dois commits são iguais fora de `docs/`. Dentro de `docs/`, 36 arquivos diferem: `docs/handoff/`, `docs/VERSIONING.md` e cinco imagens de `docs/screenshots/`. O ISS não importou `docs/`, então `f5b39bd5` vale como origem do código.
+As árvores dos dois commits são iguais fora de `docs/`. Dentro de `docs/`, 36 arquivos diferem: `docs/handoff/`, `docs/VERSIONING.md` e cinco imagens de `docs/screenshots/`. O DesconfIA não importou `docs/`, então `f5b39bd5` vale como origem do código.
 
 Para ver o que mudou num arquivo do upstream desde a importação:
 
@@ -161,18 +161,18 @@ git diff f5b39bd5 upstream/develop -- <caminho>
 ### Trazer uma correção
 
 1. Encontre o commit da correção em `upstream/develop`.
-2. Numa branch do ISS, rode `git cherry-pick -x <sha>`. O `-x` grava o SHA de origem na mensagem do commit.
+2. Numa branch do DesconfIA, rode `git cherry-pick -x <sha>`. O `-x` grava o SHA de origem na mensagem do commit.
 3. Se o cherry-pick não aplicar, rode `git cherry-pick --abort` e porte a mudança à mão. O corpo do commit cita o link do PR do upstream.
 
 ### Autenticação diverge
 
-O PR #810 do upstream trocou a autenticação por NextAuth v5, com login de instituição por Google e senha. O ISS remove a autenticação e roda só como visitante. Não traga patches de autenticação ou de NextAuth.
+O PR #810 do upstream trocou a autenticação por NextAuth v5, com login de instituição por Google e senha. O DesconfIA remove a autenticação e roda só como visitante. Não traga patches de autenticação ou de NextAuth.
 
-Por causa dessa troca, a maior parte dos patches do front não aplica. Patches de infraestrutura costumam aplicar, menos os que mexem no back ou no Postgres, que o ISS não tem.
+Por causa dessa troca, a maior parte dos patches do front não aplica. Patches de infraestrutura costumam aplicar, menos os que mexem no back ou no Postgres, que o DesconfIA não tem.
 
 ### Peças removidas que a matriz 7.1 manda adaptar
 
-A limpeza da [#69](https://github.com/bolder42/iss/issues/69), no PR [#70](https://github.com/bolder42/iss/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
 
 | Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
 |---|---|---|
@@ -188,4 +188,4 @@ Para ler um arquivo como ele era na Rouanet:
 git show f5b39bd5:front/src/game/systems/QuizManager.ts
 ```
 
-O diff de cada remoção também está no histórico do ISS. `git show 0d63b5c4` mostra a saída do quiz. `git show 75431bfc` mostra a saída das mecânicas, das pistas, dos portais e das plataformas móveis. `git show 4eb32551` mostra a saída das badges.
+O diff de cada remoção também está no histórico do DesconfIA. `git show 0d63b5c4` mostra a saída do quiz. `git show 75431bfc` mostra a saída das mecânicas, das pistas, dos portais e das plataformas móveis. `git show 4eb32551` mostra a saída das badges.

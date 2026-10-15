@@ -85,7 +85,7 @@ export const GLOBAL_AUDIO_MANIFEST: GlobalAudioManifest = {
 
 /**
  * Level-specific audio manifests.
- * Each level can define its own background music. The ISS has no music yet.
+ * Each level can define its own background music. DesconfIA has no music yet.
  */
 export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {};
 

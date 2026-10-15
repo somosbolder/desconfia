@@ -1,8 +1,10 @@
-# ISS: PRD de escopo
+# DesconfIA: PRD de escopo
 
 > Resume o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit) (16/09/2026), que é a fonte oficial. Contexto, problema e persona foram condensados; o que define escopo segue na íntegra.
 >
-> **Atualização:** o [briefing da primeira fase](./primeira-fase.md) (21/09) e o épico [#26](https://github.com/bolder42/iss/issues/26) são mais recentes e prevalecem onde divergem deste PRD. O MVP imediato é **uma fase** demonstrável até 20/10, **sem login obrigatório** e **sem leaderboard**. Não há decisão registrada sobre as 2 ou 3 fases e o prazo de dezembro citados abaixo depois dessa entrega.
+> **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
+>
+> **Atualização:** o [briefing da primeira fase](./primeira-fase.md) (21/09) e o épico [#26](https://github.com/bolder42/desconfia/issues/26) são mais recentes e prevalecem onde divergem deste PRD. O MVP imediato é **uma fase** demonstrável até 20/10, **sem login obrigatório** e **sem leaderboard**. Não há decisão registrada sobre as 2 ou 3 fases e o prazo de dezembro citados abaixo depois dessa entrega.
 
 O ISS é um subproduto do jogo Rouanet (Guardião da Cultura), decidido na reunião de 16/09/2026. Herda o codebase, a estrutura de fases e os sistemas já construídos, e troca o conteúdo cultural pelo treino prático de identificar erros e alucinações em respostas de IA. Prazo-alvo: dezembro/2026 (Ana). Arte e som serão gerados por IA.
 
@@ -110,7 +112,7 @@ Pendente de validação com Ana e o time.
 **Decisões confirmadas**
 
 - A métrica de progressão de nível 2 para 3 é o índice de letramento em IA já definido no plano de pesquisa (Google Sheets).
-- O ISS permanece como subproduto da Rouanet, sem marca ou nome de produto independente.
+- ~~O ISS permanece como subproduto da Rouanet, sem marca ou nome de produto independente.~~ Revogada: o jogo tem nome próprio, DesconfIA.
 - A curadoria de conteúdo será feita em conjunto: os desenvolvedores implementam o conteúdo, e Yuri e Ana validam.
 
 **Métricas de sucesso**: ainda não definidas.

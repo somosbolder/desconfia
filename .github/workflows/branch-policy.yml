@@ -9,7 +9,7 @@ permissions: {}
 
 jobs:
   branch-policy:
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     steps:
       - name: Check branch name and base
         # Branch names come from the contributor, so they reach the script through

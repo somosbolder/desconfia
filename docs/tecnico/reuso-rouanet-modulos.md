@@ -2,9 +2,11 @@
 
 > Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit). Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](../produto/prd-escopo.md).
 >
+> **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
+>
 > As versões desta tabela estão desatualizadas. A stack decidida, com as versões reais, está em [stack.md](./stack.md).
 >
-> O back do ISS não tem os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. O que continua no back está em [stack.md](./stack.md).
+> O back do DesconfIA não tem os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. O que continua no back está em [stack.md](./stack.md).
 >
 > Fonte: repositório `Labs-de-Games/gameplate` (branch `develop`, 97 commits à frente de `master`; ver `docs/ARCHITECTURE.md` lá). Ver também [mapeamento-componentes.md](./mapeamento-componentes.md) para o mapeamento detalhado de pontos de extensão e riscos de acoplamento.
 

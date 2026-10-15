@@ -1,11 +1,11 @@
 # =============================================================================
-# ISS Makefile
+# DesconfIA Makefile
 # =============================================================================
 # Run 'make help' to see available commands, or just 'make'.
 # =============================================================================
 
 # --- Project Configuration ---
-PROJECT_NAME = iss
+PROJECT_NAME = desconfia
 
 # --- Tooling Variables ---
 DC         = docker compose

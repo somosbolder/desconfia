@@ -85,6 +85,16 @@ import { resolveFollowOffsetY } from "../utils/CameraFraming";
 /** Black circle closing on one level and opening on the next, in ms. */
 const LEVEL_TRANSITION_IRIS_MS = 1500;
 
+/**
+ * Camera bounds along one axis. A map smaller than the view would sit pinned
+ * to the top-left corner, so on that axis the bounds reach a view past each
+ * edge and the camera keeps the player centred.
+ */
+function cameraAxisBounds(worldSize: number, viewSize: number) {
+  if (worldSize >= viewSize) return { start: 0, size: worldSize };
+  return { start: -viewSize, size: worldSize + viewSize * 2 };
+}
+
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
 
@@ -1425,11 +1435,19 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupCameras(map?: Phaser.Tilemaps.Tilemap) {
-    this.cameras.main.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
+    const cam = this.cameras.main;
+    cam.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
-      this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+      // The dialogue zoom shows the most of the world, so it sets the view.
+      const minZoom = Math.min(
+        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
+      );
+      const boundsX = cameraAxisBounds(worldWidth, cam.width / minZoom);
+      const boundsY = cameraAxisBounds(worldHeight, cam.height / minZoom);
+      cam.setBounds(boundsX.start, boundsY.start, boundsX.size, boundsY.size);
       // Arcade Physics defaults world bounds to the base canvas size
       // (LayoutConfig.GAME.WIDTH/HEIGHT) unless set explicitly, which is far
       // smaller than the scaled level — sync it so setCollideWorldBounds

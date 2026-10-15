@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+// Content of a floor puzzle: the clues of its label and the answer they
+// point to. The text lives in public/assets/data/levels/<level>/floors/*.json;
+// this file only defines the shape.
+
+// Same limit and same "Speaker: text" split as DialoguePanel, which
+// truncates longer lines.
+const MAX_DIALOGUE_LENGTH = 144;
+
+function dialogueContent(line: string): string {
+  const match = line.match(/^([^:]+):\s*(.+)$/);
+  return match ? (match[2] ?? "") : line;
+}
+
+const dialogueLine = z
+  .string()
+  .min(1)
+  .refine((line) => dialogueContent(line).length <= MAX_DIALOGUE_LENGTH, {
+    message: `line text must fit the dialogue's ${MAX_DIALOGUE_LENGTH} characters`,
+  });
+
+export const floorContentSchema = z
+  .object({
+    floor: z.number().int().positive(),
+    /** Tiled name of the placeholder the puzzle powers on, e.g. "PH_1". */
+    terminal: z.string().min(1),
+    /** What the terminal says while it is still off. */
+    poweredOffLines: z.array(dialogueLine).min(1),
+    /** One variant per switch color. A session draws one of them. */
+    variants: z
+      .array(
+        z.object({
+          answer: z.string().min(1),
+          clues: z.array(dialogueLine).min(1),
+        }),
+      )
+      .min(1),
+  })
+  .refine(
+    (c) => new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
+    { message: "every variant answer must be unique" },
+  );
+
+export type FloorContent = z.infer<typeof floorContentSchema>;
+export type FloorVariant = FloorContent["variants"][number];
+
+/**
+ * Validates the raw JSON of a floor puzzle. Returns the issues instead of
+ * throwing, so a broken text file disables the puzzle without crashing the
+ * level.
+ */
+export function parseFloorContent(
+  raw: unknown,
+): { ok: true; content: FloorContent } | { ok: false; errors: string[] } {
+  const result = floorContentSchema.safeParse(raw);
+  if (result.success) return { ok: true, content: result.data };
+  return {
+    ok: false,
+    errors: result.error.issues.map(
+      (issue) => `${issue.path.join(".")} ${issue.message}`,
+    ),
+  };
+}

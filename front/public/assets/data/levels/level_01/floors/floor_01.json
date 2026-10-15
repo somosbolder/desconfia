@@ -1,0 +1,30 @@
+{
+  "floor": 1,
+  "terminal": "PH_1",
+  "poweredOffLines": [
+    "Maria: Meu terminal de Instrução está sem energia. A placa com o ponto de exclamação diz qual circuito religar."
+  ],
+  "variants": [
+    {
+      "answer": "blue",
+      "clues": [
+        "Maria: Meu terminal de Instrução ficou sem energia. Só um destes três circuitos religa ele sem queimar nada.",
+        "Maria: Minha temperatura subiu demais e comecei a inventar respostas. Ligue o circuito da cor do resfriamento."
+      ]
+    },
+    {
+      "answer": "yellow",
+      "clues": [
+        "Maria: Meu terminal de Instrução ficou sem energia. Só um destes três circuitos religa ele sem queimar nada.",
+        "Maria: Minha temperatura caiu demais e repito sempre a mesma resposta. Ligue a cor da faísca e do aviso de alta tensão."
+      ]
+    },
+    {
+      "answer": "purple",
+      "clues": [
+        "Maria: Meu terminal de Instrução ficou sem energia. Só um destes três circuitos religa ele sem queimar nada.",
+        "Maria: Minha temperatura oscila entre o gelo e a febre. Ligue a cor que mistura o azul do frio com o vermelho do calor."
+      ]
+    }
+  ]
+}

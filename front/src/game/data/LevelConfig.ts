@@ -26,6 +26,8 @@ export interface LevelDefinition {
     npcs: string[];
     collectibles: string[];
     repairs?: RepairContentPaths;
+    /** One JSON per floor puzzle, in the format of FloorContent.ts. */
+    floorPuzzles?: string[];
   };
 }
 
@@ -66,6 +68,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         grounding: "data/levels/level_01/repairs/grounding.json",
         verification: "data/levels/level_01/repairs/verification.json",
       },
+      floorPuzzles: ["data/levels/level_01/floors/floor_01.json"],
     },
   },
 };

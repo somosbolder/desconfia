@@ -77,5 +77,6 @@ jobs:
             exit 1
           fi
           echo "Triggering staging deployment with tag: ${{ needs.build-and-push.outputs.image_tag }}"
-          curl -X POST "$COOLIFY_WEBHOOK_URL" \
+          # --fail-with-body fails the step on an HTTP error and prints Coolify's reply.
+          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK_URL" \
             -H "Authorization: Bearer $COOLIFY_TOKEN"

@@ -75,6 +75,8 @@ export interface GameUIState {
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
   activeRepair: ActiveRepair | null;
+  /** Level the open AI terminal leads to, or null when it is closed. */
+  levelTransition: { targetLevelId: string } | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
 
@@ -116,6 +118,8 @@ export interface GameUIState {
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
   openRepair: (repair: ActiveRepair) => void;
   closeRepair: () => void;
+  openLevelTransition: (transition: { targetLevelId: string }) => void;
+  closeLevelTransition: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   resetRepairs: () => void;
 }
@@ -139,6 +143,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     progression: null,
     introData: null,
     activeRepair: null,
+    levelTransition: null,
     repairProgress: {},
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -289,6 +294,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     setIntroData: (data) => set({ introData: data }),
     openRepair: (repair) => set({ activeRepair: repair }),
     closeRepair: () => set({ activeRepair: null }),
+    openLevelTransition: (transition) => set({ levelTransition: transition }),
+    closeLevelTransition: () => set({ levelTransition: null }),
     setRepairProgress: (instanceId, progress) =>
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },

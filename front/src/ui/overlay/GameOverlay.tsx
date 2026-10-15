@@ -7,6 +7,7 @@ import { useEventBridge } from "@/ui/hooks/useEventBridge";
 import { ScorePanel } from "@/ui/hud/ScorePanel";
 import { Sidebar } from "@/ui/hud/Sidebar";
 import { IntroSequence } from "@/ui/intro/IntroSequence";
+import { LevelTransitionHost } from "@/ui/levelTransition/LevelTransitionHost";
 import BadgeGalleryPanel from "@/ui/panels/BadgeGalleryPanel";
 import { ConfirmationPanel } from "@/ui/panels/ConfirmationPanel";
 import { ControlsPanel } from "@/ui/panels/ControlsPanel";
@@ -181,6 +182,7 @@ function OverlayContent() {
       )}
       <BadgeGalleryPanel />
       <RepairHost />
+      <LevelTransitionHost />
     </>
   );
 }

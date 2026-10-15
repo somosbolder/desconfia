@@ -41,8 +41,7 @@ export interface LevelAssets {
   COLLECTIBLES: LevelAsset[];
 }
 
-// A single empty level: the museum tilemap with floor, walls and the player
-// spawn only. No missions, NPCs, collectibles or minigames yet.
+// A single level on the archive tilemap. No NPCs or collectibles yet.
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_01: {
     id: "level_01",
@@ -50,7 +49,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     title: "Fase 1",
     maxStars: 2,
     initialGrayscale: 0.82,
-    activeMissions: [],
+    activeMissions: ["andar_1"],
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",

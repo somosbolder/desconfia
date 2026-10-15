@@ -633,6 +633,11 @@ export class Game extends Scene implements GameDataAccessor {
       });
     });
 
+    // No NPC hands the missions out yet, so they start with the level.
+    for (const missionId of this.levelDef.activeMissions || []) {
+      this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+    }
+
     this.onEventBus("game:pause-requested", () => {
       this.scene.pause(SceneNames.GAME);
       this.scene.pause(SceneNames.UI);

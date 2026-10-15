@@ -63,7 +63,7 @@ Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-fro
 
 Todo merge na `develop` roda o `cd-staging.yml`. Ele publica a imagem como `desconfia-front:develop` e `desconfia-front:develop-<sha curto>` e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
 
-A homologação abre pelo Cloudflare Tunnel. O ambiente no Coolify e a URL ficam na [#72](https://github.com/bolder42/desconfia/issues/72). Até ele existir, o passo de deploy falha porque faltam os secrets `COOLIFY_WEBHOOK_URL_STAGING` e `COOLIFY_TOKEN`.
+A homologação roda no recurso `desconfia-staging` do projeto `desconfia` no Coolify, criado na [#72](https://github.com/bolder42/desconfia/issues/72). Ela abre pelo Cloudflare Tunnel `desconfia-staging`. A URL pública depende do domínio do jogo e fica na [#194](https://github.com/bolder42/desconfia/issues/194). O passo de deploy falha se o Coolify responder com erro, e o log do passo mostra a resposta.
 
 ### Produção
 

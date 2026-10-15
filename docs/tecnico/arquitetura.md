@@ -54,37 +54,37 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148). A troca do nome do runner, do usuário e do serviço para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186).
+Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186).
 
 | Item | Valor |
 |---|---|
 | Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-iss`, com as labels `iss` e `desconfia` |
-| Usuário | `iss-runner`, sem sudo |
-| Pasta | `/home/iss-runner/actions-runner` |
-| Serviço | `actions.runner.bolder42-iss.contabo-iss.service` |
-| Docker | Rootless, do próprio `iss-runner`, em `unix:///run/user/1001/docker.sock` |
-| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1001.slice` |
+| Runner | `contabo-desconfia`, com a label `desconfia` |
+| Usuário | `desconfia-runner`, sem sudo |
+| Pasta | `/home/desconfia-runner/actions-runner` |
+| Serviço | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
+| Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
+| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1002.slice` |
 
 O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
 
 Para ver o estado e os logs do runner, como root na VPS:
 
 ```bash
-systemctl status actions.runner.bolder42-iss.contabo-iss.service
-journalctl -u actions.runner.bolder42-iss.contabo-iss.service -f
+systemctl status actions.runner.bolder42-desconfia.contabo-desconfia.service
+journalctl -u actions.runner.bolder42-desconfia.contabo-desconfia.service -f
 ```
 
 Para reiniciar o runner:
 
 ```bash
-systemctl restart actions.runner.bolder42-iss.contabo-iss.service
+systemctl restart actions.runner.bolder42-desconfia.contabo-desconfia.service
 ```
 
 Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
 
 ```bash
-systemctl --user -M iss-runner@ restart docker.service
+systemctl --user -M desconfia-runner@ restart docker.service
 ```
 
 ## O que a importação traz e o que fica de fora

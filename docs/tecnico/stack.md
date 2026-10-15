@@ -1,16 +1,16 @@
 # Stack técnica
 
-> Decisão da spike [#2](https://github.com/bolder42/iss/issues/2). Data de referência: 25/09/2026.
+> Decisão da spike [#2](https://github.com/bolder42/desconfia/issues/2). Data de referência: 25/09/2026.
 >
 > Base: `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17` (23/09/2026, merge do PR #803). As versões abaixo saem do `package-lock.json` desse commit, não da documentação da Rouanet.
 
 ## Decisão
 
-O ISS herda a stack da Rouanet sem trocar nenhuma camada. A primeira fase precisa estar jogável em 20/10, e a base já tem engine, overlays, progressão, quiz, eventos, telemetria e pipeline de entrega funcionando. Trocar qualquer peça agora custaria mais do que o prazo aguenta.
+O DesconfIA herda a stack da Rouanet sem trocar nenhuma camada. A primeira fase precisa estar jogável em 20/10, e a base já tem engine, overlays, progressão, quiz, eventos, telemetria e pipeline de entrega funcionando. Trocar qualquer peça agora custaria mais do que o prazo aguenta.
 
 A decisão muda só se a base não rodar ou se aparecer um risco concreto que ela não resolve.
 
-A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI em `node:24.15.0-alpine`: `npm ci` (39 s), `typecheck`, `lint`, `build` e `test`, com 671 testes no front e 18 no back. Isso não cobre o ambiente Docker completo nem o deploy, que ficam para a [#32](https://github.com/bolder42/iss/issues/32).
+A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI em `node:24.15.0-alpine`: `npm ci` (39 s), `typecheck`, `lint`, `build` e `test`, com 671 testes no front e 18 no back. Isso não cobre o ambiente Docker completo nem o deploy, que ficam para a [#32](https://github.com/bolder42/desconfia/issues/32).
 
 ## Stack
 
@@ -51,8 +51,8 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 ## Riscos
 
-- **Dependências sem versão fixa.** `next`, `react`, `typescript`, `jest`, `turbo` e o Biome estão como `latest` nos `package.json`. O `npm ci` respeita o lockfile, mas um `npm install` sobe majors sem aviso. Fixar as versões do lockfile nos `package.json` entra na [#32](https://github.com/bolder42/iss/issues/32).
-- **Débito herdado.** Queda de frames e jogador atravessando plataformas móveis ainda sem solução. A fase 1 do ISS não deve depender de plataformas móveis.
+- **Dependências sem versão fixa.** `next`, `react`, `typescript`, `jest`, `turbo` e o Biome estão como `latest` nos `package.json`. O `npm ci` respeita o lockfile, mas um `npm install` sobe majors sem aviso. Fixar as versões do lockfile nos `package.json` entra na [#32](https://github.com/bolder42/desconfia/issues/32).
+- **Débito herdado.** Queda de frames e jogador atravessando plataformas móveis ainda sem solução. A fase 1 do DesconfIA não deve depender de plataformas móveis.
 - **Documentação da Rouanet atrasada.** O `docs/ARCHITECTURE.md` do gameplate ainda lista o quiz como planejado, e ele já existe. Confira no código antes de confiar no documento.
 
 ## Fontes

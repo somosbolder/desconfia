@@ -68,7 +68,7 @@ describe("createGamePersistence", () => {
       clues: {},
     });
 
-    const raw = localStorage.getItem("gameplate:guest:persistence:v1");
+    const raw = localStorage.getItem("desconfia:guest:persistence:v1");
     expect(raw).not.toBeNull();
     const store = JSON.parse(raw as string);
     expect(store.version).toBe(1);

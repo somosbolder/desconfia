@@ -1,12 +1,19 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import PostHogPageView from "@/components/PostHogPageView";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { ThemeRegistry } from "@/components/ThemeRegistry";
 import { ToastProvider } from "@/components/ToastProvider";
 
+export const metadata: Metadata = {
+  title: "DesconfIA",
+  description:
+    "Jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho.",
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" style={{ margin: 0, padding: 0, height: "100%" }}>
+    <html lang="pt-BR" style={{ margin: 0, padding: 0, height: "100%" }}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

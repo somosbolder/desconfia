@@ -65,7 +65,7 @@ type GuestPersistenceStore = {
   guests: Record<string, GuestSnapshot>;
 };
 
-const GUEST_PERSISTENCE_KEY = "gameplate:guest:persistence:v1";
+const GUEST_PERSISTENCE_KEY = "desconfia:guest:persistence:v1";
 const MAX_STORED_SCORES = 30;
 const MAX_STORED_EVENTS = 200;
 

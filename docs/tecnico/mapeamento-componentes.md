@@ -1,10 +1,12 @@
 # Mapeamento de componentes e assets reutilizáveis (Task #28)
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) produzido para a [issue #28](https://github.com/bolder42/iss/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
+> Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) produzido para a [issue #28](https://github.com/bolder42/desconfia/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
+>
+> **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
 >
 > Inventário Rouanet → ISS, recomendações de stack/arquitetura e checklist de validação do codebase. Complementa [reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md) com o detalhamento de pontos de extensão, riscos de acoplamento e o sequenciamento técnico recomendado.
 
-> O back do ISS não tem mais os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. Os eventos do jogo e o catálogo de badges continuam no back. O estado atual está em [stack.md](./stack.md).
+> O back do DesconfIA não tem mais os módulos Auth, Users, Admin, Progression e Scoring nem os badges por usuário. O jogo só tem modo convidado. Os eventos do jogo e o catálogo de badges continuam no back. O estado atual está em [stack.md](./stack.md).
 
 **Status na origem:** mapeamento documental concluído; validação direta do repositório era pendente na data de referência. Ver nota de status atualizado no fim deste documento.
 

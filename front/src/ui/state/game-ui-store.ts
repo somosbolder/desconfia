@@ -59,7 +59,6 @@ export interface CollectibleEntry {
 
 export interface GameUIState {
   sidebarOpen: boolean;
-  controlsOpen: boolean;
   gameStarted: boolean;
   levelInfo: { title: string; location: string; shortlocation: string } | null;
   stars: number;
@@ -82,7 +81,6 @@ export interface GameUIState {
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
-  setControlsOpen: (open: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
   endGame: () => void;
@@ -127,7 +125,6 @@ export interface GameUIState {
 export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
     sidebarOpen: false,
-    controlsOpen: false,
     gameStarted: false,
     levelInfo: null,
     stars: 0,
@@ -148,7 +145,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-    setControlsOpen: (open) => set({ controlsOpen: open }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
       const { gameStarted } = get();
@@ -164,7 +160,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         set({
           gameStarted: false,
           sidebarOpen: false,
-          controlsOpen: false,
           score: 0,
           missions: [],
           collectibles: [],

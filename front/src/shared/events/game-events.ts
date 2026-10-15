@@ -32,10 +32,6 @@ export interface GameResumeData {
   reason: string;
 }
 
-export interface ControlsOverlayData {
-  open: boolean;
-}
-
 export interface SidebarToggleData {
   open: boolean;
 }
@@ -142,7 +138,6 @@ export interface GameEventMap {
   };
   "collectible:item-collected": ItemCollectedData;
   "collectible:collectibles-sync": CollectiblesSyncData;
-  "ui:controls-overlay": ControlsOverlayData;
   "sidebar:toggled": SidebarToggleData;
   "ui:toast-show": ToastShowData;
   "ui:sound-click": undefined;

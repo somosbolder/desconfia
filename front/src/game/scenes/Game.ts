@@ -110,7 +110,6 @@ export class Game extends Scene implements GameDataAccessor {
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
   private levelManager!: LevelManager;
-  private isControlsOpen: boolean = false;
   private isDialogueOpen: boolean = false;
   private tutorialSetDialogueOpen: boolean = false;
   private levelCompleted: boolean = false;
@@ -169,7 +168,6 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     // Reset state for scene restarts
-    this.isControlsOpen = false;
     this.isDialogueOpen = false;
     this.levelCompleted = false;
     this.itemsInteracted.clear();
@@ -692,7 +690,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     EventBus.emit("game:started", undefined);
     EventBus.emit("sidebar:toggled", { open: true });
-    EventBus.emit("ui:controls-overlay", { open: true });
 
     (this.levelDef.activeMissions || []).forEach((missionId) => {
       EventBus.emit("quest:progress-changed", {
@@ -838,22 +835,10 @@ export class Game extends Scene implements GameDataAccessor {
       },
     );
 
-    const unsubControls = useGameUIStore.subscribe((state, prevState) => {
-      if (state.controlsOpen !== prevState.controlsOpen) {
-        this.isControlsOpen = state.controlsOpen;
-        if (state.controlsOpen && this.player) {
-          this.player.isInDialogue = true;
-        } else {
-          this.checkDialogState();
-        }
-      }
-    });
-
     // The scene instance and its emitter survive scene restarts, so every
     // listener added through onSceneEvent, here or later in create, comes
     // off on SHUTDOWN. Otherwise it stacks up once per level played.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      unsubControls();
       this.unsubscribeFromSceneEvents();
     });
   }
@@ -1377,7 +1362,6 @@ export class Game extends Scene implements GameDataAccessor {
   private checkDialogState() {
     if (
       !this.isDialogueOpen &&
-      !this.isControlsOpen &&
       !this.activeRepair &&
       !this.isLevelTransitionOpen
     ) {
@@ -1501,7 +1485,6 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.player && this.hintKeySystem) {
       const isPanelOpen =
         this.isDialogueOpen ||
-        this.isControlsOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen;
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;

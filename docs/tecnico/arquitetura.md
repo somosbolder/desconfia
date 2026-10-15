@@ -133,6 +133,8 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato
 - **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
 - **Arte do terminal no mapa:** as propriedades `texture`, `alpha`, `scale` e `yOffset` do `PlaceholderInstance` trocam o ponto de interrogação pelo sprite do terminal. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
+- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga, a fala do terminal apagado e uma variante por cor de interruptor, com as dicas da placa. A cada carregamento da fase, o jogo sorteia uma variante, e a cor dela é a certa. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato e o limite de 144 caracteres por fala
+- **Placa e interruptores do andar:** a placa é um objeto `Label` na camada `Placeholder` do Tiled, e cada interruptor é um objeto `Switch` na camada `Switch`. Os dois têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. Sem a propriedade `scale`, a placa e os interruptores usam a escala do mapa
 
 ## Upstream do gameplate
 

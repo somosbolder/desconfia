@@ -43,7 +43,8 @@ export interface LevelAssets {
   COLLECTIBLES: LevelAsset[];
 }
 
-// A single level on the archive tilemap. No NPCs or collectibles yet.
+// A single level on the archive tilemap. Floor 1 gates its repair terminal
+// behind the switch puzzle. No NPCs or collectibles yet.
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_01: {
     id: "level_01",
@@ -76,9 +77,23 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   level_01: {
     OTHERS: [
+      ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
+        (["green", "red"] as const).map((result) => ({
+          key: `switch_${color}_to_${result}`,
+          path: `misc/switch/switch_${color}_to_${result}.png`,
+          frameWidth: 32,
+          frameHeight: 20,
+        })),
+      ),
       {
         key: "repair_terminal_turning_on",
         path: "repair/animations/repair_terminal_turning_on.png",
+        frameWidth: 86,
+        frameHeight: 86,
+      },
+      {
+        key: "repair_terminal_solved",
+        path: "repair/animations/repair_terminal_solved.png",
         frameWidth: 86,
         frameHeight: 86,
       },

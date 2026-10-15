@@ -61,6 +61,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
                          "name":"texture",
                          "type":"string",
                          "value":"switch_blue"
@@ -80,6 +85,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
                          "name":"texture",
                          "type":"string",
                          "value":"switch_purple"
@@ -98,6 +108,11 @@
                  "opacity":1,
                  "point":true,
                  "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
                         {
                          "name":"texture",
                          "type":"string",
@@ -392,7 +407,7 @@
                         {
                          "name":"scale",
                          "type":"float",
-                         "value":1
+                         "value":6
                         }, 
                         {
                          "name":"texture",

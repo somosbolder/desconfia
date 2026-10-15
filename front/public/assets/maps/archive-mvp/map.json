@@ -285,6 +285,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"alpha",
+                         "type":"float",
+                         "value":1
+                        }, 
+                        {
                          "name":"id",
                          "type":"string",
                          "value":"instrucao"
@@ -292,7 +297,17 @@
                         {
                          "name":"scale",
                          "type":"float",
-                         "value":0.3
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"repair_terminal_turning_on"
+                        }, 
+                        {
+                         "name":"yOffset",
+                         "type":"float",
+                         "value":-228
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",

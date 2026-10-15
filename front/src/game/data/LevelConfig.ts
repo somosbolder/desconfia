@@ -72,7 +72,14 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
 
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   level_01: {
-    OTHERS: [],
+    OTHERS: [
+      {
+        key: "repair_terminal_turning_on",
+        path: "repair/animations/repair_terminal_turning_on.png",
+        frameWidth: 86,
+        frameHeight: 86,
+      },
+    ],
     COLLECTIBLES: [],
   },
 };

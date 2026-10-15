@@ -132,6 +132,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`
 - **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato
 - **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
+- **Arte do terminal no mapa:** as propriedades `texture`, `alpha`, `scale` e `yOffset` do `PlaceholderInstance` trocam o ponto de interrogação pelo sprite do terminal. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
 
 ## Upstream do gameplate
 

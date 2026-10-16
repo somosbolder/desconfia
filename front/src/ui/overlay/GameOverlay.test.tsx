@@ -31,10 +31,6 @@ jest.mock("@/ui/panels/BadgeGalleryPanel", () => ({
   default: () => null,
 }));
 
-jest.mock("@/ui/panels/ControlsPanel", () => ({
-  ControlsPanel: () => null,
-}));
-
 jest.mock("@/ui/panels/DialoguePanel", () => ({
   DialoguePanel: () => null,
 }));
@@ -76,7 +72,6 @@ describe("GameOverlay", () => {
     useGameUIStore.setState({
       gameStarted: false,
       sidebarOpen: false,
-      controlsOpen: false,
       badgeGalleryOpen: false,
       introData: null,
     });

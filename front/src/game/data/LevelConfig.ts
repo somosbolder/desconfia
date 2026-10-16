@@ -43,9 +43,33 @@ export interface LevelAssets {
   COLLECTIBLES: LevelAsset[];
 }
 
-// A single level on the archive tilemap. Floor 1 gates its repair terminal
-// behind the switch puzzle. No NPCs or collectibles yet.
+/** Level the game opens on. The office computer leads to level_01. */
+export const START_LEVEL_ID = "office";
+
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
+  // Where the player spawns. Only the computer, a LevelTransition object in
+  // the tilemap, is interactive: it opens the AI terminal and the archive.
+  office: {
+    id: "office",
+    levelNumber: 0,
+    title: "Escritório",
+    maxStars: 0,
+    initialGrayscale: 0,
+    activeMissions: [],
+    map: {
+      key: "map_office",
+      json: "maps/office-mvp/map.json",
+      tileset: "tiles_office",
+      tilesetImg: "maps/office-mvp/spritesheet.png",
+      tilesetName: "office",
+    },
+    data: {
+      npcs: [],
+      collectibles: [],
+    },
+  },
+  // A single level on the archive tilemap. Floor 1 gates its repair terminal
+  // behind the switch puzzle. No NPCs or collectibles yet.
   level_01: {
     id: "level_01",
     levelNumber: 1,
@@ -75,6 +99,10 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
 };
 
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
+  office: {
+    OTHERS: [],
+    COLLECTIBLES: [],
+  },
   level_01: {
     OTHERS: [
       ...(["blue", "purple", "yellow"] as const).flatMap((color) =>

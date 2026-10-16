@@ -1,8 +1,6 @@
 import * as Phaser from "phaser";
 import { Scene } from "phaser";
-import posthog from "posthog-js";
 import { EventBus } from "../../shared/events/event-bus";
-import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { Actions } from "../constants/KeyBindings";
@@ -22,11 +20,7 @@ export class UIScene extends Scene {
   private root!: Phaser.GameObjects.Container;
   private callbackRegistry!: CallbackRegistry;
   private dialogueEndHandled: boolean = false;
-  private dialogueActive: boolean = false;
   private isConfirmationPending: boolean = false;
-
-  private activeInteractionPrompts: Set<Phaser.GameObjects.GameObject> =
-    new Set();
 
   constructor() {
     super(SceneNames.UI);
@@ -35,8 +29,6 @@ export class UIScene extends Scene {
   init(data: UIInitData) {
     this.questManager = data.questManager;
     this.placeholderSystem = data.placeholderSystem;
-
-    this.activeInteractionPrompts.clear();
   }
 
   create() {
@@ -74,7 +66,6 @@ export class UIScene extends Scene {
         };
 
         this.dialogueEndHandled = false;
-        this.dialogueActive = true;
         gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
         this.time.delayedCall(
           LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
@@ -113,7 +104,6 @@ export class UIScene extends Scene {
         };
 
         this.dialogueEndHandled = false;
-        this.dialogueActive = true;
         this.isConfirmationPending = true;
         gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
         this.time.delayedCall(
@@ -141,19 +131,6 @@ export class UIScene extends Scene {
       },
     );
 
-    gameScene.events.on(
-      GameEvents.INTERACTION_PROMPT_SHOWN,
-      (obj: Phaser.GameObjects.GameObject) => {
-        this.activeInteractionPrompts.add(obj);
-      },
-    );
-    gameScene.events.on(
-      GameEvents.INTERACTION_PROMPT_HIDDEN,
-      (obj: Phaser.GameObjects.GameObject) => {
-        this.activeInteractionPrompts.delete(obj);
-      },
-    );
-
     const unsubDialogueCompleted = EventBus.on("dialogue:completed", () => {
       if (this.dialogueEndHandled) return;
       if (this.isConfirmationPending) {
@@ -161,14 +138,12 @@ export class UIScene extends Scene {
         return;
       }
       this.dialogueEndHandled = true;
-      this.dialogueActive = false;
       gameScene.events.emit(GameEvents.DIALOGUE_ENDED, { dismissed: false });
     });
 
     const unsubDialogueDismissed = EventBus.on("dialogue:dismissed", () => {
       if (this.dialogueEndHandled) return;
       this.dialogueEndHandled = true;
-      this.dialogueActive = false;
       gameScene.events.emit(GameEvents.DIALOGUE_ENDED, { dismissed: true });
     });
 
@@ -176,7 +151,6 @@ export class UIScene extends Scene {
       "dialogue:dequeue-started",
       () => {
         this.dialogueEndHandled = false;
-        this.dialogueActive = true;
         gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
       },
     );
@@ -235,8 +209,6 @@ export class UIScene extends Scene {
       if (gameScene?.events) {
         gameScene.events.off(GameEvents.SHOW_DIALOGUE_REQUEST);
         gameScene.events.off(GameEvents.SHOW_CONFIRMATION_REQUEST);
-        gameScene.events.off(GameEvents.INTERACTION_PROMPT_SHOWN);
-        gameScene.events.off(GameEvents.INTERACTION_PROMPT_HIDDEN);
         gameScene.events.off(GameEvents.SHOW_BADGE_TOAST);
       }
     });
@@ -246,36 +218,10 @@ export class UIScene extends Scene {
     onKeyDown(this, Actions.TOGGLE_BADGE_GALLERY, () => {
       EventBus.emit("ui:badge-gallery-toggle", { open: true });
     });
-
-    onKeyDown(this, Actions.TOGGLE_CONTROLS, () => {
-      this.toggleControls();
-    });
   }
 
   private layout() {
     const { width: w, height: h } = this.scale;
     this.cameras.main.setSize(w, h);
-  }
-
-  private toggleControls() {
-    const currentOpen = useGameUIStore.getState().controlsOpen;
-    const newOpen = !currentOpen;
-
-    if (newOpen && !this.canShowOverlay()) return;
-
-    EventBus.emit("ui:controls-overlay", { open: newOpen });
-
-    if (newOpen) {
-      posthog.capture("settings_opened", {
-        from_screen: "game",
-      });
-    }
-  }
-
-  private canShowOverlay(): boolean {
-    if (this.activeInteractionPrompts.size > 0) return false;
-    if (this.dialogueActive) return false;
-
-    return true;
   }
 }

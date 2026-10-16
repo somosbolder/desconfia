@@ -74,7 +74,7 @@
                  "type":"Switch",
                  "visible":true,
                  "width":0,
-                 "x":345,
+                 "x":318,
                  "y":896
                 }, 
                 {
@@ -98,7 +98,7 @@
                  "type":"Switch",
                  "visible":true,
                  "width":0,
-                 "x":392,
+                 "x":365,
                  "y":896
                 }, 
                 {
@@ -122,7 +122,7 @@
                  "type":"Switch",
                  "visible":true,
                  "width":0,
-                 "x":440,
+                 "x":413,
                  "y":896
                 }],
          "opacity":1,
@@ -395,7 +395,7 @@
                 {
                  "height":0,
                  "id":94,
-                 "name":"L_1",
+                 "name":"L_1_P",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -418,7 +418,41 @@
                  "type":"Label",
                  "visible":true,
                  "width":0,
-                 "x":272,
+                 "x":257,
+                 "y":880
+                }, 
+                {
+                 "height":0,
+                 "id":96,
+                 "name":"L_1_R",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"clues",
+                         "type":"string",
+                         "value":"repair"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"exclamation"
+                        }],
+                 "rotation":0,
+                 "type":"Label",
+                 "visible":true,
+                 "width":0,
+                 "x":456,
                  "y":880
                 }, 
                 {
@@ -566,7 +600,7 @@
          "y":0
         }],
  "nextlayerid":26,
- "nextobjectid":96,
+ "nextobjectid":97,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

@@ -16,7 +16,11 @@ function loadLevelFloors(levelId: string): unknown[] {
 
 function floor01() {
   const [raw] = loadLevelFloors("level_01");
-  return raw as { variants: { answer: string; clues: string[] }[] };
+  return raw as {
+    repairClues?: string[];
+    repairSolvedClues?: string[];
+    variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
+  };
 }
 
 describe("floor content", () => {
@@ -49,6 +53,42 @@ describe("floor content", () => {
       variants: [{ answer: "blue", clues: [`Maria: ${"a".repeat(144)}`] }],
     });
     expect(result.ok).toBe(true);
+  });
+
+  it("accepts a floor without repair or solved clues", () => {
+    const {
+      repairClues: _,
+      repairSolvedClues: __,
+      variants,
+      ...raw
+    } = floor01();
+    const bare = variants.map(({ solvedClues: _, ...v }) => v);
+    expect(parseFloorContent({ ...raw, variants: bare }).ok).toBe(true);
+  });
+
+  it.each([
+    "repairClues",
+    "repairSolvedClues",
+  ])("rejects a line in %s longer than the dialogue shows", (field) => {
+    const result = parseFloorContent({
+      ...floor01(),
+      [field]: [`Maria: ${"a".repeat(145)}`],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects a solved clue longer than the dialogue shows", () => {
+    const result = parseFloorContent({
+      ...floor01(),
+      variants: [
+        {
+          answer: "blue",
+          clues: ["Maria: dica"],
+          solvedClues: [`Maria: ${"a".repeat(145)}`],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
   });
 
   it("rejects two variants with the same answer", () => {

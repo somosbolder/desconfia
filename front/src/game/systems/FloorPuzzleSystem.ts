@@ -7,7 +7,14 @@ import type { FloorContent, FloorVariant } from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
 import { GameEventType } from "../types/AnalyticsTypes";
 import { TiledUtils } from "../utils/TiledUtils";
-import { pickVariant, switchColor, switchSheet } from "./floorPuzzle";
+import {
+  type LabelKind,
+  labelKind,
+  labelLines,
+  pickVariant,
+  switchColor,
+  switchSheet,
+} from "./floorPuzzle";
 import type { HintTarget } from "./HintKeySystem";
 import type {
   PlaceholderInstance,
@@ -48,6 +55,7 @@ export interface FloorPuzzleHooks {
 
 interface LabelEntry {
   instanceId: string;
+  kind: LabelKind;
   sprite: Phaser.GameObjects.Sprite;
 }
 
@@ -60,8 +68,9 @@ interface SwitchEntry {
 
 /**
  * A floor whose repair terminal starts off. The label holds the clues, and
- * only the right switch powers the terminal on. The right color is drawn
- * once per level load from the variants of the floor's JSON.
+ * only the right switch powers the terminal on. A second label, hidden until
+ * then, holds the clues of the repair. The right color is drawn once per
+ * level load from the variants of the floor's JSON.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -149,14 +158,23 @@ export class FloorPuzzleSystem {
       | string
       | undefined;
     const rawScale = TiledUtils.getProperty(obj, "scale");
+    const kind = labelKind(TiledUtils.getProperty(obj, "clues"));
+    if (kind === "repair" && !this.content.repairClues) {
+      console.warn(
+        `[FloorPuzzleSystem] Label "${obj.name}" has no repairClues in the floor JSON`,
+      );
+      return;
+    }
     const scaled = TiledUtils.scaleCoords(obj, mapScale);
 
+    // The repair label shows up when the terminal powers on.
     const sprite = this.scene.add
       .sprite(scaled.x, scaled.y, texture ?? "exclamation")
       .setScale(rawScale !== undefined ? Number(rawScale) : mapScale)
-      .setDepth(9);
+      .setDepth(9)
+      .setVisible(this.labelActive(kind));
 
-    this.labels.push({ instanceId: obj.name, sprite });
+    this.labels.push({ instanceId: obj.name, kind, sprite });
   }
 
   private registerSwitch(
@@ -205,7 +223,8 @@ export class FloorPuzzleSystem {
   }
 
   hintTargets(): HintTarget[] {
-    const labelTargets = this.labels.map(({ sprite }) => ({
+    const isActive = (kind: LabelKind) => this.labelActive(kind);
+    const labelTargets = this.labels.map(({ kind, sprite }) => ({
       get x() {
         return sprite.x;
       },
@@ -221,7 +240,9 @@ export class FloorPuzzleSystem {
       get hintY() {
         return spriteTop(sprite);
       },
-      active: true,
+      get active() {
+        return isActive(kind);
+      },
       interactionDistance: INTERACTION_RANGE,
     }));
 
@@ -262,12 +283,14 @@ export class FloorPuzzleSystem {
       y: number;
       range: number;
       run: () => void;
-    }[] = this.labels.map((label) => ({
-      x: label.sprite.x,
-      y: spriteBottom(label.sprite),
-      range: INTERACTION_RANGE,
-      run: () => this.openClues(label),
-    }));
+    }[] = this.labels
+      .filter((label) => this.labelActive(label.kind))
+      .map((label) => ({
+        x: label.sprite.x,
+        y: spriteBottom(label.sprite),
+        range: INTERACTION_RANGE,
+        run: () => this.openClues(label),
+      }));
 
     if (!this.solved) {
       for (const entry of this.switches) {
@@ -304,9 +327,21 @@ export class FloorPuzzleSystem {
     return nearest;
   }
 
+  /** The repair label only answers once the terminal is on. */
+  private labelActive(kind: LabelKind): boolean {
+    return kind === "floor" || this.solved;
+  }
+
   private openClues(label: LabelEntry) {
+    const lines = labelLines(
+      label.kind,
+      { solved: this.solved, repaired: this.terminal?.isFilled === true },
+      this.content,
+      this.variant,
+    );
+    if (!lines) return;
     this.cluesOpened += 1;
-    this.say(this.variant.clues, { x: label.sprite.x, y: label.sprite.y });
+    this.say(lines, { x: label.sprite.x, y: label.sprite.y });
     this.hooks.track(GameEventType.CLUE_OPENED, {
       floor: this.content.floor,
       clue_id: label.instanceId,
@@ -362,6 +397,7 @@ export class FloorPuzzleSystem {
   private powerOn(entry: SwitchEntry) {
     this.solved = true;
     entry.sprite.play(this.ensureAnim(entry.sheet));
+    for (const label of this.labels) label.sprite.setVisible(true);
     AudioManager.playSfx("sfx.puzzle.success");
 
     this.hooks.completeFloor(this.floorIndex);

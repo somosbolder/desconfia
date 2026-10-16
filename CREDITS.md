@@ -77,7 +77,7 @@ Estes arquivos ficam fora de `front/public/assets/` e não aparecem na matriz do
 - `front/public/favicon.ico`
 - `front/public/images/etiqueta/icon-text-to-speech.svg`
 
-`assets/maps/archive-mvp/INSTRUCTIONS.txt` é o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega o arquivo.
+`assets/maps/archive-mvp/INSTRUCTIONS.txt` e `assets/maps/office-mvp/INSTRUCTIONS.txt` são o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega esses arquivos.
 
 ### Termos da plataforma não conferidos
 

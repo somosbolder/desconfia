@@ -26,6 +26,8 @@ export interface LevelDefinition {
     npcs: string[];
     collectibles: string[];
     repairs?: RepairContentPaths;
+    /** One JSON per floor puzzle, in the format of FloorContent.ts. */
+    floorPuzzles?: string[];
   };
 }
 
@@ -41,8 +43,8 @@ export interface LevelAssets {
   COLLECTIBLES: LevelAsset[];
 }
 
-// A single empty level: the museum tilemap with floor, walls and the player
-// spawn only. No missions, NPCs, collectibles or minigames yet.
+// A single level on the archive tilemap. Floor 1 gates its repair terminal
+// behind the switch puzzle. No NPCs or collectibles yet.
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   level_01: {
     id: "level_01",
@@ -50,7 +52,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     title: "Fase 1",
     maxStars: 2,
     initialGrayscale: 0.82,
-    activeMissions: [],
+    activeMissions: ["andar_1"],
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",
@@ -67,13 +69,35 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         grounding: "data/levels/level_01/repairs/grounding.json",
         verification: "data/levels/level_01/repairs/verification.json",
       },
+      floorPuzzles: ["data/levels/level_01/floors/floor_01.json"],
     },
   },
 };
 
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   level_01: {
-    OTHERS: [],
+    OTHERS: [
+      ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
+        (["green", "red"] as const).map((result) => ({
+          key: `switch_${color}_to_${result}`,
+          path: `misc/switch/switch_${color}_to_${result}.png`,
+          frameWidth: 32,
+          frameHeight: 20,
+        })),
+      ),
+      {
+        key: "repair_terminal_turning_on",
+        path: "repair/animations/repair_terminal_turning_on.png",
+        frameWidth: 86,
+        frameHeight: 86,
+      },
+      {
+        key: "repair_terminal_solved",
+        path: "repair/animations/repair_terminal_solved.png",
+        frameWidth: 86,
+        frameHeight: 86,
+      },
+    ],
     COLLECTIBLES: [],
   },
 };

@@ -100,7 +100,7 @@ export function ObjectiveList() {
                     >
                       {step.done
                         ? step.text
-                        : step.filled !== undefined && step.total !== undefined
+                        : step.filled !== undefined && step.total
                           ? `${step.filled}/${step.total} ${step.text}`
                           : step.text}
                     </Typography>

@@ -19,13 +19,18 @@ import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
+import { parseFloorContent } from "../data/FloorContent";
 import {
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
   type LevelDefinition,
 } from "../data/LevelConfig";
-import { MissionRegistry, MissionRequirements } from "../data/MissionRegistry";
+import {
+  FLOOR_MISSIONS,
+  MissionRegistry,
+  MissionRequirements,
+} from "../data/MissionRegistry";
 import { getRepairKind } from "../data/RepairConfig";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
@@ -43,6 +48,10 @@ import { ScoreManager } from "../objects/ScoreManager";
 import { AnalyticsSystem } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
+import {
+  type FloorPuzzleHooks,
+  FloorPuzzleSystem,
+} from "../systems/FloorPuzzleSystem";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
@@ -101,6 +110,8 @@ export class Game extends Scene implements GameDataAccessor {
   private repairContent: RepairContentBundle | null = null;
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
+  private repairWrongValidations: Map<string, number> = new Map();
+  private floorPuzzles: FloorPuzzleSystem[] = [];
   private sceneEventUnsubs: Array<() => void> = [];
 
   private levelId: string = "level_01";
@@ -139,6 +150,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.repairContent = null;
     this.activeRepair = null;
     this.repairAttempts.clear();
+    this.repairWrongValidations.clear();
+    this.floorPuzzles = [];
     this.unsubscribeFromEventBus();
     this.contentData = {
       npcs: {},
@@ -207,6 +220,9 @@ export class Game extends Scene implements GameDataAccessor {
     )) {
       this.load.json(`${this.levelId}__repair_${name}`, path);
     }
+    (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
+      this.load.json(`${this.levelId}__floor_${index}`, path);
+    });
 
     this.load.spritesheet("placeholder", "misc/questionmark-spritesheet.png", {
       frameWidth: 315,
@@ -273,7 +289,10 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     this.questManager = new QuestManager(MissionRequirements);
-    this.scoreManager = new ScoreManager({ levelId: this.levelId });
+    this.scoreManager = new ScoreManager({
+      levelId: this.levelId,
+      floorsTotal: this.levelDef.data.floorPuzzles?.length ?? 0,
+    });
 
     this.progressionManager = new ProgressionManager();
 
@@ -423,6 +442,8 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
+      this.createFloorPuzzles(placeholderLayer, mapData.objectLayers.Switch);
+
       this.hintKeySystem = new HintKeySystem(this);
 
       this.tutorialSystem = new TutorialSystem(this);
@@ -532,6 +553,7 @@ export class Game extends Scene implements GameDataAccessor {
           .getAll()
           .filter((p) => getRepairKind(p.id))
           .map((p) => this.repairHintTarget(p)),
+        ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
       ]);
 
       this.analyticsSystem.trackLevelEvent(
@@ -632,6 +654,11 @@ export class Game extends Scene implements GameDataAccessor {
         stepProgress: this.getMissionStepProgress(missionId),
       });
     });
+
+    // No NPC hands the missions out yet, so they start with the level.
+    for (const missionId of this.levelDef.activeMissions || []) {
+      this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+    }
 
     this.onEventBus("game:pause-requested", () => {
       this.scene.pause(SceneNames.GAME);
@@ -879,6 +906,11 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.player.on("interact-placeholder", () => {
+      const floorInteraction = this.findFloorPuzzleInteraction();
+      if (floorInteraction) {
+        floorInteraction();
+        return;
+      }
       const nearby = this.findNearbyRepair();
       if (nearby) this.openRepair(nearby.placeholder.instanceId, nearby.kind);
     });
@@ -918,6 +950,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.collectibleSystem?.destroy();
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
+      for (const puzzle of this.floorPuzzles) puzzle.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
       this.unsubscribeFromEventBus();
@@ -1019,6 +1052,68 @@ export class Game extends Scene implements GameDataAccessor {
       unsubscribe();
     }
     this.sceneEventUnsubs = [];
+  }
+
+  /**
+   * Builds the floor puzzles of the level. A floor whose JSON is invalid,
+   * or whose terminal is not on the map, plays without its puzzle, so its
+   * terminal stays a regular open repair.
+   */
+  private createFloorPuzzles(
+    labelLayer: Phaser.Tilemaps.ObjectLayer | undefined,
+    switchLayer: Phaser.Tilemaps.ObjectLayer | undefined,
+  ) {
+    (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
+      const result = parseFloorContent(
+        this.cache.json.get(`${this.levelId}__floor_${index}`),
+      );
+      if (!result.ok) {
+        console.error("[Game] Invalid floor puzzle content:", result.errors);
+        return;
+      }
+      const puzzle = new FloorPuzzleSystem(
+        this,
+        this.placeholderSystem,
+        result.content,
+        FLOOR_MISSIONS[result.content.floor],
+        this.floorPuzzleHooks(),
+      );
+      if (puzzle.register(labelLayer, switchLayer)) {
+        this.floorPuzzles.push(puzzle);
+      }
+    });
+  }
+
+  /**
+   * Provisional floor events until #35 names them, like the repair ones.
+   * Properties hold counts only, never the switch the player picked.
+   */
+  private floorPuzzleHooks(): FloorPuzzleHooks {
+    return {
+      recordFloorError: (floorIndex) =>
+        this.scoreManager.recordFloorError(floorIndex),
+      completeFloor: (floorIndex) =>
+        this.scoreManager.completeFloor(floorIndex),
+      completeRepair: (floorIndex, wrongValidations) =>
+        this.scoreManager.completeRepair(floorIndex, wrongValidations),
+      shake: () => this.effects.shake(),
+      track: (type, properties) =>
+        this.analyticsSystem.track(type, {
+          level_id: this.levelId,
+          ...properties,
+        }),
+    };
+  }
+
+  private findFloorPuzzleInteraction(): (() => void) | null {
+    if (this.activeRepair) return null;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    for (const puzzle of this.floorPuzzles) {
+      const interaction = puzzle.findInteraction(this.player.x, footY);
+      if (interaction) return interaction;
+    }
+    return null;
   }
 
   private repairHintTarget(p: PlaceholderInstance): HintTarget {
@@ -1140,6 +1235,12 @@ export class Game extends Scene implements GameDataAccessor {
       ({ instanceId, kind, correct, wrongCount }) => {
         const attempt = (this.repairAttempts.get(instanceId) ?? 0) + 1;
         this.repairAttempts.set(instanceId, attempt);
+        if (!correct) {
+          this.repairWrongValidations.set(
+            instanceId,
+            (this.repairWrongValidations.get(instanceId) ?? 0) + 1,
+          );
+        }
         this.trackRepair(GameEventType.REPAIR_ATTEMPTED, kind, instanceId, {
           attempt,
           correct,
@@ -1153,7 +1254,16 @@ export class Game extends Scene implements GameDataAccessor {
       const placeholder =
         this.placeholderSystem.getPlaceholderByInstanceId(instanceId);
       if (!placeholder || placeholder.isFilled) return;
-      this.placeholderSystem.lockPlaceholder(instanceId);
+      const floorPuzzle = this.floorPuzzles.find((puzzle) =>
+        puzzle.ownsTerminal(instanceId),
+      );
+      if (floorPuzzle) {
+        floorPuzzle.completeRepair(
+          this.repairWrongValidations.get(instanceId) ?? 0,
+        );
+      } else {
+        this.placeholderSystem.lockPlaceholder(instanceId);
+      }
       this.trackRepair(GameEventType.REPAIR_COMPLETED, kind, instanceId, {
         attempts: this.repairAttempts.get(instanceId) ?? 0,
       });

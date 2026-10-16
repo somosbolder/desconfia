@@ -27,8 +27,16 @@ describe("ScoreManager", () => {
   });
 
   describe("getMaxStars", () => {
-    it("returns 1.5 for the default 3 floors (6 quarters max)", () => {
-      expect(manager.getMaxStars()).toBe(1.5);
+    it("returns 3.75 for the default 3 floors (15 quarters max)", () => {
+      expect(manager.getMaxStars()).toBe(3.75);
+    });
+
+    it("counts 5 quarters per floor", () => {
+      const oneFloor = new ScoreManager({
+        levelId: "level_01",
+        floorsTotal: 1,
+      });
+      expect(oneFloor.getMaxStars()).toBe(1.25);
     });
   });
 
@@ -83,6 +91,47 @@ describe("ScoreManager", () => {
     });
   });
 
+  describe("repair scoring", () => {
+    it("0 wrong validations = 3 quarters", () => {
+      manager.completeRepair(0, 0);
+      const floor = manager.getPayload().floors[0];
+      expect(floor.repairQuarters).toBe(3);
+      expect(floor.repairCompletedAt).not.toBeNull();
+    });
+
+    it("1 wrong validation = 2 quarters", () => {
+      manager.completeRepair(0, 1);
+      expect(manager.getPayload().floors[0].repairQuarters).toBe(2);
+    });
+
+    it("2 or more wrong validations = 1 quarter", () => {
+      manager.completeRepair(0, 2);
+      manager.completeRepair(1, 5);
+      const { floors } = manager.getPayload();
+      expect(floors[0].repairQuarters).toBe(1);
+      expect(floors[1].repairQuarters).toBe(1);
+    });
+
+    it("does not double-complete a repair", () => {
+      manager.completeRepair(0, 0);
+      manager.completeRepair(0, 3);
+      const floor = manager.getPayload().floors[0];
+      expect(floor.repairQuarters).toBe(3);
+      expect(floor.repairErrors).toBe(0);
+    });
+
+    it("keeps the floor challenge and the repair apart", () => {
+      manager.recordFloorError(0);
+      manager.completeFloor(0);
+      manager.completeRepair(0, 0);
+      const payload = manager.getPayload();
+      expect(payload.floors[0].quartersEarned).toBe(1);
+      expect(payload.floors[0].repairQuarters).toBe(3);
+      expect(payload.totalQuarters).toBe(4);
+      expect(payload.totalStars).toBe(1);
+    });
+  });
+
   describe("total scoring", () => {
     it("sums the floors", () => {
       manager.completeFloor(0);
@@ -97,46 +146,50 @@ describe("ScoreManager", () => {
   });
 
   describe("rating thresholds", () => {
+    // One floor: 5 quarters max.
+    let floor: ScoreManager;
+
+    beforeEach(() => {
+      floor = new ScoreManager({ levelId: "level_01", floorsTotal: 1 });
+    });
+
     it("mínimo: < 40% of the max quarters", () => {
-      manager.completeFloor(0);
-      const payload = manager.getPayload();
-      expect(payload.totalQuarters).toBe(2);
+      floor.recordFloorError(0);
+      floor.completeFloor(0);
+      const payload = floor.getPayload();
+      expect(payload.totalQuarters).toBe(1);
       expect(payload.rating).toBe("mínimo");
     });
 
     it("regular: >= 40% of the max quarters", () => {
-      manager.completeFloor(0);
-      manager.recordFloorError(1);
-      manager.completeFloor(1);
-      const payload = manager.getPayload();
-      expect(payload.totalQuarters).toBe(3);
+      floor.completeFloor(0);
+      const payload = floor.getPayload();
+      expect(payload.totalQuarters).toBe(2);
       expect(payload.rating).toBe("regular");
     });
 
     it("bom: >= 60% of the max quarters", () => {
-      manager.completeFloor(0);
-      manager.completeFloor(1);
-      const payload = manager.getPayload();
-      expect(payload.totalQuarters).toBe(4);
+      floor.recordFloorError(0);
+      floor.completeFloor(0);
+      floor.completeRepair(0, 1);
+      const payload = floor.getPayload();
+      expect(payload.totalQuarters).toBe(3);
       expect(payload.rating).toBe("bom");
     });
 
     it("ótimo: >= 80% of the max quarters", () => {
-      manager.completeFloor(0);
-      manager.completeFloor(1);
-      manager.recordFloorError(2);
-      manager.completeFloor(2);
-      const payload = manager.getPayload();
-      expect(payload.totalQuarters).toBe(5);
+      floor.completeFloor(0);
+      floor.completeRepair(0, 1);
+      const payload = floor.getPayload();
+      expect(payload.totalQuarters).toBe(4);
       expect(payload.rating).toBe("ótimo");
     });
 
     it("perfeito: all the max quarters", () => {
-      manager.completeFloor(0);
-      manager.completeFloor(1);
-      manager.completeFloor(2);
-      const payload = manager.getPayload();
-      expect(payload.totalQuarters).toBe(6);
+      floor.completeFloor(0);
+      floor.completeRepair(0, 0);
+      const payload = floor.getPayload();
+      expect(payload.totalQuarters).toBe(5);
       expect(payload.rating).toBe("perfeito");
     });
   });
@@ -145,12 +198,14 @@ describe("ScoreManager", () => {
     it("records events in order", () => {
       manager.recordFloorError(0);
       manager.completeFloor(0);
+      manager.completeRepair(0, 0);
 
       const payload = manager.getPayload();
       expect(payload.events.map((e) => e.type)).toEqual([
         "level-started",
         "floor-error",
         "floor-completed",
+        "repair-completed",
       ]);
     });
   });

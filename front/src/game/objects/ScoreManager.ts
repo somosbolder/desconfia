@@ -13,6 +13,10 @@ export interface ScoreManagerOptions {
   floorsTotal?: number;
 }
 
+// Per floor: 2 quarters from the floor challenge plus 3 from its repair.
+const FLOOR_MAX_QUARTERS = 2;
+const REPAIR_MAX_QUARTERS = 3;
+
 export class ScoreManager extends Phaser.Events.EventEmitter {
   private readonly levelId: string;
   private readonly floorsTotal: number;
@@ -36,6 +40,9 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
       errors: 0,
       quartersEarned: 0 as 0 | 1 | 2,
       completedAt: null,
+      repairErrors: 0,
+      repairQuarters: 0 as 0 | 1 | 2 | 3,
+      repairCompletedAt: null,
     }));
 
     this.events = [{ type: "level-started", occurredAt: this.startedAt }];
@@ -86,13 +93,33 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
     this.emit(ScoringEvents.SCORE_UPDATED, payload);
   }
 
+  /** Scores the floor's repair terminal by its wrong validations. */
+  completeRepair(floorIndex: number, wrongValidations: number) {
+    const floor = this.floors[floorIndex];
+    if (!floor) return;
+    if (floor.repairCompletedAt) return;
+
+    floor.repairErrors = wrongValidations;
+    floor.repairQuarters = this.computeRepairQuarters(wrongValidations);
+    floor.repairCompletedAt = this.touch();
+
+    this.events.push({
+      type: "repair-completed",
+      floorIndex,
+      errors: wrongValidations,
+      quartersEarned: floor.repairQuarters,
+      occurredAt: floor.repairCompletedAt,
+    });
+
+    this.emit(ScoringEvents.SCORE_UPDATED, this.getPayload());
+  }
+
   getLevelId(): string {
     return this.levelId;
   }
 
   getMaxStars(): number {
-    // 2 quarters per floor
-    return (this.floorsTotal * 2) / 4;
+    return this.maxQuarters() / 4;
   }
 
   getPayload(): ScoringPayload {
@@ -111,10 +138,17 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
 
   private computeTotalQuarters(): number {
     const floorsQuarters = this.floors.reduce(
-      (sum, floorScore) => sum + (floorScore.quartersEarned || 0),
+      (sum, floorScore) =>
+        sum +
+        (floorScore.quartersEarned || 0) +
+        (floorScore.repairQuarters || 0),
       0,
     );
     return Math.max(0, floorsQuarters);
+  }
+
+  private maxQuarters(): number {
+    return this.floorsTotal * (FLOOR_MAX_QUARTERS + REPAIR_MAX_QUARTERS);
   }
 
   private computeFloorQuarters(errors: number): 1 | 2 {
@@ -122,8 +156,13 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
     return errors === 0 ? 2 : 1;
   }
 
+  private computeRepairQuarters(wrongValidations: number): 1 | 2 | 3 {
+    if (wrongValidations === 0) return 3;
+    return wrongValidations === 1 ? 2 : 1;
+  }
+
   private computeRating(totalQuarters: number): ScoringRatingPTBR {
-    const maxQuarters = this.floorsTotal * 2;
+    const maxQuarters = this.maxQuarters();
     const ratio = maxQuarters > 0 ? totalQuarters / maxQuarters : 0;
     if (ratio >= 1) return "perfeito";
     if (ratio >= 0.8) return "ótimo";

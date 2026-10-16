@@ -25,6 +25,7 @@ import {
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
   type LevelDefinition,
+  START_LEVEL_ID,
 } from "../data/LevelConfig";
 import {
   FLOOR_MISSIONS,
@@ -34,6 +35,7 @@ import {
 import { getRepairKind } from "../data/RepairConfig";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
+import { IrisTransition } from "../objects/IrisTransition";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { LevelManager } from "../objects/LevelManager";
@@ -54,6 +56,12 @@ import {
 } from "../systems/FloorPuzzleSystem";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
+import {
+  findNearbyLevelTransition,
+  LEVEL_TRANSITION_RANGE,
+  type LevelTransitionSpot,
+  parseLevelTransitions,
+} from "../systems/levelTransition";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
 import {
@@ -74,6 +82,19 @@ import type { UserProgressState } from "../types/ProgressionTypes";
 import type { ScoringPayload } from "../types/ScoringTypes";
 import { resolveFollowOffsetY } from "../utils/CameraFraming";
 
+/** Black circle closing on one level and opening on the next, in ms. */
+const LEVEL_TRANSITION_IRIS_MS = 1500;
+
+/**
+ * Camera bounds along one axis. A map smaller than the view would sit pinned
+ * to the top-left corner, so on that axis the bounds reach a view past each
+ * edge and the camera keeps the player centred.
+ */
+function cameraAxisBounds(worldSize: number, viewSize: number) {
+  if (worldSize >= viewSize) return { start: 0, size: worldSize };
+  return { start: -viewSize, size: worldSize + viewSize * 2 };
+}
+
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
 
@@ -89,7 +110,6 @@ export class Game extends Scene implements GameDataAccessor {
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
   private levelManager!: LevelManager;
-  private isControlsOpen: boolean = false;
   private isDialogueOpen: boolean = false;
   private tutorialSetDialogueOpen: boolean = false;
   private levelCompleted: boolean = false;
@@ -113,8 +133,13 @@ export class Game extends Scene implements GameDataAccessor {
   private repairWrongValidations: Map<string, number> = new Map();
   private floorPuzzles: FloorPuzzleSystem[] = [];
   private sceneEventUnsubs: Array<() => void> = [];
+  private levelTransitions: LevelTransitionSpot[] = [];
+  /** Target of the open AI terminal, or the level being loaded after it. */
+  private pendingLevelId: string | null = null;
+  private isLevelTransitionOpen: boolean = false;
+  private irisOpenOnCreate: boolean = false;
 
-  private levelId: string = "level_01";
+  private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
   public contentData: ContentJson = {
     npcs: {},
@@ -130,20 +155,19 @@ export class Game extends Scene implements GameDataAccessor {
     return this.contentData.collectibles;
   }
 
-  init(data?: { levelId: string }) {
-    this.levelId = data?.levelId || "level_01";
+  init(data?: { levelId: string; irisOpen?: boolean }) {
+    this.levelId = data?.levelId || START_LEVEL_ID;
     this.levelDef = LEVEL_REGISTRY[this.levelId];
 
     if (!this.levelDef) {
       console.error(
         `[Game] Level definition not found for ID: ${this.levelId}`,
       );
-      this.levelId = "level_01";
-      this.levelDef = LEVEL_REGISTRY.level_01;
+      this.levelId = START_LEVEL_ID;
+      this.levelDef = LEVEL_REGISTRY[START_LEVEL_ID];
     }
 
     // Reset state for scene restarts
-    this.isControlsOpen = false;
     this.isDialogueOpen = false;
     this.levelCompleted = false;
     this.itemsInteracted.clear();
@@ -152,6 +176,10 @@ export class Game extends Scene implements GameDataAccessor {
     this.repairAttempts.clear();
     this.repairWrongValidations.clear();
     this.floorPuzzles = [];
+    this.levelTransitions = [];
+    this.pendingLevelId = null;
+    this.isLevelTransitionOpen = false;
+    this.irisOpenOnCreate = data?.irisOpen ?? false;
     this.unsubscribeFromEventBus();
     this.contentData = {
       npcs: {},
@@ -160,11 +188,16 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   preload() {
-    window.dispatchEvent(
-      new CustomEvent("phaser-loading-start", {
-        detail: { type: "level_assets", levelId: this.levelId },
-      }),
-    );
+    // After a level transition the circle already closed to black. The
+    // loading screen stays up for at least MIN_LEVEL_LOADING_MS and would
+    // hide the circle opening, so the next level loads behind the black.
+    if (!this.irisOpenOnCreate) {
+      window.dispatchEvent(
+        new CustomEvent("phaser-loading-start", {
+          detail: { type: "level_assets", levelId: this.levelId },
+        }),
+      );
+    }
 
     this.load.on("progress", (value: number) => {
       window.dispatchEvent(
@@ -453,6 +486,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.tutorialSystem.registerFromLayer(tutorialLayer, this.mapScale);
       }
 
+      // Hides the computer's hint while the terminal is open or the scene
+      // fades out to the next level.
+      const isTransitionIdle = () => this.pendingLevelId === null;
+
       this.hintKeySystem.registerItems([
         ...this.draggableItems.map((item) => ({
           get x() {
@@ -554,6 +591,17 @@ export class Game extends Scene implements GameDataAccessor {
           .filter((p) => getRepairKind(p.id))
           .map((p) => this.repairHintTarget(p)),
         ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
+        ...this.levelTransitions.map((spot) => ({
+          x: spot.x,
+          y: spot.top,
+          interactionY: spot.bottom,
+          displayHeight: spot.bottom - spot.top,
+          hintY: spot.top,
+          get active() {
+            return isTransitionIdle();
+          },
+          interactionDistance: LEVEL_TRANSITION_RANGE,
+        })),
       ]);
 
       this.analyticsSystem.trackLevelEvent(
@@ -642,7 +690,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     EventBus.emit("game:started", undefined);
     EventBus.emit("sidebar:toggled", { open: true });
-    EventBus.emit("ui:controls-overlay", { open: true });
 
     (this.levelDef.activeMissions || []).forEach((missionId) => {
       EventBus.emit("quest:progress-changed", {
@@ -671,6 +718,7 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.setupRepairEvents();
+    this.setupLevelTransitionEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -787,22 +835,10 @@ export class Game extends Scene implements GameDataAccessor {
       },
     );
 
-    const unsubControls = useGameUIStore.subscribe((state, prevState) => {
-      if (state.controlsOpen !== prevState.controlsOpen) {
-        this.isControlsOpen = state.controlsOpen;
-        if (state.controlsOpen && this.player) {
-          this.player.isInDialogue = true;
-        } else {
-          this.checkDialogState();
-        }
-      }
-    });
-
     // The scene instance and its emitter survive scene restarts, so every
     // listener added through onSceneEvent, here or later in create, comes
     // off on SHUTDOWN. Otherwise it stacks up once per level played.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      unsubControls();
       this.unsubscribeFromSceneEvents();
     });
   }
@@ -844,6 +880,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.mapScale,
     );
     this.portals = MapManager.createPortals(this, mapData, this.mapScale);
+    this.levelTransitions = parseLevelTransitions(
+      mapData.objectLayers,
+      this.mapScale,
+    );
 
     let spawnX = PLAYER_SPAWN.X;
     let spawnY = PLAYER_SPAWN.Y;
@@ -906,6 +946,11 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.player.on("interact-placeholder", () => {
+      const transition = this.findNearbyTransition();
+      if (transition) {
+        this.openLevelTransition(transition.targetLevelId);
+        return;
+      }
       const floorInteraction = this.findFloorPuzzleInteraction();
       if (floorInteraction) {
         floorInteraction();
@@ -1222,6 +1267,50 @@ export class Game extends Scene implements GameDataAccessor {
     this.analyticsSystem.track(type, properties);
   }
 
+  private findNearbyTransition(): LevelTransitionSpot | null {
+    if (this.pendingLevelId) return null;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    return findNearbyLevelTransition(
+      this.levelTransitions,
+      this.player.x,
+      footY,
+    );
+  }
+
+  /** Freezes the player and the world, then hands the AI terminal to React. */
+  private openLevelTransition(targetLevelId: string) {
+    this.pendingLevelId = targetLevelId;
+    this.isLevelTransitionOpen = true;
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    useGameUIStore.getState().openLevelTransition({ targetLevelId });
+    EventBus.emit("level-transition:open", { targetLevelId });
+  }
+
+  private setupLevelTransitionEvents() {
+    this.onEventBus("level-transition:close", ({ targetLevelId }) => {
+      if (this.pendingLevelId !== targetLevelId) return;
+      this.pendingLevelId = null;
+      this.isLevelTransitionOpen = false;
+      this.physics.resume();
+      this.checkDialogState();
+    });
+
+    // The world stays paused while the circle closes. pendingLevelId stays
+    // set, so the computer cannot be used again while the next level loads.
+    this.onEventBus("level-transition:confirm", ({ targetLevelId }) => {
+      if (this.pendingLevelId !== targetLevelId) return;
+      this.isLevelTransitionOpen = false;
+      new IrisTransition(this, this.player).close(
+        LEVEL_TRANSITION_IRIS_MS,
+        () => this.scene.restart({ levelId: targetLevelId, irisOpen: true }),
+      );
+    });
+  }
+
   private setupRepairEvents() {
     this.onEventBus("repair:close", ({ instanceId }) => {
       if (this.activeRepair?.instanceId !== instanceId) return;
@@ -1271,7 +1360,11 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private checkDialogState() {
-    if (!this.isDialogueOpen && !this.isControlsOpen && !this.activeRepair) {
+    if (
+      !this.isDialogueOpen &&
+      !this.activeRepair &&
+      !this.isLevelTransitionOpen
+    ) {
       if (this.player) this.player.isInDialogue = false;
     }
   }
@@ -1326,11 +1419,19 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupCameras(map?: Phaser.Tilemaps.Tilemap) {
-    this.cameras.main.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
+    const cam = this.cameras.main;
+    cam.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
-      this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+      // The dialogue zoom shows the most of the world, so it sets the view.
+      const minZoom = Math.min(
+        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
+      );
+      const boundsX = cameraAxisBounds(worldWidth, cam.width / minZoom);
+      const boundsY = cameraAxisBounds(worldHeight, cam.height / minZoom);
+      cam.setBounds(boundsX.start, boundsY.start, boundsX.size, boundsY.size);
       // Arcade Physics defaults world bounds to the base canvas size
       // (LayoutConfig.GAME.WIDTH/HEIGHT) unless set explicitly, which is far
       // smaller than the scaled level — sync it so setCollideWorldBounds
@@ -1345,6 +1446,9 @@ export class Game extends Scene implements GameDataAccessor {
       0,
       resolveFollowOffsetY(this.cameras.main, this.player),
     );
+    if (this.irisOpenOnCreate) {
+      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS);
+    }
     this.levelManager.updateProgress();
   }
 
@@ -1381,8 +1485,8 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.player && this.hintKeySystem) {
       const isPanelOpen =
         this.isDialogueOpen ||
-        this.isControlsOpen ||
-        this.activeRepair !== null;
+        this.activeRepair !== null ||
+        this.isLevelTransitionOpen;
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 
       this.hintKeySystem.update(

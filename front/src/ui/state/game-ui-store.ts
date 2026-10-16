@@ -59,7 +59,6 @@ export interface CollectibleEntry {
 
 export interface GameUIState {
   sidebarOpen: boolean;
-  controlsOpen: boolean;
   gameStarted: boolean;
   levelInfo: { title: string; location: string; shortlocation: string } | null;
   stars: number;
@@ -75,12 +74,13 @@ export interface GameUIState {
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
   activeRepair: ActiveRepair | null;
+  /** Level the open AI terminal leads to, or null when it is closed. */
+  levelTransition: { targetLevelId: string } | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
-  setControlsOpen: (open: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
   endGame: () => void;
@@ -116,6 +116,8 @@ export interface GameUIState {
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
   openRepair: (repair: ActiveRepair) => void;
   closeRepair: () => void;
+  openLevelTransition: (transition: { targetLevelId: string }) => void;
+  closeLevelTransition: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   resetRepairs: () => void;
 }
@@ -123,7 +125,6 @@ export interface GameUIState {
 export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
     sidebarOpen: false,
-    controlsOpen: false,
     gameStarted: false,
     levelInfo: null,
     stars: 0,
@@ -139,11 +140,11 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     progression: null,
     introData: null,
     activeRepair: null,
+    levelTransition: null,
     repairProgress: {},
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-    setControlsOpen: (open) => set({ controlsOpen: open }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
       const { gameStarted } = get();
@@ -159,7 +160,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         set({
           gameStarted: false,
           sidebarOpen: false,
-          controlsOpen: false,
           score: 0,
           missions: [],
           collectibles: [],
@@ -289,6 +289,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     setIntroData: (data) => set({ introData: data }),
     openRepair: (repair) => set({ activeRepair: repair }),
     closeRepair: () => set({ activeRepair: null }),
+    openLevelTransition: (transition) => set({ levelTransition: transition }),
+    closeLevelTransition: () => set({ levelTransition: null }),
     setRepairProgress: (instanceId, progress) =>
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },

@@ -32,10 +32,6 @@ export interface GameResumeData {
   reason: string;
 }
 
-export interface ControlsOverlayData {
-  open: boolean;
-}
-
 export interface SidebarToggleData {
   open: boolean;
 }
@@ -117,6 +113,11 @@ export interface RepairEventData {
   kind: RepairKind;
 }
 
+/** The level a LevelTransition object in the tilemap leads to. */
+export interface LevelTransitionEventData {
+  targetLevelId: string;
+}
+
 export interface RepairAttemptData extends RepairEventData {
   correct: boolean;
   /** How many answers were wrong in this attempt. Never the answers themselves. */
@@ -137,7 +138,6 @@ export interface GameEventMap {
   };
   "collectible:item-collected": ItemCollectedData;
   "collectible:collectibles-sync": CollectiblesSyncData;
-  "ui:controls-overlay": ControlsOverlayData;
   "sidebar:toggled": SidebarToggleData;
   "ui:toast-show": ToastShowData;
   "ui:sound-click": undefined;
@@ -167,4 +167,7 @@ export interface GameEventMap {
   "repair:close": RepairEventData;
   "repair:attempt": RepairAttemptData;
   "repair:complete": RepairEventData;
+  "level-transition:open": LevelTransitionEventData;
+  "level-transition:close": LevelTransitionEventData;
+  "level-transition:confirm": LevelTransitionEventData;
 }

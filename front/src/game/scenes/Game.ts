@@ -63,6 +63,7 @@ import {
   parseLevelTransitions,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
+import { type MapImageSpot, parseMapImages } from "../systems/mapImages";
 import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
@@ -233,6 +234,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.load.tilemapTiledJSON(this.levelDef.map.key, this.levelDef.map.json);
     this.load.image(this.levelDef.map.tileset, this.levelDef.map.tilesetImg);
+    this.preloadMapImages();
 
     const levelAssets = LEVEL_ASSETS[this.levelId];
     for (const asset of [
@@ -274,6 +276,56 @@ export class Game extends Scene implements GameDataAccessor {
       frameWidth: 315,
       frameHeight: 574,
     });
+  }
+
+  /**
+   * Queues the textures of the map's `Image` objects. Their paths live in
+   * the map JSON, so they load once it arrives. A map already in the cache
+   * loaded them on its first visit.
+   */
+  private preloadMapImages() {
+    const { key, json } = this.levelDef.map;
+    const queue = (data: {
+      layers?: { objects?: Phaser.Types.Tilemaps.TiledObject[] }[];
+    }) => {
+      for (const image of parseMapImages(data.layers ?? [], json)) {
+        if (!this.textures.exists(image.textureKey)) {
+          this.load.image(image.textureKey, image.path);
+        }
+      }
+    };
+
+    const cached = this.cache.tilemap.get(key);
+    if (cached) {
+      queue(cached.data);
+    } else {
+      this.load.once(
+        `filecomplete-tilemapJSON-${key}`,
+        (_key: string, _type: string, data: Parameters<typeof queue>[0]) =>
+          queue(data),
+      );
+    }
+  }
+
+  /** Draws the map's `Image` objects at their rectangle in the tilemap. */
+  private createMapImages(images: MapImageSpot[]) {
+    for (const spot of images) {
+      if (!this.textures.exists(spot.textureKey)) continue;
+
+      const image = this.add
+        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+        .setOrigin(0, 0)
+        .setAngle(spot.rotation);
+      if (spot.width > 0 && spot.height > 0) {
+        image.setDisplaySize(
+          spot.width * this.mapScale,
+          spot.height * this.mapScale,
+        );
+      } else {
+        image.setScale(this.mapScale);
+      }
+      if (spot.depth !== undefined) image.setDepth(spot.depth);
+    }
   }
 
   private processModularData() {
@@ -355,6 +407,12 @@ export class Game extends Scene implements GameDataAccessor {
     if (tileset) {
       mapData = TiledMapLoader.loadMap(this, map, tileset, this.mapScale);
       this.stairsLayer = mapData.tileLayers.Stairs || null;
+      this.createMapImages(
+        parseMapImages(
+          Object.values(mapData.objectLayers),
+          this.levelDef.map.json,
+        ),
+      );
     }
 
     this.questManager = new QuestManager(MissionRequirements);

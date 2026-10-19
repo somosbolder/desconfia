@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { switchColor } from "../systems/floorPuzzle";
 import { parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
@@ -27,6 +28,43 @@ function floor01() {
   return raw as RawFloor;
 }
 
+function floor02() {
+  const [, raw] = loadLevelFloors("level_01");
+  return raw as RawFloor;
+}
+
+type TiledObject = {
+  type: string;
+  properties?: { name: string; value: unknown }[];
+};
+
+/**
+ * What each switch or charger of the level's map answers to, keyed by the
+ * terminal it powers: the switch color or the charger mark.
+ */
+function answersOnMap(levelId: string): Map<string, string[]> {
+  const path = LEVEL_REGISTRY[levelId]?.map.json ?? "";
+  const map = JSON.parse(
+    readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+  ) as { layers: { objects?: TiledObject[] }[] };
+  const prop = (obj: TiledObject, name: string) =>
+    obj.properties?.find((p) => p.name === name)?.value;
+
+  const answers = new Map<string, string[]>();
+  for (const obj of map.layers.flatMap((layer) => layer.objects ?? [])) {
+    const answer =
+      obj.type === "Switch"
+        ? switchColor(String(prop(obj, "texture")))
+        : obj.type === "Charger"
+          ? String(prop(obj, "mark"))
+          : undefined;
+    if (!answer) continue;
+    const terminal = String(prop(obj, "placeholder_id"));
+    answers.set(terminal, [...(answers.get(terminal) ?? []), answer]);
+  }
+  return answers;
+}
+
 describe("floor content", () => {
   it("level_01 files match the schema the game uses", () => {
     for (const raw of loadLevelFloors("level_01")) {
@@ -39,6 +77,19 @@ describe("floor content", () => {
   it("floor 1 has one variant per switch color", () => {
     const answers = floor01().variants.map((v) => v.answer);
     expect(answers.sort()).toEqual(["blue", "purple", "yellow"]);
+  });
+
+  it("floor 2 has one variant per charger mark", () => {
+    const answers = floor02().variants.map((v) => v.answer);
+    expect(answers.sort()).toEqual(["folder", "globe"]);
+  });
+
+  it("every variant matches a switch or charger of its terminal on the map", () => {
+    const onMap = answersOnMap("level_01");
+    for (const floor of [floor01(), floor02()]) {
+      const answers = floor.variants.map((v) => v.answer).sort();
+      expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
+    }
   });
 
   it("accepts a floor without powered off lines", () => {

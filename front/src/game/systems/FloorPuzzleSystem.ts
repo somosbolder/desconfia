@@ -5,11 +5,15 @@ import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import type { FloorContent, FloorVariant } from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
-import type { CarryableItem } from "../objects/interactives/CarryableItem";
+import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { GameEventType } from "../types/AnalyticsTypes";
+import { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import {
+  batteryFitScale,
+  batterySlot,
+  batteryTexture,
   chargerMarkTexture,
   nearestWithin,
   pickVariant,
@@ -33,6 +37,8 @@ const TERMINAL_ON_SHEET = "repair_terminal_turning_on";
 const TERMINAL_SOLVED_SHEET = "repair_terminal_solved";
 const CHARGER_OFF = "charger_base_off";
 const CHARGER_ON = "charger_base_on";
+const CHARGER_BATTERY_OFF = "charger_base_battery_off";
+const CHARGER_BATTERY_ON = "charger_base_battery_on";
 // How close to a charger the kiosk must be let go to dock on it. Same snap
 // distance as the PlaceholderSystem.
 const DOCK_RANGE = 150;
@@ -40,6 +46,13 @@ const DOCK_RANGE = 150;
 // 2px left of the center, and its floor 10px above the bottom.
 const DOCK_OFFSET_X = -2;
 const DOCK_LIFT = 10;
+// How close to the socket the player's feet must be to insert a battery.
+// Same reach as picking one up.
+const INSERT_RANGE = 150;
+// A wrong battery hops out to the right, away from the terminal, in px/s.
+const EJECT_VELOCITY = { x: 400, y: -900 };
+// Between the charger (9) and the terminal (10), so the cradle hides its foot.
+const SEATED_DEPTH = 9.5;
 
 function spriteTop(sprite: Phaser.GameObjects.Sprite): number {
   return sprite.y - sprite.displayHeight * sprite.originY;
@@ -80,13 +93,29 @@ interface ChargerEntry {
   correct: boolean;
 }
 
+interface BatteryEntry {
+  item: CarryableItem;
+  correct: boolean;
+}
+
+/** The charger with a socket: where the terminal stands and a battery goes. */
+interface SlotEntry {
+  /** Where the charger stands: the bottom center of its art. */
+  x: number;
+  y: number;
+  scale: number;
+  base: Phaser.GameObjects.Image;
+}
+
 /**
  * A floor whose repair terminal starts off. Maria gives the clues, and only
  * the right switch powers the terminal on. A pushable terminal powers on
- * when the player docks it on the right charger instead. The switches and
- * chargers only answer once Maria hands the floor's mission out. The right
- * switch color or charger mark is drawn once per level load from the
- * variants of the floor's JSON.
+ * when the player docks it on the right charger instead. A fixed terminal
+ * can stand on a charger with a socket, and the player carries the right
+ * battery of several to it. The switches, chargers and socket only answer
+ * once Maria hands the floor's mission out. The right switch color, charger
+ * mark or battery mark is drawn once per level load from the variants of
+ * the floor's JSON.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -98,6 +127,8 @@ export class FloorPuzzleSystem {
   private readonly variant: FloorVariant;
   private switches: SwitchEntry[] = [];
   private chargers: ChargerEntry[] = [];
+  private batteries: BatteryEntry[] = [];
+  private slot: SlotEntry | null = null;
   private terminal: PlaceholderInstance | null = null;
   /** The terminal's sprite when the map makes it pushable. */
   private kiosk: DraggableItem | null = null;
@@ -153,9 +184,20 @@ export class FloorPuzzleSystem {
     for (const obj of this.objectsFor(objectLayers, "Charger")) {
       this.registerCharger(obj, mapScale);
     }
+    // After the chargers: a battery is drawn to fit the socket.
+    for (const obj of this.objectsFor(objectLayers, "Battery")) {
+      this.registerBattery(obj, mapScale);
+    }
 
     const sprite = this.terminal.hintSprite;
     this.kiosk = sprite instanceof DraggableItem ? sprite : null;
+    if (
+      this.slot &&
+      !this.kiosk &&
+      sprite instanceof Phaser.GameObjects.Sprite
+    ) {
+      this.standFixedTerminalOnSlot(sprite, this.slot);
+    }
     this.reportMapGaps();
 
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
@@ -177,10 +219,25 @@ export class FloorPuzzleSystem {
         `${where} the terminal is pushable, but no Charger has its placeholder_id`,
       );
     }
-    const targets = [...this.switches, ...this.chargers];
+    if (this.slot && !this.content.carryingPortalLines) {
+      console.error(
+        `${where} has batteries, so its JSON needs carryingPortalLines for the portal`,
+      );
+    }
+    if (this.slot && this.batteries.length === 0) {
+      console.error(
+        `${where} has a charger with a socket, but no Battery has its placeholder_id`,
+      );
+    }
+    if (!this.slot && this.batteries.length > 0) {
+      console.error(
+        `${where} has batteries, but no Charger without a mark holds the socket`,
+      );
+    }
+    const targets = [...this.switches, ...this.chargers, ...this.batteries];
     if (!targets.some((target) => target.correct)) {
       console.error(
-        `${where} no Switch or Charger answers "${this.variant.answer}"`,
+        `${where} no Switch, Charger or Battery answers "${this.variant.answer}"`,
       );
     }
   }
@@ -232,8 +289,9 @@ export class FloorPuzzleSystem {
     mapScale: number,
   ) {
     const mark = TiledUtils.getProperty(obj, "mark");
+    // A charger without a mark is the one with the battery socket.
     if (typeof mark !== "string" || mark === "") {
-      console.warn(`[FloorPuzzleSystem] Charger "${obj.name}" has no mark`);
+      this.registerSlot(obj, mapScale);
       return;
     }
     const rawScale = TiledUtils.getProperty(obj, "scale");
@@ -260,6 +318,125 @@ export class FloorPuzzleSystem {
       mark: markLayer,
       correct: mark === this.variant.answer,
     });
+  }
+
+  private registerSlot(
+    obj: Phaser.Types.Tilemaps.TiledObject,
+    mapScale: number,
+  ) {
+    if (this.slot) {
+      console.warn(
+        `[FloorPuzzleSystem] Charger "${obj.name}" is a second socket, and is ignored`,
+      );
+      return;
+    }
+    const rawScale = TiledUtils.getProperty(obj, "scale");
+    const scale = rawScale !== undefined ? Number(rawScale) : mapScale;
+    const { x, y } = TiledUtils.scaleCoords(obj, mapScale);
+
+    const base = this.scene.add
+      .image(x, y, CHARGER_BATTERY_OFF)
+      .setOrigin(0.5, 1)
+      .setScale(scale)
+      .setDepth(9);
+    this.slot = { x, y, scale, base };
+  }
+
+  /**
+   * A battery the player can carry. It stands on its Tiled point and, without
+   * a `scale`, is drawn as tall as the socket it goes into.
+   */
+  private registerBattery(
+    obj: Phaser.Types.Tilemaps.TiledObject,
+    mapScale: number,
+  ) {
+    const mark = TiledUtils.getProperty(obj, "mark");
+    if (typeof mark !== "string" || mark === "") {
+      console.warn(`[FloorPuzzleSystem] Battery "${obj.name}" has no mark`);
+      return;
+    }
+    const texture = batteryTexture(mark);
+    if (!this.scene.textures.exists(texture)) {
+      console.warn(
+        `[FloorPuzzleSystem] Battery "${obj.name}" has no texture "${texture}"`,
+      );
+      return;
+    }
+    const rawScale = TiledUtils.getProperty(obj, "scale");
+    const { x, y } = TiledUtils.scaleCoords(obj, mapScale);
+
+    const item = new CarryableItem(this.scene, {
+      x,
+      y,
+      texture,
+      id: obj.name,
+      name: obj.name,
+      type: InteractiveType.BATTERY,
+    });
+    item.setOrigin(0.5, 1);
+    item.setScale(
+      rawScale !== undefined
+        ? Number(rawScale)
+        : batteryFitScale(item.height, this.slot?.scale ?? mapScale),
+    );
+    item.setDepth(10);
+
+    this.batteries.push({ item, correct: mark === this.variant.answer });
+  }
+
+  /**
+   * Whether a portal must refuse the player, who carries `carried`. It does
+   * for this floor's batteries, and Maria asks to drop it. The lines come out
+   * over the battery, so the bubble leaves it in view. Saying them is what
+   * keeps the same E press from dropping the battery in the portal.
+   */
+  blockPortal(carried: CarryableItem | null): boolean {
+    if (!carried || !this.ownsBattery(carried)) return false;
+    const lines = this.content.carryingPortalLines;
+    if (lines) {
+      this.say(lines, {
+        x: carried.x,
+        y: carried.y - carried.displayHeight,
+      });
+    }
+    return true;
+  }
+
+  /** Whether `item` is one of this floor's batteries. */
+  ownsBattery(item: CarryableItem | null): boolean {
+    return item !== null && this.batteries.some((entry) => entry.item === item);
+  }
+
+  /** The batteries of the floor, for the scene to let the player carry. */
+  carryables(): CarryableItem[] {
+    return this.batteries.map(({ item }) => item);
+  }
+
+  /**
+   * Seats a fixed terminal on the charger with the socket, and moves the
+   * point where the player interacts with it down to the floor.
+   */
+  private standFixedTerminalOnSlot(
+    sprite: Phaser.GameObjects.Sprite,
+    slot: SlotEntry,
+  ) {
+    this.standOn(sprite, slot.x, slot.y, slot.scale);
+    if (this.terminal) {
+      this.terminal.area.centerX = sprite.x;
+      this.terminal.area.centerY = slot.y;
+    }
+  }
+
+  /** Stands a terminal on a charger: its base on the cradle's floor. */
+  private standOn(
+    sprite: Phaser.GameObjects.Sprite,
+    x: number,
+    y: number,
+    scale: number,
+  ) {
+    sprite
+      .setOrigin(0.5, 1)
+      .setPosition(x + DOCK_OFFSET_X * scale, y - DOCK_LIFT * scale);
   }
 
   /**
@@ -303,9 +480,30 @@ export class FloorPuzzleSystem {
       interactionDistance: INTERACTION_RANGE,
     }));
 
+    // The socket answers only while a battery is in hand.
+    const slotTargets: HintTarget[] = [];
+    const slot = this.slot;
+    if (slot) {
+      const socket = batterySlot(slot.x, slot.y, slot.scale);
+      const batteries = this.batteries;
+      slotTargets.push({
+        x: socket.x,
+        y: socket.bottom,
+        interactionY: slot.y,
+        displayHeight: socket.height,
+        hintY: socket.bottom - socket.height,
+        get active() {
+          return isOpen() && batteries.some(({ item }) => item.isCarried);
+        },
+        interactionDistance: INSERT_RANGE,
+        whileCarrying: true,
+      });
+    }
+
     // The terminal gets no hint while off. Once on, the repair hint takes
-    // over. A pushable terminal gets the grab hint of every draggable.
-    return switchTargets;
+    // over. A pushable terminal gets the grab hint of every draggable, and a
+    // battery the hint of every carryable.
+    return [...switchTargets, ...slotTargets];
   }
 
   /**
@@ -336,7 +534,7 @@ export class FloorPuzzleSystem {
     // while off.
     const terminal = this.terminal;
     const offLines = this.content.poweredOffLines;
-    if (terminal?.isLocked && !this.kiosk && offLines) {
+    if (terminal?.isLocked && !this.solved && !this.kiosk && offLines) {
       const point = this.placeholders.getInteractionPoint(terminal);
       candidates.push({
         x: point.x,
@@ -365,7 +563,16 @@ export class FloorPuzzleSystem {
    * and loose, and the floor counts an error. On the right one it docks and
    * powers on.
    */
-  handleDrop(item: DraggableItem | CarryableItem): boolean {
+  handleDrop(
+    item: DraggableItem | CarryableItem,
+    feet?: { x: number; y: number },
+  ): boolean {
+    const battery = this.batteries.find((entry) => entry.item === item);
+    if (battery) {
+      this.dropBattery(battery, feet);
+      return true;
+    }
+
     const kiosk = this.kiosk;
     if (!kiosk || item !== kiosk) return false;
     if (this.solved) return true;
@@ -385,6 +592,59 @@ export class FloorPuzzleSystem {
     // The repair opens from the terminal's area, so it follows the kiosk.
     if (this.terminal) this.terminal.area.centerX = kiosk.x;
     return true;
+  }
+
+  /**
+   * Answers the release of a battery, which is claimed wherever it lands. The
+   * insert is judged from the player's feet, because the battery is still
+   * above her head when she lets go. Away from the socket it just falls. On
+   * the wrong battery the floor counts an error and the battery hops out, and
+   * the right one seats and powers the terminal on.
+   */
+  private dropBattery(
+    battery: BatteryEntry,
+    feet: { x: number; y: number } | undefined,
+  ) {
+    // Before Maria hands the mission out, the socket does not answer.
+    const slot = this.slot;
+    if (this.solved || !slot || !feet || !this.isStarted()) return;
+    const socket = batterySlot(slot.x, slot.y, slot.scale);
+    if (Math.hypot(socket.x - feet.x, slot.y - feet.y) >= INSERT_RANGE) return;
+
+    this.recordAttempt(battery.correct);
+    if (!battery.correct) {
+      this.eject(battery.item, socket.x, socket.bottom);
+      return;
+    }
+    this.seat(battery.item, slot, socket);
+    this.powerOn();
+  }
+
+  /** The wrong battery hops out of the socket, away from the terminal. */
+  private eject(item: CarryableItem, x: number, y: number) {
+    const body = item.body as Phaser.Physics.Arcade.Body | null;
+    if (!body) return;
+    body.reset(x, y);
+    body.setVelocity(EJECT_VELOCITY.x, EJECT_VELOCITY.y);
+  }
+
+  /**
+   * The right battery fills the socket and lights the charger up. Nothing
+   * picks it up again, and the other batteries stop answering.
+   */
+  private seat(
+    item: CarryableItem,
+    slot: SlotEntry,
+    socket: ReturnType<typeof batterySlot>,
+  ) {
+    item.disableInteractive();
+    item.disableBody(false, false);
+    item
+      .setPosition(socket.x, socket.bottom)
+      .setDisplaySize(socket.width, socket.height)
+      .setDepth(SEATED_DEPTH);
+    slot.base.setTexture(CHARGER_BATTERY_ON);
+    for (const other of this.batteries) other.item.disableInteractive();
   }
 
   get floor(): number {
@@ -498,11 +758,7 @@ export class FloorPuzzleSystem {
    */
   private dock(kiosk: DraggableItem, charger: ChargerEntry) {
     kiosk.disableInteractive();
-    const scale = charger.base.scaleX;
-    kiosk.setPosition(
-      charger.x + DOCK_OFFSET_X * scale,
-      charger.y - DOCK_LIFT * scale,
-    );
+    this.standOn(kiosk, charger.x, charger.y, charger.base.scaleX);
     const body = kiosk.body as Phaser.Physics.Arcade.Body | null;
     if (body) {
       body.setAllowGravity(false);
@@ -584,8 +840,12 @@ export class FloorPuzzleSystem {
       base.destroy();
       mark.destroy();
     }
+    for (const { item } of this.batteries) item.destroy();
+    this.slot?.base.destroy();
     this.switches = [];
     this.chargers = [];
+    this.batteries = [];
+    this.slot = null;
     this.terminal = null;
     this.kiosk = null;
   }

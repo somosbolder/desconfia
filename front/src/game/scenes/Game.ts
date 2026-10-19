@@ -54,6 +54,7 @@ import {
   type FloorPuzzleHooks,
   FloorPuzzleSystem,
 } from "../systems/FloorPuzzleSystem";
+import { unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
 import {
@@ -567,10 +568,14 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
+      // Before the entities: a floor's batteries join the carryables, so they
+      // get the player's pickup, the ground colliders and the E hint.
+      this.createFloorPuzzles(Object.values(mapData.objectLayers));
+
       this.createEntities(mapData);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
-      this.createFloorPuzzles(Object.values(mapData.objectLayers));
+      // After the entities: Maria is the map's NPC, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
       this.lockPortalsUntilRepair();
 
@@ -1025,9 +1030,12 @@ export class Game extends Scene implements GameDataAccessor {
       ),
       ...this.placeholderSystem.getPushables(),
     ];
-    this.carryableItems = createdItems.filter(
-      (item): item is CarryableItem => item instanceof CarryableItem,
-    );
+    this.carryableItems = [
+      ...createdItems.filter(
+        (item): item is CarryableItem => item instanceof CarryableItem,
+      ),
+      ...this.floorPuzzles.flatMap((puzzle) => puzzle.carryables()),
+    ];
     this.player.setDraggableRegistry(this.draggableItems);
     this.player.setCarryableRegistry(this.carryableItems);
 
@@ -1201,6 +1209,7 @@ export class Game extends Scene implements GameDataAccessor {
    * terminal stays a regular open repair.
    */
   private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    const terminals: string[] = [];
     (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
       const result = parseFloorContent(
         this.cache.json.get(`${this.levelId}__floor_${index}`),
@@ -1209,6 +1218,7 @@ export class Game extends Scene implements GameDataAccessor {
         console.error("[Game] Invalid floor puzzle content:", result.errors);
         return;
       }
+      terminals.push(result.content.terminal);
       const puzzle = new FloorPuzzleSystem(
         this,
         this.placeholderSystem,
@@ -1220,6 +1230,14 @@ export class Game extends Scene implements GameDataAccessor {
         this.floorPuzzles.push(puzzle);
       }
     });
+
+    // A floor object no puzzle picks up just isn't drawn, so name it.
+    const objects = objectLayers.flatMap((layer) => layer.objects);
+    for (const obj of unclaimedFloorObjects(objects, terminals)) {
+      console.warn(
+        `[Game] ${obj.type} "${obj.name}" has no placeholder_id of a floor terminal, so no floor uses it`,
+      );
+    }
   }
 
   /**
@@ -1245,18 +1263,26 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * A portal up stays shut while the floor it leaves has its terminal to
-   * repair. Portals find their floor in the Tiled `floor` property.
+   * repair. Portals find their floor in the Tiled `floor` property. Every
+   * portal also stays shut while the player carries a floor's battery, so
+   * the battery stays on its floor.
    */
   private lockPortalsUntilRepair() {
     const puzzleOn = (floor: number | undefined) =>
       this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
+    const carriesBattery = () =>
+      this.floorPuzzles.some((puzzle) =>
+        puzzle.ownsBattery(this.player.carriedItem),
+      );
     for (const portal of this.portals) {
       portal.setLock({
         isLocked: (from) =>
+          carriesBattery() ||
           portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
             puzzleOn(floor)?.isRepaired(),
           ),
         onBlocked: (from) => {
+          if (this.blockPortalWhileCarrying()) return;
           const lines = puzzleOn(from.floor)?.lockedPortalLines();
           if (!lines) return;
           this.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
@@ -1296,6 +1322,12 @@ export class Game extends Scene implements GameDataAccessor {
           ...properties,
         }),
     };
+  }
+
+  /** A floor's battery stays on its floor: its puzzle refuses the portal. */
+  private blockPortalWhileCarrying(): boolean {
+    const carried = this.player.carriedItem;
+    return this.floorPuzzles.some((puzzle) => puzzle.blockPortal(carried));
   }
 
   private findFloorPuzzleInteraction(): (() => void) | null {
@@ -1644,7 +1676,8 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.y,
         this.player.body as Phaser.Physics.Arcade.Body,
         isPanelOpen,
-        isPlayerBusy,
+        this.player.isGrabbing,
+        this.player.isCarrying,
       );
 
       if (this.tutorialSystem) {
@@ -1724,9 +1757,15 @@ export class Game extends Scene implements GameDataAccessor {
     this.effects.shakeHorizontal(duration, intensity);
   }
 
-  private handleItemDropped(item: DraggableItem) {
-    // A floor's kiosk docks on its chargers, not on a placeholder.
-    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item))) return;
+  private handleItemDropped(item: DraggableItem | CarryableItem) {
+    // A floor's kiosk docks on its chargers and its batteries go in its
+    // socket, not in a placeholder. A carried item is judged from the player's
+    // feet, since it is held far above them.
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const feet = { x: this.player.x, y: body ? body.bottom : this.player.y };
+    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item, feet))) {
+      return;
+    }
 
     const result = this.placeholderSystem.handleDrop(item);
 

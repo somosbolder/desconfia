@@ -383,6 +383,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"alpha",
+                         "type":"float",
+                         "value":1
+                        }, 
+                        {
                          "name":"id",
                          "type":"string",
                          "value":"verificacao"
@@ -390,14 +395,19 @@
                         {
                          "name":"scale",
                          "type":"float",
-                         "value":0.3
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"repair_terminal_turning_on"
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
                  "width":0,
-                 "x":410.666666666666,
-                 "y":441.666666666666
+                 "x":576,
+                 "y":432
                 }, 
                 {
                  "height":0,
@@ -578,6 +588,137 @@
                  "width":0,
                  "x":432,
                  "y":654.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":111,
+                 "name":"HS_3_P",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"puzzle"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":200,
+                 "y":430.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":112,
+                 "name":"HS_3_R",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"repair"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":520,
+                 "y":430.108404184415
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":28,
+         "name":"Battery",
+         "objects":[
+                {
+                 "height":0,
+                 "id":107,
+                 "name":"BT_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"mark",
+                         "type":"string",
+                         "value":"calculator"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }],
+                 "rotation":0,
+                 "type":"Battery",
+                 "visible":true,
+                 "width":0,
+                 "x":272,
+                 "y":448
+                }, 
+                {
+                 "height":0,
+                 "id":108,
+                 "name":"BT_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"mark",
+                         "type":"string",
+                         "value":"clock"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }],
+                 "rotation":0,
+                 "type":"Battery",
+                 "visible":true,
+                 "width":0,
+                 "x":368,
+                 "y":448
+                }, 
+                {
+                 "height":0,
+                 "id":109,
+                 "name":"BT_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"mark",
+                         "type":"string",
+                         "value":"code"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }],
+                 "rotation":0,
+                 "type":"Battery",
+                 "visible":true,
+                 "width":0,
+                 "x":448,
+                 "y":448
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -792,6 +933,25 @@
                  "width":0,
                  "x":392,
                  "y":672
+                }, 
+                {
+                 "height":0,
+                 "id":110,
+                 "name":"CH_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_3"
+                        }],
+                 "rotation":0,
+                 "type":"Charger",
+                 "visible":true,
+                 "width":0,
+                 "x":576,
+                 "y":448
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -799,8 +959,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":28,
- "nextobjectid":107,
+ "nextlayerid":29,
+ "nextobjectid":113,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

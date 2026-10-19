@@ -38,6 +38,8 @@ export class CarryableItem extends InteractiveItem {
     if (this.wasFalling && body.blocked.down) {
       this.wasFalling = false;
       this.checkLanding = false;
+      // Bodies have no drag, so an item thrown sideways would slide on.
+      body.setVelocityX(0);
       AudioManager.playSfxVariation("sfx.object.drop", 4, 0.3);
     }
   }
@@ -50,6 +52,8 @@ export class CarryableItem extends InteractiveItem {
     if (this.isCarried) {
       if (body) {
         body.setAllowGravity(false);
+        // Leftover motion would offset the item from the hands.
+        body.stop();
       }
       // Reset landing detection while carried
       this.checkLanding = false;

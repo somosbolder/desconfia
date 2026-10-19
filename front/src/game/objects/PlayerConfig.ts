@@ -35,11 +35,11 @@ export const PLAYER_ASSETS = {
     frameWidth: 48,
     frameHeight: 46,
   },
-  DRAGGING_SPRITESHEET: {
-    key: "player_dragging",
-    path: "player/animations/marli-dragging.png",
-    frameWidth: 80,
-    frameHeight: 42,
+  PUSHING_SPRITESHEET: {
+    key: "player_pushing",
+    path: "player/animations/marli-pushing.png",
+    frameWidth: 48,
+    frameHeight: 48,
   },
   CARRYING_IDLE_SPRITESHEET: {
     key: "player_carrying_idle",
@@ -319,25 +319,22 @@ export const PLAYER_ANIMS = {
     repeat: -1,
   },
 
-  /** Grabbing / Pushing animations */
+  /**
+   * Grabbing / Pushing animations. Frame 0 of the pushing sheet is Marli
+   * holding still, facing the item; frames 1 to 5 are the push, mirrored
+   * when she moves left.
+   */
   GRAB_IDLE: {
     key: "grab_idle",
-    spritesheet: PLAYER_ASSETS.DRAGGING_SPRITESHEET.key,
+    spritesheet: PLAYER_ASSETS.PUSHING_SPRITESHEET.key,
     frames: [0],
     frameRate: 13,
     repeat: -1,
   },
   PUSH: {
     key: "push",
-    spritesheet: PLAYER_ASSETS.DRAGGING_SPRITESHEET.key,
-    frames: [1, 2, 3, 4, 5, 6],
-    frameRate: 13,
-    repeat: -1,
-  },
-  PULL: {
-    key: "pull",
-    spritesheet: PLAYER_ASSETS.DRAGGING_SPRITESHEET.key,
-    frames: [6, 5, 4, 3, 2, 1],
+    spritesheet: PLAYER_ASSETS.PUSHING_SPRITESHEET.key,
+    frames: [1, 2, 3, 4, 5],
     frameRate: 13,
     repeat: -1,
   },

@@ -125,6 +125,10 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
         frameWidth: 86,
         frameHeight: 86,
       },
+      ...["base_off", "base_on", "mark_folder", "mark_globe"].map((name) => ({
+        key: `charger_${name}`,
+        path: `misc/charger/charger_${name}.png`,
+      })),
     ],
     COLLECTIBLES: [],
   },

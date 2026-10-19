@@ -14,6 +14,30 @@ export function switchSheet(color: string, correct: boolean): string {
   return `${SWITCH_TEXTURE_PREFIX}${color}_to_${correct ? "green" : "red"}`;
 }
 
+/** Layer drawn over a charger with its Tiled `mark`: "folder" → "charger_mark_folder". */
+export function chargerMarkTexture(mark: string): string {
+  return `charger_mark_${mark}`;
+}
+
+/** The point closest to (x, y) within `range`, or undefined. */
+export function nearestWithin<T extends { x: number; y: number }>(
+  x: number,
+  y: number,
+  points: readonly T[],
+  range: number,
+): T | undefined {
+  let nearest: T | undefined;
+  let nearestDist = range;
+  for (const point of points) {
+    const dist = Math.hypot(point.x - x, point.y - y);
+    if (dist < nearestDist) {
+      nearest = point;
+      nearestDist = dist;
+    }
+  }
+  return nearest;
+}
+
 /** Draws the variant of this session. `random` returns a value in [0, 1). */
 export function pickVariant(
   variants: FloorVariant[],

@@ -166,10 +166,33 @@ export class FloorPuzzleSystem {
 
     const sprite = this.terminal.hintSprite;
     this.kiosk = sprite instanceof DraggableItem ? sprite : null;
+    this.reportMapGaps();
 
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
     this.terminal.isLocked = true;
     return true;
+  }
+
+  /**
+   * Names what the map lacks for the floor to be solvable, since a missing
+   * Tiled property otherwise just leaves the terminal off for good.
+   */
+  private reportMapGaps() {
+    const where = `[FloorPuzzleSystem] Floor ${this.content.floor} (${this.content.terminal}):`;
+    if (this.chargers.length > 0 && !this.kiosk) {
+      console.error(`${where} has chargers, but the terminal is not pushable`);
+    }
+    if (this.kiosk && this.chargers.length === 0) {
+      console.error(
+        `${where} the terminal is pushable, but no Charger has its placeholder_id`,
+      );
+    }
+    const targets = [...this.switches, ...this.chargers];
+    if (!targets.some((target) => target.correct)) {
+      console.error(
+        `${where} no Switch or Charger answers "${this.variant.answer}"`,
+      );
+    }
   }
 
   private objectsFor(

@@ -109,11 +109,22 @@ export class MariaGuideSystem {
   /**
    * Places Maria on the first floor's puzzle spot and starts listening.
    * She is already there when the level starts, so no animation plays.
+   * The test shortcut passes the floor to start on: Maria skips her
+   * presentation and waits there instead.
    */
-  start() {
+  start(fromFloor?: number) {
     this.npc.setTalkHandler(() => this.talk());
     this.questManager.on("info-collected", this.onInfoCollected, this);
     this.scene.events.on(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+
+    if (fromFloor !== undefined) {
+      const index = this.floors.findIndex(
+        ({ puzzle }) => puzzle.floor >= fromFloor,
+      );
+      if (index >= 0) this.current = index;
+      this.introduced = true;
+      this.news = true;
+    }
 
     const floor = this.floor();
     if (!floor) return;

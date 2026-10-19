@@ -19,6 +19,7 @@ import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
+import { takeDevStartFloor } from "../data/devStart";
 import {
   type FloorContent,
   hasChallenge,
@@ -876,6 +877,39 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.applyDevStartFloor();
+  }
+
+  /**
+   * Test shortcut `?andar=N`: the floors below N count as done without
+   * errors, and Marli and Maria start on floor N. Production never sets it.
+   */
+  private applyDevStartFloor() {
+    const floor = takeDevStartFloor();
+    if (floor === null || this.floorPuzzles.length === 0) return;
+
+    // Maria stops listening, so the skipped floors do not move her around.
+    this.mariaGuide?.destroy();
+    const skipped = this.floorPuzzles.filter((puzzle) => puzzle.floor < floor);
+    for (const puzzle of skipped) {
+      if (puzzle.missionId) {
+        this.questManager.setStatus(puzzle.missionId, QuestStatus.COLLECTING);
+      }
+      puzzle.skipForDev();
+    }
+    this.mariaGuide?.start(floor);
+
+    const arrival = this.portals.find((portal) => portal.floor === floor);
+    if (arrival) {
+      // Same spot a portal drops the player at.
+      const x = arrival.x - 40;
+      this.player.setPosition(x, arrival.y);
+      (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(
+        x,
+        arrival.y,
+      );
+    }
+    console.info(`[Game] Test shortcut: started on floor ${floor}`);
   }
 
   private buildCollectibleEntries(

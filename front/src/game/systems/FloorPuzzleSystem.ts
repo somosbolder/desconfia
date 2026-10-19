@@ -822,6 +822,19 @@ export class FloorPuzzleSystem {
     }
   }
 
+  /**
+   * Test shortcut: the floor as if played without errors. Its mission must
+   * already have started, so the info keys reach it.
+   */
+  skipForDev() {
+    if (this.isRepaired()) return;
+    if (!this.solved) {
+      if (this.variant) this.powerOn();
+      else this.openIfStarted();
+    }
+    this.completeRepair(0);
+  }
+
   /** Whether this puzzle owns the placeholder with this Tiled name. */
   ownsTerminal(instanceId: string): boolean {
     return this.terminal?.instanceId === instanceId;

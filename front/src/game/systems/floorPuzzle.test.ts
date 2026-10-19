@@ -7,6 +7,7 @@ import {
   pickVariant,
   switchColor,
   switchSheet,
+  unclaimedFloorObjects,
 } from "./floorPuzzle";
 
 const variants = [
@@ -39,6 +40,32 @@ describe("switchSheet", () => {
 describe("chargerMarkTexture", () => {
   it("names the layer drawn over the charger after its Tiled mark", () => {
     expect(chargerMarkTexture("folder")).toBe("charger_mark_folder");
+  });
+});
+
+describe("unclaimedFloorObjects", () => {
+  const tied = (name: string, type: string, terminal: string) => ({
+    name,
+    type,
+    properties: [{ name: "placeholder_id", value: terminal }],
+  });
+
+  it("finds floor objects without a placeholder_id", () => {
+    const loose = { name: "BT_1", type: "Battery" };
+    expect(
+      unclaimedFloorObjects([loose, tied("L_3_P", "Label", "PH_3")], ["PH_3"]),
+    ).toEqual([loose]);
+  });
+
+  it("finds floor objects tied to a terminal no floor has", () => {
+    const stray = tied("CH_9", "Charger", "PH_9");
+    expect(unclaimedFloorObjects([stray], ["PH_1", "PH_3"])).toEqual([stray]);
+  });
+
+  it("ignores objects of other classes", () => {
+    expect(
+      unclaimedFloorObjects([{ name: "1", type: "Portal" }], ["PH_1"]),
+    ).toEqual([]);
   });
 });
 

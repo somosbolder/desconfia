@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { switchColor } from "../systems/floorPuzzle";
+import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
@@ -115,6 +115,20 @@ describe("floor content", () => {
       const answers = floor.variants.map((v) => v.answer).sort();
       expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
     }
+  });
+
+  it("ties every floor object on the map to a floor terminal", () => {
+    const path = LEVEL_REGISTRY.level_01?.map.json ?? "";
+    const map = JSON.parse(
+      readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+    ) as { layers: { objects?: (TiledObject & { name: string })[] }[] };
+    const objects = map.layers.flatMap((layer) => layer.objects ?? []);
+    const terminals = loadLevelFloors("level_01").map(
+      (raw) => (raw as RawFloor).terminal,
+    );
+    expect(
+      unclaimedFloorObjects(objects, terminals).map((obj) => obj.name),
+    ).toEqual([]);
   });
 
   it("accepts a floor without powered off lines", () => {

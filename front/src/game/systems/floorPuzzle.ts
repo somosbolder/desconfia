@@ -19,6 +19,33 @@ export function chargerMarkTexture(mark: string): string {
   return `charger_mark_${mark}`;
 }
 
+/** Tiled classes a floor puzzle reads, each tied to a terminal by `placeholder_id`. */
+export const FLOOR_OBJECT_TYPES = ["Label", "Switch", "Charger", "Battery"];
+
+interface FloorObject {
+  name?: string;
+  type: string;
+  properties?: { name: string; value: unknown }[];
+}
+
+/**
+ * Floor objects that no puzzle will pick up: their `placeholder_id` is
+ * missing or names none of `terminals`. The game skips them, so the floor
+ * looks empty without saying why.
+ */
+export function unclaimedFloorObjects<T extends FloorObject>(
+  objects: readonly T[],
+  terminals: readonly string[],
+): T[] {
+  return objects.filter((obj) => {
+    if (!FLOOR_OBJECT_TYPES.includes(obj.type)) return false;
+    const terminal = obj.properties?.find(
+      (p) => p.name === "placeholder_id",
+    )?.value;
+    return typeof terminal !== "string" || !terminals.includes(terminal);
+  });
+}
+
 /** Texture of a battery from its Tiled `mark`: "clock" → "battery_clock". */
 export function batteryTexture(mark: string): string {
   return `battery_${mark}`;

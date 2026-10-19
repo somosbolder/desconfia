@@ -478,10 +478,14 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
+      // Before the entities: a floor's batteries join the carryables, so they
+      // get the player's pickup, the ground colliders and the E hint.
+      this.createFloorPuzzles(Object.values(mapData.objectLayers));
+
       this.createEntities(mapData);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
-      this.createFloorPuzzles(Object.values(mapData.objectLayers));
+      // After the entities: Maria is the map's NPC, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
       this.lockPortalsUntilRepair();
 
@@ -936,9 +940,12 @@ export class Game extends Scene implements GameDataAccessor {
       ),
       ...this.placeholderSystem.getPushables(),
     ];
-    this.carryableItems = createdItems.filter(
-      (item): item is CarryableItem => item instanceof CarryableItem,
-    );
+    this.carryableItems = [
+      ...createdItems.filter(
+        (item): item is CarryableItem => item instanceof CarryableItem,
+      ),
+      ...this.floorPuzzles.flatMap((puzzle) => puzzle.carryables()),
+    ];
     this.player.setDraggableRegistry(this.draggableItems);
     this.player.setCarryableRegistry(this.carryableItems);
 
@@ -1553,7 +1560,8 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.y,
         this.player.body as Phaser.Physics.Arcade.Body,
         isPanelOpen,
-        isPlayerBusy,
+        this.player.isGrabbing,
+        this.player.isCarrying,
       );
 
       if (this.tutorialSystem) {
@@ -1633,9 +1641,15 @@ export class Game extends Scene implements GameDataAccessor {
     this.effects.shakeHorizontal(duration, intensity);
   }
 
-  private handleItemDropped(item: DraggableItem) {
-    // A floor's kiosk docks on its chargers, not on a placeholder.
-    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item))) return;
+  private handleItemDropped(item: DraggableItem | CarryableItem) {
+    // A floor's kiosk docks on its chargers and its batteries go in its
+    // socket, not in a placeholder. A carried item is judged from the player's
+    // feet, since it is held far above them.
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const feet = { x: this.player.x, y: body ? body.bottom : this.player.y };
+    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item, feet))) {
+      return;
+    }
 
     const result = this.placeholderSystem.handleDrop(item);
 

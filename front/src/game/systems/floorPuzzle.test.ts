@@ -1,4 +1,7 @@
 import {
+  batteryFitScale,
+  batterySlot,
+  batteryTexture,
   chargerMarkTexture,
   nearestWithin,
   pickVariant,
@@ -36,6 +39,33 @@ describe("switchSheet", () => {
 describe("chargerMarkTexture", () => {
   it("names the layer drawn over the charger after its Tiled mark", () => {
     expect(chargerMarkTexture("folder")).toBe("charger_mark_folder");
+  });
+});
+
+describe("batteryTexture", () => {
+  it("names the battery image after its Tiled mark", () => {
+    expect(batteryTexture("clock")).toBe("battery_clock");
+  });
+});
+
+describe("batterySlot", () => {
+  it("places the socket on the right tower of the charger", () => {
+    expect(batterySlot(100, 200, 6)).toEqual({
+      x: 262,
+      bottom: 164,
+      width: 48,
+      height: 120,
+    });
+  });
+});
+
+describe("batteryFitScale", () => {
+  it("draws an 8x20 battery at the charger scale", () => {
+    expect(batteryFitScale(20, 6)).toBe(6);
+  });
+
+  it("shrinks a taller battery to the height of the socket", () => {
+    expect(batteryFitScale(74, 6)).toBeCloseTo(1.62, 2);
   });
 });
 

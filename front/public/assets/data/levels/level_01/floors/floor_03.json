@@ -25,7 +25,7 @@
     {
       "answer": "calculator",
       "clues": [
-        "Maria: Meu terminal de Verificação está sem bateria. Cada bateria liga uma ferramenta minha, e só uma serve para a conferência de hoje.",
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
         "Maria: Me pediram a porcentagem de entregas prontas. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
       ],
       "solvedClues": [
@@ -36,7 +36,7 @@
     {
       "answer": "clock",
       "clues": [
-        "Maria: Meu terminal de Verificação está sem bateria. Cada bateria liga uma ferramenta minha, e só uma serve para a conferência de hoje.",
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
         "Maria: Me perguntaram quantos dias faltam para o go-live. Não sei que dia é hoje se ninguém me contar. Encaixe a bateria que marca a hora."
       ],
       "solvedClues": [
@@ -47,7 +47,7 @@
     {
       "answer": "code",
       "clues": [
-        "Maria: Meu terminal de Verificação está sem bateria. Cada bateria liga uma ferramenta minha, e só uma serve para a conferência de hoje.",
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
         "Maria: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe a bateria que roda programas."
       ],
       "solvedClues": [

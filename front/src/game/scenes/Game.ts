@@ -1163,18 +1163,26 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * A portal up stays shut while the floor it leaves has its terminal to
-   * repair. Portals find their floor in the Tiled `floor` property.
+   * repair. Portals find their floor in the Tiled `floor` property. Every
+   * portal also stays shut while the player carries a floor's battery, so
+   * the battery stays on its floor.
    */
   private lockPortalsUntilRepair() {
     const puzzleOn = (floor: number | undefined) =>
       this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
+    const carriesBattery = () =>
+      this.floorPuzzles.some((puzzle) =>
+        puzzle.ownsBattery(this.player.carriedItem),
+      );
     for (const portal of this.portals) {
       portal.setLock({
         isLocked: (from) =>
+          carriesBattery() ||
           portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
             puzzleOn(floor)?.isRepaired(),
           ),
         onBlocked: (from) => {
+          if (this.blockPortalWhileCarrying()) return;
           const lines = puzzleOn(from.floor)?.lockedPortalLines();
           if (!lines) return;
           this.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
@@ -1214,6 +1222,12 @@ export class Game extends Scene implements GameDataAccessor {
           ...properties,
         }),
     };
+  }
+
+  /** A floor's battery stays on its floor: its puzzle refuses the portal. */
+  private blockPortalWhileCarrying(): boolean {
+    const carried = this.player.carriedItem;
+    return this.floorPuzzles.some((puzzle) => puzzle.blockPortal(carried));
   }
 
   private findFloorPuzzleInteraction(): (() => void) | null {

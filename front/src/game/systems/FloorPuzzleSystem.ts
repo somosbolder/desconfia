@@ -237,7 +237,7 @@ export class FloorPuzzleSystem {
     const targets = [...this.switches, ...this.chargers, ...this.batteries];
     if (!targets.some((target) => target.correct)) {
       console.error(
-        `${where} no Switch or Charger answers "${this.variant.answer}"`,
+        `${where} no Switch, Charger or Battery answers "${this.variant.answer}"`,
       );
     }
   }

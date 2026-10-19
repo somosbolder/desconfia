@@ -54,6 +54,7 @@ import {
   type FloorPuzzleHooks,
   FloorPuzzleSystem,
 } from "../systems/FloorPuzzleSystem";
+import { unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
 import {
@@ -1119,6 +1120,7 @@ export class Game extends Scene implements GameDataAccessor {
    * terminal stays a regular open repair.
    */
   private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    const terminals: string[] = [];
     (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
       const result = parseFloorContent(
         this.cache.json.get(`${this.levelId}__floor_${index}`),
@@ -1127,6 +1129,7 @@ export class Game extends Scene implements GameDataAccessor {
         console.error("[Game] Invalid floor puzzle content:", result.errors);
         return;
       }
+      terminals.push(result.content.terminal);
       const puzzle = new FloorPuzzleSystem(
         this,
         this.placeholderSystem,
@@ -1138,6 +1141,14 @@ export class Game extends Scene implements GameDataAccessor {
         this.floorPuzzles.push(puzzle);
       }
     });
+
+    // A floor object no puzzle picks up just isn't drawn, so name it.
+    const objects = objectLayers.flatMap((layer) => layer.objects);
+    for (const obj of unclaimedFloorObjects(objects, terminals)) {
+      console.warn(
+        `[Game] ${obj.type} "${obj.name}" has no placeholder_id of a floor terminal, so no floor uses it`,
+      );
+    }
   }
 
   /**

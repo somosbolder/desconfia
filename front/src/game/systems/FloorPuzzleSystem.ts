@@ -115,7 +115,8 @@ interface SlotEntry {
  * battery of several to it. The switches, chargers and socket only answer
  * once Maria hands the floor's mission out. The right switch color, charger
  * mark or battery mark is drawn once per level load from the variants of
- * the floor's JSON.
+ * the floor's JSON. A floor without variants has no challenge: its terminal
+ * powers on as soon as the mission starts.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -124,7 +125,8 @@ export class FloorPuzzleSystem {
   private mission: FloorMission | undefined;
   private hooks: FloorPuzzleHooks;
   private readonly floorIndex: number;
-  private readonly variant: FloorVariant;
+  /** The drawn variant, or undefined on a floor without a challenge. */
+  private readonly variant: FloorVariant | undefined;
   private switches: SwitchEntry[] = [];
   private chargers: ChargerEntry[] = [];
   private batteries: BatteryEntry[] = [];
@@ -152,7 +154,7 @@ export class FloorPuzzleSystem {
     this.mission = mission;
     this.hooks = hooks;
     this.floorIndex = content.floor - 1;
-    this.variant = pickVariant(content.variants);
+    this.variant = content.variants ? pickVariant(content.variants) : undefined;
   }
 
   /**
@@ -202,6 +204,15 @@ export class FloorPuzzleSystem {
 
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
     this.terminal.isLocked = true;
+
+    if (!this.variant) {
+      this.scene.events.on(
+        GameEvents.MISSION_STATUS_CHANGED,
+        this.openIfStarted,
+        this,
+      );
+      this.openIfStarted();
+    }
     return true;
   }
 
@@ -235,7 +246,7 @@ export class FloorPuzzleSystem {
       );
     }
     const targets = [...this.switches, ...this.chargers, ...this.batteries];
-    if (!targets.some((target) => target.correct)) {
+    if (this.variant && !targets.some((target) => target.correct)) {
       console.error(
         `${where} no Switch, Charger or Battery answers "${this.variant.answer}"`,
       );
@@ -270,7 +281,7 @@ export class FloorPuzzleSystem {
     const rawScale = TiledUtils.getProperty(obj, "scale");
     const scaled = TiledUtils.scaleCoords(obj, mapScale);
     const color = switchColor(texture);
-    const correct = color === this.variant.answer;
+    const correct = color === this.variant?.answer;
     const sheet = switchSheet(color, correct);
     this.ensureAnim(sheet);
 
@@ -316,7 +327,7 @@ export class FloorPuzzleSystem {
       y,
       base,
       mark: markLayer,
-      correct: mark === this.variant.answer,
+      correct: mark === this.variant?.answer,
     });
   }
 
@@ -381,7 +392,7 @@ export class FloorPuzzleSystem {
     );
     item.setDepth(10);
 
-    this.batteries.push({ item, correct: mark === this.variant.answer });
+    this.batteries.push({ item, correct: mark === this.variant?.answer });
   }
 
   /**
@@ -781,7 +792,22 @@ export class FloorPuzzleSystem {
       errors: this.errors,
     });
     this.collectInfo(this.mission?.poweredInfo);
+    this.turnTerminalOn();
+  }
 
+  /**
+   * On a floor without a challenge, the terminal turns on once the mission
+   * starts. Nothing is scored: the floor's points come from the repair.
+   */
+  private openIfStarted() {
+    if (this.variant || this.solved || !this.isStarted()) return;
+    this.solved = true;
+    this.collectInfo(this.mission?.poweredInfo);
+    this.turnTerminalOn();
+  }
+
+  /** Plays the kiosk's power-on animation, then unlocks its repair. */
+  private turnTerminalOn() {
     const terminal = this.terminal;
     if (!terminal) return;
     const unlock = () =>
@@ -833,6 +859,11 @@ export class FloorPuzzleSystem {
   }
 
   destroy() {
+    this.scene.events.off(
+      GameEvents.MISSION_STATUS_CHANGED,
+      this.openIfStarted,
+      this,
+    );
     for (const { sprite } of this.switches) {
       sprite.destroy();
     }

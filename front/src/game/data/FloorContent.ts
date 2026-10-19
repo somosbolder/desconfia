@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 // Content of a floor puzzle: what Maria says on the floor and the answer
-// her clues point to. The text lives in
+// her clues point to. A floor without a challenge has no answer, and its
+// terminal powers on as soon as Maria hands the mission out. The text lives in
 // public/assets/data/levels/<level>/floors/*.json; this file only defines
 // the shape.
 
@@ -43,8 +44,14 @@ export const floorContentSchema = z
     /** What a portal up says while the floor's terminal is not repaired. */
     lockedPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
+     * What Maria says to hand the mission out on a floor without a
+     * challenge, in place of a variant's clues.
+     */
+    clues: z.array(dialogueLine).min(1).optional(),
+    /**
      * One variant per switch color or charger mark. A session draws one of
-     * them, and its answer is the right switch or charger.
+     * them, and its answer is the right switch or charger. A floor without
+     * variants has no challenge.
      */
     variants: z
       .array(
@@ -58,15 +65,26 @@ export const floorContentSchema = z
           solvedClues: z.array(dialogueLine).min(1).optional(),
         }),
       )
-      .min(1),
+      .min(1)
+      .optional(),
   })
   .refine(
-    (c) => new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
+    (c) =>
+      !c.variants ||
+      new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
     { message: "every variant answer must be unique" },
-  );
+  )
+  .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {
+    message: "a floor has either variants or clues",
+  });
 
 export type FloorContent = z.infer<typeof floorContentSchema>;
-export type FloorVariant = FloorContent["variants"][number];
+export type FloorVariant = NonNullable<FloorContent["variants"]>[number];
+
+/** Whether the floor has a switch or charger to solve before its terminal. */
+export function hasChallenge(content: FloorContent): boolean {
+  return content.variants !== undefined;
+}
 
 /**
  * Validates the raw JSON of a floor puzzle. Returns the issues instead of

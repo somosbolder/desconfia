@@ -166,7 +166,11 @@ export class MariaGuideSystem {
     );
   }
 
-  /** Closing the intro hands the mission out, which unlocks the puzzle. */
+  /**
+   * Closing the intro hands the mission out, which unlocks the puzzle. On a
+   * floor without a challenge the terminal turns on right away, so Maria
+   * goes straight to the repair spot.
+   */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;
     const missionId = floor.puzzle.missionId;
@@ -175,6 +179,9 @@ export class MariaGuideSystem {
       this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
       this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
       this.stage = this.stageOf(floor);
+      this.moveTo(
+        spotFor(floor.spots, this.stage, floor.puzzle.dockedCharger()),
+      );
     }
     this.news = false;
     this.refresh();

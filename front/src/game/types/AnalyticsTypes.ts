@@ -21,6 +21,7 @@ export enum GameEventType {
   CLUE_OPENED = "clue.opened",
   FLOOR_PUZZLE_ATTEMPTED = "floor_puzzle.attempted",
   FLOOR_PUZZLE_COMPLETED = "floor_puzzle.completed",
+  SUPERVISION_SUBMITTED = "supervision.submitted",
 
   BADGE_EARNED = "badge.earned",
   BADGE_VIEWED = "badge.viewed",

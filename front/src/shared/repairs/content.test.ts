@@ -17,6 +17,7 @@ function loadLevelRepairs(levelId: string): RepairContentFiles {
     prompt: read(paths.prompt),
     grounding: read(paths.grounding),
     verification: read(paths.verification),
+    supervision: read(paths.supervision),
   };
 }
 
@@ -38,6 +39,20 @@ describe("repair content", () => {
       for (const key of segment.evidence) {
         expect(keys).toContain(key);
       }
+    }
+  });
+
+  it("the supervision's answer is one of its decisions", () => {
+    const raw = loadLevelRepairs("level_01");
+    const result = parseRepairContent({
+      ...raw,
+      supervision: { ...(raw.supervision as object), answer: "ignorar" },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.some((e) => e.startsWith("supervision:"))).toBe(
+        true,
+      );
     }
   });
 

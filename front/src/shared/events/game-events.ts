@@ -122,6 +122,8 @@ export interface RepairAttemptData extends RepairEventData {
   correct: boolean;
   /** How many answers were wrong in this attempt. Never the answers themselves. */
   wrongCount: number;
+  /** The decision registered, on the supervision terminal only. */
+  choice?: string;
 }
 
 export interface GameEventMap {

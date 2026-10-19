@@ -134,9 +134,16 @@ describe("floor content", () => {
     expect(parseFloorContent({ ...raw, variants: bare }).ok).toBe(true);
   });
 
+  it("accepts a floor without carrying portal lines", () => {
+    const raw = floor01();
+    expect(raw).not.toHaveProperty("carryingPortalLines");
+    expect(parseFloorContent(raw).ok).toBe(true);
+  });
+
   it.each([
     "repairClues",
     "repairSolvedClues",
+    "carryingPortalLines",
   ])("rejects a line in %s longer than the dialogue shows", (field) => {
     const result = parseFloorContent({
       ...floor01(),

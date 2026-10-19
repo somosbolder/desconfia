@@ -219,6 +219,11 @@ export class FloorPuzzleSystem {
         `${where} the terminal is pushable, but no Charger has its placeholder_id`,
       );
     }
+    if (this.slot && !this.content.carryingPortalLines) {
+      console.error(
+        `${where} has batteries, so its JSON needs carryingPortalLines for the portal`,
+      );
+    }
     if (this.slot && this.batteries.length === 0) {
       console.error(
         `${where} has a charger with a socket, but no Battery has its placeholder_id`,
@@ -377,6 +382,29 @@ export class FloorPuzzleSystem {
     item.setDepth(10);
 
     this.batteries.push({ item, correct: mark === this.variant.answer });
+  }
+
+  /**
+   * Whether a portal must refuse the player, who carries `carried`. It does
+   * for this floor's batteries, and Maria asks to drop it. The lines come out
+   * over the battery, so the bubble leaves it in view. Saying them is what
+   * keeps the same E press from dropping the battery in the portal.
+   */
+  blockPortal(carried: CarryableItem | null): boolean {
+    if (!carried || !this.ownsBattery(carried)) return false;
+    const lines = this.content.carryingPortalLines;
+    if (lines) {
+      this.say(lines, {
+        x: carried.x,
+        y: carried.y - carried.displayHeight,
+      });
+    }
+    return true;
+  }
+
+  /** Whether `item` is one of this floor's batteries. */
+  ownsBattery(item: CarryableItem | null): boolean {
+    return item !== null && this.batteries.some((entry) => entry.item === item);
   }
 
   /** The batteries of the floor, for the scene to let the player carry. */

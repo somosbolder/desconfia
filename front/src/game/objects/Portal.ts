@@ -70,8 +70,12 @@ export class Portal extends Phaser.GameObjects.Zone {
       const body = p.body as Phaser.Physics.Arcade.Body | null;
 
       if (!body || !body.blocked.down) return;
-      if (!p.isCarrying && p.getNearbyCarryableItem()) return;
-      if (!p.isCarrying && p.getNearbyDraggableItem()) return;
+      // E grabs or picks up first, so it only counts for those. The portal's
+      // own up key still works with an item lying nearby.
+      if (p.keys.e.isDown) {
+        if (!p.isCarrying && p.getNearbyCarryableItem()) return;
+        if (!p.isCarrying && p.getNearbyDraggableItem()) return;
+      }
       if (p.isInDialogue) return;
       if (this.lock?.isLocked(this)) {
         this.lock.onBlocked(this);

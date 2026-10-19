@@ -2,17 +2,17 @@
   "floor": 2,
   "terminal": "PH_2",
   "repairClues": [
-    "Maria: Escrevi a atualização do projeto, mas misturei o que está nas fontes com o que eu imaginei. Agora não sei o que é o quê.",
-    "Maria: Ligar cada afirmação à fonte que a comprova tem nome técnico: grounding. Ao pé da letra, aterramento. Por isso vim parar numa base de carga.",
-    "Maria: Para cada afirmação, procure a fonte que diz a mesma coisa. Número e data precisam bater com o que está escrito.",
-    "Maria: Se nenhuma fonte comprovar a afirmação, marque sem evidência. Afirmação sem fonte é suspeita, mesmo quando soa certa.",
-    "Maria: Cuidado com a fonte que fala do assunto, mas não diz aquilo. Falar do mesmo tema não é comprovar."
+    "Maria: Na atualização do projeto, misturei o que está nas fontes com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
+    "Maria: Número e data precisam bater com a fonte. Falar do mesmo tema não comprova. Sem fonte que comprove, marque sem evidência."
   ],
   "repairSolvedClues": [
     "Maria: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
     "Maria: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
     "Maria: Citar a fonte não me deixa infalível. Ainda posso trocar uma data no caminho, e é disso que o andar de cima cuida.",
     "Maria: Suba para o próximo andar. O terminal de Verificação espera por você lá."
+  ],
+  "lockedPortalLines": [
+    "Maria: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "variants": [
     {
@@ -22,8 +22,7 @@
         "Maria: Me perguntaram o prazo do projeto da sua equipe. Isso não está na rede nem no meu treino. Só nos arquivos de vocês."
       ],
       "solvedClues": [
-        "Maria: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
-        "Maria: O terminal de Evidência voltou, mas minha resposta ainda mistura fonte e palpite. Leia a placa ao lado dele antes de abrir."
+        "Maria: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG."
       ]
     },
     {
@@ -33,8 +32,7 @@
         "Maria: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a rede sabe."
       ],
       "solvedClues": [
-        "Maria: Base certa! Ligada na rede, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
-        "Maria: O terminal de Evidência voltou, mas minha resposta ainda mistura fonte e palpite. Leia a placa ao lado dele antes de abrir."
+        "Maria: Base certa! Ligada na rede, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha."
       ]
     }
   ]

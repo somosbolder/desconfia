@@ -77,6 +77,14 @@ const glitch = keyframes`
   }
 `;
 
+// An unstable signal: the AI avatar before its terminals are repaired.
+const flicker = keyframes`
+  0%, 100% { opacity: 1; }
+  35% { opacity: 0.55; }
+  60% { opacity: 0.85; }
+  72% { opacity: 0.4; }
+`;
+
 const stamp = keyframes`
   from { opacity: 0; transform: scale(1.8) rotate(-8deg); }
   to { opacity: 1; transform: scale(1) rotate(-8deg); }
@@ -88,6 +96,7 @@ export const REPAIR_ANIMATIONS = {
   pulseSoft: `${pulseSoft} 2.6s ease-in-out infinite`,
   pulse: `${pulse} 2s cubic-bezier(0.4, 0, 0.6, 1) infinite`,
   glitch: `${glitch} 3.2s steps(1, end) infinite`,
+  flicker: `${flicker} 2.4s steps(3, end) infinite`,
   stamp: `${stamp} 0.35s cubic-bezier(0.22, 1, 0.36, 1) both`,
 } as const;
 

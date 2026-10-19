@@ -62,6 +62,8 @@ import {
   type LevelTransitionSpot,
   parseLevelTransitions,
 } from "../systems/levelTransition";
+import { MariaGuideSystem } from "../systems/MariaGuideSystem";
+import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
 import {
@@ -132,6 +134,8 @@ export class Game extends Scene implements GameDataAccessor {
   private repairAttempts: Map<string, number> = new Map();
   private repairWrongValidations: Map<string, number> = new Map();
   private floorPuzzles: FloorPuzzleSystem[] = [];
+  /** Maria handing the floors out, or null when the map has no NPC. */
+  private mariaGuide: MariaGuideSystem | null = null;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
@@ -176,6 +180,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.repairAttempts.clear();
     this.repairWrongValidations.clear();
     this.floorPuzzles = [];
+    this.mariaGuide = null;
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
@@ -477,6 +482,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
       this.createFloorPuzzles(Object.values(mapData.objectLayers));
+      this.createMariaGuide(Object.values(mapData.objectLayers));
+      this.lockPortalsUntilRepair();
 
       this.hintKeySystem = new HintKeySystem(this);
 
@@ -548,7 +555,9 @@ export class Game extends Scene implements GameDataAccessor {
           get hintY() {
             return npc.y - npc.displayHeight / 2;
           },
-          active: npc.active,
+          get active() {
+            return npc.active && npc.isAvailable();
+          },
           interactionDistance: 130,
         })),
         ...this.collectibleSystem.getAllCollectibles().map((c) => ({
@@ -635,7 +644,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.onSceneEvent(GameEvents.MISSION_PROGRESS_CHANGED, () => {
-      for (const missionId of this.levelDef.activeMissions || []) {
+      for (const missionId of this.startedMissions()) {
         if (!MissionRegistry[missionId]) continue;
         const steps = MissionRegistry[missionId]?.steps || [];
         EventBus.emit("quest:progress-changed", {
@@ -657,6 +666,8 @@ export class Game extends Scene implements GameDataAccessor {
       "status-changed",
       (data: { missionId: string; status: QuestStatus }) => {
         this.events.emit(GameEvents.MISSION_STATUS_CHANGED);
+        // A mission Maria just handed out shows up in the HUD.
+        this.events.emit(GameEvents.MISSION_PROGRESS_CHANGED);
 
         if (this.levelDef.activeMissions?.includes(data.missionId)) {
           EventBus.emit("quest:mission-status-changed", {
@@ -692,20 +703,12 @@ export class Game extends Scene implements GameDataAccessor {
     EventBus.emit("game:started", undefined);
     EventBus.emit("sidebar:toggled", { open: true });
 
-    (this.levelDef.activeMissions || []).forEach((missionId) => {
-      EventBus.emit("quest:progress-changed", {
-        missionId,
-        missionTitle: MissionRegistry[missionId]?.title || "",
-        collectedInfos: [],
-        totalSteps: MissionRegistry[missionId]?.steps.length ?? 0,
-        steps: MissionRegistry[missionId]?.steps,
-        stepProgress: this.getMissionStepProgress(missionId),
-      });
-    });
-
-    // No NPC hands the missions out yet, so they start with the level.
-    for (const missionId of this.levelDef.activeMissions || []) {
-      this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+    // Maria hands the missions out one by one. Without her, they start
+    // with the level. Each one reaches the HUD as it starts.
+    if (!this.mariaGuide) {
+      for (const missionId of this.levelDef.activeMissions || []) {
+        this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+      }
     }
 
     this.onEventBus("game:pause-requested", () => {
@@ -820,7 +823,7 @@ export class Game extends Scene implements GameDataAccessor {
 
           if (this.npcs) {
             for (const npc of this.npcs) {
-              npc.play("npc_idle_anim", true);
+              npc.playIdle();
             }
           }
         });
@@ -909,7 +912,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     for (const npc of this.npcs) {
       npc.setPlayerTracking(this.player);
-      npc.setQuestManager(this.questManager);
     }
 
     for (const portal of this.portals) {
@@ -1000,6 +1002,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
       for (const puzzle of this.floorPuzzles) puzzle.destroy();
+      this.mariaGuide?.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
       this.unsubscribeFromEventBus();
@@ -1131,11 +1134,66 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * Maria, the level's NPC, takes over the floor clues and hands each
+   * floor's mission out. A map without her keeps the missions starting
+   * with the level.
+   */
+  private createMariaGuide(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    const [npc, ...others] = this.npcs;
+    if (!npc || this.floorPuzzles.length === 0) return;
+    if (others.length > 0) {
+      console.warn("[Game] Only the first NPC of the map guides the floors");
+    }
+    this.mariaGuide = new MariaGuideSystem(
+      this,
+      npc,
+      this.questManager,
+      this.floorPuzzles,
+      objectLayers,
+    );
+    this.mariaGuide.start();
+  }
+
+  /**
+   * A portal up stays shut while the floor it leaves has its terminal to
+   * repair. Portals find their floor in the Tiled `floor` property.
+   */
+  private lockPortalsUntilRepair() {
+    const puzzleOn = (floor: number | undefined) =>
+      this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
+    for (const portal of this.portals) {
+      portal.setLock({
+        isLocked: (from) =>
+          portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
+            puzzleOn(floor)?.isRepaired(),
+          ),
+        onBlocked: (from) => {
+          const lines = puzzleOn(from.floor)?.lockedPortalLines();
+          if (!lines) return;
+          this.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
+            x: from.x,
+            y: from.y,
+          });
+        },
+      });
+    }
+  }
+
+  /** Active missions already handed out, in the level's order. */
+  private startedMissions(): string[] {
+    return (this.levelDef.activeMissions || []).filter(
+      (id) => this.questManager.getStatus(id) !== QuestStatus.IDLE,
+    );
+  }
+
+  /**
    * Provisional floor events until #35 names them, like the repair ones.
    * Properties hold counts only, never the switch the player picked.
    */
   private floorPuzzleHooks(): FloorPuzzleHooks {
     return {
+      missionStarted: (missionId) =>
+        this.questManager.getStatus(missionId) !== QuestStatus.IDLE,
       recordFloorError: (floorIndex) =>
         this.scoreManager.recordFloorError(floorIndex),
       completeFloor: (floorIndex) =>

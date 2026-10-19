@@ -22,14 +22,12 @@ export interface MissionDef {
 }
 
 export interface NpcDialogues {
+  /** The NPC's presentation, said before its first mission. */
   intro: string[];
-  collecting: string[];
-  completed: string[];
 }
 
 export interface NpcData {
   name: string;
-  missionId?: string;
   dialogues?: NpcDialogues;
 }
 

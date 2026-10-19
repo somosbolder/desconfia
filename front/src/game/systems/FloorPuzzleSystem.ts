@@ -11,15 +11,13 @@ import { GameEventType } from "../types/AnalyticsTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import {
   chargerMarkTexture,
-  type LabelKind,
-  labelKind,
-  labelLines,
   nearestWithin,
   pickVariant,
   switchColor,
   switchSheet,
 } from "./floorPuzzle";
 import type { HintTarget } from "./HintKeySystem";
+import { type GuideStage, guideLines } from "./mariaGuide";
 import type {
   PlaceholderInstance,
   PlaceholderSystem,
@@ -47,12 +45,10 @@ function spriteTop(sprite: Phaser.GameObjects.Sprite): number {
   return sprite.y - sprite.displayHeight * sprite.originY;
 }
 
-function spriteBottom(sprite: Phaser.GameObjects.Sprite): number {
-  return spriteTop(sprite) + sprite.displayHeight;
-}
-
 /** What the puzzle needs from the scene that owns it. */
 export interface FloorPuzzleHooks {
+  /** Whether Maria has handed the mission out, which unlocks the puzzle. */
+  missionStarted(missionId: string): boolean;
   recordFloorError(floorIndex: number): void;
   completeFloor(floorIndex: number): void;
   completeRepair(floorIndex: number, wrongValidations: number): void;
@@ -66,12 +62,6 @@ export interface FloorPuzzleHooks {
   ): void;
 }
 
-interface LabelEntry {
-  instanceId: string;
-  kind: LabelKind;
-  sprite: Phaser.GameObjects.Sprite;
-}
-
 interface SwitchEntry {
   sprite: Phaser.GameObjects.Sprite;
   sheet: string;
@@ -80,6 +70,8 @@ interface SwitchEntry {
 }
 
 interface ChargerEntry {
+  /** Tiled name, e.g. "CH_1". */
+  name: string;
   /** Where the charger stands: the bottom center of its art. */
   x: number;
   y: number;
@@ -89,12 +81,12 @@ interface ChargerEntry {
 }
 
 /**
- * A floor whose repair terminal starts off. The label holds the clues, and
- * only the right switch powers the terminal on. A pushable terminal powers
- * on when the player docks it on the right charger instead. A second label,
- * hidden until then, holds the clues of the repair. The right switch color
- * or charger mark is drawn once per level load from the variants of the
- * floor's JSON.
+ * A floor whose repair terminal starts off. Maria gives the clues, and only
+ * the right switch powers the terminal on. A pushable terminal powers on
+ * when the player docks it on the right charger instead. The switches and
+ * chargers only answer once Maria hands the floor's mission out. The right
+ * switch color or charger mark is drawn once per level load from the
+ * variants of the floor's JSON.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -104,12 +96,13 @@ export class FloorPuzzleSystem {
   private hooks: FloorPuzzleHooks;
   private readonly floorIndex: number;
   private readonly variant: FloorVariant;
-  private labels: LabelEntry[] = [];
   private switches: SwitchEntry[] = [];
   private chargers: ChargerEntry[] = [];
   private terminal: PlaceholderInstance | null = null;
   /** The terminal's sprite when the map makes it pushable. */
   private kiosk: DraggableItem | null = null;
+  /** Tiled name of the charger the kiosk docked on. */
+  private dockedTo: string | null = null;
   private solved = false;
   private attempts = 0;
   private errors = 0;
@@ -132,7 +125,7 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * Spawns the labels, switches and chargers tied to the floor's terminal
+   * Spawns the switches and chargers tied to the floor's terminal
    * and turns the terminal off. They are found by their Tiled class in any
    * object layer. Returns false when the map has no such terminal, and the
    * floor then plays without the puzzle.
@@ -154,9 +147,6 @@ export class FloorPuzzleSystem {
       return false;
     }
 
-    for (const obj of this.objectsFor(objectLayers, "Label")) {
-      this.registerLabel(obj, mapScale);
-    }
     for (const obj of this.objectsFor(objectLayers, "Switch")) {
       this.registerSwitch(obj, mapScale);
     }
@@ -207,33 +197,6 @@ export class FloorPuzzleSystem {
             this.content.terminal,
       ),
     );
-  }
-
-  private registerLabel(
-    obj: Phaser.Types.Tilemaps.TiledObject,
-    mapScale: number,
-  ) {
-    const texture = TiledUtils.getProperty(obj, "texture") as
-      | string
-      | undefined;
-    const rawScale = TiledUtils.getProperty(obj, "scale");
-    const kind = labelKind(TiledUtils.getProperty(obj, "clues"));
-    if (kind === "repair" && !this.content.repairClues) {
-      console.warn(
-        `[FloorPuzzleSystem] Label "${obj.name}" has no repairClues in the floor JSON`,
-      );
-      return;
-    }
-    const scaled = TiledUtils.scaleCoords(obj, mapScale);
-
-    // The repair label shows up when the terminal powers on.
-    const sprite = this.scene.add
-      .sprite(scaled.x, scaled.y, texture ?? "exclamation")
-      .setScale(rawScale !== undefined ? Number(rawScale) : mapScale)
-      .setDepth(9)
-      .setVisible(this.labelActive(kind));
-
-    this.labels.push({ instanceId: obj.name, kind, sprite });
   }
 
   private registerSwitch(
@@ -290,6 +253,7 @@ export class FloorPuzzleSystem {
     const markLayer = layer(chargerMarkTexture(mark));
 
     this.chargers.push({
+      name: obj.name,
       x,
       y,
       base,
@@ -316,30 +280,7 @@ export class FloorPuzzleSystem {
   }
 
   hintTargets(): HintTarget[] {
-    const isActive = (kind: LabelKind) => this.labelActive(kind);
-    const labelTargets = this.labels.map(({ kind, sprite }) => ({
-      get x() {
-        return sprite.x;
-      },
-      get y() {
-        return sprite.y;
-      },
-      get interactionY() {
-        return spriteBottom(sprite);
-      },
-      get displayHeight() {
-        return sprite.displayHeight;
-      },
-      get hintY() {
-        return spriteTop(sprite);
-      },
-      get active() {
-        return isActive(kind);
-      },
-      interactionDistance: INTERACTION_RANGE,
-    }));
-
-    const isSolved = () => this.solved;
+    const isOpen = () => this.isStarted() && !this.solved;
     const switchTargets = this.switches.map((entry) => ({
       get x() {
         return entry.sprite.x;
@@ -357,14 +298,14 @@ export class FloorPuzzleSystem {
         return spriteTop(entry.sprite);
       },
       get active() {
-        return !isSolved() && !entry.busy;
+        return isOpen() && !entry.busy;
       },
       interactionDistance: INTERACTION_RANGE,
     }));
 
     // The terminal gets no hint while off. Once on, the repair hint takes
     // over. A pushable terminal gets the grab hint of every draggable.
-    return [...labelTargets, ...switchTargets];
+    return switchTargets;
   }
 
   /**
@@ -377,16 +318,9 @@ export class FloorPuzzleSystem {
       y: number;
       range: number;
       run: () => void;
-    }[] = this.labels
-      .filter((label) => this.labelActive(label.kind))
-      .map((label) => ({
-        x: label.sprite.x,
-        y: spriteBottom(label.sprite),
-        range: INTERACTION_RANGE,
-        run: () => this.openClues(label),
-      }));
+    }[] = [];
 
-    if (!this.solved) {
+    if (this.isStarted() && !this.solved) {
       for (const entry of this.switches) {
         if (entry.busy) continue;
         candidates.push({
@@ -436,7 +370,10 @@ export class FloorPuzzleSystem {
     if (!kiosk || item !== kiosk) return false;
     if (this.solved) return true;
 
-    const charger = nearestWithin(kiosk.x, kiosk.y, this.chargers, DOCK_RANGE);
+    // Before Maria hands the mission out, the chargers do not answer.
+    const charger = this.isStarted()
+      ? nearestWithin(kiosk.x, kiosk.y, this.chargers, DOCK_RANGE)
+      : undefined;
     if (charger) {
       this.recordAttempt(charger.correct);
       if (charger.correct) {
@@ -450,24 +387,51 @@ export class FloorPuzzleSystem {
     return true;
   }
 
-  /** The repair label only answers once the terminal is on. */
-  private labelActive(kind: LabelKind): boolean {
-    return kind === "floor" || this.solved;
+  get floor(): number {
+    return this.content.floor;
   }
 
-  private openClues(label: LabelEntry) {
-    const lines = labelLines(
-      label.kind,
-      { solved: this.solved, repaired: this.terminal?.isFilled === true },
-      this.content,
-      this.variant,
-    );
-    if (!lines) return;
+  get missionId(): string | undefined {
+    return this.mission?.missionId;
+  }
+
+  /** A floor without a mission has nothing to hand out, so it starts open. */
+  isStarted(): boolean {
+    const missionId = this.mission?.missionId;
+    return missionId === undefined || this.hooks.missionStarted(missionId);
+  }
+
+  isSolved(): boolean {
+    return this.solved;
+  }
+
+  isRepaired(): boolean {
+    return this.terminal?.isFilled === true;
+  }
+
+  dockedCharger(): string | null {
+    return this.dockedTo;
+  }
+
+  /** What Maria says on this floor at a stage. See `guideLines`. */
+  lines(
+    stage: GuideStage,
+    news: boolean,
+    introLines: readonly string[] = [],
+  ): string[] {
+    return guideLines(stage, news, this.content, this.variant, introLines);
+  }
+
+  lockedPortalLines(): string[] | undefined {
+    return this.content.lockedPortalLines;
+  }
+
+  /** Counts a talk with Maria on this floor. */
+  trackClueOpened(clueId: string) {
     this.cluesOpened += 1;
-    this.say(lines, { x: label.sprite.x, y: label.sprite.y });
     this.hooks.track(GameEventType.CLUE_OPENED, {
       floor: this.content.floor,
-      clue_id: label.instanceId,
+      clue_id: clueId,
       times_opened: this.cluesOpened,
     });
   }
@@ -547,11 +511,11 @@ export class FloorPuzzleSystem {
       body.updateFromGameObject();
     }
     charger.base.setTexture(CHARGER_ON);
+    this.dockedTo = charger.name;
   }
 
   private powerOn() {
     this.solved = true;
-    for (const label of this.labels) label.sprite.setVisible(true);
     AudioManager.playSfx("sfx.puzzle.success");
 
     this.hooks.completeFloor(this.floorIndex);
@@ -613,14 +577,13 @@ export class FloorPuzzleSystem {
   }
 
   destroy() {
-    for (const { sprite } of [...this.labels, ...this.switches]) {
+    for (const { sprite } of this.switches) {
       sprite.destroy();
     }
     for (const { base, mark } of this.chargers) {
       base.destroy();
       mark.destroy();
     }
-    this.labels = [];
     this.switches = [];
     this.chargers = [];
     this.terminal = null;

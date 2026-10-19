@@ -10,6 +10,7 @@ import { useGameUIStore } from "@/ui/state/game-ui-store";
 import { GroundingRepair } from "./GroundingRepair";
 import { PromptRepair } from "./PromptRepair";
 import { RepairModal } from "./RepairModal";
+import { SupervisionRepair } from "./SupervisionRepair";
 import type { RepairPanelProps } from "./types";
 import { VerificationRepair } from "./VerificationRepair";
 
@@ -17,6 +18,7 @@ const REPAIR_PANELS: Record<RepairKind, ComponentType<RepairPanelProps>> = {
   prompt: PromptRepair,
   grounding: GroundingRepair,
   verification: VerificationRepair,
+  supervision: SupervisionRepair,
 };
 
 // Panels with a fixed layout that leaves free space in a full-height modal.
@@ -40,7 +42,7 @@ export function RepairHost() {
   }, [instanceId, kind, closeRepair]);
 
   const onAttempt = useCallback(
-    (result: { correct: boolean; wrongCount: number }) => {
+    (result: { correct: boolean; wrongCount: number; choice?: string }) => {
       if (!instanceId || !kind) return;
       EventBus.emit("repair:attempt", { instanceId, kind, ...result });
     },

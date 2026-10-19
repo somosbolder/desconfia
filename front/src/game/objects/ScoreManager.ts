@@ -10,16 +10,21 @@ import type {
 
 export interface ScoreManagerOptions {
   levelId: string;
+  /** Floors with a challenge and a repair. */
   floorsTotal?: number;
+  /** Floors with only a repair, like the supervision on floor 4. */
+  repairOnlyFloorsTotal?: number;
 }
 
 // Per floor: 2 quarters from the floor challenge plus 3 from its repair.
+// A floor without a challenge only scores its repair.
 const FLOOR_MAX_QUARTERS = 2;
 const REPAIR_MAX_QUARTERS = 3;
 
 export class ScoreManager extends Phaser.Events.EventEmitter {
   private readonly levelId: string;
   private readonly floorsTotal: number;
+  private readonly repairOnlyFloorsTotal: number;
 
   private readonly startedAt: IsoTimestamp;
   private updatedAt: IsoTimestamp;
@@ -31,6 +36,7 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
     super();
     this.levelId = options.levelId;
     this.floorsTotal = options.floorsTotal ?? 3;
+    this.repairOnlyFloorsTotal = options.repairOnlyFloorsTotal ?? 0;
 
     this.startedAt = this.nowIso();
     this.updatedAt = this.startedAt;
@@ -148,7 +154,10 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
   }
 
   private maxQuarters(): number {
-    return this.floorsTotal * (FLOOR_MAX_QUARTERS + REPAIR_MAX_QUARTERS);
+    return (
+      this.floorsTotal * (FLOOR_MAX_QUARTERS + REPAIR_MAX_QUARTERS) +
+      this.repairOnlyFloorsTotal * REPAIR_MAX_QUARTERS
+    );
   }
 
   private computeFloorQuarters(errors: number): 1 | 2 {

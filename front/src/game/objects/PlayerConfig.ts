@@ -236,14 +236,14 @@ export const PLAYER_ANIMS = {
   CARRY_IDLE: {
     key: "carry_idle",
     spritesheet: PLAYER_ASSETS.CARRYING_IDLE_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
+    frames: [0, 1, 2, 3, 4],
     frameRate: 7,
     repeat: -1,
   },
   CARRY_WALK: {
     key: "carry_walk",
     spritesheet: PLAYER_ASSETS.CARRYING_WALK_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     frameRate: 15,
     repeat: -1,
   },

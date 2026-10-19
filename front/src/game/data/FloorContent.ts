@@ -31,6 +31,11 @@ export const floorContentSchema = z
      * takes E to be grabbed instead, so its floor needs none.
      */
     poweredOffLines: z.array(dialogueLine).min(1).optional(),
+    /**
+     * What Maria says when a portal refuses the player for carrying one of the
+     * floor's batteries. A floor with batteries needs it.
+     */
+    carryingPortalLines: z.array(dialogueLine).min(1).optional(),
     /** What Maria says by the terminal once it is on. */
     repairClues: z.array(dialogueLine).min(1).optional(),
     /** What Maria says once the repair is done. */

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { switchColor } from "../systems/floorPuzzle";
+import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
@@ -18,6 +18,8 @@ function loadLevelFloors(levelId: string): unknown[] {
 type RawFloor = {
   terminal: string;
   poweredOffLines?: string[];
+  carryingPortalLines?: string[];
+  lockedPortalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
@@ -33,13 +35,24 @@ function floor02() {
   return raw as RawFloor;
 }
 
+function floor03() {
+  const [, , raw] = loadLevelFloors("level_01");
+  return raw as RawFloor;
+}
+
 type TiledObject = {
   type: string;
   properties?: { name: string; value: unknown }[];
 };
 
+/** The mark of a charger or battery. A charger with none holds the socket. */
+function optionalMark(obj: TiledObject): string | undefined {
+  const mark = obj.properties?.find((p) => p.name === "mark")?.value;
+  return typeof mark === "string" && mark !== "" ? mark : undefined;
+}
+
 /**
- * What each switch or charger of the level's map answers to, keyed by the
+ * What each switch, charger or battery of the level's map answers to, keyed by the
  * terminal it powers: the switch color or the charger mark.
  */
 function answersOnMap(levelId: string): Map<string, string[]> {
@@ -56,8 +69,10 @@ function answersOnMap(levelId: string): Map<string, string[]> {
       obj.type === "Switch"
         ? switchColor(String(prop(obj, "texture")))
         : obj.type === "Charger"
-          ? String(prop(obj, "mark"))
-          : undefined;
+          ? optionalMark(obj)
+          : obj.type === "Battery"
+            ? optionalMark(obj)
+            : undefined;
     if (!answer) continue;
     const terminal = String(prop(obj, "placeholder_id"));
     answers.set(terminal, [...(answers.get(terminal) ?? []), answer]);
@@ -84,12 +99,38 @@ describe("floor content", () => {
     expect(answers.sort()).toEqual(["folder", "globe"]);
   });
 
-  it("every variant matches a switch or charger of its terminal on the map", () => {
+  it("floor 3 has one variant per battery kind", () => {
+    const answers = floor03().variants.map((v) => v.answer);
+    expect(answers.sort()).toEqual(["calculator", "clock", "code"]);
+  });
+
+  it("floor 3 says why the portal refuses a battery, and what it says when off", () => {
+    const raw = floor03();
+    expect(raw.carryingPortalLines?.length).toBeGreaterThan(0);
+    expect(raw.lockedPortalLines?.length).toBeGreaterThan(0);
+    expect(raw.poweredOffLines?.length).toBeGreaterThan(0);
+  });
+
+  it("every variant matches a switch, charger or battery of its terminal on the map", () => {
     const onMap = answersOnMap("level_01");
-    for (const floor of [floor01(), floor02()]) {
+    for (const floor of [floor01(), floor02(), floor03()]) {
       const answers = floor.variants.map((v) => v.answer).sort();
       expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
     }
+  });
+
+  it("ties every floor object on the map to a floor terminal", () => {
+    const path = LEVEL_REGISTRY.level_01?.map.json ?? "";
+    const map = JSON.parse(
+      readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+    ) as { layers: { objects?: (TiledObject & { name: string })[] }[] };
+    const objects = map.layers.flatMap((layer) => layer.objects ?? []);
+    const terminals = loadLevelFloors("level_01").map(
+      (raw) => (raw as RawFloor).terminal,
+    );
+    expect(
+      unclaimedFloorObjects(objects, terminals).map((obj) => obj.name),
+    ).toEqual([]);
   });
 
   it("accepts a floor without powered off lines", () => {
@@ -126,9 +167,16 @@ describe("floor content", () => {
     expect(parseFloorContent({ ...raw, variants: bare }).ok).toBe(true);
   });
 
+  it("accepts a floor without carrying portal lines", () => {
+    const raw = floor01();
+    expect(raw).not.toHaveProperty("carryingPortalLines");
+    expect(parseFloorContent(raw).ok).toBe(true);
+  });
+
   it.each([
     "repairClues",
     "repairSolvedClues",
+    "carryingPortalLines",
   ])("rejects a line in %s longer than the dialogue shows", (field) => {
     const result = parseFloorContent({
       ...floor01(),

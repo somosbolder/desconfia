@@ -1,9 +1,13 @@
 import {
+  batteryFitScale,
+  batterySlot,
+  batteryTexture,
   chargerMarkTexture,
   nearestWithin,
   pickVariant,
   switchColor,
   switchSheet,
+  unclaimedFloorObjects,
 } from "./floorPuzzle";
 
 const variants = [
@@ -36,6 +40,62 @@ describe("switchSheet", () => {
 describe("chargerMarkTexture", () => {
   it("names the layer drawn over the charger after its Tiled mark", () => {
     expect(chargerMarkTexture("folder")).toBe("charger_mark_folder");
+  });
+});
+
+describe("unclaimedFloorObjects", () => {
+  const tied = (name: string, type: string, terminal: string) => ({
+    name,
+    type,
+    properties: [{ name: "placeholder_id", value: terminal }],
+  });
+
+  it("finds floor objects without a placeholder_id", () => {
+    const loose = { name: "BT_1", type: "Battery" };
+    expect(
+      unclaimedFloorObjects(
+        [loose, tied("HS_3_P", "HologramSpot", "PH_3")],
+        ["PH_3"],
+      ),
+    ).toEqual([loose]);
+  });
+
+  it("finds floor objects tied to a terminal no floor has", () => {
+    const stray = tied("CH_9", "Charger", "PH_9");
+    expect(unclaimedFloorObjects([stray], ["PH_1", "PH_3"])).toEqual([stray]);
+  });
+
+  it("ignores objects of other classes", () => {
+    expect(
+      unclaimedFloorObjects([{ name: "1", type: "Portal" }], ["PH_1"]),
+    ).toEqual([]);
+  });
+});
+
+describe("batteryTexture", () => {
+  it("names the battery image after its Tiled mark", () => {
+    expect(batteryTexture("clock")).toBe("battery_clock");
+  });
+});
+
+describe("batterySlot", () => {
+  it("places the socket on the right tower of the charger", () => {
+    expect(batterySlot(100, 200, 6)).toEqual({
+      x: 262,
+      bottom: 164,
+      width: 48,
+      height: 120,
+    });
+  });
+});
+
+describe("batteryFitScale", () => {
+  it("draws an 8x20 battery at the charger scale", () => {
+    expect(batteryFitScale(20, 6)).toBe(6);
+  });
+
+  it("shrinks a taller battery to the height of the socket", () => {
+    expect(batteryFitScale(74, 6)).toBeCloseTo(1.62, 2);
   });
 });
 

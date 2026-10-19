@@ -463,9 +463,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.mechanicsManager = new MechanicsManager();
 
     if (mapData) {
-      this.createEntities(mapData);
-      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
-
+      // Before the entities: a pushable placeholder joins the draggables.
       const placeholderLayer =
         mapData.objectLayers.PlaceHolder ||
         mapData.objectLayers.placeholder ||
@@ -474,6 +472,9 @@ export class Game extends Scene implements GameDataAccessor {
       if (placeholderLayer) {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
+
+      this.createEntities(mapData);
+      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
       this.createFloorPuzzles(placeholderLayer, mapData.objectLayers.Switch);
 
@@ -927,9 +928,12 @@ export class Game extends Scene implements GameDataAccessor {
       LayoutConfig.GAME.MAP_SCALE,
     );
 
-    this.draggableItems = createdItems.filter(
-      (item): item is DraggableItem => item instanceof DraggableItem,
-    );
+    this.draggableItems = [
+      ...createdItems.filter(
+        (item): item is DraggableItem => item instanceof DraggableItem,
+      ),
+      ...this.placeholderSystem.getPushables(),
+    ];
     this.carryableItems = createdItems.filter(
       (item): item is CarryableItem => item instanceof CarryableItem,
     );

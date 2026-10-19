@@ -38,8 +38,14 @@ type TiledObject = {
   properties?: { name: string; value: unknown }[];
 };
 
+/** The mark of a charger or battery. A charger with none holds the socket. */
+function optionalMark(obj: TiledObject): string | undefined {
+  const mark = obj.properties?.find((p) => p.name === "mark")?.value;
+  return typeof mark === "string" && mark !== "" ? mark : undefined;
+}
+
 /**
- * What each switch or charger of the level's map answers to, keyed by the
+ * What each switch, charger or battery of the level's map answers to, keyed by the
  * terminal it powers: the switch color or the charger mark.
  */
 function answersOnMap(levelId: string): Map<string, string[]> {
@@ -56,8 +62,10 @@ function answersOnMap(levelId: string): Map<string, string[]> {
       obj.type === "Switch"
         ? switchColor(String(prop(obj, "texture")))
         : obj.type === "Charger"
-          ? String(prop(obj, "mark"))
-          : undefined;
+          ? optionalMark(obj)
+          : obj.type === "Battery"
+            ? optionalMark(obj)
+            : undefined;
     if (!answer) continue;
     const terminal = String(prop(obj, "placeholder_id"));
     answers.set(terminal, [...(answers.get(terminal) ?? []), answer]);

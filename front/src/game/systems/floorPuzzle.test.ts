@@ -53,7 +53,10 @@ describe("unclaimedFloorObjects", () => {
   it("finds floor objects without a placeholder_id", () => {
     const loose = { name: "BT_1", type: "Battery" };
     expect(
-      unclaimedFloorObjects([loose, tied("L_3_P", "Label", "PH_3")], ["PH_3"]),
+      unclaimedFloorObjects(
+        [loose, tied("HS_3_P", "HologramSpot", "PH_3")],
+        ["PH_3"],
+      ),
     ).toEqual([loose]);
   });
 

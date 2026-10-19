@@ -20,7 +20,12 @@ export function chargerMarkTexture(mark: string): string {
 }
 
 /** Tiled classes a floor puzzle reads, each tied to a terminal by `placeholder_id`. */
-export const FLOOR_OBJECT_TYPES = ["Label", "Switch", "Charger", "Battery"];
+export const FLOOR_OBJECT_TYPES = [
+  "Switch",
+  "Charger",
+  "Battery",
+  "HologramSpot",
+];
 
 interface FloorObject {
   name?: string;

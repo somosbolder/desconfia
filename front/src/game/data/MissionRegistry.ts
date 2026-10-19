@@ -19,9 +19,16 @@ const FLOOR_2: FloorMission = {
   repairedInfo: "andar_2_terminal_consertado",
 };
 
+const FLOOR_3: FloorMission = {
+  missionId: "andar_3",
+  poweredInfo: "andar_3_terminal_ligado",
+  repairedInfo: "andar_3_terminal_consertado",
+};
+
 export const FLOOR_MISSIONS: Record<number, FloorMission> = {
   1: FLOOR_1,
   2: FLOOR_2,
+  3: FLOOR_3,
 };
 
 /**
@@ -31,6 +38,7 @@ export const FLOOR_MISSIONS: Record<number, FloorMission> = {
 export const MissionRequirements: { id: string; requiredInfos: string[] }[] = [
   FLOOR_1,
   FLOOR_2,
+  FLOOR_3,
 ].map((floor) => ({
   id: floor.missionId,
   requiredInfos: [floor.poweredInfo, floor.repairedInfo],
@@ -57,6 +65,20 @@ export const MissionRegistry: Record<string, MissionDef> = {
       {
         infoKey: FLOOR_2.repairedInfo,
         text: "Consertar o terminal de Evidência",
+      },
+    ],
+  },
+  [FLOOR_3.missionId]: {
+    id: FLOOR_3.missionId,
+    title: "Andar 3",
+    steps: [
+      {
+        infoKey: FLOOR_3.poweredInfo,
+        text: "Religar o terminal de Verificação",
+      },
+      {
+        infoKey: FLOOR_3.repairedInfo,
+        text: "Consertar o terminal de Verificação",
       },
     ],
   },

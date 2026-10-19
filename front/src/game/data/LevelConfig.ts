@@ -77,7 +77,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     title: "Fase 1",
     maxStars: 2,
     initialGrayscale: 0.82,
-    activeMissions: ["andar_1", "andar_2"],
+    activeMissions: ["andar_1", "andar_2", "andar_3"],
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",

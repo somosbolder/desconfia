@@ -414,69 +414,6 @@
                 }, 
                 {
                  "height":0,
-                 "id":94,
-                 "name":"L_2_P",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"placeholder_id",
-                         "type":"string",
-                         "value":"PH_2"
-                        }, 
-                        {
-                         "name":"scale",
-                         "type":"float",
-                         "value":6
-                        }, 
-                        {
-                         "name":"texture",
-                         "type":"string",
-                         "value":"exclamation"
-                        }],
-                 "rotation":0,
-                 "type":"Label",
-                 "visible":true,
-                 "width":0,
-                 "x":496,
-                 "y":648
-                }, 
-                {
-                 "height":0,
-                 "id":96,
-                 "name":"L_1_R",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"clues",
-                         "type":"string",
-                         "value":"repair"
-                        }, 
-                        {
-                         "name":"placeholder_id",
-                         "type":"string",
-                         "value":"PH_1"
-                        }, 
-                        {
-                         "name":"scale",
-                         "type":"float",
-                         "value":6
-                        }, 
-                        {
-                         "name":"texture",
-                         "type":"string",
-                         "value":"exclamation"
-                        }],
-                 "rotation":0,
-                 "type":"Label",
-                 "visible":true,
-                 "width":0,
-                 "x":456,
-                 "y":880
-                }, 
-                {
-                 "height":0,
                  "id":95,
                  "name":"",
                  "opacity":1,
@@ -487,11 +424,35 @@
                  "width":0,
                  "x":128,
                  "y":944
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":27,
+         "name":"NPCS",
+         "objects":[
+                {
+                 "height":0,
+                 "id":101,
+                 "name":"NPC1",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Npc",
+                 "visible":true,
+                 "width":0,
+                 "x":286.787633790877,
+                 "y":878.108404184415
                 }, 
                 {
                  "height":0,
-                 "id":99,
-                 "name":"L_1_P",
+                 "id":102,
+                 "name":"HS_1_P",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -501,33 +462,76 @@
                          "value":"PH_1"
                         }, 
                         {
-                         "name":"scale",
-                         "type":"float",
-                         "value":6
-                        }, 
-                        {
-                         "name":"texture",
+                         "name":"step",
                          "type":"string",
-                         "value":"exclamation"
+                         "value":"puzzle"
                         }],
                  "rotation":0,
-                 "type":"Label",
+                 "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":265,
-                 "y":872
+                 "x":286.787633790877,
+                 "y":878.108404184415
                 }, 
                 {
                  "height":0,
-                 "id":100,
-                 "name":"L_2_R",
+                 "id":103,
+                 "name":"HS_1_R",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
-                         "name":"clues",
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
+                         "name":"step",
                          "type":"string",
                          "value":"repair"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":456,
+                 "y":878.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":104,
+                 "name":"HS_2_P",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"puzzle"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":496,
+                 "y":654.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":105,
+                 "name":"HS_2_R_CH_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"charger",
+                         "type":"string",
+                         "value":"CH_1"
                         }, 
                         {
                          "name":"placeholder_id",
@@ -535,21 +539,45 @@
                          "value":"PH_2"
                         }, 
                         {
-                         "name":"scale",
-                         "type":"float",
-                         "value":6
-                        }, 
-                        {
-                         "name":"texture",
+                         "name":"step",
                          "type":"string",
-                         "value":"exclamation"
+                         "value":"repair"
                         }],
                  "rotation":0,
-                 "type":"Label",
+                 "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":328,
-                 "y":648
+                 "x":216,
+                 "y":654.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":106,
+                 "name":"HS_2_R_CH_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"charger",
+                         "type":"string",
+                         "value":"CH_2"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"repair"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":432,
+                 "y":654.108404184415
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -570,6 +598,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
                          "name":"pairID",
                          "type":"int",
                          "value":1
@@ -588,6 +621,11 @@
                  "opacity":1,
                  "point":true,
                  "properties":[
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
                         {
                          "name":"pairID",
                          "type":"int",
@@ -608,6 +646,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
                          "name":"pairID",
                          "type":"int",
                          "value":2
@@ -626,6 +669,11 @@
                  "opacity":1,
                  "point":true,
                  "properties":[
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
                         {
                          "name":"pairID",
                          "type":"int",
@@ -646,6 +694,11 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"pairID",
                          "type":"int",
                          "value":2
@@ -664,6 +717,11 @@
                  "opacity":1,
                  "point":true,
                  "properties":[
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
+                        }, 
                         {
                          "name":"pairID",
                          "type":"int",
@@ -741,11 +799,11 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":27,
- "nextobjectid":101,
+ "nextlayerid":28,
+ "nextobjectid":107,
  "orientation":"orthogonal",
  "renderorder":"right-down",
- "tiledversion":"1.12.2",
+ "tiledversion":"1.12.1",
  "tileheight":32,
  "tilesets":[
         {

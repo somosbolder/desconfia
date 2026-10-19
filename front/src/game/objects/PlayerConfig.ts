@@ -38,8 +38,8 @@ export const PLAYER_ASSETS = {
   PUSHING_SPRITESHEET: {
     key: "player_pushing",
     path: "player/animations/marli-pushing.png",
-    frameWidth: 48,
-    frameHeight: 48,
+    frameWidth: 54,
+    frameHeight: 46,
   },
   CARRYING_IDLE_SPRITESHEET: {
     key: "player_carrying_idle",
@@ -335,7 +335,7 @@ export const PLAYER_ANIMS = {
     key: "push",
     spritesheet: PLAYER_ASSETS.PUSHING_SPRITESHEET.key,
     frames: [1, 2, 3, 4, 5],
-    frameRate: 13,
+    frameRate: 8,
     repeat: -1,
   },
 

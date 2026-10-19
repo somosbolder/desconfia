@@ -5,12 +5,16 @@ import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import type { FloorContent, FloorVariant } from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
+import type { CarryableItem } from "../objects/interactives/CarryableItem";
+import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { GameEventType } from "../types/AnalyticsTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import {
+  chargerMarkTexture,
   type LabelKind,
   labelKind,
   labelLines,
+  nearestWithin,
   pickVariant,
   switchColor,
   switchSheet,
@@ -29,6 +33,15 @@ const WRONG_SWITCH_HOLD_MS = 400;
 const ANIM_FRAME_RATE = 10;
 const TERMINAL_ON_SHEET = "repair_terminal_turning_on";
 const TERMINAL_SOLVED_SHEET = "repair_terminal_solved";
+const CHARGER_OFF = "charger_base_off";
+const CHARGER_ON = "charger_base_on";
+// How close to a charger the kiosk must be let go to dock on it. Same snap
+// distance as the PlaceholderSystem.
+const DOCK_RANGE = 150;
+// Where a docked kiosk stands, in pixels of the charger art: the cradle sits
+// 2px left of the center, and its floor 10px above the bottom.
+const DOCK_OFFSET_X = -2;
+const DOCK_LIFT = 10;
 
 function spriteTop(sprite: Phaser.GameObjects.Sprite): number {
   return sprite.y - sprite.displayHeight * sprite.originY;
@@ -66,11 +79,22 @@ interface SwitchEntry {
   busy: boolean;
 }
 
+interface ChargerEntry {
+  /** Where the charger stands: the bottom center of its art. */
+  x: number;
+  y: number;
+  base: Phaser.GameObjects.Image;
+  mark: Phaser.GameObjects.Image;
+  correct: boolean;
+}
+
 /**
  * A floor whose repair terminal starts off. The label holds the clues, and
- * only the right switch powers the terminal on. A second label, hidden until
- * then, holds the clues of the repair. The right color is drawn once per
- * level load from the variants of the floor's JSON.
+ * only the right switch powers the terminal on. A pushable terminal powers
+ * on when the player docks it on the right charger instead. A second label,
+ * hidden until then, holds the clues of the repair. The right switch color
+ * or charger mark is drawn once per level load from the variants of the
+ * floor's JSON.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -82,7 +106,10 @@ export class FloorPuzzleSystem {
   private readonly variant: FloorVariant;
   private labels: LabelEntry[] = [];
   private switches: SwitchEntry[] = [];
+  private chargers: ChargerEntry[] = [];
   private terminal: PlaceholderInstance | null = null;
+  /** The terminal's sprite when the map makes it pushable. */
+  private kiosk: DraggableItem | null = null;
   private solved = false;
   private attempts = 0;
   private errors = 0;
@@ -105,16 +132,16 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * Spawns the labels and switches tied to the floor's terminal and turns
-   * the terminal off. Returns false when the map has no such terminal, and
-   * the floor then plays without the puzzle.
+   * Spawns the labels, switches and chargers tied to the floor's terminal
+   * and turns the terminal off. They are found by their Tiled class in any
+   * object layer. Returns false when the map has no such terminal, and the
+   * floor then plays without the puzzle.
    *
    * The art is drawn at tile density, so without a Tiled `scale` it scales
    * like the map.
    */
   register(
-    labelLayer: Phaser.Tilemaps.ObjectLayer | undefined,
-    switchLayer: Phaser.Tilemaps.ObjectLayer | undefined,
+    objectLayers: Phaser.Tilemaps.ObjectLayer[],
     mapScale: number = LayoutConfig.GAME.MAP_SCALE,
   ): boolean {
     this.terminal = this.placeholders.getPlaceholderByInstanceId(
@@ -127,12 +154,18 @@ export class FloorPuzzleSystem {
       return false;
     }
 
-    for (const obj of this.objectsFor(labelLayer, "Label")) {
+    for (const obj of this.objectsFor(objectLayers, "Label")) {
       this.registerLabel(obj, mapScale);
     }
-    for (const obj of this.objectsFor(switchLayer, "Switch")) {
+    for (const obj of this.objectsFor(objectLayers, "Switch")) {
       this.registerSwitch(obj, mapScale);
     }
+    for (const obj of this.objectsFor(objectLayers, "Charger")) {
+      this.registerCharger(obj, mapScale);
+    }
+
+    const sprite = this.terminal.hintSprite;
+    this.kiosk = sprite instanceof DraggableItem ? sprite : null;
 
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
     this.terminal.isLocked = true;
@@ -140,13 +173,16 @@ export class FloorPuzzleSystem {
   }
 
   private objectsFor(
-    layer: Phaser.Tilemaps.ObjectLayer | undefined,
+    layers: Phaser.Tilemaps.ObjectLayer[],
     type: string,
   ): Phaser.Types.Tilemaps.TiledObject[] {
-    return (layer?.objects ?? []).filter(
-      (obj) =>
-        obj.type === type &&
-        TiledUtils.getProperty(obj, "placeholder_id") === this.content.terminal,
+    return layers.flatMap((layer) =>
+      layer.objects.filter(
+        (obj) =>
+          obj.type === type &&
+          TiledUtils.getProperty(obj, "placeholder_id") ===
+            this.content.terminal,
+      ),
     );
   }
 
@@ -203,6 +239,40 @@ export class FloorPuzzleSystem {
       .setDepth(10);
 
     this.switches.push({ sprite, sheet, correct, busy: false });
+  }
+
+  private registerCharger(
+    obj: Phaser.Types.Tilemaps.TiledObject,
+    mapScale: number,
+  ) {
+    const mark = TiledUtils.getProperty(obj, "mark");
+    if (typeof mark !== "string" || mark === "") {
+      console.warn(`[FloorPuzzleSystem] Charger "${obj.name}" has no mark`);
+      return;
+    }
+    const rawScale = TiledUtils.getProperty(obj, "scale");
+    const scale = rawScale !== undefined ? Number(rawScale) : mapScale;
+    const { x, y } = TiledUtils.scaleCoords(obj, mapScale);
+
+    // Origin at the base, so the Tiled point is where the charger stands.
+    // The mark is a layer of the charger's size drawn over it, and both stay
+    // behind the kiosk.
+    const layer = (texture: string) =>
+      this.scene.add
+        .image(x, y, texture)
+        .setOrigin(0.5, 1)
+        .setScale(scale)
+        .setDepth(9);
+    const base = layer(CHARGER_OFF);
+    const markLayer = layer(chargerMarkTexture(mark));
+
+    this.chargers.push({
+      x,
+      y,
+      base,
+      mark: markLayer,
+      correct: mark === this.variant.answer,
+    });
   }
 
   /**
@@ -269,7 +339,8 @@ export class FloorPuzzleSystem {
       interactionDistance: INTERACTION_RANGE,
     }));
 
-    // The terminal gets no hint while off. Once on, the repair hint takes over.
+    // The terminal gets no hint while off. Once on, the repair hint takes
+    // over. A pushable terminal gets the grab hint of every draggable.
     return [...labelTargets, ...switchTargets];
   }
 
@@ -304,14 +375,17 @@ export class FloorPuzzleSystem {
       }
     }
 
+    // A pushable terminal takes E to be grabbed, so only a fixed one talks
+    // while off.
     const terminal = this.terminal;
-    if (terminal?.isLocked) {
+    const offLines = this.content.poweredOffLines;
+    if (terminal?.isLocked && !this.kiosk && offLines) {
       const point = this.placeholders.getInteractionPoint(terminal);
       candidates.push({
         x: point.x,
         y: point.y,
         range: getInteractionConfig(terminal.type).range,
-        run: () => this.say(this.content.poweredOffLines, point),
+        run: () => this.say(offLines, point),
       });
     }
 
@@ -325,6 +399,32 @@ export class FloorPuzzleSystem {
       }
     }
     return nearest;
+  }
+
+  /**
+   * Answers the release of a draggable. Returns true when it is this floor's
+   * kiosk, so the scene skips its generic drop. Let go away from the
+   * chargers, the kiosk just stays there. On the wrong charger it stays off
+   * and loose, and the floor counts an error. On the right one it docks and
+   * powers on.
+   */
+  handleDrop(item: DraggableItem | CarryableItem): boolean {
+    const kiosk = this.kiosk;
+    if (!kiosk || item !== kiosk) return false;
+    if (this.solved) return true;
+
+    const charger = nearestWithin(kiosk.x, kiosk.y, this.chargers, DOCK_RANGE);
+    if (charger) {
+      this.recordAttempt(charger.correct);
+      if (charger.correct) {
+        this.dock(kiosk, charger);
+        this.powerOn();
+      }
+    }
+
+    // The repair opens from the terminal's area, so it follows the kiosk.
+    if (this.terminal) this.terminal.area.centerX = kiosk.x;
+    return true;
   }
 
   /** The repair label only answers once the terminal is on. */
@@ -360,29 +460,40 @@ export class FloorPuzzleSystem {
 
   private flip(entry: SwitchEntry) {
     if (this.solved || entry.busy) return;
+    this.recordAttempt(entry.correct);
+
+    if (entry.correct) {
+      entry.sprite.play(this.ensureAnim(entry.sheet));
+      this.powerOn();
+    } else {
+      this.revertSwitch(entry);
+    }
+  }
+
+  /**
+   * Counts a try at the puzzle. A wrong one shakes the screen, plays the
+   * error sound and counts an error for the floor.
+   */
+  private recordAttempt(correct: boolean) {
     this.attempts += 1;
     this.hooks.track(GameEventType.FLOOR_PUZZLE_ATTEMPTED, {
       floor: this.content.floor,
       attempt: this.attempts,
-      correct: entry.correct,
+      correct,
     });
+    if (correct) return;
 
-    if (entry.correct) {
-      this.powerOn(entry);
-    } else {
-      this.reject(entry);
-    }
-  }
-
-  private reject(entry: SwitchEntry) {
     this.errors += 1;
-    entry.busy = true;
-
-    const anim = this.ensureAnim(entry.sheet);
-    entry.sprite.play(anim);
     this.hooks.shake();
     AudioManager.playSfx("sfx.puzzle.failure");
     this.hooks.recordFloorError(this.floorIndex);
+  }
+
+  /** A wrong switch turns red, holds, then turns back off. */
+  private revertSwitch(entry: SwitchEntry) {
+    entry.busy = true;
+    const anim = this.ensureAnim(entry.sheet);
+    entry.sprite.play(anim);
 
     entry.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
       this.scene.time.delayedCall(WRONG_SWITCH_HOLD_MS, () => {
@@ -394,9 +505,29 @@ export class FloorPuzzleSystem {
     });
   }
 
-  private powerOn(entry: SwitchEntry) {
+  /**
+   * Seats the kiosk on the charger and lights the charger up. Docked, the
+   * kiosk no longer answers to the grab.
+   */
+  private dock(kiosk: DraggableItem, charger: ChargerEntry) {
+    kiosk.disableInteractive();
+    const scale = charger.base.scaleX;
+    kiosk.setPosition(
+      charger.x + DOCK_OFFSET_X * scale,
+      charger.y - DOCK_LIFT * scale,
+    );
+    const body = kiosk.body as Phaser.Physics.Arcade.Body | null;
+    if (body) {
+      body.setAllowGravity(false);
+      body.setVelocity(0, 0);
+      body.checkCollision.none = true;
+      body.updateFromGameObject();
+    }
+    charger.base.setTexture(CHARGER_ON);
+  }
+
+  private powerOn() {
     this.solved = true;
-    entry.sprite.play(this.ensureAnim(entry.sheet));
     for (const label of this.labels) label.sprite.setVisible(true);
     AudioManager.playSfx("sfx.puzzle.success");
 
@@ -462,8 +593,14 @@ export class FloorPuzzleSystem {
     for (const { sprite } of [...this.labels, ...this.switches]) {
       sprite.destroy();
     }
+    for (const { base, mark } of this.chargers) {
+      base.destroy();
+      mark.destroy();
+    }
     this.labels = [];
     this.switches = [];
+    this.chargers = [];
     this.terminal = null;
+    this.kiosk = null;
   }
 }

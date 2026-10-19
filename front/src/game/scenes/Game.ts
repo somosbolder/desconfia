@@ -476,7 +476,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.createEntities(mapData);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
-      this.createFloorPuzzles(placeholderLayer, mapData.objectLayers.Switch);
+      this.createFloorPuzzles(Object.values(mapData.objectLayers));
 
       this.hintKeySystem = new HintKeySystem(this);
 
@@ -1108,10 +1108,7 @@ export class Game extends Scene implements GameDataAccessor {
    * or whose terminal is not on the map, plays without its puzzle, so its
    * terminal stays a regular open repair.
    */
-  private createFloorPuzzles(
-    labelLayer: Phaser.Tilemaps.ObjectLayer | undefined,
-    switchLayer: Phaser.Tilemaps.ObjectLayer | undefined,
-  ) {
+  private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
     (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
       const result = parseFloorContent(
         this.cache.json.get(`${this.levelId}__floor_${index}`),
@@ -1127,7 +1124,7 @@ export class Game extends Scene implements GameDataAccessor {
         FLOOR_MISSIONS[result.content.floor],
         this.floorPuzzleHooks(),
       );
-      if (puzzle.register(labelLayer, switchLayer)) {
+      if (puzzle.register(objectLayers)) {
         this.floorPuzzles.push(puzzle);
       }
     });
@@ -1579,6 +1576,9 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private handleItemDropped(item: DraggableItem) {
+    // A floor's kiosk docks on its chargers, not on a placeholder.
+    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item))) return;
+
     const result = this.placeholderSystem.handleDrop(item);
 
     if (result.snapped || result.mismatch) {

@@ -1,7 +1,9 @@
 import type { FloorContent } from "../data/FloorContent";
 import {
+  chargerMarkTexture,
   labelKind,
   labelLines,
+  nearestWithin,
   pickVariant,
   switchColor,
   switchSheet,
@@ -31,6 +33,32 @@ describe("switchSheet", () => {
 
   it("uses the red sheet for a wrong switch", () => {
     expect(switchSheet("yellow", false)).toBe("switch_yellow_to_red");
+  });
+});
+
+describe("chargerMarkTexture", () => {
+  it("names the layer drawn over the charger after its Tiled mark", () => {
+    expect(chargerMarkTexture("folder")).toBe("charger_mark_folder");
+  });
+});
+
+describe("nearestWithin", () => {
+  const chargers = [
+    { id: "left", x: 1536, y: 4032 },
+    { id: "right", x: 2352, y: 4032 },
+  ];
+
+  it("picks the closest point in range", () => {
+    expect(nearestWithin(1600, 4032, chargers, 150)?.id).toBe("left");
+    expect(nearestWithin(2300, 4032, chargers, 150)?.id).toBe("right");
+  });
+
+  it("finds nothing out of range", () => {
+    expect(nearestWithin(1968, 4032, chargers, 150)).toBeUndefined();
+  });
+
+  it("leaves out a point exactly at the range", () => {
+    expect(nearestWithin(1686, 4032, chargers, 150)).toBeUndefined();
   });
 });
 

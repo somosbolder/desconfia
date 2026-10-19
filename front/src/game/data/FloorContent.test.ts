@@ -14,13 +14,17 @@ function loadLevelFloors(levelId: string): unknown[] {
   );
 }
 
+type RawFloor = {
+  terminal: string;
+  poweredOffLines?: string[];
+  repairClues?: string[];
+  repairSolvedClues?: string[];
+  variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
+};
+
 function floor01() {
   const [raw] = loadLevelFloors("level_01");
-  return raw as {
-    repairClues?: string[];
-    repairSolvedClues?: string[];
-    variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
-  };
+  return raw as RawFloor;
 }
 
 describe("floor content", () => {
@@ -35,6 +39,11 @@ describe("floor content", () => {
   it("floor 1 has one variant per switch color", () => {
     const answers = floor01().variants.map((v) => v.answer);
     expect(answers.sort()).toEqual(["blue", "purple", "yellow"]);
+  });
+
+  it("accepts a floor without powered off lines", () => {
+    const { poweredOffLines: _, ...raw } = floor01();
+    expect(parseFloorContent(raw).ok).toBe(true);
   });
 
   it("rejects a line longer than the dialogue shows", () => {

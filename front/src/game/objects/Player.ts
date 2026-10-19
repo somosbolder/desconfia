@@ -602,11 +602,10 @@ export class Player
     if (this.isGrabbing && this.grabbedItem) {
       const isMoving = Math.abs(body.velocity.x) > 10;
 
-      // The dragging sheet's moving frames are drawn facing left, opposite
-      // of the walk sheet's right-facing default, so the flip direction is
-      // inverted here.
+      // The pushing sheet's moving frames face right, so moving left mirrors
+      // them.
       if (isMoving) {
-        this.setFlipX(body.velocity.x > 0);
+        this.setFlipX(body.velocity.x < 0);
       }
 
       // Play drag loop sound only when moving
@@ -621,14 +620,7 @@ export class Player
           this.dragLoopSound.play();
         }
 
-        const isPushing =
-          (body.velocity.x > 0 && this.grabOffset > 0) ||
-          (body.velocity.x < 0 && this.grabOffset < 0);
-        if (isPushing) {
-          this.anims.play(PLAYER_ANIMS.PUSH.key, true);
-        } else {
-          this.anims.play(PLAYER_ANIMS.PULL.key, true);
-        }
+        this.anims.play(PLAYER_ANIMS.PUSH.key, true);
       } else {
         // Stop drag loop when not moving
         if (this.dragLoopSound) {

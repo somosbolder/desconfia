@@ -69,14 +69,15 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     },
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
-  // behind the switch puzzle. No NPCs or collectibles yet.
+  // behind the switch puzzle, and floor 2 behind the charger puzzle. No NPCs
+  // or collectibles yet.
   level_01: {
     id: "level_01",
     levelNumber: 1,
     title: "Fase 1",
     maxStars: 2,
     initialGrayscale: 0.82,
-    activeMissions: ["andar_1"],
+    activeMissions: ["andar_1", "andar_2"],
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",
@@ -93,7 +94,10 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         grounding: "data/levels/level_01/repairs/grounding.json",
         verification: "data/levels/level_01/repairs/verification.json",
       },
-      floorPuzzles: ["data/levels/level_01/floors/floor_01.json"],
+      floorPuzzles: [
+        "data/levels/level_01/floors/floor_01.json",
+        "data/levels/level_01/floors/floor_02.json",
+      ],
     },
   },
 };
@@ -125,6 +129,10 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
         frameWidth: 86,
         frameHeight: 86,
       },
+      ...["base_off", "base_on", "mark_folder", "mark_globe"].map((name) => ({
+        key: `charger_${name}`,
+        path: `misc/charger/charger_${name}.png`,
+      })),
     ],
     COLLECTIBLES: [],
   },

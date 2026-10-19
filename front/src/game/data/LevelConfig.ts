@@ -3,10 +3,14 @@
 //  Central source of truth for phase settings and dynamic assets.
 // ============================================================
 
+import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
 
 /** One JSON file per repair terminal, plus the sources they share. */
 export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
+
+/** The conversation JSON, plus the repair files it takes the answer from. */
+export type AiChatPaths = Record<keyof AiChatFiles, string>;
 
 export interface LevelDefinition {
   id: string;
@@ -28,6 +32,8 @@ export interface LevelDefinition {
     repairs?: RepairContentPaths;
     /** One JSON per floor puzzle, in the format of FloorContent.ts. */
     floorPuzzles?: string[];
+    /** Conversation with the AI that the level's computer opens. */
+    aiChat?: AiChatPaths;
   };
 }
 
@@ -46,9 +52,17 @@ export interface LevelAssets {
 /** Level the game opens on. The office computer leads to level_01. */
 export const START_LEVEL_ID = "office";
 
+const LEVEL_01_REPAIRS: RepairContentPaths = {
+  sources: "data/levels/level_01/repairs/sources.json",
+  prompt: "data/levels/level_01/repairs/prompt.json",
+  grounding: "data/levels/level_01/repairs/grounding.json",
+  verification: "data/levels/level_01/repairs/verification.json",
+};
+
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // Where the player spawns. Only the computer, a LevelTransition object in
-  // the tilemap, is interactive: it opens the AI terminal and the archive.
+  // the tilemap, is interactive: it opens the conversation with Maria, which
+  // leads to the archive. Maria's answer is the one level_01 verifies.
   office: {
     id: "office",
     levelNumber: 0,
@@ -66,6 +80,11 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     data: {
       npcs: [],
       collectibles: [],
+      aiChat: {
+        chat: "data/levels/level_01/chat.json",
+        sources: LEVEL_01_REPAIRS.sources,
+        verification: LEVEL_01_REPAIRS.verification,
+      },
     },
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
@@ -88,12 +107,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     data: {
       npcs: ["data/levels/level_01/npcs.json"],
       collectibles: ["data/levels/level_01/collectibles.json"],
-      repairs: {
-        sources: "data/levels/level_01/repairs/sources.json",
-        prompt: "data/levels/level_01/repairs/prompt.json",
-        grounding: "data/levels/level_01/repairs/grounding.json",
-        verification: "data/levels/level_01/repairs/verification.json",
-      },
+      repairs: LEVEL_01_REPAIRS,
       floorPuzzles: [
         "data/levels/level_01/floors/floor_01.json",
         "data/levels/level_01/floors/floor_02.json",

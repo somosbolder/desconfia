@@ -4,15 +4,17 @@ import { Box } from "@mui/material";
 import { useCallback } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
-import { RepairButton, RepairHeader } from "@/ui/repairs/primitives";
+import { RepairButton } from "@/ui/repairs/primitives";
 import { useRepairKeys } from "@/ui/repairs/RepairKeys";
 import { RepairModal } from "@/ui/repairs/RepairModal";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
+import { AiChat } from "./AiChat";
+
 /**
- * Mock of the AI terminal the office computer opens. Confirming hands the
- * target level back to the game, which fades out and loads it. The real
- * conversation with the AI replaces the body of this panel later.
+ * The AI terminal the office computer opens. The conversation with the AI
+ * ends on a button that hands the target level back to the game, which
+ * fades out and loads it. Without a conversation, only that button shows.
  */
 export function LevelTransitionHost() {
   const transition = useGameUIStore((s) => s.levelTransition);
@@ -41,12 +43,16 @@ export function LevelTransitionHost() {
       onClose={close}
       fitContent
     >
-      <AiTerminalMock onConfirm={confirm} />
+      {transition.chat ? (
+        <AiChat content={transition.chat} onConfirm={confirm} />
+      ) : (
+        <ConfirmOnly onConfirm={confirm} />
+      )}
     </RepairModal>
   );
 }
 
-function AiTerminalMock({ onConfirm }: { onConfirm: () => void }) {
+function ConfirmOnly({ onConfirm }: { onConfirm: () => void }) {
   useRepairKeys((e) => {
     if (e.key !== "Enter") return false;
     e.preventDefault();
@@ -55,17 +61,8 @@ function AiTerminalMock({ onConfirm }: { onConfirm: () => void }) {
   });
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <RepairHeader
-        terminal="Computador"
-        title="Conversa com a IA"
-        instructions="Interface provisória. A conversa com a IA entra aqui."
-      />
-      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-        <RepairButton onClick={onConfirm}>
-          Entrar no Arquivo Interno
-        </RepairButton>
-      </Box>
+    <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+      <RepairButton onClick={onConfirm}>Entrar no Arquivo Interno</RepairButton>
     </Box>
   );
 }

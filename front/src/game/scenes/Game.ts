@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { Scene, WEBGL } from "phaser";
 import posthog from "posthog-js";
-
+import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
   CollectiblesSyncData,
@@ -130,6 +130,8 @@ export class Game extends Scene implements GameDataAccessor {
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
   private repairContent: RepairContentBundle | null = null;
+  /** Conversation the computer opens, or null when the level has none. */
+  private aiChat: AiChatBundle | null = null;
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
   private repairWrongValidations: Map<string, number> = new Map();
@@ -176,6 +178,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = false;
     this.itemsInteracted.clear();
     this.repairContent = null;
+    this.aiChat = null;
     this.activeRepair = null;
     this.repairAttempts.clear();
     this.repairWrongValidations.clear();
@@ -258,6 +261,11 @@ export class Game extends Scene implements GameDataAccessor {
     )) {
       this.load.json(`${this.levelId}__repair_${name}`, path);
     }
+    for (const [name, path] of Object.entries(
+      this.levelDef.data.aiChat ?? {},
+    )) {
+      this.load.json(`${this.levelId}__chat_${name}`, path);
+    }
     (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
       this.load.json(`${this.levelId}__floor_${index}`, path);
     });
@@ -298,11 +306,34 @@ export class Game extends Scene implements GameDataAccessor {
     }
   }
 
+  /**
+   * Parses the conversation loaded in preload. Invalid content leaves the
+   * computer leading to the level without the conversation.
+   */
+  private loadAiChat() {
+    if (!this.levelDef.data.aiChat) return;
+
+    const raw = (name: string) =>
+      this.cache.json.get(`${this.levelId}__chat_${name}`);
+    const result = parseAiChat({
+      chat: raw("chat"),
+      sources: raw("sources"),
+      verification: raw("verification"),
+    });
+
+    if (result.ok) {
+      this.aiChat = result.content;
+    } else {
+      console.error("[Game] Invalid AI chat content:", result.errors);
+    }
+  }
+
   create() {
     window.dispatchEvent(new CustomEvent("phaser-loading-complete"));
 
     this.processModularData();
     this.loadRepairContent();
+    this.loadAiChat();
     this.effects = new EffectsManager(this);
     this.createAnimations();
 
@@ -1345,7 +1376,9 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.setVelocity(0, 0);
     this.physics.pause();
 
-    useGameUIStore.getState().openLevelTransition({ targetLevelId });
+    useGameUIStore
+      .getState()
+      .openLevelTransition({ targetLevelId, chat: this.aiChat });
     EventBus.emit("level-transition:open", { targetLevelId });
   }
 

@@ -21,6 +21,7 @@ export interface ToastEntry {
   exiting: boolean;
 }
 
+import type { AiChatBundle } from "@/shared/aiChat/content";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 
@@ -28,6 +29,12 @@ export interface ActiveRepair {
   instanceId: string;
   kind: RepairKind;
   content: RepairContentBundle;
+}
+
+export interface LevelTransition {
+  targetLevelId: string;
+  /** Conversation shown before the level, or null to only confirm. */
+  chat: AiChatBundle | null;
 }
 
 export const UI_Z_INDEX = {
@@ -74,8 +81,8 @@ export interface GameUIState {
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
   activeRepair: ActiveRepair | null;
-  /** Level the open AI terminal leads to, or null when it is closed. */
-  levelTransition: { targetLevelId: string } | null;
+  /** The open AI terminal and the level it leads to, or null when closed. */
+  levelTransition: LevelTransition | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
 
@@ -116,7 +123,7 @@ export interface GameUIState {
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
   openRepair: (repair: ActiveRepair) => void;
   closeRepair: () => void;
-  openLevelTransition: (transition: { targetLevelId: string }) => void;
+  openLevelTransition: (transition: LevelTransition) => void;
   closeLevelTransition: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   resetRepairs: () => void;

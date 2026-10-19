@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-// Content of a floor puzzle: the clues of its label and the answer they
-// point to. The text lives in public/assets/data/levels/<level>/floors/*.json;
-// this file only defines the shape.
+// Content of a floor puzzle: what Maria says on the floor and the answer
+// her clues point to. The text lives in
+// public/assets/data/levels/<level>/floors/*.json; this file only defines
+// the shape.
 
 // Same limit and same "Speaker: text" split as DialoguePanel, which
 // truncates longer lines.
@@ -30,10 +31,12 @@ export const floorContentSchema = z
      * takes E to be grabbed instead, so its floor needs none.
      */
     poweredOffLines: z.array(dialogueLine).min(1).optional(),
-    /** Clues of the repair label, shown once the terminal is on. */
+    /** What Maria says by the terminal once it is on. */
     repairClues: z.array(dialogueLine).min(1).optional(),
-    /** What the repair label says once the repair is done. */
+    /** What Maria says once the repair is done. */
     repairSolvedClues: z.array(dialogueLine).min(1).optional(),
+    /** What a portal up says while the floor's terminal is not repaired. */
+    lockedPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
      * One variant per switch color or charger mark. A session draws one of
      * them, and its answer is the right switch or charger.
@@ -43,7 +46,10 @@ export const floorContentSchema = z
         z.object({
           answer: z.string().min(1),
           clues: z.array(dialogueLine).min(1),
-          /** What the label says once the terminal powers on. */
+          /**
+           * What Maria says first by the terminal, once it powers on,
+           * before the repair clues.
+           */
           solvedClues: z.array(dialogueLine).min(1).optional(),
         }),
       )

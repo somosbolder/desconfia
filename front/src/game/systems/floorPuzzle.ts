@@ -1,4 +1,4 @@
-import type { FloorContent, FloorVariant } from "../data/FloorContent";
+import type { FloorVariant } from "../data/FloorContent";
 
 const SWITCH_TEXTURE_PREFIX = "switch_";
 
@@ -48,34 +48,4 @@ export function pickVariant(
     variants.length - 1,
   );
   return variants[index] as FloorVariant;
-}
-
-export type LabelKind = "floor" | "repair";
-
-/**
- * Kind of a label from its Tiled `clues` property. "repair" holds the clues
- * of the terminal's repair; anything else holds the floor puzzle's clues.
- */
-export function labelKind(clues: unknown): LabelKind {
-  return clues === "repair" ? "repair" : "floor";
-}
-
-/**
- * Lines a label says. Each label switches from its clues to its solved lines
- * once its step is done: the switch for the floor label, the repair for the
- * repair label. Without solved lines it keeps the clues.
- */
-export function labelLines(
-  kind: LabelKind,
-  progress: { solved: boolean; repaired: boolean },
-  content: FloorContent,
-  variant: FloorVariant,
-): string[] | undefined {
-  if (kind === "repair") {
-    return (
-      (progress.repaired ? content.repairSolvedClues : undefined) ??
-      content.repairClues
-    );
-  }
-  return (progress.solved ? variant.solvedClues : undefined) ?? variant.clues;
 }

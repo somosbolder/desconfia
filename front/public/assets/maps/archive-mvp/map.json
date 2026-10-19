@@ -339,21 +339,41 @@
                  "point":true,
                  "properties":[
                         {
+                         "name":"alpha",
+                         "type":"float",
+                         "value":1
+                        },
+                        {
+                         "name":"bodyWidth",
+                         "type":"int",
+                         "value":32
+                        },
+                        {
                          "name":"id",
                          "type":"string",
                          "value":"evidencia"
-                        }, 
+                        },
+                        {
+                         "name":"pushable",
+                         "type":"bool",
+                         "value":true
+                        },
                         {
                          "name":"scale",
                          "type":"float",
-                         "value":0.3
+                         "value":6
+                        },
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"repair_terminal_turning_on"
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
                  "width":0,
-                 "x":410.666666666666,
-                 "y":671
+                 "x":328,
+                 "y":672
                 }, 
                 {
                  "height":0,
@@ -395,14 +415,14 @@
                 {
                  "height":0,
                  "id":94,
-                 "name":"L_1_P",
+                 "name":"L_2_P",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_1"
+                         "value":"PH_2"
                         }, 
                         {
                          "name":"scale",
@@ -418,8 +438,8 @@
                  "type":"Label",
                  "visible":true,
                  "width":0,
-                 "x":257,
-                 "y":880
+                 "x":496,
+                 "y":648
                 }, 
                 {
                  "height":0,
@@ -467,6 +487,69 @@
                  "width":0,
                  "x":128,
                  "y":944
+                }, 
+                {
+                 "height":0,
+                 "id":99,
+                 "name":"L_1_P",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"exclamation"
+                        }],
+                 "rotation":0,
+                 "type":"Label",
+                 "visible":true,
+                 "width":0,
+                 "x":265,
+                 "y":872
+                }, 
+                {
+                 "height":0,
+                 "id":100,
+                 "name":"L_2_R",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"clues",
+                         "type":"string",
+                         "value":"repair"
+                        }, 
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"exclamation"
+                        }],
+                 "rotation":0,
+                 "type":"Label",
+                 "visible":true,
+                 "width":0,
+                 "x":328,
+                 "y":648
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -495,8 +578,8 @@
                  "type":"Portal",
                  "visible":true,
                  "width":0,
-                 "x":500,
-                 "y":629.666666666667
+                 "x":560,
+                 "y":632
                 }, 
                 {
                  "height":0,
@@ -598,9 +681,68 @@
          "visible":true,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":26,
+         "name":"Docker",
+         "objects":[
+                {
+                 "height":0,
+                 "id":97,
+                 "name":"CH_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"mark",
+                         "type":"string",
+                         "value":"folder"
+                        },
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }],
+                 "rotation":0,
+                 "type":"Charger",
+                 "visible":true,
+                 "width":0,
+                 "x":256,
+                 "y":672
+                }, 
+                {
+                 "height":0,
+                 "id":98,
+                 "name":"CH_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"mark",
+                         "type":"string",
+                         "value":"globe"
+                        },
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }],
+                 "rotation":0,
+                 "type":"Charger",
+                 "visible":true,
+                 "width":0,
+                 "x":392,
+                 "y":672
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
         }],
- "nextlayerid":26,
- "nextobjectid":97,
+ "nextlayerid":27,
+ "nextobjectid":101,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

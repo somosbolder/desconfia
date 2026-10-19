@@ -25,19 +25,25 @@ export const floorContentSchema = z
     floor: z.number().int().positive(),
     /** Tiled name of the placeholder the puzzle powers on, e.g. "PH_1". */
     terminal: z.string().min(1),
-    /** What the terminal says while it is still off. */
-    poweredOffLines: z.array(dialogueLine).min(1),
+    /**
+     * What the terminal says while it is still off. A pushable terminal
+     * takes E to be grabbed instead, so its floor needs none.
+     */
+    poweredOffLines: z.array(dialogueLine).min(1).optional(),
     /** Clues of the repair label, shown once the terminal is on. */
     repairClues: z.array(dialogueLine).min(1).optional(),
     /** What the repair label says once the repair is done. */
     repairSolvedClues: z.array(dialogueLine).min(1).optional(),
-    /** One variant per switch color. A session draws one of them. */
+    /**
+     * One variant per switch color or charger mark. A session draws one of
+     * them, and its answer is the right switch or charger.
+     */
     variants: z
       .array(
         z.object({
           answer: z.string().min(1),
           clues: z.array(dialogueLine).min(1),
-          /** What the label says once the right switch is on. */
+          /** What the label says once the terminal powers on. */
           solvedClues: z.array(dialogueLine).min(1).optional(),
         }),
       )

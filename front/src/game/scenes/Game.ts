@@ -463,9 +463,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.mechanicsManager = new MechanicsManager();
 
     if (mapData) {
-      this.createEntities(mapData);
-      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
-
+      // Before the entities: a pushable placeholder joins the draggables.
       const placeholderLayer =
         mapData.objectLayers.PlaceHolder ||
         mapData.objectLayers.placeholder ||
@@ -475,7 +473,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
-      this.createFloorPuzzles(placeholderLayer, mapData.objectLayers.Switch);
+      this.createEntities(mapData);
+      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
+
+      this.createFloorPuzzles(Object.values(mapData.objectLayers));
 
       this.hintKeySystem = new HintKeySystem(this);
 
@@ -927,9 +928,12 @@ export class Game extends Scene implements GameDataAccessor {
       LayoutConfig.GAME.MAP_SCALE,
     );
 
-    this.draggableItems = createdItems.filter(
-      (item): item is DraggableItem => item instanceof DraggableItem,
-    );
+    this.draggableItems = [
+      ...createdItems.filter(
+        (item): item is DraggableItem => item instanceof DraggableItem,
+      ),
+      ...this.placeholderSystem.getPushables(),
+    ];
     this.carryableItems = createdItems.filter(
       (item): item is CarryableItem => item instanceof CarryableItem,
     );
@@ -1104,10 +1108,7 @@ export class Game extends Scene implements GameDataAccessor {
    * or whose terminal is not on the map, plays without its puzzle, so its
    * terminal stays a regular open repair.
    */
-  private createFloorPuzzles(
-    labelLayer: Phaser.Tilemaps.ObjectLayer | undefined,
-    switchLayer: Phaser.Tilemaps.ObjectLayer | undefined,
-  ) {
+  private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
     (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
       const result = parseFloorContent(
         this.cache.json.get(`${this.levelId}__floor_${index}`),
@@ -1123,7 +1124,7 @@ export class Game extends Scene implements GameDataAccessor {
         FLOOR_MISSIONS[result.content.floor],
         this.floorPuzzleHooks(),
       );
-      if (puzzle.register(labelLayer, switchLayer)) {
+      if (puzzle.register(objectLayers)) {
         this.floorPuzzles.push(puzzle);
       }
     });
@@ -1575,6 +1576,9 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private handleItemDropped(item: DraggableItem) {
+    // A floor's kiosk docks on its chargers, not on a placeholder.
+    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item))) return;
+
     const result = this.placeholderSystem.handleDrop(item);
 
     if (result.snapped || result.mismatch) {

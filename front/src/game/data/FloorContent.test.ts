@@ -18,7 +18,8 @@ function loadLevelFloors(levelId: string): unknown[] {
 type RawFloor = {
   terminal: string;
   poweredOffLines?: string[];
-  portalLines?: string[];
+  carryingPortalLines?: string[];
+  lockedPortalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
@@ -105,7 +106,8 @@ describe("floor content", () => {
 
   it("floor 3 says why the portal refuses a battery, and what it says when off", () => {
     const raw = floor03();
-    expect(raw.portalLines?.length).toBeGreaterThan(0);
+    expect(raw.carryingPortalLines?.length).toBeGreaterThan(0);
+    expect(raw.lockedPortalLines?.length).toBeGreaterThan(0);
     expect(raw.poweredOffLines?.length).toBeGreaterThan(0);
   });
 

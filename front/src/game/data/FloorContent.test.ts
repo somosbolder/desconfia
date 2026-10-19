@@ -18,6 +18,7 @@ function loadLevelFloors(levelId: string): unknown[] {
 type RawFloor = {
   terminal: string;
   poweredOffLines?: string[];
+  portalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
@@ -30,6 +31,11 @@ function floor01() {
 
 function floor02() {
   const [, raw] = loadLevelFloors("level_01");
+  return raw as RawFloor;
+}
+
+function floor03() {
+  const [, , raw] = loadLevelFloors("level_01");
   return raw as RawFloor;
 }
 
@@ -92,9 +98,20 @@ describe("floor content", () => {
     expect(answers.sort()).toEqual(["folder", "globe"]);
   });
 
-  it("every variant matches a switch or charger of its terminal on the map", () => {
+  it("floor 3 has one variant per battery kind", () => {
+    const answers = floor03().variants.map((v) => v.answer);
+    expect(answers.sort()).toEqual(["calculator", "clock", "code"]);
+  });
+
+  it("floor 3 says why the portal refuses a battery, and what it says when off", () => {
+    const raw = floor03();
+    expect(raw.portalLines?.length).toBeGreaterThan(0);
+    expect(raw.poweredOffLines?.length).toBeGreaterThan(0);
+  });
+
+  it("every variant matches a switch, charger or battery of its terminal on the map", () => {
     const onMap = answersOnMap("level_01");
-    for (const floor of [floor01(), floor02()]) {
+    for (const floor of [floor01(), floor02(), floor03()]) {
       const answers = floor.variants.map((v) => v.answer).sort();
       expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
     }

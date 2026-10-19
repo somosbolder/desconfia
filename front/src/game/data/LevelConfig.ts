@@ -69,8 +69,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     },
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
-  // behind the switch puzzle, and floor 2 behind the charger puzzle. No NPCs
-  // or collectibles yet.
+  // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
+  // behind the battery puzzle. No NPCs or collectibles yet.
   level_01: {
     id: "level_01",
     levelNumber: 1,
@@ -97,6 +97,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       floorPuzzles: [
         "data/levels/level_01/floors/floor_01.json",
         "data/levels/level_01/floors/floor_02.json",
+        "data/levels/level_01/floors/floor_03.json",
       ],
     },
   },

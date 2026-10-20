@@ -117,6 +117,24 @@
                  "width":57.733829304,
                  "x":52.620932139,
                  "y":23.830657104
+                }, 
+                {
+                 "height":11.3402949616573,
+                 "id":94,
+                 "name":"PrimeiraManutencao",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"badge",
+                         "type":"string",
+                         "value":"primeira_manutencao"
+                        }],
+                 "rotation":0,
+                 "type":"Badge",
+                 "visible":true,
+                 "width":11.3402949616573,
+                 "x":165.584290813925,
+                 "y":22.3930395656616
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -148,7 +166,7 @@
          "y":0
         }],
  "nextlayerid":27,
- "nextobjectid":94,
+ "nextobjectid":95,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

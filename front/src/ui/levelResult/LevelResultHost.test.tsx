@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import type { LevelResult } from "@/shared/events/game-events";
@@ -39,7 +39,7 @@ describe("LevelResultHost", () => {
     const { container } = render(<LevelResultHost />);
 
     expect(
-      screen.getByRole("dialog", { name: "Desempenho Final" }),
+      screen.getByRole("dialog", { name: "Pontuação Final" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "4 de 5 estrelas" }),
@@ -55,6 +55,21 @@ describe("LevelResultHost", () => {
       const row = screen.getByText(name).closest("li");
       expect(row).toHaveTextContent(`${points}/${maxPoints}`);
     }
+  });
+
+  it("totals the rubric points above the stars, 100 for a perfect run", () => {
+    useGameUIStore.getState().openLevelResult(result);
+    render(<LevelResultHost />);
+    expect(screen.getByTestId("total-points")).toHaveTextContent(/^95$/);
+
+    act(() => {
+      useGameUIStore.getState().openLevelResult({
+        stars: 5,
+        maxStars: 5,
+        rubrics: result.rubrics.map((r) => ({ ...r, points: r.maxPoints })),
+      });
+    });
+    expect(screen.getByTestId("total-points")).toHaveTextContent(/^100$/);
   });
 
   it("cannot be closed: no close button, and ESC keeps it open", () => {

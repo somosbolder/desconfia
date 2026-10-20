@@ -78,3 +78,54 @@ export function parseMapImages(
 
   return spots;
 }
+
+/** Tiled object type that shows a badge once the player unlocks it. */
+export const MAP_BADGE_TYPE = "Badge";
+
+/** A rectangle in the tilemap, in map px, where the badge `badgeId` goes. */
+export interface MapBadgeSpot {
+  name: string;
+  badgeId: string;
+  textureKey: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Reads every `Badge` object from the map's object layers. An object without
+ * a `badge` property is skipped with a warning.
+ */
+export function parseMapBadges(
+  layers: Iterable<{ objects?: Phaser.Types.Tilemaps.TiledObject[] }>,
+): MapBadgeSpot[] {
+  const spots: MapBadgeSpot[] = [];
+
+  for (const layer of layers) {
+    for (const obj of layer.objects ?? []) {
+      if (obj.type !== MAP_BADGE_TYPE) continue;
+
+      const properties = obj.properties as TiledProperty[] | undefined;
+      const badgeId = properties?.find((p) => p.name === "badge")?.value as
+        | string
+        | undefined;
+      if (!badgeId) {
+        console.warn(`[mapImages] "${obj.name}" has no badge property`);
+        continue;
+      }
+
+      spots.push({
+        name: obj.name,
+        badgeId,
+        textureKey: `map_badge:${badgeId}`,
+        x: obj.x ?? 0,
+        y: obj.y ?? 0,
+        width: obj.width ?? 0,
+        height: obj.height ?? 0,
+      });
+    }
+  }
+
+  return spots;
+}

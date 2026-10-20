@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { Scene } from "phaser";
+import { badgeIconPath } from "@/lib/badgeCatalog";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -126,7 +127,7 @@ export class UIScene extends Scene {
         EventBus.emit("ui:toast-show", {
           message: `Conquista Desbloqueada:\n${badge.name}`,
           duration: 4000,
-          iconSrc: `data/badges/${badge.icon_key}.png`,
+          iconSrc: badgeIconPath(badge.icon_key),
         });
       },
     );

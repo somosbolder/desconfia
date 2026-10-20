@@ -1,49 +1,61 @@
-# Créditos dos assets herdados
+# Créditos dos assets
 
-Os arquivos listados aqui vieram do `Labs-de-Games/gameplate`, commit `8376df17`, e continuam em `front/public/`. Os caminhos abaixo partem dessa pasta. A licença MIT do gameplate cobre só o código-fonte. Os termos de cada asset estão no [`ASSETS-LICENSE.md`](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/ASSETS-LICENSE.md) do gameplate. A origem de cada arquivo está na [matriz de assets](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/docs/en/notes/oss/asset-matrix.md) do gameplate.
+Este arquivo lista a origem e a licença dos assets em `front/public/`. Os caminhos abaixo partem dessa pasta.
 
-Cada arquivo abaixo foi comparado byte a byte com o gameplate. Os créditos seguem o texto do gameplate sem alteração.
+## Assets originais do DesconfIA
 
-Este arquivo deixa de existir quando o último asset herdado for substituído.
+A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Assets de terceiros
+- Crédito: `DesconfIA, equipe do DesconfIA, CC BY 4.0`
+- Arquivos:
+  - `assets/badges/primeira-manutencao.png`, a insígnia de conclusão da Fase 1
 
-### Heavy object drop
+## Assets herdados do gameplate
+
+Os arquivos desta seção vieram do `Labs-de-Games/gameplate`, commit `8376df17`. A licença MIT do gameplate cobre só o código-fonte. Os termos de cada asset estão no [`ASSETS-LICENSE.md`](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/ASSETS-LICENSE.md) do gameplate. A origem de cada arquivo está na [matriz de assets](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/docs/en/notes/oss/asset-matrix.md) do gameplate.
+
+Cada arquivo herdado foi comparado byte a byte com o gameplate. Os créditos seguem o texto do gameplate sem alteração.
+
+A seção sai do arquivo quando o último asset herdado for substituído.
+
+### Assets de terceiros
+
+#### Heavy object drop
 
 - Arquivos: `assets/sound/sfx/object.drop_1.mp3` a `object.drop_5.mp3`
 - Crédito: `Heavy object drop por mokasza`
 - Fonte: https://freesound.org/s/810170/
 - Licença: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-### Arrow keys
+#### Arrow keys
 
 - Arquivo: `assets/misc/interactive_hint_key.png`
 - Crédito: `arrow keys por b farias do Noun Project`
 - Fonte: https://thenounproject.com/icon/arrow-keys-1100214/
 - Licença: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-### 90 Retro Player Movement SFX
+#### 90 Retro Player Movement SFX
 
 - Arquivos: `assets/sound/sfx/player.jump.wav`, `player.land.wav`
 - Crédito: `Pulo por Leohpaz`
 - Fonte: https://leohpaz.itch.io/90-retro-player-movement-sfx
 - Licença: termos do pacote no itch.io
 
-### Loop de arrasto
+#### Loop de arrasto
 
 - Arquivo: `assets/sound/sfx/object.drag_loop.mp3`
 - Crédito: `Loop de arrasto criado com TunePocket Loop Maker`
 - Fonte: https://tunepocket.com/audio-loop-maker/
 - Licença: termos da plataforma TunePocket
 
-### iPhone câmera click
+#### iPhone câmera click
 
 - Arquivo: `assets/sound/sfx/camera.click.wav`
 - Crédito: `iPhone câmera click.wav por Nathan_Lomeli`
 - Fonte: https://freesound.org/s/79190/
 - Licença: [Sampling+ 1.0](https://creativecommons.org/licenses/sampling+/1.0/)
 
-## Assets originais do Guardião da Cultura
+### Assets originais do Guardião da Cultura
 
 A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A matriz do gameplate atribui os arquivos à equipe sem registro de origem.
 
@@ -53,16 +65,16 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
   - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no DesconfIA
   - `assets/misc/exclamation.png`, `questionmark-spritesheet.png`, `star.png`
 
-## Atenção para uso comercial
+### Atenção para uso comercial
 
-### Não liberado para uso comercial
+#### Não liberado para uso comercial
 
 O `ASSETS-LICENSE.md` do gameplate, §5, lista estes arquivos como não liberados para uso comercial.
 
 - `assets/sound/sfx/camera.click.wav`. A licença Sampling+ não permite uso comercial do trecho sem transformação. O jogo toca o som em `front/src/game/systems/CollectibleSystem.ts` ao coletar um item.
 - `hmmm.wav por agent vivid`, Sampling+. A matriz do gameplate não liga o crédito a nenhum arquivo. O som pode estar entre os `clue.inspect_*.mp3` do DesconfIA.
 
-### Licença não determinada
+#### Licença não determinada
 
 A matriz do gameplate marca estes arquivos como "Source unrecorded". Nenhuma licença foi registrada para eles.
 
@@ -78,7 +90,7 @@ Estes arquivos ficam fora de `front/public/assets/` e não aparecem na matriz do
 
 `assets/maps/archive-mvp/INSTRUCTIONS.txt` e `assets/maps/office-mvp/INSTRUCTIONS.txt` são o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega esses arquivos.
 
-### Termos da plataforma não conferidos
+#### Termos da plataforma não conferidos
 
 O gameplate registra estes arquivos sob termos de plataforma, sem texto de licença. Os termos para uso comercial não foram conferidos.
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
-import { hasChallenge, parseFloorContent } from "./FloorContent";
+import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
 function loadLevelFloors(levelId: string): unknown[] {
@@ -17,6 +17,7 @@ function loadLevelFloors(levelId: string): unknown[] {
 
 type RawFloor = {
   terminal: string;
+  rubric: { name: string; challengeQuarters?: number; repairQuarters: number };
   poweredOffLines?: string[];
   carryingPortalLines?: string[];
   lockedPortalLines?: string[];
@@ -227,6 +228,39 @@ describe("floor content", () => {
     expect(hasChallenge(result.content)).toBe(false);
     expect(hasChallenge(parseFloorOk(floor01()))).toBe(true);
     expect(answersOnMap("level_01").get(floor04().terminal)).toBeUndefined();
+  });
+
+  it("weighs level_01 as the rubric, 20 quarters over the 4 floors", () => {
+    const rubrics = loadLevelFloors("level_01").map((raw) =>
+      floorRubric(parseFloorOk(raw)),
+    );
+    expect(
+      rubrics.map((r) => [
+        r.floorIndex,
+        r.name,
+        r.challengeQuarters,
+        r.repairQuarters,
+      ]),
+    ).toEqual([
+      [0, "Adequação da tarefa", 2, 2],
+      [1, "Brief da tarefa", 2, 3],
+      [2, "Avaliação da resposta", 2, 5],
+      [3, "Decisão e justificativa", 0, 4],
+    ]);
+  });
+
+  it("scores a challenge only on a floor with variants", () => {
+    const four = floor04();
+    expect(
+      parseFloorContent({
+        ...four,
+        rubric: { ...four.rubric, challengeQuarters: 2 },
+      }).ok,
+    ).toBe(false);
+
+    const one = floor01();
+    const { challengeQuarters: _, ...repairOnly } = one.rubric;
+    expect(parseFloorContent({ ...one, rubric: repairOnly }).ok).toBe(false);
   });
 
   it("rejects a floor with both variants and clues, or with neither", () => {

@@ -24,6 +24,8 @@ export interface MissionDef {
 export interface NpcDialogues {
   /** The NPC's presentation, said before its first mission. */
   intro: string[];
+  /** What the NPC says once the level is complete, before its result. */
+  outro?: string[];
 }
 
 export interface NpcData {

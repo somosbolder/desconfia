@@ -228,6 +228,22 @@ export class MariaGuideSystem {
   }
 
   /**
+   * Maria's last lines, once the level is complete. Returns false when she
+   * has none, so the level shows its result right away.
+   */
+  farewell(): boolean {
+    const lines = this.npc.getOutroLines();
+    if (lines.length === 0) return false;
+    this.news = false;
+    this.refresh();
+    this.scene.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
+      x: this.npc.x,
+      y: this.npc.y,
+    });
+    return true;
+  }
+
+  /**
    * Disappears from the current spot and shows up at the new one. Without a
    * spot for the stage, Maria stays where she is.
    */

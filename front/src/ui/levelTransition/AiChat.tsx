@@ -4,7 +4,6 @@ import { Box } from "@mui/material";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { AiChatBundle, AiChatContent } from "@/shared/aiChat/content";
-import { REPAIR_KINDS } from "@/shared/repairs/content";
 import { RepairButton, SourcesPanel } from "@/ui/repairs/primitives";
 import { useRepairKeys } from "@/ui/repairs/RepairKeys";
 import {
@@ -308,10 +307,10 @@ function AiAvatar({
           {name}
         </Box>
         <Box sx={{ mt: 0.5, display: "flex", gap: 0.75 }}>
-          {REPAIR_KINDS.map((kind) => (
+          {Object.entries(modules).map(([kind, label]) => (
             <Box
               key={kind}
-              title={modules[kind]}
+              title={label}
               sx={{
                 width: 24,
                 height: 6,

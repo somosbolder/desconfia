@@ -65,6 +65,7 @@ function loadContent(): RepairContentBundle {
     prompt: read("prompt"),
     grounding: read("grounding"),
     verification: read("verification"),
+    supervision: read("supervision"),
   });
   if (!result.ok) throw new Error(result.errors.join("\n"));
   return result.content;

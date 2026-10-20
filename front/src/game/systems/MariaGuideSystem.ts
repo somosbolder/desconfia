@@ -109,11 +109,22 @@ export class MariaGuideSystem {
   /**
    * Places Maria on the first floor's puzzle spot and starts listening.
    * She is already there when the level starts, so no animation plays.
+   * The test shortcut passes the floor to start on: Maria skips her
+   * presentation and waits there instead.
    */
-  start() {
+  start(fromFloor?: number) {
     this.npc.setTalkHandler(() => this.talk());
     this.questManager.on("info-collected", this.onInfoCollected, this);
     this.scene.events.on(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+
+    if (fromFloor !== undefined) {
+      const index = this.floors.findIndex(
+        ({ puzzle }) => puzzle.floor >= fromFloor,
+      );
+      if (index >= 0) this.current = index;
+      this.introduced = true;
+      this.news = true;
+    }
 
     const floor = this.floor();
     if (!floor) return;
@@ -166,7 +177,11 @@ export class MariaGuideSystem {
     );
   }
 
-  /** Closing the intro hands the mission out, which unlocks the puzzle. */
+  /**
+   * Closing the intro hands the mission out, which unlocks the puzzle. On a
+   * floor without a challenge the terminal turns on right away, so Maria
+   * goes straight to the repair spot.
+   */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;
     const missionId = floor.puzzle.missionId;
@@ -175,6 +190,9 @@ export class MariaGuideSystem {
       this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
       this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
       this.stage = this.stageOf(floor);
+      this.moveTo(
+        spotFor(floor.spots, this.stage, floor.puzzle.dockedCharger()),
+      );
     }
     this.news = false;
     this.refresh();

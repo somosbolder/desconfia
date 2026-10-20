@@ -8,6 +8,7 @@ export const REPAIR_BY_PLACEHOLDER_ID: Record<string, RepairKind> = {
   instrucao: "prompt",
   evidencia: "grounding",
   verificacao: "verification",
+  supervisao: "supervision",
 };
 
 export function getRepairKind(

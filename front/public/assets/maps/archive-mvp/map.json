@@ -415,12 +415,38 @@
                  "name":"PH_4",
                  "opacity":1,
                  "point":true,
+                 "properties":[
+                        {
+                         "name":"alpha",
+                         "type":"float",
+                         "value":1
+                        }, 
+                        {
+                         "name":"id",
+                         "type":"string",
+                         "value":"supervisao"
+                        }, 
+                        {
+                         "name":"scale",
+                         "type":"float",
+                         "value":6
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"repair_terminal_turning_on"
+                        }, 
+                        {
+                         "name":"yOffset",
+                         "type":"float",
+                         "value":-228
+                        }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
                  "visible":true,
                  "width":0,
                  "x":410.666666666666,
-                 "y":211.666666666667
+                 "y":219
                 }, 
                 {
                  "height":0,
@@ -636,6 +662,54 @@
                  "width":0,
                  "x":520,
                  "y":430.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":113,
+                 "name":"HS_4_P",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_4"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"puzzle"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":560,
+                 "y":206.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":114,
+                 "name":"HS_4_R",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_4"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"repair"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":364,
+                 "y":206.108404184415
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -960,7 +1034,7 @@
          "y":0
         }],
  "nextlayerid":29,
- "nextobjectid":113,
+ "nextobjectid":115,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

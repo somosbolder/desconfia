@@ -49,7 +49,7 @@ export interface ScoringPayload {
 
   floors: FloorScore[];
 
-  totalQuarters: number; // 0..floorsTotal * 5
+  totalQuarters: number; // 0..floorsTotal * 5 + repairOnlyFloorsTotal * 3
   totalStars: number; // totalQuarters / 4
   rating: ScoringRatingPTBR;
 

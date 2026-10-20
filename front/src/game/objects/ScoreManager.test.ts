@@ -38,6 +38,15 @@ describe("ScoreManager", () => {
       });
       expect(oneFloor.getMaxStars()).toBe(1.25);
     });
+
+    it("counts 3 quarters per floor with only a repair", () => {
+      const withSupervision = new ScoreManager({
+        levelId: "level_01",
+        floorsTotal: 2,
+        repairOnlyFloorsTotal: 1,
+      });
+      expect(withSupervision.getMaxStars()).toBe(3.25);
+    });
   });
 
   describe("floor scoring", () => {

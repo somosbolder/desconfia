@@ -110,6 +110,17 @@ describe("guideLines", () => {
     const { repairSolvedClues: _, ...bare } = content;
     expect(guideLines("done", false, bare, variant)).toEqual(["Maria: pedido"]);
   });
+
+  it("uses the floor's clues on a floor without a challenge", () => {
+    const { variants: _, ...rest } = content;
+    const open: FloorContent = { ...rest, clues: ["Maria: missão"] };
+    expect(guideLines("intro", true, open, undefined)).toEqual([
+      "Maria: missão",
+    ]);
+    expect(guideLines("repair", true, open, undefined)).toEqual([
+      "Maria: pedido",
+    ]);
+  });
 });
 
 describe("portalLocked", () => {

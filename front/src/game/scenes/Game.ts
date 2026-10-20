@@ -1,6 +1,11 @@
 import * as Phaser from "phaser";
 import { Scene, WEBGL } from "phaser";
 import posthog from "posthog-js";
+import {
+  BADGE_CATALOG,
+  badgeIconPath,
+  levelCompletedStat,
+} from "@/lib/badgeCatalog";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
@@ -69,7 +74,12 @@ import {
   parseLevelTransitions,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
-import { type MapImageSpot, parseMapImages } from "../systems/mapImages";
+import {
+  type MapBadgeSpot,
+  type MapImageSpot,
+  parseMapBadges,
+  parseMapImages,
+} from "../systems/mapImages";
 import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
@@ -157,6 +167,7 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
+  private mapBadges: MapBadgeSpot[] = [];
 
   private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
@@ -203,6 +214,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.isLevelTransitionOpen = false;
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
+    this.mapBadges = [];
     this.unsubscribeFromEventBus();
     this.contentData = {
       npcs: {},
@@ -293,9 +305,9 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Queues the textures of the map's `Image` objects. Their paths live in
-   * the map JSON, so they load once it arrives. A map already in the cache
-   * loaded them on its first visit.
+   * Queues the textures of the map's `Image` and `Badge` objects. They are
+   * listed in the map JSON, so they load once it arrives. A map already in
+   * the cache loaded them on its first visit.
    */
   private preloadMapImages() {
     const { key, json } = this.levelDef.map;
@@ -305,6 +317,16 @@ export class Game extends Scene implements GameDataAccessor {
       for (const image of parseMapImages(data.layers ?? [], json)) {
         if (!this.textures.exists(image.textureKey)) {
           this.load.image(image.textureKey, image.path);
+        }
+      }
+      for (const spot of parseMapBadges(data.layers ?? [])) {
+        const badge = BADGE_CATALOG.find((b) => b.id === spot.badgeId);
+        if (!badge) {
+          console.warn(`[Game] Badge "${spot.badgeId}" is not in the catalog`);
+          continue;
+        }
+        if (!this.textures.exists(spot.textureKey)) {
+          this.load.image(spot.textureKey, badgeIconPath(badge.icon_key));
         }
       }
     };
@@ -339,6 +361,22 @@ export class Game extends Scene implements GameDataAccessor {
         image.setScale(this.mapScale);
       }
       if (spot.depth !== undefined) image.setDepth(spot.depth);
+    }
+  }
+
+  /** Draws the map's `Badge` objects whose badge the player unlocked. */
+  private createMapBadges(unlockedIds: readonly string[]) {
+    for (const spot of this.mapBadges) {
+      if (!unlockedIds.includes(spot.badgeId)) continue;
+      if (!this.textures.exists(spot.textureKey)) continue;
+
+      this.add
+        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(
+          spot.width * this.mapScale,
+          spot.height * this.mapScale,
+        );
     }
   }
 
@@ -447,6 +485,7 @@ export class Game extends Scene implements GameDataAccessor {
           this.levelDef.map.json,
         ),
       );
+      this.mapBadges = parseMapBadges(Object.values(mapData.objectLayers));
     }
 
     this.questManager = new QuestManager(MissionRequirements);
@@ -553,7 +592,10 @@ export class Game extends Scene implements GameDataAccessor {
       this,
       this.persistenceBridge.persistence,
     );
-    this.badgeSystem.initialize();
+    // Unlocked badges come from storage, so the board fills in once they load.
+    void this.badgeSystem.initialize().then(() => {
+      this.createMapBadges(this.badgeSystem.getUnlockedBadgeIds());
+    });
 
     this.analyticsSystem = new AnalyticsSystem(this);
     this.analyticsSystem.track(GameEventType.GAME_STARTED);
@@ -1224,6 +1266,8 @@ export class Game extends Scene implements GameDataAccessor {
       new Date().toISOString(),
     );
     void this.persistenceBridge.saveProgress();
+    // BadgeSystem watches the registry, so this unlocks the level's badge.
+    this.registry.set(levelCompletedStat(this.levelId), 1);
 
     const progressState = this.progressionManager.getState();
     posthog.capture("progress_updated", {

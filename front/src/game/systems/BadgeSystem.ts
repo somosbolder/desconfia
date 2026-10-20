@@ -47,6 +47,8 @@ export class BadgeSystem {
         }
       });
 
+      // Phaser sends setdata for a new key and changedata for an existing one.
+      this.scene.registry.events.on("setdata", this.onRegistryChange, this);
       this.scene.registry.events.on("changedata", this.onRegistryChange, this);
     } catch (e) {
       console.error("[BadgeSystem] Error initializing badges", e);
@@ -116,6 +118,7 @@ export class BadgeSystem {
   }
 
   public destroy() {
+    this.scene.registry.events.off("setdata", this.onRegistryChange, this);
     this.scene.registry.events.off("changedata", this.onRegistryChange, this);
   }
 }

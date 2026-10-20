@@ -1,6 +1,8 @@
 import type * as Phaser from "phaser";
 import {
+  MAP_BADGE_TYPE,
   MAP_IMAGE_TYPE,
+  parseMapBadges,
   parseMapImages,
   resolveMapFilePath,
 } from "./mapImages";
@@ -90,5 +92,53 @@ describe("parseMapImages", () => {
     );
 
     expect(spots).toEqual([]);
+  });
+});
+
+describe("parseMapBadges", () => {
+  it("reads a Badge object with its badge id", () => {
+    const spots = parseMapBadges([
+      {
+        objects: [
+          tiledObject({
+            name: "FirstLevel",
+            type: MAP_BADGE_TYPE,
+            width: 18,
+            height: 18,
+            properties: [
+              { name: "badge", type: "string", value: "primeira_manutencao" },
+            ],
+          }),
+        ],
+      },
+    ]);
+
+    expect(spots).toEqual([
+      {
+        name: "FirstLevel",
+        badgeId: "primeira_manutencao",
+        textureKey: "map_badge:primeira_manutencao",
+        x: 8,
+        y: 8,
+        width: 18,
+        height: 18,
+      },
+    ]);
+  });
+
+  it("skips a Badge object without a badge property", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    const spots = parseMapBadges([
+      { objects: [tiledObject({ type: MAP_BADGE_TYPE })] },
+    ]);
+
+    expect(spots).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("ignores Image objects", () => {
+    expect(parseMapBadges([{ objects: [tiledObject({})] }])).toEqual([]);
   });
 });

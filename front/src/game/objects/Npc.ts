@@ -125,6 +125,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     return this.prependName(this.config.dialogues.intro);
   }
 
+  /** The NPC's farewell at the end of the level, with its name as the speaker. */
+  public getOutroLines(): string[] {
+    return this.prependName(this.config.dialogues.outro ?? []);
+  }
+
   public setTalkHandler(handler: () => void) {
     this.talkHandler = handler;
   }

@@ -22,7 +22,7 @@ import { ScoringEvents } from "../constants/ScoringEvents";
 import { takeDevStartFloor } from "../data/devStart";
 import {
   type FloorContent,
-  hasChallenge,
+  floorRubric,
   parseFloorContent,
 } from "../data/FloorContent";
 import {
@@ -444,11 +444,9 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     this.questManager = new QuestManager(MissionRequirements);
-    const challengeFloors = this.floorContents.filter(hasChallenge).length;
     this.scoreManager = new ScoreManager({
       levelId: this.levelId,
-      floorsTotal: challengeFloors,
-      repairOnlyFloorsTotal: this.floorContents.length - challengeFloors,
+      floors: this.floorContents.map(floorRubric),
     });
 
     this.progressionManager = new ProgressionManager();

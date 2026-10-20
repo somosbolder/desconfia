@@ -118,6 +118,21 @@ export interface LevelTransitionEventData {
   targetLevelId: string;
 }
 
+/** One rubric dimension of the result panel, in points out of its weight. */
+export interface RubricResult {
+  name: string;
+  points: number;
+  maxPoints: number;
+}
+
+/** What the result panel shows once the level is complete. */
+export interface LevelResult {
+  /** Stars earned, in quarter steps. */
+  stars: number;
+  maxStars: number;
+  rubrics: RubricResult[];
+}
+
 export interface RepairAttemptData extends RepairEventData {
   correct: boolean;
   /** How many answers were wrong in this attempt. Never the answers themselves. */

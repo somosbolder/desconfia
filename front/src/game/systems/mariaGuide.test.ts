@@ -65,6 +65,11 @@ describe("guideLines", () => {
   const content: FloorContent = {
     floor: 1,
     terminal: "PH_1",
+    rubric: {
+      name: "Adequação da tarefa",
+      challengeQuarters: 2,
+      repairQuarters: 2,
+    },
     repairClues: ["Maria: pedido"],
     repairSolvedClues: ["Maria: consertado"],
     variants: [variant],

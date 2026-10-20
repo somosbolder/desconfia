@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { FloorRubric } from "../objects/ScoreManager";
+
 // Content of a floor puzzle: what Maria says on the floor and the answer
 // her clues point to. A floor without a challenge has no answer, and its
 // terminal powers on as soon as Maria hands the mission out. The text lives in
@@ -27,6 +29,17 @@ export const floorContentSchema = z
     floor: z.number().int().positive(),
     /** Tiled name of the placeholder the puzzle powers on, e.g. "PH_1". */
     terminal: z.string().min(1),
+    /**
+     * Rubric dimension the floor scores. The challenge and the repair are
+     * each worth their quarters without errors, one less per error, and at
+     * least 1 once done. A floor without a challenge scores only its repair.
+     */
+    rubric: z.object({
+      /** Shown on the result panel. */
+      name: z.string().min(1),
+      challengeQuarters: z.number().int().positive().optional(),
+      repairQuarters: z.number().int().positive(),
+    }),
     /**
      * What the terminal says while it is still off. A pushable terminal
      * takes E to be grabbed instead, so its floor needs none.
@@ -76,7 +89,12 @@ export const floorContentSchema = z
   )
   .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {
     message: "a floor has either variants or clues",
-  });
+  })
+  .refine(
+    (c) =>
+      (c.variants === undefined) === (c.rubric.challengeQuarters === undefined),
+    { message: "only a floor with variants scores a challenge, and it must" },
+  );
 
 export type FloorContent = z.infer<typeof floorContentSchema>;
 export type FloorVariant = NonNullable<FloorContent["variants"]>[number];
@@ -84,6 +102,16 @@ export type FloorVariant = NonNullable<FloorContent["variants"]>[number];
 /** Whether the floor has a switch or charger to solve before its terminal. */
 export function hasChallenge(content: FloorContent): boolean {
   return content.variants !== undefined;
+}
+
+/** What the floor is worth, as ScoreManager takes it. */
+export function floorRubric(content: FloorContent): FloorRubric {
+  return {
+    floorIndex: content.floor - 1,
+    name: content.rubric.name,
+    challengeQuarters: content.rubric.challengeQuarters ?? 0,
+    repairQuarters: content.rubric.repairQuarters,
+  };
 }
 
 /**

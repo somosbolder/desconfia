@@ -22,7 +22,7 @@ import { ScoringEvents } from "../constants/ScoringEvents";
 import { takeDevStartFloor } from "../data/devStart";
 import {
   type FloorContent,
-  hasChallenge,
+  floorRubric,
   parseFloorContent,
 } from "../data/FloorContent";
 import {
@@ -151,6 +151,11 @@ export class Game extends Scene implements GameDataAccessor {
   /** Target of the open AI terminal, or the level being loaded after it. */
   private pendingLevelId: string | null = null;
   private isLevelTransitionOpen: boolean = false;
+  /**
+   * How far the end of the level went: Maria's farewell, then the result
+   * panel, then the way back to the office.
+   */
+  private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
 
   private levelId: string = START_LEVEL_ID;
@@ -196,6 +201,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
+    this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
     this.unsubscribeFromEventBus();
     this.contentData = {
@@ -444,11 +450,12 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     this.questManager = new QuestManager(MissionRequirements);
-    const challengeFloors = this.floorContents.filter(hasChallenge).length;
+    // The HUD missions belong to the level. The office the archive leads
+    // back to has none, and a new run hands them out again.
+    useGameUIStore.getState().setMissions([]);
     this.scoreManager = new ScoreManager({
       levelId: this.levelId,
-      floorsTotal: challengeFloors,
-      repairOnlyFloorsTotal: this.floorContents.length - challengeFloors,
+      floors: this.floorContents.map(floorRubric),
     });
 
     this.progressionManager = new ProgressionManager();
@@ -846,6 +853,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.setupRepairEvents();
     this.setupLevelTransitionEvents();
+    this.setupLevelResultEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -973,6 +981,8 @@ export class Game extends Scene implements GameDataAccessor {
       GameEvents.DIALOGUE_ENDED,
       (data?: { dismissed?: boolean; source?: string }) => {
         this.isDialogueOpen = false;
+        // ESC on Maria's farewell skips her lines, not the result.
+        if (this.levelEnding === "farewell") this.openLevelResult();
 
         this.time.delayedCall(200, () => {
           this.checkDialogState();
@@ -1225,6 +1235,13 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.levelManager.updateProgress();
+
+    // The last repair's panel is still open here, and closing it starts
+    // the ending. Otherwise the ending waits a tick, so the UI scene that
+    // shows dialogues is up even when the level completes as it loads.
+    if (!this.activeRepair) {
+      this.time.delayedCall(0, () => this.startLevelEnding());
+    }
   }
 
   // Subscribes to a global EventBus event for the lifetime of this scene instance.
@@ -1540,10 +1557,51 @@ export class Game extends Scene implements GameDataAccessor {
     this.onEventBus("level-transition:confirm", ({ targetLevelId }) => {
       if (this.pendingLevelId !== targetLevelId) return;
       this.isLevelTransitionOpen = false;
-      new IrisTransition(this, this.player).close(
-        LEVEL_TRANSITION_IRIS_MS,
-        () => this.scene.restart({ levelId: targetLevelId, irisOpen: true }),
-      );
+      this.travelTo(targetLevelId);
+    });
+  }
+
+  /** Closes the circle over the paused world, then loads the level. */
+  private travelTo(levelId: string) {
+    new IrisTransition(this, this.player).close(LEVEL_TRANSITION_IRIS_MS, () =>
+      this.scene.restart({ levelId, irisOpen: true }),
+    );
+  }
+
+  /**
+   * Maria says goodbye, and the result shows once she is done. A level
+   * without her shows the result right away.
+   */
+  private startLevelEnding() {
+    if (this.levelEnding !== "none") return;
+    if (this.mariaGuide?.farewell()) {
+      this.levelEnding = "farewell";
+      return;
+    }
+    this.openLevelResult();
+  }
+
+  /**
+   * Freezes the player and the world for good, then hands the result to
+   * React. The panel has no way to close: its button leads to the office.
+   */
+  private openLevelResult() {
+    this.levelEnding = "result";
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    const result = this.scoreManager.getResult();
+    useGameUIStore.getState().openLevelResult(result);
+    EventBus.emit("level-result:open", result);
+  }
+
+  /** The result's button leads to the office, with the world still paused. */
+  private setupLevelResultEvents() {
+    this.onEventBus("level-result:confirm", () => {
+      if (this.levelEnding !== "result") return;
+      this.levelEnding = "leaving";
+      this.travelTo(START_LEVEL_ID);
     });
   }
 
@@ -1553,6 +1611,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.activeRepair = null;
       this.physics.resume();
       this.checkDialogState();
+      if (this.levelCompleted) this.startLevelEnding();
     });
 
     this.onEventBus(
@@ -1609,7 +1668,8 @@ export class Game extends Scene implements GameDataAccessor {
     if (
       !this.isDialogueOpen &&
       !this.activeRepair &&
-      !this.isLevelTransitionOpen
+      !this.isLevelTransitionOpen &&
+      this.levelEnding === "none"
     ) {
       if (this.player) this.player.isInDialogue = false;
     }
@@ -1732,7 +1792,8 @@ export class Game extends Scene implements GameDataAccessor {
       const isPanelOpen =
         this.isDialogueOpen ||
         this.activeRepair !== null ||
-        this.isLevelTransitionOpen;
+        this.isLevelTransitionOpen ||
+        this.levelEnding !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 
       this.hintKeySystem.update(

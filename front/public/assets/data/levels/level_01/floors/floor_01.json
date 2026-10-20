@@ -1,6 +1,11 @@
 {
   "floor": 1,
   "terminal": "PH_1",
+  "rubric": {
+    "name": "Adequação da tarefa",
+    "challengeQuarters": 2,
+    "repairQuarters": 2
+  },
   "poweredOffLines": [
     "Maria: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
   ],

@@ -33,6 +33,24 @@ describe("RepairModal", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("has no way to close without onClose, and still keeps keys from the game", () => {
+    render(
+      <RepairModal label="Resultado">
+        <p>conteúdo</p>
+      </RepairModal>,
+    );
+    const behind = jest.fn();
+    window.addEventListener("keydown", behind);
+    fireEvent.keyDown(window, { key: "Escape" });
+    window.removeEventListener("keydown", behind);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Resultado" }),
+    ).toBeInTheDocument();
+    expect(behind).not.toHaveBeenCalled();
+  });
+
   it("lets the minigame consume ESC before the modal closes", () => {
     const onClose = renderModal((e) => e.key === "Escape");
     fireEvent.keyDown(window, { key: "Escape" });

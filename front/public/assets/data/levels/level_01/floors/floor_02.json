@@ -1,6 +1,11 @@
 {
   "floor": 2,
   "terminal": "PH_2",
+  "rubric": {
+    "name": "Brief da tarefa",
+    "challengeQuarters": 2,
+    "repairQuarters": 3
+  },
   "repairClues": [
     "Maria: Na atualização do projeto, misturei o que está nas fontes com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
     "Maria: Número e data precisam bater com a fonte. Falar do mesmo tema não comprova. Sem fonte que comprove, marque sem evidência."

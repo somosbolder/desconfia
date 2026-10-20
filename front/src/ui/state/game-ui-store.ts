@@ -22,6 +22,7 @@ export interface ToastEntry {
 }
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
+import type { LevelResult } from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 
@@ -83,6 +84,8 @@ export interface GameUIState {
   activeRepair: ActiveRepair | null;
   /** The open AI terminal and the level it leads to, or null when closed. */
   levelTransition: LevelTransition | null;
+  /** The result of the level just completed, or null when not showing. */
+  levelResult: LevelResult | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
 
@@ -125,6 +128,8 @@ export interface GameUIState {
   closeRepair: () => void;
   openLevelTransition: (transition: LevelTransition) => void;
   closeLevelTransition: () => void;
+  openLevelResult: (result: LevelResult) => void;
+  closeLevelResult: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   resetRepairs: () => void;
 }
@@ -148,6 +153,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     introData: null,
     activeRepair: null,
     levelTransition: null,
+    levelResult: null,
     repairProgress: {},
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -298,6 +304,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     closeRepair: () => set({ activeRepair: null }),
     openLevelTransition: (transition) => set({ levelTransition: transition }),
     closeLevelTransition: () => set({ levelTransition: null }),
+    openLevelResult: (result) => set({ levelResult: result }),
+    closeLevelResult: () => set({ levelResult: null }),
     setRepairProgress: (instanceId, progress) =>
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },

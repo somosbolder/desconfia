@@ -187,4 +187,6 @@ export interface GameEventMap {
   "level-transition:open": LevelTransitionEventData;
   "level-transition:close": LevelTransitionEventData;
   "level-transition:confirm": LevelTransitionEventData;
+  "level-result:open": LevelResult;
+  "level-result:confirm": undefined;
 }

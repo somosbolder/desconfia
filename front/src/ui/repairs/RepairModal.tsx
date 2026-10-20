@@ -32,8 +32,9 @@ const SCROLL_KEYS = new Set([
 
 export interface RepairModalProps {
   label: string;
-  closeLabel: string;
-  onClose: () => void;
+  closeLabel?: string;
+  /** Without it the panel cannot be closed: no X button, and ESC does nothing. */
+  onClose?: () => void;
   /** Shrink the panel to its content, up to the full panel height. */
   fitContent?: boolean;
   children: ReactNode;
@@ -42,8 +43,8 @@ export interface RepairModalProps {
 /**
  * Terminal window over the game canvas. The game stays visible, dimmed,
  * around it. While open, every keydown stops here: the minigame handler
- * runs first, then ESC closes, and nothing reaches Phaser or the overlay
- * shortcuts.
+ * runs first, then ESC closes when the panel can close, and nothing
+ * reaches Phaser or the overlay shortcuts.
  */
 export function RepairModal({
   label,
@@ -67,7 +68,7 @@ export function RepairModal({
       if (consumed) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        onCloseRef.current();
+        onCloseRef.current?.();
         return;
       }
       if (SCROLL_KEYS.has(e.key)) e.preventDefault();
@@ -109,7 +110,7 @@ export function RepairModal({
             p: { xs: 2, md: 3 },
             // The content starts below the close button, so a scrolling
             // panel keeps its scrollbar clear of it.
-            pt: 6,
+            ...(onClose && { pt: 6 }),
             bgcolor: rc("surface"),
             color: rc("foreground"),
             border: `1px solid ${rc("border")}`,
@@ -120,20 +121,22 @@ export function RepairModal({
             animation: REPAIR_ANIMATIONS.rise,
           }}
         >
-          <IconButton
-            aria-label={closeLabel}
-            onClick={onClose}
-            sx={{
-              position: "absolute",
-              top: 8,
-              right: 8,
-              zIndex: 1,
-              color: rc("mutedForeground"),
-              "&:hover": { color: rc("foreground") },
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
+          {onClose && (
+            <IconButton
+              aria-label={closeLabel}
+              onClick={onClose}
+              sx={{
+                position: "absolute",
+                top: 8,
+                right: 8,
+                zIndex: 1,
+                color: rc("mutedForeground"),
+                "&:hover": { color: rc("foreground") },
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          )}
           <RepairKeysProvider handlerRef={handlerRef}>
             {children}
           </RepairKeysProvider>

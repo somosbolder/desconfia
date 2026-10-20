@@ -60,24 +60,27 @@ export function spotFor(
  * What Maria says for a stage. `news` is true until the player talks to
  * her at the stage, so the lines that tell what just happened play once.
  * `introLines` is her presentation, said before her first mission only.
+ * A floor without a challenge has no variant and uses the floor's clues.
  */
 export function guideLines(
   stage: GuideStage,
   news: boolean,
   content: FloorContent,
-  variant: FloorVariant,
+  variant: FloorVariant | undefined,
   introLines: readonly string[] = [],
 ): string[] {
+  const clues = variant?.clues ?? content.clues ?? [];
+  const solvedClues = variant?.solvedClues ?? [];
   switch (stage) {
     case "intro":
-      return [...introLines, ...variant.clues];
+      return [...introLines, ...clues];
     case "puzzle":
-      return variant.clues;
+      return clues;
     case "repair": {
       const repairClues = content.repairClues ?? [];
-      const solved = news ? (variant.solvedClues ?? []) : [];
+      const solved = news ? solvedClues : [];
       const lines = [...solved, ...repairClues];
-      return lines.length > 0 ? lines : (variant.solvedClues ?? []);
+      return lines.length > 0 ? lines : solvedClues;
     }
     case "done":
       return content.repairSolvedClues ?? content.repairClues ?? [];

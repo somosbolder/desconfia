@@ -19,7 +19,12 @@ import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
-import { parseFloorContent } from "../data/FloorContent";
+import { takeDevStartFloor } from "../data/devStart";
+import {
+  type FloorContent,
+  hasChallenge,
+  parseFloorContent,
+} from "../data/FloorContent";
 import {
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
@@ -137,6 +142,7 @@ export class Game extends Scene implements GameDataAccessor {
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
   private repairWrongValidations: Map<string, number> = new Map();
+  private floorContents: FloorContent[] = [];
   private floorPuzzles: FloorPuzzleSystem[] = [];
   /** Maria handing the floors out, or null when the map has no NPC. */
   private mariaGuide: MariaGuideSystem | null = null;
@@ -184,6 +190,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.activeRepair = null;
     this.repairAttempts.clear();
     this.repairWrongValidations.clear();
+    this.floorContents = [];
     this.floorPuzzles = [];
     this.mariaGuide = null;
     this.levelTransitions = [];
@@ -350,6 +357,7 @@ export class Game extends Scene implements GameDataAccessor {
       prompt: raw("prompt"),
       grounding: raw("grounding"),
       verification: raw("verification"),
+      supervision: raw("supervision"),
     });
 
     if (result.ok) {
@@ -381,11 +389,30 @@ export class Game extends Scene implements GameDataAccessor {
     }
   }
 
+  /**
+   * Parses the floor puzzle texts loaded in preload. A floor whose JSON is
+   * invalid plays without its puzzle, so its terminal stays a regular open
+   * repair.
+   */
+  private loadFloorContent() {
+    this.floorContents = (this.levelDef.data.floorPuzzles ?? []).flatMap(
+      (_, index) => {
+        const result = parseFloorContent(
+          this.cache.json.get(`${this.levelId}__floor_${index}`),
+        );
+        if (result.ok) return [result.content];
+        console.error("[Game] Invalid floor puzzle content:", result.errors);
+        return [];
+      },
+    );
+  }
+
   create() {
     window.dispatchEvent(new CustomEvent("phaser-loading-complete"));
 
     this.processModularData();
     this.loadRepairContent();
+    this.loadFloorContent();
     this.loadAiChat();
     this.effects = new EffectsManager(this);
     this.createAnimations();
@@ -417,9 +444,11 @@ export class Game extends Scene implements GameDataAccessor {
     }
 
     this.questManager = new QuestManager(MissionRequirements);
+    const challengeFloors = this.floorContents.filter(hasChallenge).length;
     this.scoreManager = new ScoreManager({
       levelId: this.levelId,
-      floorsTotal: this.levelDef.data.floorPuzzles?.length ?? 0,
+      floorsTotal: challengeFloors,
+      repairOnlyFloorsTotal: this.floorContents.length - challengeFloors,
     });
 
     this.progressionManager = new ProgressionManager();
@@ -848,6 +877,39 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.applyDevStartFloor();
+  }
+
+  /**
+   * Test shortcut `?andar=N`: the floors below N count as done without
+   * errors, and Marli and Maria start on floor N. Production never sets it.
+   */
+  private applyDevStartFloor() {
+    const floor = takeDevStartFloor();
+    if (floor === null || this.floorPuzzles.length === 0) return;
+
+    // Maria stops listening, so the skipped floors do not move her around.
+    this.mariaGuide?.destroy();
+    const skipped = this.floorPuzzles.filter((puzzle) => puzzle.floor < floor);
+    for (const puzzle of skipped) {
+      if (puzzle.missionId) {
+        this.questManager.setStatus(puzzle.missionId, QuestStatus.COLLECTING);
+      }
+      puzzle.skipForDev();
+    }
+    this.mariaGuide?.start(floor);
+
+    const arrival = this.portals.find((portal) => portal.floor === floor);
+    if (arrival) {
+      // Same spot a portal drops the player at.
+      const x = arrival.x - 40;
+      this.player.setPosition(x, arrival.y);
+      (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(
+        x,
+        arrival.y,
+      );
+    }
+    console.info(`[Game] Test shortcut: started on floor ${floor}`);
   }
 
   private buildCollectibleEntries(
@@ -1204,34 +1266,26 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Builds the floor puzzles of the level. A floor whose JSON is invalid,
-   * or whose terminal is not on the map, plays without its puzzle, so its
-   * terminal stays a regular open repair.
+   * Builds the floor puzzles of the level. A floor whose terminal is not on
+   * the map plays without its puzzle, so its terminal stays a regular open
+   * repair.
    */
   private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
-    const terminals: string[] = [];
-    (this.levelDef.data.floorPuzzles ?? []).forEach((_, index) => {
-      const result = parseFloorContent(
-        this.cache.json.get(`${this.levelId}__floor_${index}`),
-      );
-      if (!result.ok) {
-        console.error("[Game] Invalid floor puzzle content:", result.errors);
-        return;
-      }
-      terminals.push(result.content.terminal);
+    for (const content of this.floorContents) {
       const puzzle = new FloorPuzzleSystem(
         this,
         this.placeholderSystem,
-        result.content,
-        FLOOR_MISSIONS[result.content.floor],
+        content,
+        FLOOR_MISSIONS[content.floor],
         this.floorPuzzleHooks(),
       );
       if (puzzle.register(objectLayers)) {
         this.floorPuzzles.push(puzzle);
       }
-    });
+    }
 
     // A floor object no puzzle picks up just isn't drawn, so name it.
+    const terminals = this.floorContents.map((content) => content.terminal);
     const objects = objectLayers.flatMap((layer) => layer.objects);
     for (const obj of unclaimedFloorObjects(objects, terminals)) {
       console.warn(
@@ -1503,7 +1557,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.onEventBus(
       "repair:attempt",
-      ({ instanceId, kind, correct, wrongCount }) => {
+      ({ instanceId, kind, correct, wrongCount, choice }) => {
         const attempt = (this.repairAttempts.get(instanceId) ?? 0) + 1;
         this.repairAttempts.set(instanceId, attempt);
         if (!correct) {
@@ -1517,6 +1571,16 @@ export class Game extends Scene implements GameDataAccessor {
           correct,
           wrong_count: wrongCount,
         });
+        // Provisional until #35 names it. The decision is the whole answer
+        // of the supervision, so it goes out with the errors so far.
+        if (kind === "supervision" && choice) {
+          this.analyticsSystem.track(GameEventType.SUPERVISION_SUBMITTED, {
+            level_id: this.levelId,
+            decision: choice,
+            correct,
+            errors: this.repairWrongValidations.get(instanceId) ?? 0,
+          });
+        }
       },
     );
 

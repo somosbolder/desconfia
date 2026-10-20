@@ -1,10 +1,15 @@
 import { z } from "zod";
 
-// Content of the three repair terminals. The text lives in
+// Content of the four repair terminals. The text lives in
 // public/assets/data/levels/<level>/repairs/*.json; this file only defines
 // the shape, so the game and the React panels agree on it.
 
-export const REPAIR_KINDS = ["prompt", "grounding", "verification"] as const;
+export const REPAIR_KINDS = [
+  "prompt",
+  "grounding",
+  "verification",
+  "supervision",
+] as const;
 export type RepairKind = (typeof REPAIR_KINDS)[number];
 
 const headerSchema = z.object({
@@ -103,16 +108,60 @@ export const verificationContentSchema = headerSchema.extend({
     .min(1),
 });
 
+// The supervision shows the verification segments, so it only holds the
+// decision, one right answer among the decisions, and the chat return.
+export const supervisionContentSchema = headerSchema
+  .extend({
+    controls: z.string(),
+    responseLabel: z.string(),
+    flawLegend: z.string(),
+    decisionLabel: z.string(),
+    confirmLabel: z.string(),
+    wrongTitle: z.string(),
+    answer: z.string(),
+    decisions: z
+      .array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          description: z.string(),
+          /** What Maria says once the player registers this decision. */
+          feedback: z.string(),
+        }),
+      )
+      .min(2),
+    /**
+     * Back in the chat after the right decision: Maria sends the revised
+     * response, with each flaw swapped for its `fixed` text, and closes the
+     * case. The right decision's feedback opens her closing lines.
+     */
+    chatReturn: z.object({
+      label: z.string(),
+      title: z.string(),
+      speaker: z.string(),
+      modules: z.array(z.string()).min(1),
+      revisedIntro: z.string(),
+      closing: z.array(z.string()).min(1),
+      finishLabel: z.string(),
+      controls: z.string(),
+    }),
+  })
+  .refine((c) => c.decisions.some((d) => d.id === c.answer), {
+    message: "answer must exist in decisions",
+  });
+
 export type RepairSources = z.infer<typeof sourcesSchema>["sources"];
 export type PromptContent = z.infer<typeof promptContentSchema>;
 export type GroundingContent = z.infer<typeof groundingContentSchema>;
 export type VerificationContent = z.infer<typeof verificationContentSchema>;
+export type SupervisionContent = z.infer<typeof supervisionContentSchema>;
 
 export interface RepairContentBundle {
   sources: RepairSources;
   prompt: PromptContent;
   grounding: GroundingContent;
   verification: VerificationContent;
+  supervision: SupervisionContent;
 }
 
 export type RepairContentFiles = Record<keyof RepairContentBundle, unknown>;
@@ -132,6 +181,7 @@ export function parseRepairContent(
     prompt: promptContentSchema.safeParse(raw.prompt),
     grounding: groundingContentSchema.safeParse(raw.grounding),
     verification: verificationContentSchema.safeParse(raw.verification),
+    supervision: supervisionContentSchema.safeParse(raw.supervision),
   };
 
   const errors = Object.entries(results).flatMap(([file, result]) =>
@@ -147,7 +197,8 @@ export function parseRepairContent(
     !results.sources.success ||
     !results.prompt.success ||
     !results.grounding.success ||
-    !results.verification.success
+    !results.verification.success ||
+    !results.supervision.success
   ) {
     return { ok: false, errors };
   }
@@ -159,6 +210,7 @@ export function parseRepairContent(
       prompt: results.prompt.data,
       grounding: results.grounding.data,
       verification: results.verification.data,
+      supervision: results.supervision.data,
     },
   };
 }

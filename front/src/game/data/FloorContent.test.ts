@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
-import { parseFloorContent } from "./FloorContent";
+import { hasChallenge, parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
 function loadLevelFloors(levelId: string): unknown[] {
@@ -38,6 +38,17 @@ function floor02() {
 function floor03() {
   const [, , raw] = loadLevelFloors("level_01");
   return raw as RawFloor;
+}
+
+function floor04() {
+  const [, , , raw] = loadLevelFloors("level_01");
+  return raw as Omit<RawFloor, "variants"> & { floor: number; clues: string[] };
+}
+
+function parseFloorOk(raw: unknown) {
+  const result = parseFloorContent(raw);
+  if (!result.ok) throw new Error(result.errors.join("\n"));
+  return result.content;
 }
 
 type TiledObject = {
@@ -207,6 +218,23 @@ describe("floor content", () => {
       variants: [blue, blue],
     });
     expect(result.ok).toBe(false);
+  });
+
+  it("floor 4 has no challenge, only the clues that hand its mission out", () => {
+    const result = parseFloorContent(floor04());
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    expect(result.content.floor).toBe(4);
+    expect(hasChallenge(result.content)).toBe(false);
+    expect(hasChallenge(parseFloorOk(floor01()))).toBe(true);
+    expect(answersOnMap("level_01").get(floor04().terminal)).toBeUndefined();
+  });
+
+  it("rejects a floor with both variants and clues, or with neither", () => {
+    const { variants, ...bare } = floor01();
+    expect(
+      parseFloorContent({ ...bare, clues: ["Maria: oi"], variants }).ok,
+    ).toBe(false);
+    expect(parseFloorContent(bare).ok).toBe(false);
   });
 
   it("reports the issues instead of throwing", () => {

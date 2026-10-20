@@ -57,6 +57,7 @@ const LEVEL_01_REPAIRS: RepairContentPaths = {
   prompt: "data/levels/level_01/repairs/prompt.json",
   grounding: "data/levels/level_01/repairs/grounding.json",
   verification: "data/levels/level_01/repairs/verification.json",
+  supervision: "data/levels/level_01/repairs/supervision.json",
 };
 
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
@@ -89,14 +90,15 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
   // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
-  // behind the battery puzzle. No NPCs or collectibles yet.
+  // behind the battery puzzle. Floor 4 has no challenge: its supervision
+  // terminal turns on when Maria hands the mission out. No collectibles yet.
   level_01: {
     id: "level_01",
     levelNumber: 1,
     title: "Fase 1",
     maxStars: 2,
     initialGrayscale: 0.82,
-    activeMissions: ["andar_1", "andar_2", "andar_3"],
+    activeMissions: ["andar_1", "andar_2", "andar_3", "andar_4"],
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",
@@ -112,6 +114,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         "data/levels/level_01/floors/floor_01.json",
         "data/levels/level_01/floors/floor_02.json",
         "data/levels/level_01/floors/floor_03.json",
+        "data/levels/level_01/floors/floor_04.json",
       ],
     },
   },

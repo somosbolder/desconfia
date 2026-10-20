@@ -1,6 +1,11 @@
 {
   "floor": 3,
   "terminal": "PH_3",
+  "rubric": {
+    "name": "Avaliação da resposta",
+    "challengeQuarters": 2,
+    "repairQuarters": 5
+  },
   "poweredOffLines": [
     "Maria: Meu terminal de Verificação está sem bateria. Fale comigo para saber qual das três encaixar."
   ],

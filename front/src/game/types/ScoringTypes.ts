@@ -11,13 +11,13 @@ export type ScoringRatingPTBR =
   | "perfeito";
 
 export interface FloorScore {
-  floorIndex: number; // 0..2
+  floorIndex: number; // 0-based
   errors: number;
-  quartersEarned: 0 | 1 | 2; // 0 = incomplete, 1 = completed with ≥1 error, 2 = completed with 0 errors
+  quartersEarned: number; // 0 = incomplete, then the challenge max minus the errors, at least 1
   completedAt: IsoTimestamp | null;
   // The floor's repair terminal, scored apart from the floor challenge.
   repairErrors: number;
-  repairQuarters: 0 | 1 | 2 | 3; // 0 = unsolved, then 3 / 2 / 1 for 0 / 1 / ≥2 wrong validations
+  repairQuarters: number; // 0 = unsolved, then the repair max minus the wrong validations, at least 1
   repairCompletedAt: IsoTimestamp | null;
 }
 
@@ -49,7 +49,7 @@ export interface ScoringPayload {
 
   floors: FloorScore[];
 
-  totalQuarters: number; // 0..floorsTotal * 5 + repairOnlyFloorsTotal * 3
+  totalQuarters: number; // 0..the sum of the floors' max quarters
   totalStars: number; // totalQuarters / 4
   rating: ScoringRatingPTBR;
 

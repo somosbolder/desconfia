@@ -1,6 +1,10 @@
 {
   "floor": 4,
   "terminal": "PH_4",
+  "rubric": {
+    "name": "Decisão e justificativa",
+    "repairQuarters": 4
+  },
   "poweredOffLines": [
     "Maria: Este é o terminal de Supervisão. Fale comigo antes de usá-lo."
   ],

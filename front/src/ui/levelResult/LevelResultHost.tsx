@@ -11,7 +11,7 @@ import { RepairModal } from "@/ui/repairs/RepairModal";
 import { REPAIR_FONTS, rc } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
-const TITLE = "Desempenho Final";
+const TITLE = "Pontuação Final";
 const STAR_SRC = "/assets/misc/gold_star.png";
 
 /**
@@ -53,6 +53,8 @@ function ResultPanel({
     return true;
   });
 
+  const points = result.rubrics.reduce((sum, rubric) => sum + rubric.points, 0);
+
   return (
     <Box
       sx={{
@@ -74,6 +76,20 @@ function ResultPanel({
         }}
       >
         {TITLE}
+      </Box>
+
+      <Box
+        data-testid="total-points"
+        sx={{
+          textAlign: "center",
+          fontFamily: REPAIR_FONTS.display,
+          fontSize: "4rem",
+          fontWeight: 700,
+          color: rc("primary"),
+          lineHeight: 1,
+        }}
+      >
+        {points}
       </Box>
 
       <Stars

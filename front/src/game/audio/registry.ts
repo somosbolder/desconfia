@@ -85,9 +85,25 @@ export const GLOBAL_AUDIO_MANIFEST: GlobalAudioManifest = {
 
 /**
  * Level-specific audio manifests.
- * Each level can define its own background music. DesconfIA has no music yet.
+ * Each level can define its own background music, which loops while the
+ * level is open.
  */
-export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {};
+export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
+  office: {
+    levelId: "office",
+    music: {
+      key: "music.level_office.main",
+      path: "sound/music/office-ambience.mp3",
+    },
+  },
+  level_01: {
+    levelId: "level_01",
+    music: {
+      key: "music.level_01.main",
+      path: "sound/music/suspense-sci-fi.mp3",
+    },
+  },
+};
 
 /**
  * Get the audio manifest for a specific level.

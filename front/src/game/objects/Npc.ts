@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 
 import type { IPlayerState } from "../types/EntityTypes";
 import type { NpcDialogues } from "../types/GameDataTypes";
+import { prependSpeaker } from "../utils/DialogueSpeaker";
 import { InteractionComponent } from "./InteractionComponent";
 import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS } from "./NpcConfig";
 
@@ -201,10 +202,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     if (!this.moving) this.play(NPC_ANIMS.IDLE.key, true);
   }
 
+  /** Gives the NPC's name to its lines. Marli's replies keep her name. */
   public prependName(lines: readonly string[]): string[] {
     const name = this.config.name;
     if (!name) return [...lines];
-    return lines.map((line) => `${name}: ${line}`);
+    return prependSpeaker(name, lines);
   }
 
   private talk() {

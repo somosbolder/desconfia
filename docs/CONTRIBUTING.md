@@ -241,6 +241,7 @@ Um card leva a label da área que ele toca e, quando couber, a label do tipo de 
 | `enhancement` | Adiciona uma funcionalidade |
 | `spike` | Investiga para embasar uma decisão |
 | `good first issue` | Serve de primeiro card para quem chega ao projeto |
+| `release` | PR de `release/*` ou `hotfix/*` para a `main`, ou o back-merge da `main` para a `develop` |
 
 ### Fluxo do board
 

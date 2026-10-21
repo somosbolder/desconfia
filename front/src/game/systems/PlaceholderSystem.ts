@@ -139,15 +139,11 @@ export class PlaceholderSystem {
     const primaryId = Array.isArray(config.id) ? config.id[0] : config.id;
 
     {
-      let textureKey = "placeholder";
-      if (config.texture) {
-        textureKey = config.texture;
-      } else if (primaryId) {
-        textureKey = `${primaryId}_ph`;
-      }
-      // Terminals without their own art yet fall back to the question mark.
+      const textureKey = config.texture || `${primaryId}_ph`;
       if (!this.scene.textures.exists(textureKey)) {
-        textureKey = "placeholder";
+        console.warn(
+          `[PlaceholderSystem] Placeholder "${config.instanceId}" has no loaded texture "${textureKey}"`,
+        );
       }
 
       const x = rect.centerX;
@@ -162,13 +158,6 @@ export class PlaceholderSystem {
       placeholder.setScale(scale);
       placeholder.setAlpha(config.alpha !== undefined ? config.alpha : 0.45);
       placeholder.setDepth(10);
-
-      if (
-        textureKey === "placeholder" &&
-        this.scene.anims.exists("placeholder_hint_anim")
-      ) {
-        placeholder.play("placeholder_hint_anim", true);
-      }
 
       instance.hintSprite = placeholder;
     }

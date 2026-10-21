@@ -12,6 +12,7 @@ import { CallbackRegistry } from "../systems/CallbackRegistry";
 import { onKeyDown, registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
+import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import type { Game } from "./Game";
 
 export class UIScene extends Scene {
@@ -75,6 +76,11 @@ export class UIScene extends Scene {
               lines,
               callbackId,
               worldPosition: pos,
+              // Marli's lines point at her, wherever the rest points. The
+              // dialogue froze her, so she stays put while it lasts.
+              speakerPositions: {
+                [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
+              },
             });
           },
         );

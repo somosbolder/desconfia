@@ -85,7 +85,8 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   const lines = useDialogueStore((s) => s.dialogueLines);
   const currentLine = useDialogueStore((s) => s.dialogueCurrentLine);
   const callbackId = useDialogueStore((s) => s.dialogueCallbackId);
-  const speakerPos = useDialogueStore((s) => s.dialoguePosition);
+  const dialoguePos = useDialogueStore((s) => s.dialoguePosition);
+  const speakerPositions = useDialogueStore((s) => s.dialogueSpeakerPositions);
 
   const advanceDialogue = useDialogueStore((s) => s.advanceDialogue);
   const closeDialogue = useDialogueStore((s) => s.closeDialogue);
@@ -109,6 +110,10 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   const currentText = truncateText(parsedLine.content, MAX_DIALOGUE_LENGTH);
   const speakerName = parsedLine.speaker;
   const isLastLine = currentLine === lines.length - 1;
+  // A speaker with a place of its own, like Marli, gets the bubble on its
+  // lines. Every other line points where the dialogue was asked for.
+  const speakerPos =
+    (speakerName ? speakerPositions[speakerName] : undefined) ?? dialoguePos;
 
   const positioning = useMemo(() => {
     if (!speakerPos || !cameraTransform) {

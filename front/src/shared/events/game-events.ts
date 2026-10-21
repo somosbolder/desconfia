@@ -72,6 +72,11 @@ export interface DialogueShowData {
   lines: string[];
   callbackId: string;
   worldPosition?: { x: number; y: number };
+  /**
+   * Where the bubble points for the lines of a given speaker, by the name
+   * before the colon. Lines of any other speaker use `worldPosition`.
+   */
+  speakerPositions?: Record<string, { x: number; y: number }>;
 }
 
 export interface DialogueConfirmData {

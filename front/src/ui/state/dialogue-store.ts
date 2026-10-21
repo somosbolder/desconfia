@@ -3,12 +3,20 @@ import { EventBus } from "../../shared/events/event-bus";
 
 export type DialogueMode = "dialogue" | "confirmation";
 
+/** Where the bubble points for each speaker that has a place of its own. */
+export type SpeakerPositions = Readonly<
+  Record<string, { x: number; y: number }>
+>;
+
+const NO_SPEAKER_POSITIONS: SpeakerPositions = {};
+
 export type DialogueQueueItem =
   | {
       mode: "dialogue";
       lines: string[];
       callbackId: string;
       position?: { x: number; y: number };
+      speakerPositions?: SpeakerPositions;
     }
   | {
       mode: "confirmation";
@@ -29,11 +37,14 @@ export interface DialogueState {
   dialogueCallbackId: string;
   dialogueQueue: DialogueQueueItem[];
   dialoguePosition: { x: number; y: number } | null;
+  /** Overrides `dialoguePosition` for the lines of these speakers. */
+  dialogueSpeakerPositions: SpeakerPositions;
 
   showDialogue: (
     lines: string[],
     callbackId: string,
     position?: { x: number; y: number },
+    speakerPositions?: SpeakerPositions,
   ) => void;
   showConfirmation: (
     message: string,
@@ -61,6 +72,7 @@ const getActiveState = (item: DialogueQueueItem) => {
       dialogueConfirmSpeaker: item.speakerName,
       dialogueConfirmSelected: 0,
       dialoguePosition: item.position ?? null,
+      dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
     };
   }
   return {
@@ -73,6 +85,7 @@ const getActiveState = (item: DialogueQueueItem) => {
     dialogueConfirmSpeaker: "",
     dialogueConfirmSelected: 0,
     dialoguePosition: item.position ?? null,
+    dialogueSpeakerPositions: item.speakerPositions ?? NO_SPEAKER_POSITIONS,
   };
 };
 
@@ -87,14 +100,16 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
   dialogueCallbackId: "",
   dialogueQueue: [],
   dialoguePosition: null,
+  dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
 
-  showDialogue: (lines, callbackId, position) =>
+  showDialogue: (lines, callbackId, position, speakerPositions) =>
     set((s) => {
       const item: DialogueQueueItem = {
         mode: "dialogue",
         lines,
         callbackId,
         position,
+        speakerPositions,
       };
       if (s.dialogueOpen) {
         return {
@@ -171,6 +186,7 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
         dialogueCallbackId: "",
         dialogueQueue: [],
         dialoguePosition: null,
+        dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
       };
     }),
 

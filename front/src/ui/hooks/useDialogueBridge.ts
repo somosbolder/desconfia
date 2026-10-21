@@ -11,7 +11,12 @@ export function useDialogueBridge() {
 
   useEffect(() => {
     const unsubShow = EventBus.on("dialogue:show", (data) => {
-      showDialogue(data.lines, data.callbackId, data.worldPosition);
+      showDialogue(
+        data.lines,
+        data.callbackId,
+        data.worldPosition,
+        data.speakerPositions,
+      );
     });
     const unsubConfirm = EventBus.on("dialogue:confirm", (data) => {
       showConfirmation(

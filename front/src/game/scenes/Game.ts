@@ -18,7 +18,12 @@ import {
   type RepairKind,
 } from "../../shared/repairs/content";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
-import { AudioManager, loadGlobalAudio } from "../audio";
+import {
+  AudioManager,
+  getLevelAudioManifest,
+  loadGlobalAudio,
+  loadLevelAudio,
+} from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
@@ -103,6 +108,9 @@ import { resolveFollowOffsetY } from "../utils/CameraFraming";
 
 /** Black circle closing on one level and opening on the next, in ms. */
 const LEVEL_TRANSITION_IRIS_MS = 1500;
+
+/** Fade-in of the level's background music, in ms. */
+const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
@@ -257,6 +265,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Preload global SFX assets (footsteps, climb, jump, drag, etc.)
     loadGlobalAudio(this);
+    loadLevelAudio(this, this.levelId);
 
     this.load.tilemapTiledJSON(this.levelDef.map.key, this.levelDef.map.json);
     this.load.image(this.levelDef.map.tileset, this.levelDef.map.tilesetImg);
@@ -463,6 +472,10 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Initialize audio manager with this scene
     AudioManager.init(this);
+    const music = getLevelAudioManifest(this.levelId)?.music;
+    if (music) {
+      AudioManager.playMusic(music.key, LEVEL_MUSIC_FADE_IN_MS);
+    }
 
     const map = this.make.tilemap({
       key: this.levelDef.map.key,
@@ -598,7 +611,10 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.analyticsSystem = new AnalyticsSystem(this);
-    this.analyticsSystem.track(GameEventType.GAME_STARTED);
+    this.analyticsSystem.trackGameStarted(
+      this.levelId,
+      this.levelDef.levelNumber,
+    );
     this.analyticsSystem.setupAbandonmentTracking();
 
     void this.persistenceBridge.initializeProgression();
@@ -626,11 +642,6 @@ export class Game extends Scene implements GameDataAccessor {
       this.progressionManager?.removeAllListeners(
         ProgressionEvents.PROGRESSION_UPDATED,
       );
-    });
-
-    posthog.capture("game_started", {
-      level_id: this.levelId,
-      level_number: this.levelDef.levelNumber,
     });
 
     this.mechanicsManager = new MechanicsManager();
@@ -1236,25 +1247,11 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = true;
     const payload = this.scoreManager.getPayload();
 
-    this.analyticsSystem.trackLevelEvent(
-      GameEventType.LEVEL_COMPLETED,
+    this.analyticsSystem.trackLevelCompleted(
       this.levelId,
-      {
-        levelNumber: this.levelDef.levelNumber,
-        score: payload.totalQuarters,
-        stars: payload.totalStars,
-        rating: payload.rating,
-      },
+      this.levelDef.levelNumber,
+      payload,
     );
-
-    posthog.capture("level_completed", {
-      level_id: this.levelId,
-      level_number: this.levelDef.levelNumber,
-      score: payload.totalQuarters,
-      stars: payload.totalStars,
-      rating: payload.rating,
-      time_spent_ms: Date.now() - new Date(payload.startedAt).getTime(),
-    });
 
     void this.persistenceBridge.submitScore();
 
@@ -1607,6 +1604,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   /** Closes the circle over the paused world, then loads the level. */
   private travelTo(levelId: string) {
+    AudioManager.fadeOutMusic(LEVEL_TRANSITION_IRIS_MS);
     new IrisTransition(this, this.player).close(LEVEL_TRANSITION_IRIS_MS, () =>
       this.scene.restart({ levelId, irisOpen: true }),
     );
@@ -1797,7 +1795,11 @@ export class Game extends Scene implements GameDataAccessor {
       resolveFollowOffsetY(this.cameras.main, this.player),
     );
     if (this.irisOpenOnCreate) {
-      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS);
+      // Maria shows up once the circle is open, so the player sees her.
+      this.mariaGuide?.hide();
+      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS, () =>
+        this.mariaGuide?.appear(),
+      );
     }
     this.levelManager.updateProgress();
   }

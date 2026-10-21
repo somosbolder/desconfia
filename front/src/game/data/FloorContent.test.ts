@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
+import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
 import { LEVEL_REGISTRY } from "./LevelConfig";
 
@@ -25,6 +26,30 @@ type RawFloor = {
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
 };
+
+const LINE_KEYS = [
+  "poweredOffLines",
+  "carryingPortalLines",
+  "lockedPortalLines",
+  "repairClues",
+  "repairSolvedClues",
+  "clues",
+] as const;
+
+type RawLines = Partial<Record<(typeof LINE_KEYS)[number], string[]>> & {
+  variants?: { clues: string[]; solvedClues?: string[] }[];
+};
+
+/** Every dialogue line of a floor file, in the floor and in its variants. */
+function floorLines(raw: RawLines): string[] {
+  return [
+    ...LINE_KEYS.flatMap((key) => raw[key] ?? []),
+    ...(raw.variants ?? []).flatMap((variant) => [
+      ...variant.clues,
+      ...(variant.solvedClues ?? []),
+    ]),
+  ];
+}
 
 function floor01() {
   const [raw] = loadLevelFloors("level_01");
@@ -98,6 +123,16 @@ describe("floor content", () => {
       expect(parseFloorContent(raw)).toEqual(
         expect.objectContaining({ ok: true }),
       );
+    }
+  });
+
+  it("level_01 lines are Maria's or Marli's", () => {
+    // A misspelled name would show on the line and leave the bubble on Maria.
+    const speaker = new RegExp(`^(Maria|${PLAYER_NAME}): `);
+    for (const raw of loadLevelFloors("level_01")) {
+      for (const line of floorLines(raw as RawLines)) {
+        expect(line).toMatch(speaker);
+      }
     }
   });
 

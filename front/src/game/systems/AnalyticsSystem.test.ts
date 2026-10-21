@@ -51,6 +51,43 @@ describe("AnalyticsSystem.track", () => {
       undefined,
     );
   });
+
+  it("sends the game start as a single game.started with the level", () => {
+    const system = new AnalyticsSystem(makeScene());
+    system.trackGameStarted("level_01", 1);
+
+    expect((posthog.capture as jest.Mock).mock.calls).toEqual([
+      ["game.started", { levelId: "level_01", levelNumber: 1 }, undefined],
+    ]);
+  });
+
+  it("sends the level end as a single level.completed with the time spent", () => {
+    const system = new AnalyticsSystem(makeScene());
+    const startedAt = "2026-10-21T12:00:00.000Z";
+    const completedAt = new Date(startedAt).getTime() + 95_000;
+
+    system.trackLevelCompleted(
+      "level_01",
+      1,
+      { startedAt, totalQuarters: 18, totalStars: 4.5, rating: "ótimo" },
+      completedAt,
+    );
+
+    expect((posthog.capture as jest.Mock).mock.calls).toEqual([
+      [
+        "level.completed",
+        {
+          levelId: "level_01",
+          levelNumber: 1,
+          score: 18,
+          stars: 4.5,
+          rating: "ótimo",
+          timeSpentMs: 95_000,
+        },
+        undefined,
+      ],
+    ]);
+  });
 });
 
 describe("AnalyticsSystem.setupAbandonmentTracking", () => {

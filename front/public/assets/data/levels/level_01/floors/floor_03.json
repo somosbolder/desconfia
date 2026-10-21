@@ -23,7 +23,7 @@
     "Maria: Suba para o último andar. Lá você decide o que vai para a diretoria."
   ],
   "lockedPortalLines": [
-    "Maria: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
+    "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "variants": [
     {
@@ -33,7 +33,8 @@
         "Maria: Me pediram a porcentagem de entregas prontas. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
       ],
       "solvedClues": [
-        "Maria: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas."
+        "Maria: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
+        "Marli: Engraçado. Você calcula a próxima palavra, mas erra a conta."
       ]
     },
     {
@@ -43,7 +44,8 @@
         "Maria: Me perguntaram quantos dias faltam para o go-live. Não sei que dia é hoje se ninguém me contar. Encaixe a bateria que marca a hora."
       ],
       "solvedClues": [
-        "Maria: Bateria certa! Agora consulto o relógio antes de contar os dias. O nome técnico disso é uso de ferramentas."
+        "Maria: Bateria certa! Agora consulto o relógio antes de contar os dias. O nome técnico disso é uso de ferramentas.",
+        "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
       ]
     },
     {
@@ -53,7 +55,8 @@
         "Maria: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe a bateria que roda programas."
       ],
       "solvedClues": [
-        "Maria: Bateria certa! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas."
+        "Maria: Bateria certa! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
+        "Marli: Por isso você tropeça quando eu peço para contar letras."
       ]
     }
   ]

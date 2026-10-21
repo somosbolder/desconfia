@@ -111,10 +111,10 @@ O repositório tem duas branches fixas:
 
 | Branch | Papel | Recebe PR de |
 |---|---|---|
-| `develop` | Branch padrão, onde o trabalho do dia a dia entra | Qualquer branch de trabalho, e da `main` no back-merge |
-| `main` | Versão de produção | Só da `develop`, de `release/*` e de `hotfix/*` |
+| `develop` | Branch padrão, onde o trabalho do dia a dia entra | Qualquer branch de trabalho, e da `main` no back-merge depois de um hotfix |
+| `main` | Versão de produção | Só da `develop` e de `hotfix/*` |
 
-Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
+Uma release é um PR da `develop` para a `main`. Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge do hotfix, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
 
 O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
 
@@ -146,7 +146,7 @@ Convenções de nome:
 - `refactor/<descricao>` para refatoração
 - `test/<descricao>` para testes
 - `style/<descricao>` para formatação
-- `release/vX.Y.Z` para preparar uma release
+- `chore/release-vX.Y.Z` para preparar uma release
 - `hotfix/vX.Y.Z` para correção urgente em produção
 
 O nome usa só letras minúsculas sem acento, números, ponto, hífen e sublinhado depois da barra. Nomes gerados por ferramenta, como `claude/...`, são renomeados antes do push.
@@ -201,13 +201,13 @@ chore(ci): adiciona relatório de cobertura de testes
 4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`
 5. Peça revisão ao time
 6. Responda aos comentários e atualize o PR
-7. Faça o merge com "Squash and merge" ou "Rebase and merge". PR de `release/*` ou `hotfix/*` para a `main` e o back-merge da `main` para a `develop` usam "Create a merge commit", para a tag da release apontar para o commit que vai para produção
+7. Faça o merge com "Squash and merge" ou "Rebase and merge". PR da `develop` ou de `hotfix/*` para a `main` e o back-merge da `main` para a `develop` usam "Create a merge commit", para a tag da release apontar para o commit que vai para produção
 
 O template em `.github/pull_request_template.md` já traz as seções do corpo: Por quê, O que muda, Como testar, Demo e Documentação. Apague as que não se aplicam.
 
 ### 5. Depois do merge
 
-- Apague a branch
+- Apague a branch de trabalho. No back-merge, a branch de origem é a `main`, e ela nunca é apagada
 - Confira se o deploy funcionou
 - Acompanhe se surgiu algum problema
 
@@ -241,7 +241,7 @@ Um card leva a label da área que ele toca e, quando couber, a label do tipo de 
 | `enhancement` | Adiciona uma funcionalidade |
 | `spike` | Investiga para embasar uma decisão |
 | `good first issue` | Serve de primeiro card para quem chega ao projeto |
-| `release` | PR de `release/*` ou `hotfix/*` para a `main`, ou o back-merge da `main` para a `develop` |
+| `release` | PR que prepara uma release, PR da `develop` ou de `hotfix/*` para a `main`, ou o back-merge da `main` para a `develop` |
 
 ### Fluxo do board
 

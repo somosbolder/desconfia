@@ -1,6 +1,7 @@
 import type { Scene } from "phaser";
 import posthog from "posthog-js";
 import { GameEventType } from "../types/AnalyticsTypes";
+import type { ScoringPayload } from "../types/ScoringTypes";
 
 /**
  * Module-level, not per-instance: `LevelCinematic.ts` restarts the GAME
@@ -48,6 +49,29 @@ export class AnalyticsSystem {
     this.track(type, {
       levelId,
       ...metadata,
+    });
+  }
+
+  public trackGameStarted(levelId: string, levelNumber: number) {
+    this.track(GameEventType.GAME_STARTED, { levelId, levelNumber });
+  }
+
+  /** The time spent counts from the start of the level's score. */
+  public trackLevelCompleted(
+    levelId: string,
+    levelNumber: number,
+    result: Pick<
+      ScoringPayload,
+      "startedAt" | "totalQuarters" | "totalStars" | "rating"
+    >,
+    completedAt: number = Date.now(),
+  ) {
+    this.trackLevelEvent(GameEventType.LEVEL_COMPLETED, levelId, {
+      levelNumber,
+      score: result.totalQuarters,
+      stars: result.totalStars,
+      rating: result.rating,
+      timeSpentMs: completedAt - new Date(result.startedAt).getTime(),
     });
   }
 

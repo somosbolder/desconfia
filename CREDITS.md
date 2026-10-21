@@ -99,8 +99,7 @@ A matriz do gameplate marca estes arquivos como "Source unrecorded". Nenhuma lic
 
 - `assets/sound/sfx/clue.inspect_1.mp3` a `clue.inspect_7.mp3`
 - `assets/sound/sfx/puzzle.succeed.ogg`, `puzzle.error.mp3`, `badge.unlock.mp3`, `star_sound.mp3`
-- `assets/sound/sfx/player.footstep.ogg`, `player.climb.mp3`
-- `assets/sound/sfx/magnifying.up.mp3`, `magnifying.down.mp3` e `placeholder.mp3`
+- `assets/sound/sfx/player.footstep.ogg`
 
 Este arquivo fica fora de `front/public/assets/` e não aparece na matriz do gameplate:
 

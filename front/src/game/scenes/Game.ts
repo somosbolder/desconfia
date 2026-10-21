@@ -1013,7 +1013,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupEvents() {
-    this.onSceneEvent(GameEvents.DIALOGUE_STARTED, (source?: string) => {
+    this.onSceneEvent(GameEvents.DIALOGUE_STARTED, () => {
       this.isDialogueOpen = true;
       this.tutorialSetDialogueOpen = false;
       if (this.player) {
@@ -1024,39 +1024,28 @@ export class Game extends Scene implements GameDataAccessor {
         LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
         LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
       );
-      // Play magnifying glass zoom-in sound only for puzzle panels
-      if (source === "puzzle") {
-        AudioManager.playSfx("sfx.magnifying.up");
-      }
     });
 
-    this.onSceneEvent(
-      GameEvents.DIALOGUE_ENDED,
-      (data?: { dismissed?: boolean; source?: string }) => {
-        this.isDialogueOpen = false;
-        // ESC on Maria's farewell skips her lines, not the result.
-        if (this.levelEnding === "farewell") this.openLevelResult();
+    this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
+      this.isDialogueOpen = false;
+      // ESC on Maria's farewell skips her lines, not the result.
+      if (this.levelEnding === "farewell") this.openLevelResult();
 
-        this.time.delayedCall(200, () => {
-          this.checkDialogState();
+      this.time.delayedCall(200, () => {
+        this.checkDialogState();
 
-          if (this.npcs) {
-            for (const npc of this.npcs) {
-              npc.playIdle();
-            }
+        if (this.npcs) {
+          for (const npc of this.npcs) {
+            npc.playIdle();
           }
-        });
-
-        this.effects.setZoom(
-          LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
-          LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-        );
-        // Play magnifying glass zoom-out sound only for puzzle panels
-        if (data?.source === "puzzle") {
-          AudioManager.playSfx("sfx.magnifying.down");
         }
-      },
-    );
+      });
+
+      this.effects.setZoom(
+        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
+      );
+    });
 
     // The scene instance and its emitter survive scene restarts, so every
     // listener added through onSceneEvent, here or later in create, comes
@@ -1201,7 +1190,7 @@ export class Game extends Scene implements GameDataAccessor {
       instanceId: string;
       placedItems: (string | null)[];
     }) => {
-      this.events.emit(GameEvents.DIALOGUE_ENDED, { source: "puzzle" });
+      this.events.emit(GameEvents.DIALOGUE_ENDED);
       const p = this.placeholderSystem.getPlaceholderByInstanceId(
         data.instanceId,
       );

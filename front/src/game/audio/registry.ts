@@ -49,21 +49,8 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     path: "sound/sfx/player.footstep.ogg",
     loop: true,
   },
-  {
-    key: "sfx.player.climb",
-    path: "sound/sfx/player.climb.mp3",
-    loop: true,
-  },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
   { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
-  // Magnifying glass
-  { key: "sfx.magnifying.up", path: "sound/sfx/magnifying.up.mp3" },
-  { key: "sfx.magnifying.down", path: "sound/sfx/magnifying.down.mp3" },
-  // UI feedback
-  { key: "sfx.ui.click", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.hover", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.modal_open", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.modal_close", path: "sound/sfx/placeholder.mp3" },
   // Puzzle/quiz
   { key: "sfx.puzzle.success", path: "sound/sfx/puzzle.succeed.ogg" },
   { key: "sfx.puzzle.failure", path: "sound/sfx/puzzle.error.mp3" },

@@ -1,0 +1,60 @@
+{
+  "floor": 3,
+  "terminal": "PH_3",
+  "rubric": {
+    "name": "Avaliação da resposta",
+    "challengeQuarters": 2,
+    "repairQuarters": 5
+  },
+  "poweredOffLines": [
+    "Maria: Meu terminal de Verificação está sem bateria. Fale comigo para saber qual das três encaixar."
+  ],
+  "carryingPortalLines": [
+    "Maria: Solte a bateria antes de entrar no portal. Ela só serve no carregador deste andar."
+  ],
+  "repairClues": [
+    "Maria: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
+    "Maria: Confere vai com a evidência que diz o mesmo. Contestar, com a que desmente ou com sem fonte. Data parecida não é a mesma data."
+  ],
+  "repairSolvedClues": [
+    "Maria: Interrogatório encerrado! Tirei o que inventei, corrigi a data do go-live e incluí o risco que eu tinha deixado de fora.",
+    "Maria: Me prometeram uma bateria de perguntas. Ao pé da letra, a bateria chegou antes das perguntas.",
+    "Maria: Conferir não me deixa infalível. Quem decide se a resposta vai para a diretoria é uma pessoa, e é disso que o andar de cima cuida.",
+    "Maria: Suba para o último andar. Lá você decide o que vai para a diretoria."
+  ],
+  "lockedPortalLines": [
+    "Maria: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
+  ],
+  "variants": [
+    {
+      "answer": "calculator",
+      "clues": [
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
+        "Maria: Me pediram a porcentagem de entregas prontas. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
+      ],
+      "solvedClues": [
+        "Maria: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas."
+      ]
+    },
+    {
+      "answer": "clock",
+      "clues": [
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
+        "Maria: Me perguntaram quantos dias faltam para o go-live. Não sei que dia é hoje se ninguém me contar. Encaixe a bateria que marca a hora."
+      ],
+      "solvedClues": [
+        "Maria: Bateria certa! Agora consulto o relógio antes de contar os dias. O nome técnico disso é uso de ferramentas."
+      ]
+    },
+    {
+      "answer": "code",
+      "clues": [
+        "Maria: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
+        "Maria: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe a bateria que roda programas."
+      ],
+      "solvedClues": [
+        "Maria: Bateria certa! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas."
+      ]
+    }
+  ]
+}

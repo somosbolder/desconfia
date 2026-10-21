@@ -1,0 +1,35 @@
+{
+  "sources": [
+    {
+      "id": "f1",
+      "code": "FONTE 1",
+      "title": "Status atual e entregas concluídas",
+      "items": [
+        "Sprints 1 a 4 concluídas.",
+        "3 de 5 entregas previstas já concluídas.",
+        "Módulo de cadastro entregue em 12/08.",
+        "Integração de pagamentos em homologação."
+      ]
+    },
+    {
+      "id": "f2",
+      "code": "FONTE 2",
+      "title": "Cronograma e prazo aprovado",
+      "items": [
+        "Prazo aprovado para go-live: 30/11.",
+        "Marco de homologação: 15/10.",
+        "Janela de testes: 16/10 a 10/11."
+      ]
+    },
+    {
+      "id": "f3",
+      "code": "FONTE 3",
+      "title": "Restrições, riscos e decisões registradas",
+      "items": [
+        "Risco aberto: dependência do fornecedor de meios de pagamento.",
+        "Decisão: escopo de relatórios adiado para a fase 2.",
+        "Restrição: equipe reduzida em novembro (período de férias)."
+      ]
+    }
+  ]
+}

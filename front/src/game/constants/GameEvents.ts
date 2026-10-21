@@ -20,4 +20,7 @@ export const GameEvents = {
 
   TUTORIAL_SHOWN: "tutorial-shown",
   TUTORIAL_DISMISSED: "tutorial-dismissed",
+
+  /** The player came out of a portal. Carries the portal they came out of. */
+  PORTAL_EXITED: "portal-exited",
 } as const;

@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import type { CarryableItem } from "../objects/interactives/CarryableItem";
-import type { DraggableItem } from "../objects/interactives/DraggableItem";
+import { DraggableItem } from "../objects/interactives/DraggableItem";
 import type { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import {
@@ -42,6 +42,10 @@ export interface PlaceholderConfig {
   filledTexture?: string;
   filledScale?: number;
   yOffset?: number;
+  /** Drawn as a draggable the player pushes, standing on its Tiled point. */
+  pushable?: boolean;
+  /** Width of the pushable's collision body, in texture px. Defaults to the frame. */
+  bodyWidth?: number;
 }
 
 export class PlaceholderSystem {
@@ -71,6 +75,8 @@ export class PlaceholderSystem {
       const rawFilledScale = TiledUtils.getProperty(obj, "filledScale");
       const rawYOffset = TiledUtils.getProperty(obj, "yOffset");
       const isLocked = TiledUtils.getBoolProperty(obj, "is_locked");
+      const pushable = TiledUtils.getBoolProperty(obj, "pushable");
+      const rawBodyWidth = TiledUtils.getProperty(obj, "bodyWidth");
       const targetId = TiledUtils.parseTargetIds(rawProp);
       const rawOptions = TiledUtils.getProperty(obj, "options");
       const parsedOptions = rawOptions
@@ -97,6 +103,9 @@ export class PlaceholderSystem {
           rawFilledScale !== undefined ? Number(rawFilledScale) : undefined,
         yOffset: rawYOffset !== undefined ? Number(rawYOffset) : undefined,
         isLocked,
+        pushable,
+        bodyWidth:
+          rawBodyWidth !== undefined ? Number(rawBodyWidth) : undefined,
       });
     });
   }
@@ -136,13 +145,16 @@ export class PlaceholderSystem {
       } else if (primaryId) {
         textureKey = `${primaryId}_ph`;
       }
+      // Terminals without their own art yet fall back to the question mark.
+      if (!this.scene.textures.exists(textureKey)) {
+        textureKey = "placeholder";
+      }
 
-      const placeholder = this.scene.add.sprite(
-        rect.centerX,
-        rect.centerY + (config.yOffset ?? 0),
-        textureKey,
-        0,
-      );
+      const x = rect.centerX;
+      const y = rect.centerY + (config.yOffset ?? 0);
+      const placeholder = config.pushable
+        ? this.createPushable(config, x, y, textureKey)
+        : this.scene.add.sprite(x, y, textureKey, 0);
       let scale = 1;
       if (config.scale !== undefined && !Number.isNaN(config.scale)) {
         scale = config.scale;
@@ -166,6 +178,35 @@ export class PlaceholderSystem {
     }
 
     this.placeholders.push(instance);
+  }
+
+  /**
+   * A pushable placeholder stands on its Tiled point, like the sculptures of
+   * the gameplate: the player grabs it by its feet, and it rests on the floor.
+   */
+  private createPushable(
+    config: PlaceholderConfig,
+    x: number,
+    y: number,
+    texture: string,
+  ): DraggableItem {
+    const item = new DraggableItem(this.scene, {
+      x,
+      y,
+      texture,
+      frame: 0,
+      id: config.instanceId,
+      name: config.instanceId,
+      type: config.type,
+    });
+    item.setOrigin(0.5, 1);
+    // The body takes the drawing's width, not the frame's, so the item stops
+    // at a wall where its art does.
+    (item.body as Phaser.Physics.Arcade.Body).setSize(
+      config.bodyWidth ?? item.width,
+      item.height,
+    );
+    return item;
   }
 
   public isOverPlaceholder(
@@ -350,6 +391,13 @@ export class PlaceholderSystem {
 
   public getAll(): PlaceholderInstance[] {
     return this.placeholders;
+  }
+
+  /** The sprites of the placeholders the map marks as pushable. */
+  public getPushables(): DraggableItem[] {
+    return this.placeholders.flatMap((p) =>
+      p.hintSprite instanceof DraggableItem ? [p.hintSprite] : [],
+    );
   }
 
   public getPlaceholderByInstanceId(

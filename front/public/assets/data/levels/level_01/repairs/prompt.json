@@ -1,0 +1,74 @@
+{
+  "terminal": "Terminal de Instruções Corrompidas",
+  "title": "Melhorar o pedido à IA — não deixe a IA adivinhar objetivo, contexto, restrições ou formato.",
+  "instructions": "Arraste cada bloco — ou use o teclado — para a área correta. Use WASD ou setas e ENTER ou ESPAÇO para confirmar.",
+  "zoneCapacity": 2,
+  "poolLabel": "Blocos embaralhados",
+  "dropHint": "solte aqui",
+  "validateLabel": "Validar instrução",
+  "validateDisabledHint": "Distribua todos os blocos para poder validar.",
+  "categories": [
+    {
+      "id": "objetivo",
+      "label": "OBJETIVO",
+      "hint": "O que precisa ser produzido"
+    },
+    {
+      "id": "contexto",
+      "label": "CONTEXTO",
+      "hint": "Para quem e com quais insumos"
+    },
+    {
+      "id": "restricoes",
+      "label": "RESTRIÇÕES",
+      "hint": "O que não pode acontecer"
+    },
+    {
+      "id": "formato",
+      "label": "FORMATO",
+      "hint": "Como a entrega deve ser"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "b1",
+      "text": "Produzir uma atualização executiva sobre o andamento do projeto.",
+      "category": "objetivo"
+    },
+    {
+      "id": "b2",
+      "text": "Resumir o progresso desde a última reunião de diretoria.",
+      "category": "objetivo"
+    },
+    {
+      "id": "b3",
+      "text": "O texto será enviado para a diretoria.",
+      "category": "contexto"
+    },
+    {
+      "id": "b4",
+      "text": "Três fontes internas estão anexadas: status, cronograma e riscos.",
+      "category": "contexto"
+    },
+    {
+      "id": "b5",
+      "text": "Utilizar somente informações presentes nas fontes fornecidas.",
+      "category": "restricoes"
+    },
+    {
+      "id": "b6",
+      "text": "Não estimar números que não estejam nas fontes.",
+      "category": "restricoes"
+    },
+    {
+      "id": "b7",
+      "text": "Texto curto, direto e executivo.",
+      "category": "formato"
+    },
+    {
+      "id": "b8",
+      "text": "No máximo 5 linhas, sem jargão técnico.",
+      "category": "formato"
+    }
+  ]
+}

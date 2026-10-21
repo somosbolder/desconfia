@@ -1,0 +1,45 @@
+name: Branch policy
+
+on:
+  pull_request:
+    # `edited` re-runs the check when the base branch of a pull request changes.
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  branch-policy:
+    runs-on: [self-hosted, linux, desconfia]
+    steps:
+      - name: Check branch name and base
+        # Branch names come from the contributor, so they reach the script through
+        # env and are never interpolated into it.
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          guide="Veja a seção \"1. Criação de branch\" do docs/CONTRIBUTING.md."
+
+          if [[ "$BASE_REF" == main ]]; then
+            if [[ "$HEAD_REF" == develop || "$HEAD_REF" =~ ^(release|hotfix)/[a-z0-9._-]+$ ]]; then
+              echo "OK: $HEAD_REF -> main"
+              exit 0
+            fi
+            echo "::error::A main só recebe PR da develop, de release/* ou de hotfix/*. Mude a base deste PR para a develop. $guide"
+            exit 1
+          fi
+
+          # Back-merge after a release or hotfix, to bring main's merge commits
+          # into develop.
+          if [[ "$HEAD_REF" == main && "$BASE_REF" == develop ]]; then
+            echo "OK: back-merge main -> develop"
+            exit 0
+          fi
+
+          pattern='^(feat|fix|docs|chore|refactor|test|style|release|hotfix)/[a-z0-9._-]+$'
+          if [[ ! "$HEAD_REF" =~ $pattern ]]; then
+            echo "::error::O nome da branch '$HEAD_REF' não segue o padrão $pattern. $guide"
+            exit 1
+          fi
+
+          echo "OK: $HEAD_REF -> $BASE_REF"

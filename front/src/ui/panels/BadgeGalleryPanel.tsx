@@ -1,8 +1,9 @@
 "use client";
 
 import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
+import { badgeIconPath } from "@/lib/badgeCatalog";
 import { UI_LAYERS } from "@/ui/theme/tokens";
-import type { BadgeConfig } from "../../lib/badgesApi";
 import { useGameUIStore } from "../state/game-ui-store";
 
 export default function BadgeGalleryPanel() {
@@ -171,7 +172,7 @@ function BadgeCard({
           {isUnlocked ? (
             <Box
               component="img"
-              src={`/assets/data/badges/${badge.icon_key}.png`}
+              src={`/assets/${badgeIconPath(badge.icon_key)}`}
               alt={badge.name}
               sx={{ width: "100%", height: "100%", objectFit: "contain" }}
             />

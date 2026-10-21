@@ -32,10 +32,6 @@ export interface GameResumeData {
   reason: string;
 }
 
-export interface ControlsOverlayData {
-  open: boolean;
-}
-
 export interface SidebarToggleData {
   open: boolean;
 }
@@ -109,7 +105,41 @@ export interface CanvasViewportData {
 }
 
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
+import type { RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
+
+export interface RepairEventData {
+  instanceId: string;
+  kind: RepairKind;
+}
+
+/** The level a LevelTransition object in the tilemap leads to. */
+export interface LevelTransitionEventData {
+  targetLevelId: string;
+}
+
+/** One rubric dimension of the result panel, in points out of its weight. */
+export interface RubricResult {
+  name: string;
+  points: number;
+  maxPoints: number;
+}
+
+/** What the result panel shows once the level is complete. */
+export interface LevelResult {
+  /** Stars earned, in quarter steps. */
+  stars: number;
+  maxStars: number;
+  rubrics: RubricResult[];
+}
+
+export interface RepairAttemptData extends RepairEventData {
+  correct: boolean;
+  /** How many answers were wrong in this attempt. Never the answers themselves. */
+  wrongCount: number;
+  /** The decision registered, on the supervision terminal only. */
+  choice?: string;
+}
 
 export interface GameEventMap {
   "game:ready": { userId: string };
@@ -125,7 +155,6 @@ export interface GameEventMap {
   };
   "collectible:item-collected": ItemCollectedData;
   "collectible:collectibles-sync": CollectiblesSyncData;
-  "ui:controls-overlay": ControlsOverlayData;
   "sidebar:toggled": SidebarToggleData;
   "ui:toast-show": ToastShowData;
   "ui:sound-click": undefined;
@@ -151,4 +180,13 @@ export interface GameEventMap {
   "star-animation-complete": undefined;
   "tutorial:shown": { tutorialId: string };
   "tutorial:dismissed": { tutorialId: string };
+  "repair:open": RepairEventData;
+  "repair:close": RepairEventData;
+  "repair:attempt": RepairAttemptData;
+  "repair:complete": RepairEventData;
+  "level-transition:open": LevelTransitionEventData;
+  "level-transition:close": LevelTransitionEventData;
+  "level-transition:confirm": LevelTransitionEventData;
+  "level-result:open": LevelResult;
+  "level-result:confirm": undefined;
 }

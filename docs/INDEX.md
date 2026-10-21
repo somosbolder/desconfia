@@ -1,10 +1,10 @@
-# Documentação do ISS
+# Documentação do DesconfIA
 
-O ISS é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
+O DesconfIA é um jogo que treina profissionais a verificar respostas de IA antes de usá-las no trabalho. É um subproduto da Rouanet (Guardião da Cultura) e herda o codebase e as mecânicas dela.
 
-**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/iss/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/iss/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/iss/issues/53), base técnica em [#54](https://github.com/bolder42/iss/issues/54), testes e entrega em [#55](https://github.com/bolder42/iss/issues/55).
+**Agora:** primeira fase jogável e demonstrável até 20/10/2026, com review da Ana em 21/10. Milestone [Primeira fase jogável](https://github.com/bolder42/desconfia/milestone/1). Épicos: conceito e escopo em [#52](https://github.com/bolder42/desconfia/issues/52), minijogos e conteúdo em [#53](https://github.com/bolder42/desconfia/issues/53), base técnica em [#54](https://github.com/bolder42/desconfia/issues/54), testes e entrega em [#55](https://github.com/bolder42/desconfia/issues/55).
 
-Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o ISS como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
+Este índice é a entrada de toda a documentação. A documentação oficial fica no Google Drive. O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto. Quando os dois divergem, o Drive prevalece. Ver [Documentação](./CONTRIBUTING.md#documentação) no CONTRIBUTING.
 
 ## Por onde começar
 
@@ -20,20 +20,23 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 |---|---|---|
 | **Produto** | | |
 | [produto/primeira-fase.md](./produto/primeira-fase.md) | O que entra na primeira fase e como medir se o jogador aprendeu | Briefing Task #27 (espelho) |
-| [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao ISS, escopo do MVP | PRD de Escopo (resumo) |
+| [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao DesconfIA, escopo do MVP | PRD de Escopo (resumo) |
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
 | [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Task 43, espelho |
 | [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
 | **Técnico** | | |
-| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser, React e back, runner do CI, o que a importação traz | Repositório (#3) |
-| [tecnico/stack.md](./tecnico/stack.md) | Stack do ISS, com as versões reais da base herdada | Repositório (#2) |
-| [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → ISS, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
+| [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
+| [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |
+| [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → DesconfIA, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
+| [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub e foi para a VPS da Contabo, em uma página | Repositório |
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Como trabalhar no repositório | Repositório |
+| [VERSIONING.md](./VERSIONING.md) | Números de versão, janelas de release, como publicar em produção e rollback | Repositório |
+| [CHANGELOG.md](./CHANGELOG.md) | O que mudou em cada release | Repositório |
 
 ## Em aberto
 
@@ -44,7 +47,6 @@ Decisões que ainda mudam o que vai ser construído:
 - **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
 - **Cenário do caso.** Em 25/09 o cenário de comunicação executiva saiu junto com a persona Rafael, ver #48. O PRD da Fase 1 volta a usar uma comunicação executiva como a tarefa da Marli.
 - **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1. O PRD v1.1 também exclui hacker e invasão da Fase 1.
-- **Backend na Fase 1.** O PRD v1.1 tira o backend da Fase 1. Estado, pontuação e badge ficam no navegador, sem API, banco de dados ou login. A [stack](./tecnico/stack.md) e a [arquitetura](./tecnico/arquitetura.md) ainda descrevem o back em NestJS herdado da Rouanet.
 - **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive
@@ -111,7 +113,7 @@ Registro de gestão do projeto. Nada disso está reproduzido no repositório.
 | Documento | Por que importa |
 |---|---|
 | [[Labs Rouanet] GDD Full](https://docs.google.com/presentation/d/1xH7OaH1OdaJa8IiABA7mDqxg8b9cPHy7ax929vsVA2M/edit) (slides) | Core loop, progressão, pistas e quiz de origem da Rouanet |
-| [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o ISS subproduto da Rouanet |
+| [Transcrição da reunião de 16/09/2026](https://docs.google.com/document/d/1io_cY5RegHMUA0_Ma9L_b7UkBh7bHGMh9dg3U_CnKSg/edit) e [da daily de 16/09](https://docs.google.com/document/d/1pn8J4SKAFSje_CBl-IqbdT7Lsz2xW-VS9PkT2U5mW-k/edit) | Decisão de tornar o DesconfIA subproduto da Rouanet |
 | [Anotações da daily de 28/09](https://docs.google.com/document/d/1JExSqOsS0djWsloNR8HRE0_ZpvsgWHE6uS4x2-zvqRw/edit) | Demonstração do protótipo no Lovable com os 3 reparos e a supervisão final |
 | [[Bolder] To-dos pré-férias](https://docs.google.com/document/d/1nmw4uhjdfaAss-wZZ3cpqYG9Cb-thAxFYUMzhulQQmE/edit) | Responsabilidades e entregas do épico #26 |
 

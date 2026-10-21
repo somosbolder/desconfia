@@ -1,4 +1,4 @@
-import * as Phaser from "phaser";
+import type * as Phaser from "phaser";
 
 const HINT_GAP = 35;
 const HINT_DEPTH = 15;
@@ -12,6 +12,36 @@ export interface HintTarget {
   active: boolean;
   interactionDistance: number;
   hintY?: number;
+  /** Only answers while the player carries an item, like a battery socket. */
+  whileCarrying?: boolean;
+}
+
+/**
+ * The active target closest to the player's feet and within its own reach.
+ * While carrying, only the targets made for it answer.
+ */
+export function nearestHintTarget(
+  targets: readonly HintTarget[],
+  playerX: number,
+  playerFootY: number,
+  carrying = false,
+): HintTarget | null {
+  let closest: HintTarget | null = null;
+  let minDist = Number.POSITIVE_INFINITY;
+
+  for (const target of targets) {
+    if (!target.active) continue;
+    if (carrying && !target.whileCarrying) continue;
+    const dist = Math.hypot(
+      target.x - playerX,
+      target.interactionY - playerFootY,
+    );
+    if (dist < target.interactionDistance && dist < minDist) {
+      minDist = dist;
+      closest = target;
+    }
+  }
+  return closest;
 }
 
 export class HintKeySystem {
@@ -32,30 +62,21 @@ export class HintKeySystem {
     playerY: number,
     playerBody?: Phaser.Physics.Arcade.Body | null,
     isPanelOpen = false,
-    isPlayerBusy = false,
+    isGrabbing = false,
+    isCarrying = false,
   ) {
-    if (isPanelOpen || isPlayerBusy) {
+    if (isPanelOpen || isGrabbing) {
       this.hide();
       return;
     }
 
-    let closest: HintTarget | null = null;
-    let minDist = Number.POSITIVE_INFINITY;
     const playerFootY = playerBody ? playerBody.bottom : playerY;
-
-    for (const target of this.targets) {
-      if (!target.active) continue;
-      const dist = Phaser.Math.Distance.Between(
-        playerX,
-        playerFootY,
-        target.x,
-        target.interactionY,
-      );
-      if (dist < target.interactionDistance && dist < minDist) {
-        minDist = dist;
-        closest = target;
-      }
-    }
+    const closest = nearestHintTarget(
+      this.targets,
+      playerX,
+      playerFootY,
+      isCarrying,
+    );
 
     if (closest) {
       const hintWorldY = closest.hintY ?? closest.y - closest.displayHeight;

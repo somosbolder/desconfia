@@ -2,27 +2,29 @@ FROM node:24.15.0-alpine AS prune
 WORKDIR /app
 COPY package.json package-lock.json turbo.json ./
 COPY front/package.json ./front/
-COPY back/package.json ./back/
 RUN npm ci && npx turbo prune front --docker
 
 FROM node:24.15.0-alpine AS deps
 WORKDIR /app
-COPY --from=prune /app/package.json ./package.json
-COPY --from=prune /app/package-lock.json ./package-lock.json
-COPY --from=prune /app/turbo.json ./turbo.json
-COPY --from=prune /app/front/package.json ./front/package.json
-COPY --from=prune /app/back/package.json ./back/package.json
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci
+RUN chown node:node /app
+USER node
+COPY --chown=node:node --from=prune /app/package.json ./package.json
+COPY --chown=node:node --from=prune /app/package-lock.json ./package-lock.json
+COPY --chown=node:node --from=prune /app/turbo.json ./turbo.json
+COPY --chown=node:node --from=prune /app/front/package.json ./front/package.json
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+    npm ci && mkdir -p node_modules front/node_modules
 
 FROM node:24.15.0-alpine AS build
 WORKDIR /app
-COPY --from=deps /app/ ./
-COPY --from=prune /app/out/full/ ./
-COPY front/tsconfig.json ./front/
-COPY front/next.config.ts ./front/
-COPY front/src ./front/src
-COPY front/public ./front/public
+RUN chown node:node /app
+USER node
+COPY --chown=node:node --from=deps /app/ ./
+COPY --chown=node:node --from=prune /app/out/full/ ./
+COPY --chown=node:node front/tsconfig.json ./front/
+COPY --chown=node:node front/next.config.ts ./front/
+COPY --chown=node:node front/src ./front/src
+COPY --chown=node:node front/public ./front/public
 ARG NEXT_PUBLIC_ENV=production
 ENV NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}
 ARG NEXT_PUBLIC_POSTHOG_KEY

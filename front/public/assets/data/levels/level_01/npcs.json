@@ -1,3 +1,17 @@
 {
-  "npcs": {}
+  "npcs": {
+    "NPC1": {
+      "name": "Maria",
+      "dialogues": {
+        "intro": [
+          "Bem-vinda ao Arquivo Interno! Eu sou a Maria, a IA que cuida deste arquivo.",
+          "Meus terminais estão com defeito, um em cada andar. Vamos consertá-los juntas."
+        ],
+        "outro": [
+          "Parabéns, Marli! Você consertou os quatro terminais do Arquivo Interno.",
+          "Agora vou mostrar o seu desempenho final."
+        ]
+      }
+    }
+  }
 }

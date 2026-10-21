@@ -1,0 +1,44 @@
+{
+  "floor": 2,
+  "terminal": "PH_2",
+  "rubric": {
+    "name": "Brief da tarefa",
+    "challengeQuarters": 2,
+    "repairQuarters": 3
+  },
+  "repairClues": [
+    "Maria: Na atualização do projeto, misturei o que está nas fontes com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
+    "Maria: Número e data precisam bater com a fonte. Falar do mesmo tema não comprova. Sem fonte que comprove, marque sem evidência."
+  ],
+  "repairSolvedClues": [
+    "Maria: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
+    "Maria: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
+    "Maria: Citar a fonte não me deixa infalível. Ainda posso trocar uma data no caminho, e é disso que o andar de cima cuida.",
+    "Maria: Suba para o próximo andar. O terminal de Verificação espera por você lá."
+  ],
+  "lockedPortalLines": [
+    "Maria: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
+  ],
+  "variants": [
+    {
+      "answer": "folder",
+      "clues": [
+        "Maria: Meu terminal de Evidência está sem carga. Leve o terminal até a base certa. A outra me liga na fonte errada.",
+        "Maria: Me perguntaram o prazo do projeto da sua equipe. Isso não está na rede nem no meu treino. Só nos arquivos de vocês."
+      ],
+      "solvedClues": [
+        "Maria: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG."
+      ]
+    },
+    {
+      "answer": "globe",
+      "clues": [
+        "Maria: Meu terminal de Evidência está sem carga. Leve o terminal até a base certa. A outra me liga na fonte errada.",
+        "Maria: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a rede sabe."
+      ],
+      "solvedClues": [
+        "Maria: Base certa! Ligada na rede, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha."
+      ]
+    }
+  ]
+}

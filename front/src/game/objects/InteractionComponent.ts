@@ -1,6 +1,5 @@
 import * as Phaser from "phaser";
 import posthog from "posthog-js";
-import { sendGameEvent } from "../../lib/analyticsApi";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { Actions } from "../constants/KeyBindings";
@@ -143,16 +142,7 @@ export class InteractionComponent {
           }
         }
 
-        sendGameEvent({
-          type: GameEventType.EVENT_LOGGED,
-          timestamp: new Date().toISOString(),
-          metadata,
-        }).catch((err) => {
-          console.error(
-            "[InteractionComponent] Failed to log interaction:",
-            err,
-          );
-        });
+        posthog.capture(GameEventType.EVENT_LOGGED, metadata);
 
         // Play interaction sound (random variation from pool) if enabled
         if (this.playInteractSound) {

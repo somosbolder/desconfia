@@ -1,6 +1,6 @@
 # Narrativa
 
-> Espelha a [Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) de César Nascimento (21/09/2026, editada em 24/09). **Rascunho em andamento**, base da issue [#30](https://github.com/bolder42/iss/issues/30). O Drive prevalece.
+> Espelha a [Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) de César Nascimento (21/09/2026, editada em 24/09). **Rascunho em andamento**, base da issue [#30](https://github.com/bolder42/desconfia/issues/30). O Drive prevalece.
 
 ## Premissa
 
@@ -29,4 +29,4 @@ O objetivo não é formar especialistas. É fazer o jogador sair sabendo formula
 
 ## Decisão sobre o briefing
 
-Em 25/09 ficou decidido que esta narrativa prevalece sobre o cenário do [briefing da primeira fase](../produto/primeira-fase.md). A persona Rafael e o cenário de comunicação executiva saem. Os minijogos servem à história da Marli, sem um segundo personagem ou persona. Ver [#48](https://github.com/bolder42/iss/issues/48).
+Em 25/09 ficou decidido que esta narrativa prevalece sobre o cenário do [briefing da primeira fase](../produto/primeira-fase.md). A persona Rafael e o cenário de comunicação executiva saem. Os minijogos servem à história da Marli, sem um segundo personagem ou persona. Ver [#48](https://github.com/bolder42/desconfia/issues/48).

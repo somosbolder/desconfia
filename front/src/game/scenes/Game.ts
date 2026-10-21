@@ -1,12 +1,22 @@
 import * as Phaser from "phaser";
 import { Scene, WEBGL } from "phaser";
 import posthog from "posthog-js";
-
+import {
+  BADGE_CATALOG,
+  badgeIconPath,
+  levelCompletedStat,
+} from "@/lib/badgeCatalog";
+import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
   CollectiblesSyncData,
   GameEventMap,
 } from "../../shared/events/game-events";
+import {
+  parseRepairContent,
+  type RepairContentBundle,
+  type RepairKind,
+} from "../../shared/repairs/content";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager, loadGlobalAudio } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -14,15 +24,28 @@ import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
+import { takeDevStartFloor } from "../data/devStart";
+import {
+  type FloorContent,
+  floorRubric,
+  parseFloorContent,
+} from "../data/FloorContent";
 import {
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
   type LevelDefinition,
+  START_LEVEL_ID,
 } from "../data/LevelConfig";
-import { MissionRegistry, MissionRequirements } from "../data/MissionRegistry";
+import {
+  FLOOR_MISSIONS,
+  MissionRegistry,
+  MissionRequirements,
+} from "../data/MissionRegistry";
+import { getRepairKind } from "../data/RepairConfig";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
+import { IrisTransition } from "../objects/IrisTransition";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { LevelManager } from "../objects/LevelManager";
@@ -37,11 +60,34 @@ import { ScoreManager } from "../objects/ScoreManager";
 import { AnalyticsSystem } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
+import {
+  type FloorPuzzleHooks,
+  FloorPuzzleSystem,
+} from "../systems/FloorPuzzleSystem";
+import { unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { processModularData } from "../systems/GameDataLoader";
-import { HintKeySystem } from "../systems/HintKeySystem";
+import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
+import {
+  findNearbyLevelTransition,
+  LEVEL_TRANSITION_RANGE,
+  type LevelTransitionSpot,
+  parseLevelTransitions,
+} from "../systems/levelTransition";
+import { MariaGuideSystem } from "../systems/MariaGuideSystem";
+import {
+  type MapBadgeSpot,
+  type MapImageSpot,
+  parseMapBadges,
+  parseMapImages,
+} from "../systems/mapImages";
+import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
-import { PlaceholderSystem } from "../systems/PlaceholderSystem";
+import {
+  type PlaceholderInstance,
+  PlaceholderSystem,
+} from "../systems/PlaceholderSystem";
+import { getInteractionConfig } from "../systems/placeholderInteraction";
 import { type MapData, TiledMapLoader } from "../systems/TiledMapLoader";
 import { TutorialSystem } from "../systems/TutorialSystem";
 import { GameEventType } from "../types/AnalyticsTypes";
@@ -53,6 +99,20 @@ import type {
 } from "../types/GameDataTypes";
 import type { UserProgressState } from "../types/ProgressionTypes";
 import type { ScoringPayload } from "../types/ScoringTypes";
+import { resolveFollowOffsetY } from "../utils/CameraFraming";
+
+/** Black circle closing on one level and opening on the next, in ms. */
+const LEVEL_TRANSITION_IRIS_MS = 1500;
+
+/**
+ * Camera bounds along one axis. A map smaller than the view would sit pinned
+ * to the top-left corner, so on that axis the bounds reach a view past each
+ * edge and the camera keeps the player centred.
+ */
+function cameraAxisBounds(worldSize: number, viewSize: number) {
+  if (worldSize >= viewSize) return { start: 0, size: worldSize };
+  return { start: -viewSize, size: worldSize + viewSize * 2 };
+}
 
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
@@ -69,7 +129,6 @@ export class Game extends Scene implements GameDataAccessor {
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
   private levelManager!: LevelManager;
-  private isControlsOpen: boolean = false;
   private isDialogueOpen: boolean = false;
   private tutorialSetDialogueOpen: boolean = false;
   private levelCompleted: boolean = false;
@@ -87,9 +146,30 @@ export class Game extends Scene implements GameDataAccessor {
   private carryableItems: CarryableItem[] = [];
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
+  private repairContent: RepairContentBundle | null = null;
+  /** Conversation the computer opens, or null when the level has none. */
+  private aiChat: AiChatBundle | null = null;
+  private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
+  private repairAttempts: Map<string, number> = new Map();
+  private repairWrongValidations: Map<string, number> = new Map();
+  private floorContents: FloorContent[] = [];
+  private floorPuzzles: FloorPuzzleSystem[] = [];
+  /** Maria handing the floors out, or null when the map has no NPC. */
+  private mariaGuide: MariaGuideSystem | null = null;
   private sceneEventUnsubs: Array<() => void> = [];
+  private levelTransitions: LevelTransitionSpot[] = [];
+  /** Target of the open AI terminal, or the level being loaded after it. */
+  private pendingLevelId: string | null = null;
+  private isLevelTransitionOpen: boolean = false;
+  /**
+   * How far the end of the level went: Maria's farewell, then the result
+   * panel, then the way back to the office.
+   */
+  private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
+  private irisOpenOnCreate: boolean = false;
+  private mapBadges: MapBadgeSpot[] = [];
 
-  private levelId: string = "level_01";
+  private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
   public contentData: ContentJson = {
     npcs: {},
@@ -105,23 +185,36 @@ export class Game extends Scene implements GameDataAccessor {
     return this.contentData.collectibles;
   }
 
-  init(data?: { levelId: string }) {
-    this.levelId = data?.levelId || "level_01";
+  init(data?: { levelId: string; irisOpen?: boolean }) {
+    this.levelId = data?.levelId || START_LEVEL_ID;
     this.levelDef = LEVEL_REGISTRY[this.levelId];
 
     if (!this.levelDef) {
       console.error(
         `[Game] Level definition not found for ID: ${this.levelId}`,
       );
-      this.levelId = "level_01";
-      this.levelDef = LEVEL_REGISTRY.level_01;
+      this.levelId = START_LEVEL_ID;
+      this.levelDef = LEVEL_REGISTRY[START_LEVEL_ID];
     }
 
     // Reset state for scene restarts
-    this.isControlsOpen = false;
     this.isDialogueOpen = false;
     this.levelCompleted = false;
     this.itemsInteracted.clear();
+    this.repairContent = null;
+    this.aiChat = null;
+    this.activeRepair = null;
+    this.repairAttempts.clear();
+    this.repairWrongValidations.clear();
+    this.floorContents = [];
+    this.floorPuzzles = [];
+    this.mariaGuide = null;
+    this.levelTransitions = [];
+    this.pendingLevelId = null;
+    this.isLevelTransitionOpen = false;
+    this.levelEnding = "none";
+    this.irisOpenOnCreate = data?.irisOpen ?? false;
+    this.mapBadges = [];
     this.unsubscribeFromEventBus();
     this.contentData = {
       npcs: {},
@@ -130,11 +223,16 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   preload() {
-    window.dispatchEvent(
-      new CustomEvent("phaser-loading-start", {
-        detail: { type: "level_assets", levelId: this.levelId },
-      }),
-    );
+    // After a level transition the circle already closed to black. The
+    // loading screen stays up for at least MIN_LEVEL_LOADING_MS and would
+    // hide the circle opening, so the next level loads behind the black.
+    if (!this.irisOpenOnCreate) {
+      window.dispatchEvent(
+        new CustomEvent("phaser-loading-start", {
+          detail: { type: "level_assets", levelId: this.levelId },
+        }),
+      );
+    }
 
     this.load.on("progress", (value: number) => {
       window.dispatchEvent(
@@ -162,6 +260,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.load.tilemapTiledJSON(this.levelDef.map.key, this.levelDef.map.json);
     this.load.image(this.levelDef.map.tileset, this.levelDef.map.tilesetImg);
+    this.preloadMapImages();
 
     const levelAssets = LEVEL_ASSETS[this.levelId];
     for (const asset of [
@@ -185,11 +284,100 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelDef.data.collectibles.forEach((path, index) => {
       this.load.json(`${this.levelId}__collectibles_${index}`, path);
     });
+    for (const [name, path] of Object.entries(
+      this.levelDef.data.repairs ?? {},
+    )) {
+      this.load.json(`${this.levelId}__repair_${name}`, path);
+    }
+    for (const [name, path] of Object.entries(
+      this.levelDef.data.aiChat ?? {},
+    )) {
+      this.load.json(`${this.levelId}__chat_${name}`, path);
+    }
+    (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
+      this.load.json(`${this.levelId}__floor_${index}`, path);
+    });
 
     this.load.spritesheet("placeholder", "misc/questionmark-spritesheet.png", {
       frameWidth: 315,
       frameHeight: 574,
     });
+  }
+
+  /**
+   * Queues the textures of the map's `Image` and `Badge` objects. They are
+   * listed in the map JSON, so they load once it arrives. A map already in
+   * the cache loaded them on its first visit.
+   */
+  private preloadMapImages() {
+    const { key, json } = this.levelDef.map;
+    const queue = (data: {
+      layers?: { objects?: Phaser.Types.Tilemaps.TiledObject[] }[];
+    }) => {
+      for (const image of parseMapImages(data.layers ?? [], json)) {
+        if (!this.textures.exists(image.textureKey)) {
+          this.load.image(image.textureKey, image.path);
+        }
+      }
+      for (const spot of parseMapBadges(data.layers ?? [])) {
+        const badge = BADGE_CATALOG.find((b) => b.id === spot.badgeId);
+        if (!badge) {
+          console.warn(`[Game] Badge "${spot.badgeId}" is not in the catalog`);
+          continue;
+        }
+        if (!this.textures.exists(spot.textureKey)) {
+          this.load.image(spot.textureKey, badgeIconPath(badge.icon_key));
+        }
+      }
+    };
+
+    const cached = this.cache.tilemap.get(key);
+    if (cached) {
+      queue(cached.data);
+    } else {
+      this.load.once(
+        `filecomplete-tilemapJSON-${key}`,
+        (_key: string, _type: string, data: Parameters<typeof queue>[0]) =>
+          queue(data),
+      );
+    }
+  }
+
+  /** Draws the map's `Image` objects at their rectangle in the tilemap. */
+  private createMapImages(images: MapImageSpot[]) {
+    for (const spot of images) {
+      if (!this.textures.exists(spot.textureKey)) continue;
+
+      const image = this.add
+        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+        .setOrigin(0, 0)
+        .setAngle(spot.rotation);
+      if (spot.width > 0 && spot.height > 0) {
+        image.setDisplaySize(
+          spot.width * this.mapScale,
+          spot.height * this.mapScale,
+        );
+      } else {
+        image.setScale(this.mapScale);
+      }
+      if (spot.depth !== undefined) image.setDepth(spot.depth);
+    }
+  }
+
+  /** Draws the map's `Badge` objects whose badge the player unlocked. */
+  private createMapBadges(unlockedIds: readonly string[]) {
+    for (const spot of this.mapBadges) {
+      if (!unlockedIds.includes(spot.badgeId)) continue;
+      if (!this.textures.exists(spot.textureKey)) continue;
+
+      this.add
+        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(
+          spot.width * this.mapScale,
+          spot.height * this.mapScale,
+        );
+    }
   }
 
   private processModularData() {
@@ -198,10 +386,78 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
+  /**
+   * Parses the repair terminal texts loaded in preload. Invalid content
+   * leaves the terminals inactive instead of breaking the level.
+   */
+  private loadRepairContent() {
+    useGameUIStore.getState().resetRepairs();
+    if (!this.levelDef.data.repairs) return;
+
+    const raw = (name: string) =>
+      this.cache.json.get(`${this.levelId}__repair_${name}`);
+    const result = parseRepairContent({
+      sources: raw("sources"),
+      prompt: raw("prompt"),
+      grounding: raw("grounding"),
+      verification: raw("verification"),
+      supervision: raw("supervision"),
+    });
+
+    if (result.ok) {
+      this.repairContent = result.content;
+    } else {
+      console.error("[Game] Invalid repair content:", result.errors);
+    }
+  }
+
+  /**
+   * Parses the conversation loaded in preload. Invalid content leaves the
+   * computer leading to the level without the conversation.
+   */
+  private loadAiChat() {
+    if (!this.levelDef.data.aiChat) return;
+
+    const raw = (name: string) =>
+      this.cache.json.get(`${this.levelId}__chat_${name}`);
+    const result = parseAiChat({
+      chat: raw("chat"),
+      sources: raw("sources"),
+      verification: raw("verification"),
+    });
+
+    if (result.ok) {
+      this.aiChat = result.content;
+    } else {
+      console.error("[Game] Invalid AI chat content:", result.errors);
+    }
+  }
+
+  /**
+   * Parses the floor puzzle texts loaded in preload. A floor whose JSON is
+   * invalid plays without its puzzle, so its terminal stays a regular open
+   * repair.
+   */
+  private loadFloorContent() {
+    this.floorContents = (this.levelDef.data.floorPuzzles ?? []).flatMap(
+      (_, index) => {
+        const result = parseFloorContent(
+          this.cache.json.get(`${this.levelId}__floor_${index}`),
+        );
+        if (result.ok) return [result.content];
+        console.error("[Game] Invalid floor puzzle content:", result.errors);
+        return [];
+      },
+    );
+  }
+
   create() {
     window.dispatchEvent(new CustomEvent("phaser-loading-complete"));
 
     this.processModularData();
+    this.loadRepairContent();
+    this.loadFloorContent();
+    this.loadAiChat();
     this.effects = new EffectsManager(this);
     this.createAnimations();
 
@@ -223,10 +479,23 @@ export class Game extends Scene implements GameDataAccessor {
     if (tileset) {
       mapData = TiledMapLoader.loadMap(this, map, tileset, this.mapScale);
       this.stairsLayer = mapData.tileLayers.Stairs || null;
+      this.createMapImages(
+        parseMapImages(
+          Object.values(mapData.objectLayers),
+          this.levelDef.map.json,
+        ),
+      );
+      this.mapBadges = parseMapBadges(Object.values(mapData.objectLayers));
     }
 
     this.questManager = new QuestManager(MissionRequirements);
-    this.scoreManager = new ScoreManager({ levelId: this.levelId });
+    // The HUD missions belong to the level. The office the archive leads
+    // back to has none, and a new run hands them out again.
+    useGameUIStore.getState().setMissions([]);
+    this.scoreManager = new ScoreManager({
+      levelId: this.levelId,
+      floors: this.floorContents.map(floorRubric),
+    });
 
     this.progressionManager = new ProgressionManager();
 
@@ -323,7 +592,10 @@ export class Game extends Scene implements GameDataAccessor {
       this,
       this.persistenceBridge.persistence,
     );
-    this.badgeSystem.initialize();
+    // Unlocked badges come from storage, so the board fills in once they load.
+    void this.badgeSystem.initialize().then(() => {
+      this.createMapBadges(this.badgeSystem.getUnlockedBadgeIds());
+    });
 
     this.analyticsSystem = new AnalyticsSystem(this);
     this.analyticsSystem.track(GameEventType.GAME_STARTED);
@@ -364,9 +636,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.mechanicsManager = new MechanicsManager();
 
     if (mapData) {
-      this.createEntities(mapData);
-      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
-
+      // Before the entities: a pushable placeholder joins the draggables.
       const placeholderLayer =
         mapData.objectLayers.PlaceHolder ||
         mapData.objectLayers.placeholder ||
@@ -376,6 +646,17 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
+      // Before the entities: a floor's batteries join the carryables, so they
+      // get the player's pickup, the ground colliders and the E hint.
+      this.createFloorPuzzles(Object.values(mapData.objectLayers));
+
+      this.createEntities(mapData);
+      this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
+
+      // After the entities: Maria is the map's NPC, and the portals lock.
+      this.createMariaGuide(Object.values(mapData.objectLayers));
+      this.lockPortalsUntilRepair();
+
       this.hintKeySystem = new HintKeySystem(this);
 
       this.tutorialSystem = new TutorialSystem(this);
@@ -384,6 +665,10 @@ export class Game extends Scene implements GameDataAccessor {
       if (tutorialLayer) {
         this.tutorialSystem.registerFromLayer(tutorialLayer, this.mapScale);
       }
+
+      // Hides the computer's hint while the terminal is open or the scene
+      // fades out to the next level.
+      const isTransitionIdle = () => this.pendingLevelId === null;
 
       this.hintKeySystem.registerItems([
         ...this.draggableItems.map((item) => ({
@@ -442,7 +727,9 @@ export class Game extends Scene implements GameDataAccessor {
           get hintY() {
             return npc.y - npc.displayHeight / 2;
           },
-          active: npc.active,
+          get active() {
+            return npc.active && npc.isAvailable();
+          },
           interactionDistance: 130,
         })),
         ...this.collectibleSystem.getAllCollectibles().map((c) => ({
@@ -481,6 +768,22 @@ export class Game extends Scene implements GameDataAccessor {
           },
           interactionDistance: 130,
         })),
+        ...this.placeholderSystem
+          .getAll()
+          .filter((p) => getRepairKind(p.id))
+          .map((p) => this.repairHintTarget(p)),
+        ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
+        ...this.levelTransitions.map((spot) => ({
+          x: spot.x,
+          y: spot.top,
+          interactionY: spot.bottom,
+          displayHeight: spot.bottom - spot.top,
+          hintY: spot.top,
+          get active() {
+            return isTransitionIdle();
+          },
+          interactionDistance: LEVEL_TRANSITION_RANGE,
+        })),
       ]);
 
       this.analyticsSystem.trackLevelEvent(
@@ -513,7 +816,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.onSceneEvent(GameEvents.MISSION_PROGRESS_CHANGED, () => {
-      for (const missionId of this.levelDef.activeMissions || []) {
+      for (const missionId of this.startedMissions()) {
         if (!MissionRegistry[missionId]) continue;
         const steps = MissionRegistry[missionId]?.steps || [];
         EventBus.emit("quest:progress-changed", {
@@ -535,6 +838,8 @@ export class Game extends Scene implements GameDataAccessor {
       "status-changed",
       (data: { missionId: string; status: QuestStatus }) => {
         this.events.emit(GameEvents.MISSION_STATUS_CHANGED);
+        // A mission Maria just handed out shows up in the HUD.
+        this.events.emit(GameEvents.MISSION_PROGRESS_CHANGED);
 
         if (this.levelDef.activeMissions?.includes(data.missionId)) {
           EventBus.emit("quest:mission-status-changed", {
@@ -569,18 +874,14 @@ export class Game extends Scene implements GameDataAccessor {
 
     EventBus.emit("game:started", undefined);
     EventBus.emit("sidebar:toggled", { open: true });
-    EventBus.emit("ui:controls-overlay", { open: true });
 
-    (this.levelDef.activeMissions || []).forEach((missionId) => {
-      EventBus.emit("quest:progress-changed", {
-        missionId,
-        missionTitle: MissionRegistry[missionId]?.title || "",
-        collectedInfos: [],
-        totalSteps: MissionRegistry[missionId]?.steps.length ?? 0,
-        steps: MissionRegistry[missionId]?.steps,
-        stepProgress: this.getMissionStepProgress(missionId),
-      });
-    });
+    // Maria hands the missions out one by one. Without her, they start
+    // with the level. Each one reaches the HUD as it starts.
+    if (!this.mariaGuide) {
+      for (const missionId of this.levelDef.activeMissions || []) {
+        this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+      }
+    }
 
     this.onEventBus("game:pause-requested", () => {
       this.scene.pause(SceneNames.GAME);
@@ -591,6 +892,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.scene.resume(SceneNames.GAME);
       this.scene.resume(SceneNames.UI);
     });
+
+    this.setupRepairEvents();
+    this.setupLevelTransitionEvents();
+    this.setupLevelResultEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -622,6 +927,39 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.applyDevStartFloor();
+  }
+
+  /**
+   * Test shortcut `?andar=N`: the floors below N count as done without
+   * errors, and Marli and Maria start on floor N. Production never sets it.
+   */
+  private applyDevStartFloor() {
+    const floor = takeDevStartFloor();
+    if (floor === null || this.floorPuzzles.length === 0) return;
+
+    // Maria stops listening, so the skipped floors do not move her around.
+    this.mariaGuide?.destroy();
+    const skipped = this.floorPuzzles.filter((puzzle) => puzzle.floor < floor);
+    for (const puzzle of skipped) {
+      if (puzzle.missionId) {
+        this.questManager.setStatus(puzzle.missionId, QuestStatus.COLLECTING);
+      }
+      puzzle.skipForDev();
+    }
+    this.mariaGuide?.start(floor);
+
+    const arrival = this.portals.find((portal) => portal.floor === floor);
+    if (arrival) {
+      // Same spot a portal drops the player at.
+      const x = arrival.x - 40;
+      this.player.setPosition(x, arrival.y);
+      (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(
+        x,
+        arrival.y,
+      );
+    }
+    console.info(`[Game] Test shortcut: started on floor ${floor}`);
   }
 
   private buildCollectibleEntries(
@@ -679,52 +1017,40 @@ export class Game extends Scene implements GameDataAccessor {
       if (source === "puzzle") {
         AudioManager.playSfx("sfx.magnifying.up");
       }
-      this.effects.setZoom(1.2, 400);
     });
 
     this.onSceneEvent(
       GameEvents.DIALOGUE_ENDED,
       (data?: { dismissed?: boolean; source?: string }) => {
         this.isDialogueOpen = false;
+        // ESC on Maria's farewell skips her lines, not the result.
+        if (this.levelEnding === "farewell") this.openLevelResult();
 
         this.time.delayedCall(200, () => {
           this.checkDialogState();
 
           if (this.npcs) {
             for (const npc of this.npcs) {
-              npc.play("npc_idle_anim", true);
+              npc.playIdle();
             }
           }
         });
 
         this.effects.setZoom(
-          1.0,
+          LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
           LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
         );
         // Play magnifying glass zoom-out sound only for puzzle panels
         if (data?.source === "puzzle") {
           AudioManager.playSfx("sfx.magnifying.down");
         }
-        this.effects.setZoom(1.0, 400);
       },
     );
-
-    const unsubControls = useGameUIStore.subscribe((state, prevState) => {
-      if (state.controlsOpen !== prevState.controlsOpen) {
-        this.isControlsOpen = state.controlsOpen;
-        if (state.controlsOpen && this.player) {
-          this.player.isInDialogue = true;
-        } else {
-          this.checkDialogState();
-        }
-      }
-    });
 
     // The scene instance and its emitter survive scene restarts, so every
     // listener added through onSceneEvent, here or later in create, comes
     // off on SHUTDOWN. Otherwise it stacks up once per level played.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      unsubControls();
       this.unsubscribeFromSceneEvents();
     });
   }
@@ -766,6 +1092,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.mapScale,
     );
     this.portals = MapManager.createPortals(this, mapData, this.mapScale);
+    this.levelTransitions = parseLevelTransitions(
+      mapData.objectLayers,
+      this.mapScale,
+    );
 
     let spawnX = PLAYER_SPAWN.X;
     let spawnY = PLAYER_SPAWN.Y;
@@ -790,7 +1120,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     for (const npc of this.npcs) {
       npc.setPlayerTracking(this.player);
-      npc.setQuestManager(this.questManager);
     }
 
     for (const portal of this.portals) {
@@ -809,12 +1138,18 @@ export class Game extends Scene implements GameDataAccessor {
       LayoutConfig.GAME.MAP_SCALE,
     );
 
-    this.draggableItems = createdItems.filter(
-      (item): item is DraggableItem => item instanceof DraggableItem,
-    );
-    this.carryableItems = createdItems.filter(
-      (item): item is CarryableItem => item instanceof CarryableItem,
-    );
+    this.draggableItems = [
+      ...createdItems.filter(
+        (item): item is DraggableItem => item instanceof DraggableItem,
+      ),
+      ...this.placeholderSystem.getPushables(),
+    ];
+    this.carryableItems = [
+      ...createdItems.filter(
+        (item): item is CarryableItem => item instanceof CarryableItem,
+      ),
+      ...this.floorPuzzles.flatMap((puzzle) => puzzle.carryables()),
+    ];
     this.player.setDraggableRegistry(this.draggableItems);
     this.player.setCarryableRegistry(this.carryableItems);
 
@@ -825,6 +1160,21 @@ export class Game extends Scene implements GameDataAccessor {
         };
         trackable.setPlayerTracking(this.player);
       }
+    });
+
+    this.player.on("interact-placeholder", () => {
+      const transition = this.findNearbyTransition();
+      if (transition) {
+        this.openLevelTransition(transition.targetLevelId);
+        return;
+      }
+      const floorInteraction = this.findFloorPuzzleInteraction();
+      if (floorInteraction) {
+        floorInteraction();
+        return;
+      }
+      const nearby = this.findNearbyRepair();
+      if (nearby) this.openRepair(nearby.placeholder.instanceId, nearby.kind);
     });
 
     this.player.on("item-interacted", (item: DraggableItem | CarryableItem) => {
@@ -862,6 +1212,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.collectibleSystem?.destroy();
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
+      for (const puzzle of this.floorPuzzles) puzzle.destroy();
+      this.mariaGuide?.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
       this.unsubscribeFromEventBus();
@@ -914,6 +1266,8 @@ export class Game extends Scene implements GameDataAccessor {
       new Date().toISOString(),
     );
     void this.persistenceBridge.saveProgress();
+    // BadgeSystem watches the registry, so this unlocks the level's badge.
+    this.registry.set(levelCompletedStat(this.levelId), 1);
 
     const progressState = this.progressionManager.getState();
     posthog.capture("progress_updated", {
@@ -925,6 +1279,13 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.levelManager.updateProgress();
+
+    // The last repair's panel is still open here, and closing it starts
+    // the ending. Otherwise the ending waits a tick, so the UI scene that
+    // shows dialogues is up even when the level completes as it loads.
+    if (!this.activeRepair) {
+      this.time.delayedCall(0, () => this.startLevelEnding());
+    }
   }
 
   // Subscribes to a global EventBus event for the lifetime of this scene instance.
@@ -965,8 +1326,395 @@ export class Game extends Scene implements GameDataAccessor {
     this.sceneEventUnsubs = [];
   }
 
+  /**
+   * Builds the floor puzzles of the level. A floor whose terminal is not on
+   * the map plays without its puzzle, so its terminal stays a regular open
+   * repair.
+   */
+  private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    for (const content of this.floorContents) {
+      const puzzle = new FloorPuzzleSystem(
+        this,
+        this.placeholderSystem,
+        content,
+        FLOOR_MISSIONS[content.floor],
+        this.floorPuzzleHooks(),
+      );
+      if (puzzle.register(objectLayers)) {
+        this.floorPuzzles.push(puzzle);
+      }
+    }
+
+    // A floor object no puzzle picks up just isn't drawn, so name it.
+    const terminals = this.floorContents.map((content) => content.terminal);
+    const objects = objectLayers.flatMap((layer) => layer.objects);
+    for (const obj of unclaimedFloorObjects(objects, terminals)) {
+      console.warn(
+        `[Game] ${obj.type} "${obj.name}" has no placeholder_id of a floor terminal, so no floor uses it`,
+      );
+    }
+  }
+
+  /**
+   * Maria, the level's NPC, takes over the floor clues and hands each
+   * floor's mission out. A map without her keeps the missions starting
+   * with the level.
+   */
+  private createMariaGuide(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    const [npc, ...others] = this.npcs;
+    if (!npc || this.floorPuzzles.length === 0) return;
+    if (others.length > 0) {
+      console.warn("[Game] Only the first NPC of the map guides the floors");
+    }
+    this.mariaGuide = new MariaGuideSystem(
+      this,
+      npc,
+      this.questManager,
+      this.floorPuzzles,
+      objectLayers,
+    );
+    this.mariaGuide.start();
+  }
+
+  /**
+   * A portal up stays shut while the floor it leaves has its terminal to
+   * repair. Portals find their floor in the Tiled `floor` property. Every
+   * portal also stays shut while the player carries a floor's battery, so
+   * the battery stays on its floor.
+   */
+  private lockPortalsUntilRepair() {
+    const puzzleOn = (floor: number | undefined) =>
+      this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
+    const carriesBattery = () =>
+      this.floorPuzzles.some((puzzle) =>
+        puzzle.ownsBattery(this.player.carriedItem),
+      );
+    for (const portal of this.portals) {
+      portal.setLock({
+        isLocked: (from) =>
+          carriesBattery() ||
+          portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
+            puzzleOn(floor)?.isRepaired(),
+          ),
+        onBlocked: (from) => {
+          if (this.blockPortalWhileCarrying()) return;
+          const lines = puzzleOn(from.floor)?.lockedPortalLines();
+          if (!lines) return;
+          this.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
+            x: from.x,
+            y: from.y,
+          });
+        },
+      });
+    }
+  }
+
+  /** Active missions already handed out, in the level's order. */
+  private startedMissions(): string[] {
+    return (this.levelDef.activeMissions || []).filter(
+      (id) => this.questManager.getStatus(id) !== QuestStatus.IDLE,
+    );
+  }
+
+  /**
+   * Provisional floor events until #35 names them, like the repair ones.
+   * Properties hold counts only, never the switch the player picked.
+   */
+  private floorPuzzleHooks(): FloorPuzzleHooks {
+    return {
+      missionStarted: (missionId) =>
+        this.questManager.getStatus(missionId) !== QuestStatus.IDLE,
+      recordFloorError: (floorIndex) =>
+        this.scoreManager.recordFloorError(floorIndex),
+      completeFloor: (floorIndex) =>
+        this.scoreManager.completeFloor(floorIndex),
+      completeRepair: (floorIndex, wrongValidations) =>
+        this.scoreManager.completeRepair(floorIndex, wrongValidations),
+      shake: () => this.effects.shake(),
+      track: (type, properties) =>
+        this.analyticsSystem.track(type, {
+          level_id: this.levelId,
+          ...properties,
+        }),
+    };
+  }
+
+  /** A floor's battery stays on its floor: its puzzle refuses the portal. */
+  private blockPortalWhileCarrying(): boolean {
+    const carried = this.player.carriedItem;
+    return this.floorPuzzles.some((puzzle) => puzzle.blockPortal(carried));
+  }
+
+  private findFloorPuzzleInteraction(): (() => void) | null {
+    if (this.activeRepair) return null;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    for (const puzzle of this.floorPuzzles) {
+      const interaction = puzzle.findInteraction(this.player.x, footY);
+      if (interaction) return interaction;
+    }
+    return null;
+  }
+
+  private repairHintTarget(p: PlaceholderInstance): HintTarget {
+    const placeholders = this.placeholderSystem;
+    const isAvailable = () =>
+      this.repairContent !== null && !p.isFilled && !p.isLocked;
+    return {
+      get x() {
+        return placeholders.getInteractionPoint(p).x;
+      },
+      get y() {
+        return placeholders.getInteractionPoint(p).y;
+      },
+      get interactionY() {
+        return placeholders.getInteractionPoint(p).y;
+      },
+      get displayHeight() {
+        return placeholders.getInteractionPoint(p).height;
+      },
+      get hintY() {
+        const sprite = p.hintSprite;
+        return sprite instanceof Phaser.GameObjects.Sprite
+          ? sprite.y - sprite.displayHeight * sprite.originY
+          : placeholders.getInteractionPoint(p).top;
+      },
+      get active() {
+        return isAvailable();
+      },
+      interactionDistance: getInteractionConfig(p.type).range,
+    };
+  }
+
+  private findNearbyRepair(): {
+    placeholder: PlaceholderInstance;
+    kind: RepairKind;
+  } | null {
+    if (!this.repairContent || this.activeRepair) return null;
+
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    let nearest: { placeholder: PlaceholderInstance; kind: RepairKind } | null =
+      null;
+    let nearestDist = Number.POSITIVE_INFINITY;
+
+    for (const placeholder of this.placeholderSystem.getAll()) {
+      if (placeholder.isFilled || placeholder.isLocked) continue;
+      const kind = getRepairKind(placeholder.id);
+      if (!kind) continue;
+
+      const point = this.placeholderSystem.getInteractionPoint(placeholder);
+      const dist = Phaser.Math.Distance.Between(
+        this.player.x,
+        footY,
+        point.x,
+        point.y,
+      );
+      const { range } = getInteractionConfig(placeholder.type);
+      if (dist < range && dist < nearestDist) {
+        nearest = { placeholder, kind };
+        nearestDist = dist;
+      }
+    }
+    return nearest;
+  }
+
+  /**
+   * Freezes the player and the world, then hands the terminal to React.
+   * The store write is what the panel reads; the EventBus event mirrors it.
+   */
+  private openRepair(instanceId: string, kind: RepairKind) {
+    if (!this.repairContent) return;
+
+    this.activeRepair = { instanceId, kind };
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    useGameUIStore
+      .getState()
+      .openRepair({ instanceId, kind, content: this.repairContent });
+    EventBus.emit("repair:open", { instanceId, kind });
+
+    this.trackRepair(GameEventType.REPAIR_STARTED, kind, instanceId);
+  }
+
+  /**
+   * Provisional repair events until #35 names them. They go to PostHog
+   * through `AnalyticsSystem`, under the `GameEventType` name.
+   * Properties hold counts only, never the player's answers.
+   */
+  private trackRepair(
+    type:
+      | GameEventType.REPAIR_STARTED
+      | GameEventType.REPAIR_ATTEMPTED
+      | GameEventType.REPAIR_COMPLETED,
+    repair: RepairKind,
+    instanceId: string,
+    extra: Record<string, number | boolean> = {},
+  ) {
+    const properties = {
+      level_id: this.levelId,
+      repair,
+      instance_id: instanceId,
+      ...extra,
+    };
+    this.analyticsSystem.track(type, properties);
+  }
+
+  private findNearbyTransition(): LevelTransitionSpot | null {
+    if (this.pendingLevelId) return null;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    return findNearbyLevelTransition(
+      this.levelTransitions,
+      this.player.x,
+      footY,
+    );
+  }
+
+  /** Freezes the player and the world, then hands the AI terminal to React. */
+  private openLevelTransition(targetLevelId: string) {
+    this.pendingLevelId = targetLevelId;
+    this.isLevelTransitionOpen = true;
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    useGameUIStore
+      .getState()
+      .openLevelTransition({ targetLevelId, chat: this.aiChat });
+    EventBus.emit("level-transition:open", { targetLevelId });
+  }
+
+  private setupLevelTransitionEvents() {
+    this.onEventBus("level-transition:close", ({ targetLevelId }) => {
+      if (this.pendingLevelId !== targetLevelId) return;
+      this.pendingLevelId = null;
+      this.isLevelTransitionOpen = false;
+      this.physics.resume();
+      this.checkDialogState();
+    });
+
+    // The world stays paused while the circle closes. pendingLevelId stays
+    // set, so the computer cannot be used again while the next level loads.
+    this.onEventBus("level-transition:confirm", ({ targetLevelId }) => {
+      if (this.pendingLevelId !== targetLevelId) return;
+      this.isLevelTransitionOpen = false;
+      this.travelTo(targetLevelId);
+    });
+  }
+
+  /** Closes the circle over the paused world, then loads the level. */
+  private travelTo(levelId: string) {
+    new IrisTransition(this, this.player).close(LEVEL_TRANSITION_IRIS_MS, () =>
+      this.scene.restart({ levelId, irisOpen: true }),
+    );
+  }
+
+  /**
+   * Maria says goodbye, and the result shows once she is done. A level
+   * without her shows the result right away.
+   */
+  private startLevelEnding() {
+    if (this.levelEnding !== "none") return;
+    if (this.mariaGuide?.farewell()) {
+      this.levelEnding = "farewell";
+      return;
+    }
+    this.openLevelResult();
+  }
+
+  /**
+   * Freezes the player and the world for good, then hands the result to
+   * React. The panel has no way to close: its button leads to the office.
+   */
+  private openLevelResult() {
+    this.levelEnding = "result";
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    const result = this.scoreManager.getResult();
+    useGameUIStore.getState().openLevelResult(result);
+    EventBus.emit("level-result:open", result);
+  }
+
+  /** The result's button leads to the office, with the world still paused. */
+  private setupLevelResultEvents() {
+    this.onEventBus("level-result:confirm", () => {
+      if (this.levelEnding !== "result") return;
+      this.levelEnding = "leaving";
+      this.travelTo(START_LEVEL_ID);
+    });
+  }
+
+  private setupRepairEvents() {
+    this.onEventBus("repair:close", ({ instanceId }) => {
+      if (this.activeRepair?.instanceId !== instanceId) return;
+      this.activeRepair = null;
+      this.physics.resume();
+      this.checkDialogState();
+      if (this.levelCompleted) this.startLevelEnding();
+    });
+
+    this.onEventBus(
+      "repair:attempt",
+      ({ instanceId, kind, correct, wrongCount, choice }) => {
+        const attempt = (this.repairAttempts.get(instanceId) ?? 0) + 1;
+        this.repairAttempts.set(instanceId, attempt);
+        if (!correct) {
+          this.repairWrongValidations.set(
+            instanceId,
+            (this.repairWrongValidations.get(instanceId) ?? 0) + 1,
+          );
+        }
+        this.trackRepair(GameEventType.REPAIR_ATTEMPTED, kind, instanceId, {
+          attempt,
+          correct,
+          wrong_count: wrongCount,
+        });
+        // Provisional until #35 names it. The decision is the whole answer
+        // of the supervision, so it goes out with the errors so far.
+        if (kind === "supervision" && choice) {
+          this.analyticsSystem.track(GameEventType.SUPERVISION_SUBMITTED, {
+            level_id: this.levelId,
+            decision: choice,
+            correct,
+            errors: this.repairWrongValidations.get(instanceId) ?? 0,
+          });
+        }
+      },
+    );
+
+    // The panel closes right after this, which arrives as repair:close.
+    this.onEventBus("repair:complete", ({ instanceId, kind }) => {
+      const placeholder =
+        this.placeholderSystem.getPlaceholderByInstanceId(instanceId);
+      if (!placeholder || placeholder.isFilled) return;
+      const floorPuzzle = this.floorPuzzles.find((puzzle) =>
+        puzzle.ownsTerminal(instanceId),
+      );
+      if (floorPuzzle) {
+        floorPuzzle.completeRepair(
+          this.repairWrongValidations.get(instanceId) ?? 0,
+        );
+      } else {
+        this.placeholderSystem.lockPlaceholder(instanceId);
+      }
+      this.trackRepair(GameEventType.REPAIR_COMPLETED, kind, instanceId, {
+        attempts: this.repairAttempts.get(instanceId) ?? 0,
+      });
+    });
+  }
+
   private checkDialogState() {
-    if (!this.isDialogueOpen && !this.isControlsOpen) {
+    if (
+      !this.isDialogueOpen &&
+      !this.activeRepair &&
+      !this.isLevelTransitionOpen &&
+      this.levelEnding === "none"
+    ) {
       if (this.player) this.player.isInDialogue = false;
     }
   }
@@ -1021,18 +1769,36 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private setupCameras(map?: Phaser.Tilemaps.Tilemap) {
-    this.cameras.main.setZoom(1.0);
+    const cam = this.cameras.main;
+    cam.setZoom(LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM);
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
-      this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+      // The dialogue zoom shows the most of the world, so it sets the view.
+      const minZoom = Math.min(
+        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
+      );
+      const boundsX = cameraAxisBounds(worldWidth, cam.width / minZoom);
+      const boundsY = cameraAxisBounds(worldHeight, cam.height / minZoom);
+      cam.setBounds(boundsX.start, boundsY.start, boundsX.size, boundsY.size);
       // Arcade Physics defaults world bounds to the base canvas size
       // (LayoutConfig.GAME.WIDTH/HEIGHT) unless set explicitly, which is far
       // smaller than the scaled level — sync it so setCollideWorldBounds
       // actually clamps against the full level instead of a tiny top-left box.
       this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
     }
-    this.cameras.main.startFollow(this.player, true, 0.2, 0.2, 0, 140);
+    this.cameras.main.startFollow(
+      this.player,
+      true,
+      0.2,
+      0.2,
+      0,
+      resolveFollowOffsetY(this.cameras.main, this.player),
+    );
+    if (this.irisOpenOnCreate) {
+      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS);
+    }
     this.levelManager.updateProgress();
   }
 
@@ -1041,6 +1807,15 @@ export class Game extends Scene implements GameDataAccessor {
     const dtClamped = Math.min(delta, 50);
     const adjusted = 1 - (1 - 0.2) ** (dtClamped / NOMINAL_DT);
     this.cameras.main.lerp.set(adjusted, adjusted);
+
+    // Re-resolved every frame: the affordable offset depends on the live zoom
+    // (the dialogue tween moves it) and on the current frame's sprite height.
+    if (this.player) {
+      this.cameras.main.followOffset.y = resolveFollowOffsetY(
+        this.cameras.main,
+        this.player,
+      );
+    }
 
     if (this.isDialogueOpen) {
       const cam = this.cameras.main;
@@ -1058,7 +1833,11 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
-      const isPanelOpen = this.isDialogueOpen || this.isControlsOpen;
+      const isPanelOpen =
+        this.isDialogueOpen ||
+        this.activeRepair !== null ||
+        this.isLevelTransitionOpen ||
+        this.levelEnding !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 
       this.hintKeySystem.update(
@@ -1066,7 +1845,8 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.y,
         this.player.body as Phaser.Physics.Arcade.Body,
         isPanelOpen,
-        isPlayerBusy,
+        this.player.isGrabbing,
+        this.player.isCarrying,
       );
 
       if (this.tutorialSystem) {
@@ -1146,7 +1926,16 @@ export class Game extends Scene implements GameDataAccessor {
     this.effects.shakeHorizontal(duration, intensity);
   }
 
-  private handleItemDropped(item: DraggableItem) {
+  private handleItemDropped(item: DraggableItem | CarryableItem) {
+    // A floor's kiosk docks on its chargers and its batteries go in its
+    // socket, not in a placeholder. A carried item is judged from the player's
+    // feet, since it is held far above them.
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const feet = { x: this.player.x, y: body ? body.bottom : this.player.y };
+    if (this.floorPuzzles.some((puzzle) => puzzle.handleDrop(item, feet))) {
+      return;
+    }
+
     const result = this.placeholderSystem.handleDrop(item);
 
     if (result.snapped || result.mismatch) {

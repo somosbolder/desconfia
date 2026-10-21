@@ -1,9 +1,9 @@
 import { create } from "zustand";
+import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
-import { getGuestId } from "../../lib/api/client";
-import type { BadgeConfig } from "../../lib/badgesApi";
-import { fetchBadges } from "../../lib/badgesApi";
+import { BADGE_CATALOG } from "../../lib/badgeCatalog";
 import { getGuestBadgeIds } from "../../lib/badgesStorage";
+import { getGuestSessionId } from "../../lib/guestSession";
 
 let loadGeneration = 0;
 
@@ -21,7 +21,22 @@ export interface ToastEntry {
   exiting: boolean;
 }
 
+import type { AiChatBundle } from "@/shared/aiChat/content";
+import type { LevelResult } from "@/shared/events/game-events";
+import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
+
+export interface ActiveRepair {
+  instanceId: string;
+  kind: RepairKind;
+  content: RepairContentBundle;
+}
+
+export interface LevelTransition {
+  targetLevelId: string;
+  /** Conversation shown before the level, or null to only confirm. */
+  chat: AiChatBundle | null;
+}
 
 export const UI_Z_INDEX = {
   OVERLAY: 10,
@@ -52,7 +67,6 @@ export interface CollectibleEntry {
 
 export interface GameUIState {
   sidebarOpen: boolean;
-  controlsOpen: boolean;
   gameStarted: boolean;
   levelInfo: { title: string; location: string; shortlocation: string } | null;
   stars: number;
@@ -67,10 +81,16 @@ export interface GameUIState {
   badgeError: string | null;
   progression: UserProgressState | null;
   introData: { levelId: string; config: IntroConfig } | null;
+  activeRepair: ActiveRepair | null;
+  /** The open AI terminal and the level it leads to, or null when closed. */
+  levelTransition: LevelTransition | null;
+  /** The result of the level just completed, or null when not showing. */
+  levelResult: LevelResult | null;
+  /** Partial repair state per placeholder, so closing a terminal keeps it. */
+  repairProgress: Record<string, unknown>;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
-  setControlsOpen: (open: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
   endGame: () => void;
@@ -104,12 +124,19 @@ export interface GameUIState {
   addUnlockedBadge: (badgeId: string) => void;
   setProgression: (state: UserProgressState) => void;
   setIntroData: (data: { levelId: string; config: IntroConfig } | null) => void;
+  openRepair: (repair: ActiveRepair) => void;
+  closeRepair: () => void;
+  openLevelTransition: (transition: LevelTransition) => void;
+  closeLevelTransition: () => void;
+  openLevelResult: (result: LevelResult) => void;
+  closeLevelResult: () => void;
+  setRepairProgress: (instanceId: string, progress: unknown) => void;
+  resetRepairs: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
     sidebarOpen: false,
-    controlsOpen: false,
     gameStarted: false,
     levelInfo: null,
     stars: 0,
@@ -124,10 +151,13 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     badgeError: null,
     progression: null,
     introData: null,
+    activeRepair: null,
+    levelTransition: null,
+    levelResult: null,
+    repairProgress: {},
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-    setControlsOpen: (open) => set({ controlsOpen: open }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
       const { gameStarted } = get();
@@ -143,7 +173,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         set({
           gameStarted: false,
           sidebarOpen: false,
-          controlsOpen: false,
           score: 0,
           missions: [],
           collectibles: [],
@@ -248,8 +277,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     loadBadgeData: async () => {
       const gen = ++loadGeneration;
       try {
-        const guestId = getGuestId();
-        const allBadges = await fetchBadges({ source: "guest" });
+        const guestId = getGuestSessionId();
+        const allBadges = BADGE_CATALOG;
         const unlockedIds = guestId ? getGuestBadgeIds(guestId) : [];
 
         if (gen !== loadGeneration) return;
@@ -271,5 +300,16 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       }),
     setProgression: (state) => set({ progression: state }),
     setIntroData: (data) => set({ introData: data }),
+    openRepair: (repair) => set({ activeRepair: repair }),
+    closeRepair: () => set({ activeRepair: null }),
+    openLevelTransition: (transition) => set({ levelTransition: transition }),
+    closeLevelTransition: () => set({ levelTransition: null }),
+    openLevelResult: (result) => set({ levelResult: result }),
+    closeLevelResult: () => set({ levelResult: null }),
+    setRepairProgress: (instanceId, progress) =>
+      set((s) => ({
+        repairProgress: { ...s.repairProgress, [instanceId]: progress },
+      })),
+    resetRepairs: () => set({ activeRepair: null, repairProgress: {} }),
   };
 });

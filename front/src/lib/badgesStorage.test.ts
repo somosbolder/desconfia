@@ -1,6 +1,6 @@
 import { addGuestBadge, getGuestBadgeIds } from "./badgesStorage";
 
-const STORAGE_KEY = "gameplate:badges:v1";
+const STORAGE_KEY = "desconfia:badges:v1";
 
 beforeEach(() => {
   localStorage.clear();

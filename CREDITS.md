@@ -10,6 +10,24 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Arquivos:
   - `assets/badges/primeira-manutencao.png`, a insígnia de conclusão da Fase 1
 
+## Assets de terceiros adicionados no DesconfIA
+
+### Office Ambience
+
+- Arquivo: `assets/sound/music/office-ambience.mp3`
+- Uso: som ambiente em loop no escritório, a fase `office`
+- Crédito: `Office Ambience por Dean-Raul_DiArchangeli, publicado por freesound_community no Pixabay`
+- Fonte: https://pixabay.com/sound-effects/city-office-ambience-6322/
+- Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
+
+### Suspense Sci Fi Underscore Music Loop
+
+- Arquivo: `assets/sound/music/suspense-sci-fi.mp3`
+- Uso: música em loop no arquivo, a fase `level_01`
+- Crédito: `Suspense Sci Fi Underscore Music Loop por Cyberwave-Orchestra`
+- Fonte: https://pixabay.com/pt/music/ambiente-suspense-sci-fi-underscore-music-loop-300215/
+- Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
+
 ## Assets herdados do gameplate
 
 Os arquivos desta seção vieram do `Labs-de-Games/gameplate`, commit `8376df17`. A licença MIT do gameplate cobre só o código-fonte. Os termos de cada asset estão no [`ASSETS-LICENSE.md`](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/ASSETS-LICENSE.md) do gameplate. A origem de cada arquivo está na [matriz de assets](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/docs/en/notes/oss/asset-matrix.md) do gameplate.

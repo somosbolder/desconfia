@@ -1,3 +1,6 @@
+# Required environment variables for this stack:
+#   CLOUDFLARE_TUNNEL_TOKEN   - Cloudflare Tunnel token
+#
 # Optional environment variables:
 #   FRONTEND_PORT             - Frontend port (default: 3000)
 #   NGINX_PORT                - Host port for nginx, on 127.0.0.1 only (default: 83)
@@ -7,9 +10,7 @@
 services:
   cloudflared:
     image: cloudflare/cloudflared:latest
-    # Quick tunnel until the game domain exists (#194). It needs no token and
-    # logs a random https://*.trycloudflare.com URL, which changes on restart.
-    command: tunnel --no-autoupdate --url http://nginx:80
+    command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN}
     restart: unless-stopped
     depends_on:
       - nginx

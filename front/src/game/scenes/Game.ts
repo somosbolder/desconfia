@@ -1795,7 +1795,11 @@ export class Game extends Scene implements GameDataAccessor {
       resolveFollowOffsetY(this.cameras.main, this.player),
     );
     if (this.irisOpenOnCreate) {
-      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS);
+      // Maria shows up once the circle is open, so the player sees her.
+      this.mariaGuide?.hide();
+      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS, () =>
+        this.mariaGuide?.appear(),
+      );
     }
     this.levelManager.updateProgress();
   }

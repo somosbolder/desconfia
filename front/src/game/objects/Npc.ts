@@ -30,6 +30,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private moving = false;
   /** Counts moves, so a move that a newer one replaced stops midway. */
   private moveId = 0;
+  /** The appear animation of a move just ended. */
+  private appeared = false;
 
   static preload(scene: Phaser.Scene) {
     for (const sheet of [
@@ -167,19 +169,60 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /**
    * Moves to a new spot. The disappear animation plays to the end where
    * the NPC stands, then the appear animation plays at the new spot. The
-   * NPC only answers after both end.
+   * NPC only answers after both end. The player may walk past the spot
+   * while it appears, so an auto talk then fires anywhere on screen.
    */
   public moveTo(x: number, y: number) {
     const move = ++this.moveId;
     this.moving = true;
     this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
       this.teleportTo(x, y);
-      this.faceThePlayer();
-      this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
-        this.moving = false;
-        this.play(NPC_ANIMS.IDLE.key);
-      });
+      this.playAppear(move);
     });
+  }
+
+  /** Hides until `appear`, so the player sees it show up. */
+  public hide() {
+    this.setVisible(false);
+  }
+
+  /**
+   * Shows up where it stands, with the appear animation. Does nothing
+   * when it is already visible.
+   */
+  public appear() {
+    if (this.visible) return;
+    this.setVisible(true);
+    this.playAppear(++this.moveId);
+  }
+
+  /** Plays the appear animation. The NPC answers again once it ends. */
+  private playAppear(move: number) {
+    this.moving = true;
+    this.faceThePlayer();
+    this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
+      this.moving = false;
+      this.appeared = true;
+      this.play(NPC_ANIMS.IDLE.key);
+    });
+  }
+
+  private isOnScreen(): boolean {
+    return this.scene.cameras.main.worldView.contains(this.x, this.y);
+  }
+
+  /** Talks on its own when it has to and the player can be talked to. */
+  private tryAutoTalk(playerNear: boolean) {
+    const player = this.player as unknown as IPlayerState | null;
+    if (
+      this.autoTalk &&
+      playerNear &&
+      this.isAvailable() &&
+      player?.isInDialogue === false
+    ) {
+      this.autoTalk = false;
+      this.talk();
+    }
   }
 
   /**
@@ -231,16 +274,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.interaction.update();
 
     const inReach = this.interaction.isPromptVisible;
-    const player = this.player as unknown as IPlayerState | null;
-    if (
-      this.autoTalk &&
-      inReach &&
-      this.isAvailable() &&
-      player?.isInDialogue === false
-    ) {
-      this.autoTalk = false;
-      this.talk();
-    }
+    this.tryAutoTalk(inReach || (this.appeared && this.isOnScreen()));
+    this.appeared = false;
 
     this.exclamationIcon.setVisible(
       this.news && this.isAvailable() && !inReach,

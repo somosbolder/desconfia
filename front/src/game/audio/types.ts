@@ -1,7 +1,6 @@
 /** Semantic keys for sound effects.
  * These are global across all levels. */
 export type SfxKey =
-  | "sfx.clue.inspect"
   | "sfx.object.drag_loop"
   | "sfx.object.drop"
   | "sfx.player.climb"
@@ -18,8 +17,7 @@ export type SfxKey =
   | "sfx.puzzle.failure"
   | "sfx.badge.unlock"
   | "sfx.level.complete"
-  | "sfx.star.earned"
-  | "sfx.camera.click";
+  | "sfx.star.earned";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */

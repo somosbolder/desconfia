@@ -1,9 +1,7 @@
 import * as Phaser from "phaser";
 import posthog from "posthog-js";
-import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { Actions } from "../constants/KeyBindings";
-import { LayoutConfig } from "../constants/LayoutConfig";
 import { offKeyDown, onKeyDown } from "../systems/InputManager";
 import { GameEventType } from "../types/AnalyticsTypes";
 import type { IPlayerState } from "../types/EntityTypes";
@@ -17,14 +15,6 @@ export interface InteractionOptions {
   gapY?: number;
   onInteract?: () => void;
   onInfoCollected?: (infoKey: string) => void;
-
-  // Hint system (placeholder animation after inactivity)
-  enableHint?: boolean;
-  hintDelayMs?: number;
-  hintOffsetX?: number;
-  hintOffsetY?: number;
-  hintScale?: number;
-  playInteractSound?: boolean; // Sound feedback, default: true
 
   actionKey?: string | string[];
 }
@@ -50,16 +40,6 @@ export class InteractionComponent {
   private readonly INTERACTION_COOLDOWN: number = 250;
   private actionKeys: string[];
 
-  private hintEnabled: boolean;
-  private hintDelayMs: number;
-  private hintOffsetX: number;
-  private hintOffsetY: number;
-  private hintScale: number;
-  private hintCompleted: boolean = false;
-  private hintSprite: Phaser.GameObjects.Sprite | null = null;
-  private hintTimer: Phaser.Time.TimerEvent | null = null;
-  private playInteractSound: boolean;
-
   constructor(
     scene: Phaser.Scene,
     parent: Phaser.GameObjects.GameObject & { x: number; y: number },
@@ -74,19 +54,10 @@ export class InteractionComponent {
     this.onInteract = options?.onInteract ?? null;
     this.onInfoCollected = options?.onInfoCollected ?? null;
 
-    this.hintEnabled = options?.enableHint ?? false;
-    this.hintDelayMs = options?.hintDelayMs ?? 15000;
-    this.hintOffsetX = options?.hintOffsetX ?? 0;
-    this.hintOffsetY = options?.hintOffsetY ?? -90;
-    this.hintScale = options?.hintScale ?? 3;
-    this.playInteractSound = options?.playInteractSound ?? true;
-
     const providedKeys = options?.actionKey ?? Actions.INTERACT;
     this.actionKeys = Array.isArray(providedKeys)
       ? providedKeys
       : [providedKeys];
-
-    this.armHint();
 
     // Prompt UI disabled intentionally; interaction still works via spacebar.
     this.promptContainer = scene.add.container(parent.x, parent.y - 30);
@@ -113,7 +84,6 @@ export class InteractionComponent {
 
       if (this.isPromptVisible) {
         this.lastInteractionTime = now;
-        this.markInteracted();
 
         const metadata: Record<string, unknown> = {
           eventName: "object.inspected",
@@ -143,11 +113,6 @@ export class InteractionComponent {
         }
 
         posthog.capture(GameEventType.EVENT_LOGGED, metadata);
-
-        // Play interaction sound (random variation from pool) if enabled
-        if (this.playInteractSound) {
-          AudioManager.playSfx("sfx.clue.inspect");
-        }
 
         if (this.dialogueLines) {
           if (this.onInteract) this.onInteract();
@@ -181,13 +146,6 @@ export class InteractionComponent {
   update() {
     this.promptContainer.setPosition(this.parent.x, this.parent.y - 40);
 
-    if (this.hintSprite) {
-      this.hintSprite.setPosition(
-        this.parent.x + this.hintOffsetX,
-        this.parent.y + this.hintOffsetY,
-      );
-    }
-
     if (!this.playerRef) return;
 
     const dist = Phaser.Math.Distance.Between(
@@ -208,76 +166,6 @@ export class InteractionComponent {
     }
   }
 
-  private armHint() {
-    if (!this.hintEnabled) return;
-    if (this.hintCompleted) return;
-    if (this.hintTimer) return;
-
-    this.hintTimer = this.scene.time.delayedCall(this.hintDelayMs, () => {
-      this.hintTimer = null;
-      if (this.hintCompleted) return;
-      this.showHint();
-    });
-  }
-
-  private disarmHint() {
-    if (this.hintTimer) {
-      this.hintTimer.remove(false);
-      this.hintTimer = null;
-    }
-    this.hideHint();
-  }
-
-  private showHint() {
-    if (!this.hintEnabled) return;
-    if (this.hintCompleted) return;
-
-    // Play clue inspect sound (random variation from pool)
-    AudioManager.playSfx("sfx.clue.inspect");
-
-    posthog.capture("clue_used", {
-      level_id: this.scene.registry.get("currentLevelId"),
-      clue_index: this.parent.name || "unknown",
-    });
-
-    if (!this.hintSprite) {
-      this.hintSprite = this.scene.add.sprite(
-        this.parent.x + this.hintOffsetX,
-        this.parent.y + this.hintOffsetY,
-        "placeholder",
-        0,
-      );
-      this.hintSprite.setOrigin(...LayoutConfig.ALIGN.CENTER);
-      this.hintSprite.setScale(this.hintScale);
-      this.hintSprite.setDepth(50);
-
-      this.hintSprite.once(Phaser.GameObjects.Events.DESTROY, () => {
-        this.hintSprite = null;
-      });
-    }
-
-    this.hintSprite.setVisible(true);
-    if (this.scene.anims.exists("placeholder_hint_anim")) {
-      this.hintSprite.play("placeholder_hint_anim", true);
-    }
-  }
-
-  private hideHint() {
-    if (!this.hintSprite) return;
-    this.hintSprite.setVisible(false);
-    this.hintSprite.stop();
-  }
-
-  private markInteracted() {
-    if (this.hintCompleted) return;
-    this.hintCompleted = true;
-    this.disarmHint();
-    if (this.hintSprite) {
-      this.hintSprite.destroy();
-      this.hintSprite = null;
-    }
-  }
-
   private showDialog() {
     this.scene.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, [
       this.dialogMessage,
@@ -293,11 +181,5 @@ export class InteractionComponent {
       offKeyDown(this.scene, key, this.handleInteract);
     }
     this.promptContainer.destroy();
-
-    this.disarmHint();
-    if (this.hintSprite) {
-      this.hintSprite.destroy();
-      this.hintSprite = null;
-    }
   }
 }

@@ -26,7 +26,7 @@ import { AUDIO_SETTINGS_KEY, DEFAULT_AUDIO_SETTINGS } from "./types";
  * AudioManager.init(scene);
  *
  * // Play sounds
- * AudioManager.playSfx("sfx.clue.inspect");
+ * AudioManager.playSfx("sfx.object.drop");
  * AudioManager.playMusic("music.level_1.main");
  *
  * // Control volume

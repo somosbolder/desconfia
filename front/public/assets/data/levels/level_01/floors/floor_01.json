@@ -16,6 +16,7 @@
   "repairSolvedClues": [
     "Maria: Pedido no lugar! Agora sei o quê, para quem e como. A atualização para a diretoria saiu em cinco linhas, só com o que está nas fontes.",
     "Maria: Sem jeitinho dessa vez. Foi jeito mesmo.",
+    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
     "Maria: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
     "Maria: Suba para o próximo andar. O terminal de Evidência espera por você lá."
   ],
@@ -30,7 +31,8 @@
         "Maria: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra."
+        "Maria: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
+        "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
       ]
     },
     {
@@ -40,7 +42,8 @@
         "Maria: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado."
+        "Maria: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
+        "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
       ]
     },
     {
@@ -50,7 +53,8 @@
         "Maria: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto."
+        "Maria: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
+        "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
       ]
     }
   ]

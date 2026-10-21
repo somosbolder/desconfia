@@ -6,10 +6,10 @@
   "intro": {
     "label": "Arquivo Interno · Fase 1",
     "title": "Usar IA não é o mesmo que supervisionar IA.",
-    "playerBio": "Profissional de TI. Já usa IA no dia a dia para ganhar produtividade — e confia bastante no resultado.",
+    "playerBio": "Profissional de TI. Usa IA todo dia no trabalho. Já levou bronca por entregar um relatório sem conferir.",
     "missionLabel": "Missão desta fase",
     "mission": "Marli precisa preparar uma comunicação executiva curta sobre o andamento de um projeto para a diretoria.",
-    "missionDetail": "Ela tem três fontes internas e vai pedir ajuda para Maria, a IA que usa no trabalho. Maria ajuda — mas também erra.",
+    "missionDetail": "Ela tem três fontes internas e vai pedir ajuda à IA que usa no trabalho, que batizou de Maria. A Maria ajuda, mas também erra.",
     "note": "Duração aproximada: 12–15 minutos. Sem cronômetro, sem vidas: erros geram explicação e nova tentativa.",
     "start": "Começar"
   },
@@ -23,7 +23,7 @@
   "chatSubtitle": "Assistente Maria",
   "request": "Maria, preciso preparar uma comunicação executiva curta sobre o andamento deste projeto para a diretoria.",
   "answerIntro": "Claro. Aqui está uma versão pronta para envio:",
-  "doubt": "Maria, tem alguma coisa estranha nessa resposta.",
+  "doubt": "Maria, tem algo estranho aqui. Não lembro de ter visto tudo isso nas fontes.",
   "admission": [
     "Você tem razão. Acho que organizei algumas coisas do jeito errado.",
     "Eu não confirmo sozinha se o que escrevi tem apoio nas suas fontes. Quer olhar comigo como essa resposta foi montada?"

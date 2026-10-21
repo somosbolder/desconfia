@@ -177,12 +177,33 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.moving = true;
     this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
       this.teleportTo(x, y);
-      this.faceThePlayer();
-      this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
-        this.moving = false;
-        this.appeared = true;
-        this.play(NPC_ANIMS.IDLE.key);
-      });
+      this.playAppear(move);
+    });
+  }
+
+  /** Hides until `appear`, so the player sees it show up. */
+  public hide() {
+    this.setVisible(false);
+  }
+
+  /**
+   * Shows up where it stands, with the appear animation. Does nothing
+   * when it is already visible.
+   */
+  public appear() {
+    if (this.visible) return;
+    this.setVisible(true);
+    this.playAppear(++this.moveId);
+  }
+
+  /** Plays the appear animation. The NPC answers again once it ends. */
+  private playAppear(move: number) {
+    this.moving = true;
+    this.faceThePlayer();
+    this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
+      this.moving = false;
+      this.appeared = true;
+      this.play(NPC_ANIMS.IDLE.key);
     });
   }
 

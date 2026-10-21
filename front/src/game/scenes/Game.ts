@@ -598,7 +598,10 @@ export class Game extends Scene implements GameDataAccessor {
     });
 
     this.analyticsSystem = new AnalyticsSystem(this);
-    this.analyticsSystem.track(GameEventType.GAME_STARTED);
+    this.analyticsSystem.trackGameStarted(
+      this.levelId,
+      this.levelDef.levelNumber,
+    );
     this.analyticsSystem.setupAbandonmentTracking();
 
     void this.persistenceBridge.initializeProgression();
@@ -626,11 +629,6 @@ export class Game extends Scene implements GameDataAccessor {
       this.progressionManager?.removeAllListeners(
         ProgressionEvents.PROGRESSION_UPDATED,
       );
-    });
-
-    posthog.capture("game_started", {
-      level_id: this.levelId,
-      level_number: this.levelDef.levelNumber,
     });
 
     this.mechanicsManager = new MechanicsManager();
@@ -1236,25 +1234,11 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = true;
     const payload = this.scoreManager.getPayload();
 
-    this.analyticsSystem.trackLevelEvent(
-      GameEventType.LEVEL_COMPLETED,
+    this.analyticsSystem.trackLevelCompleted(
       this.levelId,
-      {
-        levelNumber: this.levelDef.levelNumber,
-        score: payload.totalQuarters,
-        stars: payload.totalStars,
-        rating: payload.rating,
-      },
+      this.levelDef.levelNumber,
+      payload,
     );
-
-    posthog.capture("level_completed", {
-      level_id: this.levelId,
-      level_number: this.levelDef.levelNumber,
-      score: payload.totalQuarters,
-      stars: payload.totalStars,
-      rating: payload.rating,
-      time_spent_ms: Date.now() - new Date(payload.startedAt).getTime(),
-    });
 
     void this.persistenceBridge.submitScore();
 

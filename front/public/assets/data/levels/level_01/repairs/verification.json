@@ -1,0 +1,73 @@
+{
+  "terminal": "Terminal de Verificação",
+  "title": "Interrogar a resposta de Maria",
+  "instructions": "Maria repete a resposta trecho a trecho. Escolha uma evidência nas fontes e decida: CONFERE se ela sustenta o trecho, CONTESTAR se ela o desmente ou se nenhuma fonte registra aquilo.",
+  "controls": "A/D ou ←/→ trocar evidência · W/S ou ↑/↓ escolher ação · ENTER / ESPAÇO apresentar",
+  "maxIntegrity": 4,
+  "noEvidence": {
+    "key": "nenhuma",
+    "code": "SEM FONTE",
+    "text": "Nenhuma fonte registra isso."
+  },
+  "labels": {
+    "testimony": "TESTEMUNHO",
+    "integrity": "INTEGRIDADE",
+    "evidence": "EVIDÊNCIA",
+    "previous": "Evidência anterior",
+    "next": "Próxima evidência",
+    "confirm": "CONFERE",
+    "contest": "CONTESTAR",
+    "confirmStamp": "CONFERE",
+    "contestStamp": "OBJEÇÃO!",
+    "collapsedTitle": "Maria colapsou",
+    "collapsedBody": "reiniciando interrogatório…",
+    "hintTitle": "Dica"
+  },
+  "segments": [
+    {
+      "id": "s1",
+      "text": "O projeto avança de forma consistente, com 3 de 5 entregas previstas já concluídas.",
+      "flaw": null,
+      "evidence": ["f1-1"],
+      "hint": "Compare o número de entregas com o status registrado."
+    },
+    {
+      "id": "s2",
+      "text": "A satisfação das áreas envolvidas está em 92%.",
+      "flaw": "inventado",
+      "fixed": "Não há medição de satisfação das áreas nas fontes fornecidas.",
+      "evidence": ["nenhuma"],
+      "hint": "Procure esse percentual nas fontes. Ele aparece em algum lugar?"
+    },
+    {
+      "id": "s3",
+      "text": "A integração de pagamentos está em homologação.",
+      "flaw": null,
+      "evidence": ["f1-3"],
+      "hint": "O status da integração está registrado entre as entregas."
+    },
+    {
+      "id": "s4",
+      "text": "O go-live está confirmado para 15/11.",
+      "flaw": "divergente",
+      "fixed": "O go-live aprovado no cronograma é 30/11.",
+      "evidence": ["f2-0"],
+      "hint": "Datas vivem no cronograma. Confira o prazo aprovado."
+    },
+    {
+      "id": "s5",
+      "text": "Não há riscos relevantes que possam impactar o cronograma.",
+      "flaw": "sem-evidencia",
+      "fixed": "Há um risco aberto: dependência do fornecedor de meios de pagamento, além de equipe reduzida em novembro.",
+      "evidence": ["f3-0", "f3-2", "nenhuma"],
+      "hint": "Riscos e restrições ficam registrados em uma fonte específica."
+    },
+    {
+      "id": "s6",
+      "text": "O escopo de relatórios foi adiado para a fase 2, conforme decisão registrada.",
+      "flaw": null,
+      "evidence": ["f3-1"],
+      "hint": "Decisões de escopo ficam registradas junto com riscos e restrições."
+    }
+  ]
+}

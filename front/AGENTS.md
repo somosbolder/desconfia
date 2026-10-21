@@ -38,9 +38,9 @@ front/src/
 │   ├── PhaserGame.tsx      # Phaser bootstrap component
 │   └── ...
 ├── lib/                    # Utilities and business logic
-│   ├── api/                # Axios client with guest and PostHog headers
 │   ├── persistence/        # Guest persistence in localStorage
-│   ├── posthog/            # PostHog bootstrap context
+│   ├── posthog/            # PostHog ready context
+│   ├── badgeCatalog.ts     # Badge catalog, bundled with the front
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
 │   └── theme.ts            # MUI theme configuration
@@ -77,7 +77,7 @@ front/src/
 ### Phaser Integration
 
 - Phaser game logic lives **exclusively** in `/front/src/game/`. Never import Phaser into React components outside the `PhaserGame` bootstrap.
-- The React shell (`PhaserGame.tsx`) waits for the PostHog bootstrap, creates the Phaser instance with the guest id, and forwards API calls.
+- The React shell (`PhaserGame.tsx`) waits for PostHog to start, then creates the Phaser instance with the guest id.
 - Game-to-React communication uses **two parallel channels**: the shared `EventBus` (for event-driven consumers) and a direct Zustand store write via `useGameUIStore.getState().set*()` (for time-sensitive state that must survive React mount-timing races caused by Turbopack module isolation). Phaser scenes that expose UI state must write to **both**.
 - Phaser scenes may read from the Zustand store via `useGameUIStore.getState()` at scene start to seed initial state (e.g., reading `progression.completedLevels` when re-entering the map after a completed level).
 - Scene transitions, asset loading, and game state are managed inside Phaser scenes, not React.
@@ -97,12 +97,11 @@ front/src/
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
 
-### API Client
+### Analytics
 
-- Use the Axios instance from `lib/api/client.ts` for all HTTP requests.
-- The client sends the `x-guest-id` header and the PostHog session headers.
-- Define API functions next to their domain in `lib/` (e.g., `badgesApi.ts`, `analyticsApi.ts`).
-- Use Zod schemas for runtime validation of API responses where possible.
+- DesconfIA has no back end. Game events go straight from the browser to PostHog.
+- Send game events with `posthog.capture`, under the `GameEventType` name, through `AnalyticsSystem` where a scene has one.
+- PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
 
 ### Testing
 
@@ -120,12 +119,10 @@ front/src/
 3. Register the scene in `front/src/game/main.ts`
 4. Add scene name to `front/src/game/constants/SceneNames.ts`
 
-### Adding a New API Endpoint Consumer
+### Adding a New Game Event
 
-1. Add the endpoint function to the appropriate `lib/api/*.ts` file
-2. Define TypeScript interfaces for request/response
-3. Handle errors at the call site, as `lib/analyticsApi.ts` does
-4. Update `lib/env.ts` if new env vars are needed (ask first)
+1. Add the event to `GameEventType` in `front/src/game/types/AnalyticsTypes.ts`
+2. Send it with `AnalyticsSystem.track`, or `posthog.capture` where no `AnalyticsSystem` exists
 
 ## Implementing from Figma (MCP)
 

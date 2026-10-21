@@ -4,6 +4,8 @@ import { EventBus } from "../../shared/events/event-bus";
 import type { IntroConfig } from "../../ui/intro/types";
 import { AudioManager, loadGlobalAudio, loadLevelAudio } from "../audio";
 import { SceneNames } from "../constants/SceneNames";
+import { DEV_START_LEVEL_ID, hasDevStartFloor } from "../data/devStart";
+import { START_LEVEL_ID } from "../data/LevelConfig";
 
 /**
  * LevelCinematic - Triggers the React-based comic cinematic introduction
@@ -19,7 +21,7 @@ import { SceneNames } from "../constants/SceneNames";
  * All the visual rendering is handled by React components in `front/src/ui/intro/`.
  */
 export class LevelCinematic extends Scene {
-  private levelId: string = "level_01";
+  private levelId: string = START_LEVEL_ID;
   private introConfig: IntroConfig | null = null;
   private introConfigCacheKey: string = "";
   private unsubIntroComplete?: () => void;
@@ -31,6 +33,8 @@ export class LevelCinematic extends Scene {
   init(data?: { levelId: string }) {
     if (data?.levelId) {
       this.levelId = data.levelId;
+    } else if (hasDevStartFloor()) {
+      this.levelId = DEV_START_LEVEL_ID;
     }
     this.introConfig = null;
     this.introConfigCacheKey = `intro_config:${this.levelId}`;

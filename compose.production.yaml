@@ -1,15 +1,9 @@
 # Required environment variables for this stack:
-#   DATABASE_URL              - PostgreSQL connection string
-#   POSTGRES_USER             - PostgreSQL username
-#   POSTGRES_PASSWORD         - PostgreSQL password
-#   POSTGRES_DB               - PostgreSQL database name
 #   CLOUDFLARE_TUNNEL_TOKEN   - Cloudflare Tunnel token
 #
 # Optional environment variables:
 #   FRONTEND_PORT             - Frontend port (default: 3000)
-#   BACKEND_PORT              - Backend port (default: 3001)
-#   FRONTEND_URL              - Frontend URL
-#   FRONTEND_API_URL          - Public API URL exposed to frontend
+#   NGINX_PORT                - Host port for nginx, on 127.0.0.1 only (default: 84)
 #
 # You can set them in a .env file in the project root.
 
@@ -22,7 +16,6 @@ services:
       - nginx
     networks:
       - frontend
-      - backend
     deploy:
       resources:
         limits:
@@ -40,10 +33,11 @@ services:
         - NGINX_CONFIG=nginx.production.conf
     environment:
       - FRONTEND_PORT=${FRONTEND_PORT:-3000}
-      - BACKEND_PORT=${BACKEND_PORT:-3001}
-    image: iss-nginx:latest
+    image: desconfia-nginx:latest
+    # Bound to localhost: cloudflared reaches nginx over the frontend network,
+    # and a public port would expose the site by IP, bypassing the tunnel.
     ports:
-      - "${NGINX_PORT:-81}:80"
+      - "127.0.0.1:${NGINX_PORT:-84}:80"
     restart: unless-stopped
     healthcheck:
       test:
@@ -61,11 +55,8 @@ services:
     depends_on:
       front:
         condition: service_healthy
-      back:
-        condition: service_healthy
     networks:
       - frontend
-      - backend
     deploy:
       resources:
         limits:
@@ -76,7 +67,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/bolder42/iss-front:${IMAGE_TAG:-master}
+    image: ghcr.io/bolder42/desconfia-front:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -84,7 +75,6 @@ services:
       - NEXT_PUBLIC_ENV=production
       - HOSTNAME=0.0.0.0
       - PORT=${FRONTEND_PORT:-3000}
-      - NEXT_PUBLIC_API_URL=${FRONTEND_API_URL}
       - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
       - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST:-https://us.i.posthog.com}
       - RESPONSIVEVOICE_API_KEY=${RESPONSIVEVOICE_API_KEY:-}
@@ -101,12 +91,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-    depends_on:
-      back:
-        condition: service_healthy
     networks:
       - frontend
-      - backend
     deploy:
       resources:
         limits:
@@ -115,73 +101,6 @@ services:
         reservations:
           cpus: "0.25"
           memory: 256M
-
-  back:
-    image: ghcr.io/bolder42/iss-back:${IMAGE_TAG:-master}
-    pull_policy: always
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - BACKEND_PORT=${BACKEND_PORT:-3001}
-      - DATABASE_URL=${DATABASE_URL}
-      - FRONTEND_URL=${FRONTEND_URL}
-      - POSTHOG_API_KEY=${POSTHOG_API_KEY}
-      - POSTHOG_HOST=${POSTHOG_HOST:-https://us.i.posthog.com}
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "wget",
-          "--quiet",
-          "--tries=1",
-          "--spider",
-          "http://localhost:${BACKEND_PORT:-3001}/api/v1/health",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - backend
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 512M
-        reservations:
-          cpus: "0.25"
-          memory: 256M
-
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-template}
-    restart: unless-stopped
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks:
-      - backend
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 512M
-        reservations:
-          cpus: "0.25"
-          memory: 256M
-
-volumes:
-  postgres_data:
 
 networks:
   frontend:
-  backend:

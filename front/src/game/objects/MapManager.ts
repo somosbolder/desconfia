@@ -24,8 +24,6 @@ export namespace MapManager {
           obj.y !== undefined
         ) {
           const properties = obj.properties as TiledProperty[] | undefined;
-          const missionId = properties?.find((p) => p.name === "missionId")
-            ?.value as string | undefined;
           const contentId = (properties?.find((p) => p.name === "contentId")
             ?.value || obj.name) as string | undefined;
 
@@ -38,24 +36,7 @@ export namespace MapManager {
           if (contentId && contentJson?.npcs?.[contentId]) {
             const npcData = contentJson.npcs[contentId];
             if (npcData.dialogues) {
-              const finalPosX = properties?.find(
-                (p) => p.name === "finalPositionX",
-              )?.value as number | undefined;
-              const finalPosY = properties?.find(
-                (p) => p.name === "finalPositionY",
-              )?.value as number | undefined;
-
-              config = {
-                name: npcData.name,
-                missionId: npcData.missionId || missionId || "unknown",
-                dialogues: npcData.dialogues,
-                spawnX: obj.x * scale,
-                spawnY: obj.y * scale,
-                finalPosition:
-                  finalPosX !== undefined && finalPosY !== undefined
-                    ? { x: finalPosX * scale, y: finalPosY * scale }
-                    : undefined,
-              };
+              config = { name: npcData.name, dialogues: npcData.dialogues };
             }
           }
 
@@ -63,9 +44,9 @@ export namespace MapManager {
             const npc = new Npc(scene, obj.x * scale, obj.y * scale, config);
             npc.setFlipX(flipX);
             npcs.push(npc);
-          } else if (missionId) {
+          } else {
             console.warn(
-              `[MapManager] NPC at (${obj.x}, ${obj.y}) has invalid or missing JSON data for missionId: ${missionId}`,
+              `[MapManager] NPC "${contentId}" at (${obj.x}, ${obj.y}) has no entry with dialogues in the level's npcs.json`,
             );
           }
         }
@@ -92,6 +73,7 @@ export namespace MapManager {
           const properties = obj.properties as TiledProperty[] | undefined;
           const pairIDProp = properties?.find((p) => p.name === "pairID");
           const pairID = pairIDProp ? pairIDProp.value : undefined;
+          const floor = properties?.find((p) => p.name === "floor")?.value;
 
           if (pairID !== undefined) {
             const width = (obj.width || 16) * scale;
@@ -108,6 +90,7 @@ export namespace MapManager {
               height,
               pairID as string | number,
             );
+            if (typeof floor === "number") portal.floor = floor;
             portals.push(portal);
           }
         }

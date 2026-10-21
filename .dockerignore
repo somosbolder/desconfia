@@ -1,10 +1,8 @@
 # deps
 node_modules
 front/node_modules
-back/node_modules
 .turbo
 front/.next
-back/dist
 coverage
 
 # git / editor / tooling

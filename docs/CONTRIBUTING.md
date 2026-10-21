@@ -9,6 +9,7 @@ Para as regras de colaboração com agentes de IA, veja o [AGENTS.md](../AGENTS.
 - [Idioma](#idioma)
 - [Escrita](#escrita)
 - [Documentação](#documentação)
+  - [Documentação no PR](#documentação-no-pr)
 - [Fluxo de desenvolvimento](#fluxo-de-desenvolvimento)
   - [1. Criação de branch](#1-criação-de-branch)
   - [2. Alterações](#2-alterações)
@@ -51,10 +52,11 @@ Vale para issues, comentários, PRs, documentos em `docs/` e documentos no Drive
 - **Uma ideia por frase.** Corte parágrafos de contexto que não mudam o que alguém vai fazer
 - **Decisões juntas.** Num documento com decisões pendentes, todas ficam numa única seção "Decisões em aberto", com as opções de cada uma
 - **Nada vago.** Cada item precisa ser verificável por quem lê. "Melhorar a UI" e "task bem definida" não dizem o que fazer
+- **Nome do jogo.** Escreva DesconfIA, com "IA" em maiúsculas. Em nome de branch, slug, pacote, imagem e outros identificadores, o nome vai em minúsculas: `desconfia`. O prefixo `[ISS-26]` dos documentos do Drive e o nome do ISS Board continuam como estão
 
 ## Documentação
 
-A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o ISS como produto.
+A documentação oficial do DesconfIA fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
 
 - **Documento novo nasce no Drive.** Produto, design, pesquisa, planejamento e cerimônias são escritos primeiro no Drive, na pasta do assunto. Entregas de task vão para a pasta Delivery com o nome `[ISS-26][Task N] Título`
 - **O espelho vem depois.** Um documento do Drive ganha espelho em `docs/` quando afeta o código ou o produto. Pesquisa bruta, atas e cerimônias ficam só no Drive
@@ -63,13 +65,65 @@ A documentação oficial do ISS fica no Google Drive, na pasta [[ISS-26] Projeto
 - **Documentos sobre o código nascem no repositório.** Stack, arquitetura, CONTRIBUTING e AGENTS não têm original no Drive
 - **Todo documento aparece no [INDEX](./INDEX.md)**, com o link do original no Drive
 
+### Documentação no PR
+
+Todo PR que muda o comportamento do código atualiza a documentação afetada no mesmo PR. Para decidir, pergunte: depois do merge, quem ler a documentação vai encontrar algo diferente do código? Se sim, a documentação muda no mesmo PR.
+
+| Precisa de documentação | Não precisa |
+|---|---|
+| Comando, variável de ambiente, porta ou workflow novo, renomeado ou removido | Fix que faz o código seguir a documentação |
+| Pasta, módulo ou fronteira nova, como uma cena ou um sistema | Refatoração sem mudança de comportamento |
+| Evento do PostHog novo, renomeado ou com propriedade nova | PR só de teste |
+| Mudança no formato do conteúdo das fases | Formatação e lint |
+| Dependência nova ou versão major | Fix de algo que a documentação não descreve |
+| Fix em que a documentação estava errada, não o código | |
+
+O check `Docs policy` falha quando o PR muda `front/src`, `front/public/assets/data`, `nginx/`, `compose.*.yaml`, `Makefile`, `.env.example`, `package.json`, `front/package.json` ou `.github/workflows` e não muda `docs/`, `README.md`, `AGENTS.md` nem `front/AGENTS.md`. O check não avalia o conteúdo. Ele só exige que a decisão fique escrita no PR, e quem revisa confere.
+
+O check não roda a regra em dois casos:
+
+- PR com título `refactor`, `test` ou `style`, porque esses tipos não mudam comportamento
+- PR que muda só arquivos `*.test.ts` ou `*.test.tsx`
+
+Quando a mudança não afeta nenhum documento, ou o documento afetado fica no Drive, o corpo do PR diz isso numa linha própria:
+
+- `Documentação: não se aplica, porque` seguido do motivo
+- `Documentação: atualizada no Drive,` seguido do link
+
+O documento que cobre cada parte do código:
+
+| Área | Documento |
+|---|---|
+| `front/src/game`, cenas, sistemas e objetos do Phaser | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
+| `front/src/ui`, `front/src/components` e `front/src/app` | [arquitetura.md](./tecnico/arquitetura.md), seções Estrutura e Fronteiras, e [front/AGENTS.md](../front/AGENTS.md) |
+| `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do DesconfIA |
+| Eventos do PostHog | [front/AGENTS.md](../front/AGENTS.md), seção Analytics, e [primeira-fase.md](./produto/primeira-fase.md) |
+| `package.json` e `front/package.json`, versões e dependências | [stack.md](./tecnico/stack.md) |
+| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [README](../README.md), seções Rodar com Docker e Deploy |
+| `.github/workflows`, CI e CD | [README](../README.md), seções Verificações do CI e Deploy, e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
+| Branches, commits, PRs e issues | Este CONTRIBUTING e o [AGENTS.md](../AGENTS.md) |
+
 ## Fluxo de desenvolvimento
 
 ### 1. Criação de branch
 
-Crie branches curtas a partir da `main`, com nomes descritivos:
+O repositório tem duas branches fixas:
+
+| Branch | Papel | Recebe PR de |
+|---|---|---|
+| `develop` | Branch padrão, onde o trabalho do dia a dia entra | Qualquer branch de trabalho, e da `main` no back-merge |
+| `main` | Versão de produção | Só da `develop`, de `release/*` e de `hotfix/*` |
+
+Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
+
+O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
+
+Crie branches curtas a partir da `develop`, com nomes descritivos:
 
 ```bash
+git checkout develop
+git pull
+
 # Funcionalidade
 git checkout -b feat/42-inventario-de-pistas
 
@@ -90,6 +144,12 @@ Convenções de nome:
 - `docs/<descricao>` para documentação
 - `chore/<descricao>` para manutenção
 - `refactor/<descricao>` para refatoração
+- `test/<descricao>` para testes
+- `style/<descricao>` para formatação
+- `release/vX.Y.Z` para preparar uma release
+- `hotfix/vX.Y.Z` para correção urgente em produção
+
+O nome usa só letras minúsculas sem acento, números, ponto, hífen e sublinhado depois da barra. Nomes gerados por ferramenta, como `claude/...`, são renomeados antes do push.
 
 ### 2. Alterações
 
@@ -132,38 +192,18 @@ chore(ci): adiciona relatório de cobertura de testes
 
 ### 4. Pull requests
 
-1. Faça rebase na `main` antes de pedir revisão, porque outros PRs podem entrar enquanto o seu está aberto
+1. Faça rebase na `develop` antes de pedir revisão, porque outros PRs podem entrar enquanto o seu está aberto
 2. Faça push da branch
-3. Abra o PR para a `main`. O título segue o mesmo formato do commit. O corpo precisa ter:
+3. Abra o PR para a `develop`. O título segue o mesmo formato do commit. O corpo precisa ter:
    - Uma seção `## Por quê` explicando o problema que existia antes
    - `Closes #N` para a issue que o PR resolve (também vale `Fixes` ou `Resolves`; use `Relacionado a #N` para vincular sem fechar)
    - Se um agente de IA contribuiu, a primeira linha do corpo é `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>`. Vale também para issues. Commits nunca mencionam IA (ver [AGENTS.md](../AGENTS.md#ai-disclosure))
-4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`, os mesmos passos do `make check`
+4. Garanta que o CI passa. Ele roda `typecheck`, `lint`, `build` e `test`
 5. Peça revisão ao time
 6. Responda aos comentários e atualize o PR
-7. Faça o merge com "Squash and merge" ou "Rebase and merge"
+7. Faça o merge com "Squash and merge" ou "Rebase and merge". PR de `release/*` ou `hotfix/*` para a `main` e o back-merge da `main` para a `develop` usam "Create a merge commit", para a tag da release apontar para o commit que vai para produção
 
-O repositório não tem template de PR. Sugestão de corpo, apagando as seções que não se aplicam:
-
-```markdown
-## Por quê
-
-O problema que existia antes deste PR.
-
-## O que muda
-
-- Comportamento novo ou corrigido, do ponto de vista de quem usa
-
-## Como testar
-
-1. Passo que o revisor segue para ver a mudança funcionando
-
-## Demo
-
-Vídeo ou prints de antes e depois, só para mudança visível.
-
-Closes #N
-```
+O template em `.github/pull_request_template.md` já traz as seções do corpo: Por quê, O que muda, Como testar, Demo e Documentação. Apague as que não se aplicam.
 
 ### 5. Depois do merge
 
@@ -193,7 +233,6 @@ Um card leva a label da área que ele toca e, quando couber, a label do tipo de 
 | Label | Quando usar |
 |---|---|
 | `front` | Muda o Next.js, o React ou o Phaser em `front/` |
-| `back` | Muda o NestJS em `back/` |
 | `infra` | Muda Docker, Compose, nginx, CI, CD ou deploy |
 | `observability` | Muda logs, health checks, monitoramento ou a marcação de ambiente |
 | `analytics` | Muda eventos de jogo ou a integração com o PostHog |
@@ -260,7 +299,7 @@ Todo PR mergeado aparece em um card do board, na coluna de linked PRs.
 - Testes novos para comportamento novo
 - Revisão aprovada
 - Se a mudança é visível: demo (vídeo ou prints de antes e depois) no PR e aprovação de design/produto quando fizer sentido
-- Documentação atualizada quando o comportamento documentado mudou
+- Documentação atualizada quando o comportamento documentado mudou, como pede a seção [Documentação no PR](#documentação-no-pr)
 - PR mergeado e branch apagada
 
 Código mergeado com documentação desatualizada não está pronto.

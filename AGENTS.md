@@ -17,27 +17,22 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 ## Commands
 
-The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS). Skills for Phaser 4, Next.js and NestJS are in `.agents/skills/`.
+The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4). Skills for Phaser 4 and Next.js are in `.agents/skills/`. DesconfIA has no back end.
 
-Run these before opening a PR. They are the same steps CI runs on every PR:
+CI runs `typecheck`, `lint`, `build` and `test` on every PR, on the self-hosted runner. A PR needs green CI. There is no local check to run before opening it.
 
-```bash
-npm ci
-make check
-```
-
-`make check` runs `typecheck`, `lint`, `build` and `test`, in this order.
-
-Local environment: `cp .env.example .env`, `make up`, then `make db-migrate`. The game opens at http://localhost. See the [README](./README.md) for details.
+Local environment: `cp .env.example .env`, then `make up`. The game opens at http://localhost. See the [README](./README.md) for details.
 ## Writing
 
 Every issue, comment, PR, and document an agent writes, in the repository or in Drive, follows the [Escrita](./docs/CONTRIBUTING.md#escrita) rules: neutral tone, no em dashes, no parentheses, one idea per sentence, pending decisions in a single section, and nothing that cannot be verified. Definition of Ready items follow [Definition of Ready](./docs/CONTRIBUTING.md#definition-of-ready).
+
+The game is called DesconfIA. Write it with "IA" in capitals in text, and as lowercase `desconfia` in branch names, slugs, packages, images, and other identifiers.
 
 Before posting, reread the body and cut anything a reader does not need to act on.
 
 ## Documentation Source
 
-The official documentation lives in Google Drive. The repository is a mirror focused on the codebase and on what matters to ISS as a product. Every new product, design, or planning document is written in Drive first, then mirrored in `docs/` if it affects code or product. Follow [Documentação](./docs/CONTRIBUTING.md#documentação).
+The official documentation lives in Google Drive. The repository is a mirror focused on the codebase and on what matters to DesconfIA as a product. Every new product, design, or planning document is written in Drive first, then mirrored in `docs/` if it affects code or product. Follow [Documentação](./docs/CONTRIBUTING.md#documentação).
 
 ## Ownership of the Diff
 
@@ -102,7 +97,7 @@ Nothing else about AI goes in the body.
 
 ### Branch Strategy
 
-1. Create short-lived branches from `main`:
+1. Create short-lived branches from `develop`, the default branch. Pull requests target `develop`. `main` only takes pull requests from `develop`, `release/*` and `hotfix/*`, and the `Branch policy` check enforces it:
 
    ```bash
    git checkout -b docs/readme-improvements
@@ -148,7 +143,7 @@ When working with agents:
 ### Code Quality
 
 - PRs require green CI before merge
-- No force pushes to `main`
+- No force pushes to `develop` or `main`
 
 ## Escalation Paths
 

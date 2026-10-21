@@ -1,52 +1,73 @@
 import * as Phaser from "phaser";
-import posthog from "posthog-js";
 
-import { GameEvents } from "../constants/GameEvents";
+import type { IPlayerState } from "../types/EntityTypes";
 import type { NpcDialogues } from "../types/GameDataTypes";
 import { InteractionComponent } from "./InteractionComponent";
 import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS } from "./NpcConfig";
-import { type QuestManager, QuestStatus } from "./QuestManager";
 
 export interface NpcConfig {
-  missionId: string;
   dialogues: NpcDialogues;
   name?: string;
-  spawnX?: number;
-  spawnY?: number;
-  /** World-space position the NPC teleports to after a floor/mission is completed. */
-  finalPosition?: { x: number; y: number };
 }
 
+/**
+ * A character on the map. It only knows how to move between spots and be
+ * talked to; what it says, and where it stands, comes from whoever sets
+ * its talk handler.
+ */
 export class Npc extends Phaser.Physics.Arcade.Sprite {
   interaction: InteractionComponent;
-  private questManager: QuestManager | null = null;
   private exclamationIcon: Phaser.GameObjects.Image;
-  private missionAccepted: boolean = false;
   private config: NpcConfig;
-  private autoIntroPlayed: boolean = false;
   private player: Phaser.Physics.Arcade.Sprite | null = null;
+  private talkHandler: (() => void) | null = null;
+  /** Talks on its own the next time the player comes in reach. */
+  private autoTalk = false;
+  /** Lines the player has not heard yet, which show the exclamation. */
+  private news = false;
+  /** Playing the disappear and appear animations of a move. */
+  private moving = false;
+  /** Counts moves, so a move that a newer one replaced stops midway. */
+  private moveId = 0;
 
   static preload(scene: Phaser.Scene) {
-    scene.load.spritesheet(
-      NPC_ASSETS.IDLE_SPRITESHEET.key,
-      NPC_ASSETS.IDLE_SPRITESHEET.path,
-      {
-        frameWidth: NPC_ASSETS.IDLE_SPRITESHEET.frameWidth,
-        frameHeight: NPC_ASSETS.IDLE_SPRITESHEET.frameHeight,
-      },
-    );
+    for (const sheet of [
+      NPC_ASSETS.IDLE_SPRITESHEET,
+      NPC_ASSETS.APPEAR_SPRITESHEET,
+    ]) {
+      scene.load.spritesheet(sheet.key, sheet.path, {
+        frameWidth: sheet.frameWidth,
+        frameHeight: sheet.frameHeight,
+      });
+    }
   }
 
   static createAnims(scene: Phaser.Scene) {
     if (!scene.anims.exists(NPC_ANIMS.IDLE.key)) {
       scene.anims.create({
         key: NPC_ANIMS.IDLE.key,
-        frames: scene.anims.generateFrameNumbers(
-          NPC_ANIMS.IDLE.spritesheet as string,
-          { frames: NPC_ANIMS.IDLE.frames as unknown as number[] },
-        ),
+        frames: scene.anims.generateFrameNumbers(NPC_ANIMS.IDLE.spritesheet, {
+          frames: [...NPC_ANIMS.IDLE.frames],
+        }),
         frameRate: NPC_ANIMS.IDLE.frameRate,
         repeat: NPC_ANIMS.IDLE.repeat,
+      });
+    }
+
+    // Without the sheet, the NPC just jumps between spots.
+    const { APPEAR, DISAPPEAR } = NPC_ANIMS;
+    if (!scene.textures.exists(APPEAR.spritesheet)) return;
+    const frames = scene.anims.generateFrameNumbers(APPEAR.spritesheet);
+    for (const [key, animFrames] of [
+      [APPEAR.key, frames],
+      [DISAPPEAR.key, [...frames].reverse()],
+    ] as const) {
+      if (scene.anims.exists(key)) continue;
+      scene.anims.create({
+        key,
+        frames: [...animFrames],
+        frameRate: APPEAR.frameRate,
+        repeat: APPEAR.repeat,
       });
     }
   }
@@ -60,12 +81,15 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
     this.setDepth(20);
     this.setScale(NPC_PHYSICS.SCALE);
+    this.setAlpha(NPC_PHYSICS.ALPHA);
 
     this.play(NPC_ANIMS.IDLE.key);
 
     this.interaction = new InteractionComponent(scene, this, {
       dialogueLines: [],
-      onInteract: () => this.handleInteraction(),
+      onInteract: () => {
+        if (this.isAvailable()) this.talk();
+      },
       gapX: 0,
       gapY: NPC_PHYSICS.INTERACTION_GAP_Y,
       playInteractSound: false, // NPCs don't play "hmm" sound
@@ -74,13 +98,15 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.exclamationIcon = scene.add
       .image(x, y + NPC_PHYSICS.EXCLAMATION_GAP_Y, "exclamation")
       .setScale(4)
-      .setDepth(21);
+      .setDepth(21)
+      .setVisible(false);
 
     this.scene.events.on(Phaser.Scenes.Events.UPDATE, this.update, this);
     this.once(
       Phaser.GameObjects.Events.DESTROY,
       () => {
         this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.update, this);
+        this.exclamationIcon.destroy();
       },
       this,
     );
@@ -90,32 +116,35 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  public getMissionId(): string {
-    return this.config.missionId;
-  }
-
   public getName() {
     return this.config.name || "Mentor";
   }
 
-  public getDialogues() {
-    return this.config.dialogues;
+  /** The NPC's presentation, with its name as the speaker. */
+  public getIntroLines(): string[] {
+    return this.prependName(this.config.dialogues.intro);
   }
 
-  public getSpawnPosition(): { x: number; y: number } | null {
-    if (this.config.spawnX !== undefined && this.config.spawnY !== undefined) {
-      return { x: this.config.spawnX, y: this.config.spawnY };
-    }
-    return null;
+  /** The NPC's farewell at the end of the level, with its name as the speaker. */
+  public getOutroLines(): string[] {
+    return this.prependName(this.config.dialogues.outro ?? []);
   }
 
-  /** Position to teleport to after a floor/mission is completed (from Tiled property). */
-  public getFinalPosition(): { x: number; y: number } | null {
-    return this.config.finalPosition ?? null;
+  public setTalkHandler(handler: () => void) {
+    this.talkHandler = handler;
   }
 
-  setQuestManager(qm: QuestManager) {
-    this.questManager = qm;
+  public setAutoTalk(autoTalk: boolean) {
+    this.autoTalk = autoTalk;
+  }
+
+  public setNews(news: boolean) {
+    this.news = news;
+  }
+
+  /** Visible and not moving, so the player can talk to it. */
+  public isAvailable(): boolean {
+    return this.visible && !this.moving;
   }
 
   /** Move NPC (and related visuals/physics) to new world coordinates */
@@ -134,86 +163,53 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  public prependName(lines: string[]): string[] {
+  /**
+   * Moves to a new spot. The disappear animation plays to the end where
+   * the NPC stands, then the appear animation plays at the new spot. The
+   * NPC only answers after both end.
+   */
+  public moveTo(x: number, y: number) {
+    const move = ++this.moveId;
+    this.moving = true;
+    this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
+      this.teleportTo(x, y);
+      this.faceThePlayer();
+      this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
+        this.moving = false;
+        this.play(NPC_ANIMS.IDLE.key);
+      });
+    });
+  }
+
+  /**
+   * Plays an animation once, then runs `done`. Without the animation, it
+   * runs `done` right away. A newer move cancels `done`.
+   */
+  private playOnce(key: string, move: number, done: () => void) {
+    if (!this.scene.anims.exists(key)) {
+      done();
+      return;
+    }
+    this.play(key);
+    this.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + key, () => {
+      if (move === this.moveId) done();
+    });
+  }
+
+  /** Back to the idle loop, unless it is moving. */
+  public playIdle() {
+    if (!this.moving) this.play(NPC_ANIMS.IDLE.key, true);
+  }
+
+  public prependName(lines: readonly string[]): string[] {
     const name = this.config.name;
-    if (!name) return lines;
+    if (!name) return [...lines];
     return lines.map((line) => `${name}: ${line}`);
   }
 
-  private handleInteraction() {
-    if (!this.questManager) {
-      console.warn("[Npc] QuestManager not found!");
-      return;
-    }
-
+  private talk() {
     this.faceThePlayer();
-
-    const missionId = this.config.missionId;
-    const status = this.questManager.getStatus(missionId);
-
-    posthog.capture("npc_interacted", {
-      npc_id: this.config.name,
-      mission_id: missionId,
-      quest_status: status,
-    });
-
-    const pending = this.questManager.getPendingResult(missionId);
-    if (pending) {
-      this.scene.events.emit(
-        GameEvents.SHOW_DIALOGUE_REQUEST,
-        this.prependName(pending),
-        () => {
-          this.questManager?.clearPendingResult(missionId);
-        },
-        { x: this.x, y: this.y },
-      );
-      return;
-    }
-
-    const lines = this.getDialogueLines(status);
-    if (!lines || lines.length === 0) {
-      this.scene.events.emit(
-        GameEvents.SHOW_DIALOGUE_REQUEST,
-        ["Olá! No momento não tenho nada para dizer."],
-        undefined,
-        { x: this.x, y: this.y },
-      );
-      return;
-    }
-
-    this.scene.events.emit(
-      GameEvents.SHOW_DIALOGUE_REQUEST,
-      this.prependName(lines),
-      () => {
-        this.onDialogueComplete(status);
-      },
-      { x: this.x, y: this.y },
-    );
-  }
-
-  private getDialogueLines(status: QuestStatus): string[] {
-    const d = this.config.dialogues;
-    switch (status) {
-      case QuestStatus.IDLE:
-        return d.intro;
-      case QuestStatus.COLLECTING:
-        return d.collecting;
-      case QuestStatus.COMPLETED:
-        return d.completed;
-      default:
-        return [];
-    }
-  }
-
-  private onDialogueComplete(status: QuestStatus) {
-    const missionId = this.config.missionId;
-
-    if (status === QuestStatus.IDLE) {
-      this.questManager?.setStatus(missionId, QuestStatus.COLLECTING);
-      this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
-      this.missionAccepted = true;
-      if (this.exclamationIcon?.active) this.exclamationIcon.destroy();
-    }
+    this.talkHandler?.();
   }
 
   setPlayerTracking(player: Phaser.Physics.Arcade.Sprite) {
@@ -232,29 +228,20 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   update(_ts: number, _dt: number) {
     this.interaction.update();
 
-    // Auto-play intro dialogue the first time the player comes in range.
-    try {
-      const qm = this.questManager;
-      const status = qm ? qm.getStatus(this.config.missionId) : undefined;
-      if (
-        !this.autoIntroPlayed &&
-        this.interaction.isPromptVisible &&
-        status === QuestStatus.IDLE
-      ) {
-        this.autoIntroPlayed = true;
-        this.handleInteraction();
-      }
-    } catch (e) {
-      console.warn("[Npc] Error in auto intro check:", e);
-      // ignore errors in auto intro check
+    const inReach = this.interaction.isPromptVisible;
+    const player = this.player as unknown as IPlayerState | null;
+    if (
+      this.autoTalk &&
+      inReach &&
+      this.isAvailable() &&
+      player?.isInDialogue === false
+    ) {
+      this.autoTalk = false;
+      this.talk();
     }
 
-    if (
-      !this.missionAccepted &&
-      this.exclamationIcon &&
-      this.exclamationIcon.active
-    ) {
-      this.exclamationIcon.setVisible(!this.interaction.isPromptVisible);
-    }
+    this.exclamationIcon.setVisible(
+      this.news && this.isAvailable() && !inReach,
+    );
   }
 }

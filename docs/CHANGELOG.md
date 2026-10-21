@@ -1,0 +1,25 @@
+# Changelog
+
+As mudanças relevantes de cada release do DesconfIA ficam neste arquivo.
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Semantic Versioning](https://semver.org/lang/pt-BR/). O processo de release está em [VERSIONING.md](./VERSIONING.md).
+
+## [Não lançado]
+
+## [0.1.0] - 2026-10-21
+
+Primeira versão jogável da Fase 1.
+
+### Adicionado
+
+- Escritório como fase inicial, com a conversa com a Maria no computador
+- Arquivo Interno com quatro andares, cada um com um desafio e um reparo: Instrução, Evidência, Verificação e Supervisão
+- Tela de resultado com pontuação, estrelas e rubrica
+- Insígnia da Fase 1, salva no navegador
+
+### Problemas conhecidos
+
+- Os diálogos não abrem fora de HTTPS, na [#208](https://github.com/bolder42/desconfia/issues/208)
+- Os eventos de início do jogo e de conclusão da fase saem duplicados no PostHog, na [#197](https://github.com/bolder42/desconfia/issues/197)
+- Os Fragmentos de Contexto ainda não existem, na [#105](https://github.com/bolder42/desconfia/issues/105)
+- Parte dos sons e ícones ainda vem do gameplate, na [#132](https://github.com/bolder42/desconfia/issues/132)

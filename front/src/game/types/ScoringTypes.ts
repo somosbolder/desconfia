@@ -11,10 +11,14 @@ export type ScoringRatingPTBR =
   | "perfeito";
 
 export interface FloorScore {
-  floorIndex: number; // 0..2
+  floorIndex: number; // 0-based
   errors: number;
-  quartersEarned: 0 | 1 | 2; // 0 = incomplete, 1 = completed with ≥1 error, 2 = completed with 0 errors
+  quartersEarned: number; // 0 = incomplete, then the challenge max minus the errors, at least 1
   completedAt: IsoTimestamp | null;
+  // The floor's repair terminal, scored apart from the floor challenge.
+  repairErrors: number;
+  repairQuarters: number; // 0 = unsolved, then the repair max minus the wrong validations, at least 1
+  repairCompletedAt: IsoTimestamp | null;
 }
 
 export type ScoringEventRecord =
@@ -30,6 +34,13 @@ export type ScoringEventRecord =
       errors: number;
       quartersEarned: number;
       occurredAt: IsoTimestamp;
+    }
+  | {
+      type: "repair-completed";
+      floorIndex: number;
+      errors: number;
+      quartersEarned: number;
+      occurredAt: IsoTimestamp;
     };
 
 export interface ScoringPayload {
@@ -38,7 +49,7 @@ export interface ScoringPayload {
 
   floors: FloorScore[];
 
-  totalQuarters: number; // 0..floorsTotal * 2
+  totalQuarters: number; // 0..the sum of the floors' max quarters
   totalStars: number; // totalQuarters / 4
   rating: ScoringRatingPTBR;
 

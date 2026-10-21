@@ -1,13 +1,24 @@
 import * as Phaser from "phaser";
+import { GameEvents } from "../constants/GameEvents";
 import { Actions } from "../constants/KeyBindings";
+import { resolveFollowOffsetY } from "../utils/CameraFraming";
 import { InteractionComponent } from "./InteractionComponent";
 import type { Player } from "./Player";
 import { PLAYER_ANIMS } from "./PlayerConfig";
+
+/** Keeps a portal shut and says why when the player tries it. */
+export interface PortalLock {
+  isLocked(from: Portal): boolean;
+  onBlocked(from: Portal): void;
+}
 
 export class Portal extends Phaser.GameObjects.Zone {
   interaction: InteractionComponent;
   public pairID: string | number;
   public targetPortal: Portal | null = null;
+  /** Floor the portal stands on, from its Tiled `floor` property. */
+  public floor: number | undefined;
+  private lock: PortalLock | null = null;
   private playerRef: Player | null = null;
   private POSTER_OFFSET = { x: 40, y: 74 };
   /** Amount the player's scale shrinks by while transitioning through a portal. */
@@ -47,6 +58,10 @@ export class Portal extends Phaser.GameObjects.Zone {
     this.interaction.setPlayerTracking(player);
   }
 
+  setLock(lock: PortalLock) {
+    this.lock = lock;
+  }
+
   private handleInteract() {
     const target = this.targetPortal;
     const p = this.playerRef;
@@ -55,9 +70,17 @@ export class Portal extends Phaser.GameObjects.Zone {
       const body = p.body as Phaser.Physics.Arcade.Body | null;
 
       if (!body || !body.blocked.down) return;
-      if (!p.isCarrying && p.getNearbyCarryableItem()) return;
-      if (!p.isCarrying && p.getNearbyDraggableItem()) return;
+      // E grabs or picks up first, so it only counts for those. The portal's
+      // own up key still works with an item lying nearby.
+      if (p.keys.e.isDown) {
+        if (!p.isCarrying && p.getNearbyCarryableItem()) return;
+        if (!p.isCarrying && p.getNearbyDraggableItem()) return;
+      }
       if (p.isInDialogue) return;
+      if (this.lock?.isLocked(this)) {
+        this.lock.onBlocked(this);
+        return;
+      }
 
       p.isInDialogue = true;
       p.setVelocity(0, 0);
@@ -106,7 +129,12 @@ export class Portal extends Phaser.GameObjects.Zone {
             body.reset(target.x - 40, target.y);
           }
 
-          cam.pan(target.x, target.y, 1000, "Sine.easeInOut");
+          cam.pan(
+            target.x,
+            target.y - resolveFollowOffsetY(cam, p),
+            1000,
+            "Sine.easeInOut",
+          );
 
           this.scene.time.delayedCall(1000, () => {
             const frontAnim = p.isCarrying
@@ -151,8 +179,16 @@ export class Portal extends Phaser.GameObjects.Zone {
                 if (body) {
                   body.enable = true;
                 }
-                cam.startFollow(p, true, 0.05, 0.05, -40, 0);
+                cam.startFollow(
+                  p,
+                  true,
+                  0.05,
+                  0.05,
+                  -40,
+                  resolveFollowOffsetY(cam, p),
+                );
                 p.isInDialogue = false;
+                this.scene.events.emit(GameEvents.PORTAL_EXITED, target);
               },
             });
           });

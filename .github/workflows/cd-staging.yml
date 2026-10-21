@@ -8,12 +8,11 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  FRONT_IMAGE: ghcr.io/bolder42/iss-front
-  BACK_IMAGE: ghcr.io/bolder42/iss-back
+  FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
 
 jobs:
   build-and-push:
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     permissions:
       contents: read
       packages: write
@@ -49,25 +48,18 @@ jobs:
           file: ./front/Dockerfile
           push: true
           tags: |
-            ${{ env.FRONT_IMAGE }}:develop-${{ steps.vars.outputs.image_tag }}
+            ${{ env.FRONT_IMAGE }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.FRONT_IMAGE }}:develop
+          # Next.js inlines NEXT_PUBLIC_* at build time, so the staging value
+          # has to be set here. The Dockerfile defaults it to production.
           build-args: |
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
-
-      - name: Build and push back image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./back/Dockerfile
-          push: true
-          tags: |
-            ${{ env.BACK_IMAGE }}:develop-${{ steps.vars.outputs.image_tag }}
-            ${{ env.BACK_IMAGE }}:develop
+            NEXT_PUBLIC_ENV=staging
 
   deploy:
     needs: build-and-push
-    runs-on: [self-hosted, linux, iss]
+    runs-on: [self-hosted, linux, desconfia]
     steps:
       - name: Trigger Coolify staging deploy
         env:
@@ -85,5 +77,6 @@ jobs:
             exit 1
           fi
           echo "Triggering staging deployment with tag: ${{ needs.build-and-push.outputs.image_tag }}"
-          curl -X POST "$COOLIFY_WEBHOOK_URL" \
+          # --fail-with-body fails the step on an HTTP error and prints Coolify's reply.
+          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK_URL" \
             -H "Authorization: Bearer $COOLIFY_TOKEN"

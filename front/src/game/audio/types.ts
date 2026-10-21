@@ -97,7 +97,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
 };
 
 // LocalStorage key for audio settings.
-export const AUDIO_SETTINGS_KEY = "gameplate_audio_settings";
+export const AUDIO_SETTINGS_KEY = "desconfia_audio_settings";
 
 // Audio category for volume control.
 export type AudioCategory = "music" | "sfx";

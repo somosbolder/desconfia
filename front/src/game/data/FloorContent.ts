@@ -1,0 +1,133 @@
+import { z } from "zod";
+
+import type { FloorRubric } from "../objects/ScoreManager";
+
+// Content of a floor puzzle: what Maria says on the floor and the answer
+// her clues point to. A floor without a challenge has no answer, and its
+// terminal powers on as soon as Maria hands the mission out. The text lives in
+// public/assets/data/levels/<level>/floors/*.json; this file only defines
+// the shape.
+
+// Same limit and same "Speaker: text" split as DialoguePanel, which
+// truncates longer lines.
+const MAX_DIALOGUE_LENGTH = 144;
+
+function dialogueContent(line: string): string {
+  const match = line.match(/^([^:]+):\s*(.+)$/);
+  return match ? (match[2] ?? "") : line;
+}
+
+const dialogueLine = z
+  .string()
+  .min(1)
+  .refine((line) => dialogueContent(line).length <= MAX_DIALOGUE_LENGTH, {
+    message: `line text must fit the dialogue's ${MAX_DIALOGUE_LENGTH} characters`,
+  });
+
+export const floorContentSchema = z
+  .object({
+    floor: z.number().int().positive(),
+    /** Tiled name of the placeholder the puzzle powers on, e.g. "PH_1". */
+    terminal: z.string().min(1),
+    /**
+     * Rubric dimension the floor scores. The challenge and the repair are
+     * each worth their quarters without errors, one less per error, and at
+     * least 1 once done. A floor without a challenge scores only its repair.
+     */
+    rubric: z.object({
+      /** Shown on the result panel. */
+      name: z.string().min(1),
+      challengeQuarters: z.number().int().positive().optional(),
+      repairQuarters: z.number().int().positive(),
+    }),
+    /**
+     * What the terminal says while it is still off. A pushable terminal
+     * takes E to be grabbed instead, so its floor needs none.
+     */
+    poweredOffLines: z.array(dialogueLine).min(1).optional(),
+    /**
+     * What Maria says when a portal refuses the player for carrying one of the
+     * floor's batteries. A floor with batteries needs it.
+     */
+    carryingPortalLines: z.array(dialogueLine).min(1).optional(),
+    /** What Maria says by the terminal once it is on. */
+    repairClues: z.array(dialogueLine).min(1).optional(),
+    /** What Maria says once the repair is done. */
+    repairSolvedClues: z.array(dialogueLine).min(1).optional(),
+    /** What a portal up says while the floor's terminal is not repaired. */
+    lockedPortalLines: z.array(dialogueLine).min(1).optional(),
+    /**
+     * What Maria says to hand the mission out on a floor without a
+     * challenge, in place of a variant's clues.
+     */
+    clues: z.array(dialogueLine).min(1).optional(),
+    /**
+     * One variant per switch color or charger mark. A session draws one of
+     * them, and its answer is the right switch or charger. A floor without
+     * variants has no challenge.
+     */
+    variants: z
+      .array(
+        z.object({
+          answer: z.string().min(1),
+          clues: z.array(dialogueLine).min(1),
+          /**
+           * What Maria says first by the terminal, once it powers on,
+           * before the repair clues.
+           */
+          solvedClues: z.array(dialogueLine).min(1).optional(),
+        }),
+      )
+      .min(1)
+      .optional(),
+  })
+  .refine(
+    (c) =>
+      !c.variants ||
+      new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
+    { message: "every variant answer must be unique" },
+  )
+  .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {
+    message: "a floor has either variants or clues",
+  })
+  .refine(
+    (c) =>
+      (c.variants === undefined) === (c.rubric.challengeQuarters === undefined),
+    { message: "only a floor with variants scores a challenge, and it must" },
+  );
+
+export type FloorContent = z.infer<typeof floorContentSchema>;
+export type FloorVariant = NonNullable<FloorContent["variants"]>[number];
+
+/** Whether the floor has a switch or charger to solve before its terminal. */
+export function hasChallenge(content: FloorContent): boolean {
+  return content.variants !== undefined;
+}
+
+/** What the floor is worth, as ScoreManager takes it. */
+export function floorRubric(content: FloorContent): FloorRubric {
+  return {
+    floorIndex: content.floor - 1,
+    name: content.rubric.name,
+    challengeQuarters: content.rubric.challengeQuarters ?? 0,
+    repairQuarters: content.rubric.repairQuarters,
+  };
+}
+
+/**
+ * Validates the raw JSON of a floor puzzle. Returns the issues instead of
+ * throwing, so a broken text file disables the puzzle without crashing the
+ * level.
+ */
+export function parseFloorContent(
+  raw: unknown,
+): { ok: true; content: FloorContent } | { ok: false; errors: string[] } {
+  const result = floorContentSchema.safeParse(raw);
+  if (result.success) return { ok: true, content: result.data };
+  return {
+    ok: false,
+    errors: result.error.issues.map(
+      (issue) => `${issue.path.join(".")} ${issue.message}`,
+    ),
+  };
+}

@@ -1,50 +1,42 @@
 # Arquitetura e estrutura do repositório
 
-> Decisão da spike [#3](https://github.com/bolder42/iss/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
+> Decisão da spike [#3](https://github.com/bolder42/desconfia/issues/3). Data de referência: 25/09/2026. A stack está em [stack.md](./stack.md).
 >
-> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o ISS terá depois da importação da [#32](https://github.com/bolder42/iss/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
+> Base: `Labs-de-Games/gameplate`, commit `8376df17`. Este documento descreve o layout que o DesconfIA terá depois da importação da [#32](https://github.com/bolder42/desconfia/issues/32). Atualize-o no mesmo PR que mudar a estrutura.
 
 ## Decisão
 
-O ISS mantém o monorepo da Rouanet como está: dois workspaces npm (`front` e `back`), orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
+O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/desconfia/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
 
-O código entra no `bolder42/iss` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
+O código entra no `bolder42/desconfia` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
 
 ## Respostas da spike
 
-**P.1. Workspaces separados ou app único?** Separados, como já estão. O front é um app Next.js com o jogo dentro. O back é uma API NestJS. Juntar os dois em um app só exigiria reescrever o que já funciona.
+**P.1. Workspaces separados ou app único?** Na spike, separados, como vieram da Rouanet: o front em Next.js com o jogo dentro e o back em NestJS. Com a saída do back na #116, o repositório ficou com um app só, o front.
 
-**P.2. Qual gerenciador de workspaces?** npm workspaces com Turborepo, que é o que a base usa. O Turborepo roda `dev`, `lint`, `typecheck`, `build` e `test` nos dois workspaces e guarda cache de build.
+**P.2. Qual gerenciador de workspaces?** npm workspaces com Turborepo, que é o que a base usa. O Turborepo roda `dev`, `lint`, `typecheck`, `build` e `test` no workspace `front` e guarda cache de build.
 
 **P.3. Qual a estrutura de pastas?** A da seção abaixo.
 
-**P.4. O repositório precisa de um documento de arquitetura próprio?** Sim, é este. O `docs/ARCHITECTURE.md` do gameplate não vem na importação: ele está em inglês, descreve os minijogos culturais da Rouanet e já diverge do código em pontos como o quiz. Os contratos de API que ele documenta continuam valendo e serão resumidos aqui quando o ISS mexer neles.
+**P.4. O repositório precisa de um documento de arquitetura próprio?** Sim, é este. O `docs/ARCHITECTURE.md` do gameplate não vem na importação: ele está em inglês, descreve os minijogos culturais da Rouanet e já diverge do código em pontos como o quiz. Os contratos de API que ele documenta eram do back, que o DesconfIA não tem mais.
 
 ## Estrutura
 
 ```
-iss/
+desconfia/
 ├── front/                    # workspace Next.js
 │   ├── src/
 │   │   ├── app/              # rotas do App Router
 │   │   ├── game/             # Phaser: cenas, sistemas, mecânicas, objetos
 │   │   ├── ui/               # overlays React: HUD e painéis
 │   │   ├── components/       # componentes React compartilhados
-│   │   ├── lib/              # clientes de API, persistência do convidado e áudio
+│   │   ├── lib/              # persistência do convidado, PostHog e áudio
 │   │   └── shared/           # tipos e utilitários do front
 │   ├── public/assets/        # arte, som, mapas e dados por fase
 │   └── AGENTS.md
-├── back/                     # workspace NestJS
-│   ├── src/
-│   │   ├── core/             # banco, migrações, config
-│   │   ├── modules/          # auth, users, game, progression, scoring, badges...
-│   │   ├── common/
-│   │   └── shared/
-│   ├── test/
-│   └── AGENTS.md
 ├── nginx/                    # proxy reverso e templates por ambiente
-├── docs/                     # documentação do ISS
-├── .agents/skills/           # skills de agente herdadas (Phaser 4, Next, NestJS)
+├── docs/                     # documentação do DesconfIA
+├── .agents/skills/           # skills de agente herdadas (Phaser 4 e Next)
 ├── .github/                  # CI/CD, templates de issue e PR
 ├── compose.{development,staging,production}.yaml
 ├── Makefile
@@ -58,42 +50,41 @@ iss/
 
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
 - **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
-- **O gameplay roda no cliente.** O back persiste progresso, pontuação e eventos e agrega analytics. Regra de jogo nova vai para o front, a não ser que precise de validação que o cliente não pode fazer.
-- **Tipos entre front e back continuam duplicados.** A Rouanet não resolveu como compartilhar contratos, e criar um `packages/shared` agora é mais do que a fase 1 precisa. Quando um DTO mudar, o PR muda os dois lados.
+- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `posthog.capture`. O DesconfIA não tem API própria.
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, iss]`, num runner registrado só no repositório `bolder42/iss`. O registro está na [#148](https://github.com/bolder42/iss/issues/148).
+Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
 
 | Item | Valor |
 |---|---|
 | Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-iss`, com a label `iss` |
-| Usuário | `iss-runner`, sem sudo |
-| Pasta | `/home/iss-runner/actions-runner` |
-| Serviço | `actions.runner.bolder42-iss.contabo-iss.service` |
-| Docker | Rootless, do próprio `iss-runner`, em `unix:///run/user/1001/docker.sock` |
-| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1001.slice` |
+| Runner | `contabo-desconfia`, com a label `desconfia` |
+| Usuário | `desconfia-runner`, sem sudo |
+| Pasta | `/home/desconfia-runner/actions-runner` |
+| Serviço | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
+| Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
+| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1002.slice` |
 
 O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
 
 Para ver o estado e os logs do runner, como root na VPS:
 
 ```bash
-systemctl status actions.runner.bolder42-iss.contabo-iss.service
-journalctl -u actions.runner.bolder42-iss.contabo-iss.service -f
+systemctl status actions.runner.bolder42-desconfia.contabo-desconfia.service
+journalctl -u actions.runner.bolder42-desconfia.contabo-desconfia.service -f
 ```
 
 Para reiniciar o runner:
 
 ```bash
-systemctl restart actions.runner.bolder42-iss.contabo-iss.service
+systemctl restart actions.runner.bolder42-desconfia.contabo-desconfia.service
 ```
 
 Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
 
 ```bash
-systemctl --user -M iss-runner@ restart docker.service
+systemctl --user -M desconfia-runner@ restart docker.service
 ```
 
 ## O que a importação traz e o que fica de fora
@@ -103,11 +94,13 @@ systemctl --user -M iss-runner@ restart docker.service
 | `front/`, `back/`, `nginx/`, Compose, `Makefile`, `turbo.json`, `biome.json`, `tsconfig.json`, `package*.json` | Entra |
 | `.github/workflows/`, `.husky/`, `commitlint.config.js`, `.env.example`, `.dockerignore`, `.gitattributes`, `.gitignore` | Entra, com destinos e segredos da Rouanet trocados |
 | `front/AGENTS.md`, `back/AGENTS.md`, `.agents/skills/`, `skills-lock.json` | Entra |
-| `AGENTS.md` da raiz | Não entra. O do ISS já é derivado dele. As seções de comandos e estrutura entram no do ISS |
-| `README.md` | Reescrito para o ISS |
-| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do ISS quando os eventos da fase forem definidos |
-| `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O ISS já tem os seus |
-| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/iss/issues/54). Ver a seção abaixo |
+| `AGENTS.md` da raiz | Não entra. O do DesconfIA já é derivado dele. As seções de comandos e estrutura entram no do DesconfIA |
+| `README.md` | Reescrito para o DesconfIA |
+| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do DesconfIA quando os eventos da fase forem definidos |
+| `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O DesconfIA já tem os seus |
+| Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/desconfia/issues/54). Ver a seção abaixo |
+
+O `back/`, o `back/AGENTS.md` e a skill de NestJS entraram na importação e saíram na [#116](https://github.com/bolder42/desconfia/issues/116).
 
 ## O que sai da Rouanet na limpeza
 
@@ -118,27 +111,48 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 | As três fases, os mapas do Teatro Amazonas e de São João, o parallax e as missões do curador | Uma fase vazia, `level_01`, no tilemap do museu só com chão, paredes, plataformas de mão única e spawn |
 | Música de menu e de fase | `AudioManager`, SFX genéricos e o controle de volume |
 | Quadrinhos, legendas e imagens de loading de cada fase | `LevelCinematic`, `IntroSequence` e `ComicSequence`. Sem `intro_config.json`, a fase abre direto |
-| Seleção no mapa do Brasil, créditos e diálogo de interesse | A rota `/` redireciona para `/game`. O módulo `user-interested` do back fica |
-| Quiz final e quizzes intermediários | A missão termina quando todos os objetivos são coletados, e a fase termina quando todas as missões terminam. As colunas de quiz ficam no banco, sem uso |
+| Seleção no mapa do Brasil, créditos e diálogo de interesse | A rota `/` redireciona para `/game` |
+| Quiz final e quizzes intermediários | A missão termina quando todos os objetivos são coletados, e a fase termina quando todas as missões terminam |
 | Minijogos de pinturas, esculturas, cartazes, foto, figurinos, holofotes, banda, genius e quadrilha | `MechanicsManager`, `ObjectLayerProcessor`, `PlaceholderSystem`, `InteractiveType` vazio, itens arrastáveis e carregáveis |
 | Quadro de evidências, pistas do vilão e o rato | `CollectibleSystem` com o tipo genérico `COLLECTIBLE` |
 | Plataformas móveis, portais, trampolins, luzes com interruptor e plataformas que somem | Colisão e plataformas de mão única do Tiled |
 | Escadas cinematográficas, barras de luz, lustres e placas do museu | `TutorialSystem`, `HintKeySystem`, iluminação da cena |
-| Badges Explorador, Restaurador, Curador, Detetive e Persistente | Módulo de badges, `BadgeSystem` e galeria, com catálogo vazio |
+| Badges Explorador, Restaurador, Curador, Detetive e Persistente | `BadgeSystem` e galeria, com catálogo vazio |
 | Falas, textos de obras, mensagens de sistema e o título Guardião da Cultura | `DialoguePanel`, `ConfirmationPanel`, TTS |
 
-### Onde entra o conteúdo do ISS
+### Onde entra o conteúdo do DesconfIA
 
-- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`
-- **Missões:** `MissionRequirements` e `MissionRegistry` em `front/src/game/data/MissionRegistry.ts`, ligadas à fase por `activeMissions`
+- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`. A Fase 1 usa `maps/archive-mvp/`, com tiles de 32px. O `tilesetName` da fase precisa ser igual ao nome do tileset dentro do `map.json`, hoje `archive`. O jogo abre no escritório, a fase `office`, com o mapa em `maps/office-mvp/` e tiles de 16px. `START_LEVEL_ID` no mesmo arquivo define a fase inicial
+- **Troca de mapa:** um retângulo do tipo `LevelTransition` no Tiled, com a propriedade `targetLevelId`. Perto dele aparece a tecla de dica. A tecla de interação abre o terminal da IA, um painel React em `front/src/ui/levelTransition/`. Ao confirmar, a cena escurece e reinicia com a fase de destino. O computador do escritório leva ao `level_01`
+- **Personagem:** os sprites da Marli ficam em `front/public/assets/player/animations/` e são registrados em `PLAYER_ASSETS` em `front/src/game/objects/PlayerConfig.ts`, com o tamanho de cada frame. O `Player` carrega todas as entradas de `PLAYER_ASSETS`. Ao trocar um sprite, confira os paddings em `PLAYER_PHYSICS`, que descontam o espaço transparente sob os pés para a hitbox seguir o desenho
+- **Câmera:** o zoom e o enquadramento ficam em `LayoutConfig.GAME.CAMERA`, em `front/src/game/constants/LayoutConfig.ts`. O `FOLLOW_OFFSET_Y` é medido em pixels de tela. O `resolveFollowOffsetY`, em `front/src/game/utils/CameraFraming.ts`, converte o valor para o zoom atual e o limita para manter visível o chão sob a personagem. A cena do jogo e os portais usam a mesma função
+- **Missões:** `MissionRequirements` e `MissionRegistry` em `front/src/game/data/MissionRegistry.ts`, ligadas à fase por `activeMissions`. Cada andar tem uma missão, como a `andar_1`, e `FLOOR_MISSIONS` liga o número do andar às chaves que o desafio e o reparo do andar coletam. A missão de um andar começa quando a Maria termina a fala de apresentação dela no andar, e só então entra no HUD. Sem NPC no mapa, as missões ativas começam junto com a fase
 - **Minijogo:** um valor novo em `InteractiveType`, um handler registrado no `MechanicsManager` e um painel React que conversa pelo EventBus
 - **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled
-- **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase
+- **Imagem solta no mapa:** um retângulo do tipo `Image` no Tiled, com a propriedade `image` do tipo arquivo. O Tiled grava o caminho relativo ao `map.json`, e o jogo carrega a imagem a partir de `front/public/assets/`. O retângulo define a posição e o tamanho da imagem. A propriedade `depth` é opcional. Sem ela, a imagem fica sobre as camadas de tiles e atrás da Marli. O escritório usa o objeto `Controls`, com `misc/controls.png`, na camada `Images`
+- **Insígnia no mapa:** um retângulo do tipo `Badge` no Tiled, com a propriedade `badge` igual ao `id` da insígnia no catálogo. O jogo desenha a imagem da insígnia no retângulo só depois que a jogadora a desbloqueia. O escritório usa o objeto `PrimeiraManutencao`, no quadro da direita, na camada `Images`
+- **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase. No `npcs.json`, o `intro` da Maria é a apresentação que ela faz antes da primeira missão, e o `outro` é a despedida dela no fim da fase
 - **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`
+- **Conversa com a Maria:** o `aiChat` da fase no `LevelConfig.ts` aponta três arquivos. O `chat.json` traz a tela de abertura com o botão Começar, as falas da Marli e da Maria e os rótulos dos botões. As fontes vêm do `sources.json` dos reparos. A resposta da Maria é o `text` de cada trecho do `verification.json`, na mesma ordem, então o chat e o terminal de Verificação mostram as mesmas frases. O escritório usa os arquivos do `level_01`. O formato está em `front/src/shared/aiChat/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato. Se um dos arquivos não passa na validação, o computador mostra só o botão que leva à fase
+- **Insígnias:** o catálogo fica em `BADGE_CATALOG`, em `front/src/lib/badgeCatalog.ts`. A imagem fica em `front/public/assets/badges/`, com o nome igual ao `icon_key`. Ao terminar uma fase, o jogo grava `level_completed:<fase>` com valor 1 no registry do Phaser, e o `BadgeSystem` desbloqueia a insígnia que pede esse dado. A insígnia aparece no aviso de conquista, na galeria da tecla B e no mapa. O `level_01` dá a `primeira_manutencao`. O desbloqueio fica no `localStorage`
+- **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato. O `supervision.json` é o terminal do andar 4. Ele mostra os trechos do `verification.json`, com as falhas marcadas, guarda as decisões, a decisão certa e a fala da Maria para cada uma. Cada decisão registrada envia ao PostHog o evento provisório `supervision.submitted`, com a decisão, se ela está certa e os erros até ali. A decisão certa leva ao retorno ao chat, como no protótipo do Lovable: a Maria manda a resposta revisada, com cada falha trocada pelo `fixed` do `verification.json`, e fecha o caso com as falas do `chatReturn`
+- **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
+- **Arte do terminal no mapa:** as propriedades `texture`, `alpha`, `scale` e `yOffset` do `PlaceholderInstance` trocam o ponto de interrogação pelo sprite do terminal. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
+- **Terminal empurrável:** com a propriedade `pushable`, o `PlaceholderInstance` vira um item que a Marli empurra com a tecla E. O ponto do Tiled marca onde a base do item fica no chão. A propriedade `bodyWidth` dá a largura da colisão em pixels da arte. O PH_2 usa `bodyWidth` 32, a largura do quiosque dentro do frame de 86px
+- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Maria dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Maria entrega a missão. O terminal dele liga quando a missão começa. O `rubric` traz o nome da dimensão da rubrica que o andar pontua e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala e se cada variante tem o seu interruptor, carregador ou bateria no mapa
+- **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. Sem a propriedade `scale`, esses objetos usam a escala do mapa
+- **Encaixe no carregador:** o terminal empurrável solto a menos de 150px de um carregador conta como tentativa. No carregador certo, o terminal encaixa, a base troca para `charger_base_on` e o terminal liga. No errado, a tela treme, o andar conta um erro e o terminal continua solto. Solto longe dos carregadores, nada acontece. Antes de a Maria entregar a missão do andar, os interruptores e os carregadores não respondem
+- **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. O objeto `Charger` sem `mark` é o carregador com encaixe, desenhado com `charger_base_battery_off`. O terminal fixo do andar é posto em cima dele ao carregar a fase. O encaixe fica 27px à direita do ponto do carregador, com a base 6px acima dele, em pixels da arte
+- **Inserir a bateria:** a tecla E pega a bateria, e a tecla E de novo a solta. A bateria solta com os pés da Marli a menos de 150px do encaixe conta como tentativa. Na bateria errada, a tela treme, o andar conta um erro e a bateria salta para a direita. Na certa, ela fica presa no encaixe, a base troca para `charger_base_battery_on` e o terminal liga. Solta longe do encaixe, a bateria só cai. Com a bateria nas mãos, os portais recusam a Marli e a Maria pede para soltá-la. Antes de a Maria entregar a missão do andar, o encaixe não responde
+- **Maria nos hologramas:** a Maria é o objeto `Npc` do Tiled, com o `NPC1` do `npcs.json`. O `MariaGuideSystem`, em `front/src/game/systems/MariaGuideSystem.ts`, escolhe onde ela fica e o que ela diz a partir do JSON do andar. Cada ponto onde ela aparece é um objeto `HologramSpot` com a propriedade `placeholder_id` do terminal do andar. A propriedade `step` vale `puzzle` para o ponto da apresentação e do desafio, ou `repair` para o ponto do reparo. Num andar com carregadores, cada ponto `repair` tem a propriedade `charger` com o nome do carregador ao lado dele. Quando o terminal liga, a Maria some do ponto do desafio e aparece no ponto do reparo. Num andar sem desafio, ela troca de ponto ao fim da fala que entrega a missão. Enquanto troca de ponto, ela não responde. Depois do reparo, ela fica no ponto do reparo até a Marli sair do portal no andar de cima
+- **Animações de sumir e aparecer:** a folha `front/public/assets/npcs/maria/maria-appear.png`, com frames de 61x46px, toca uma vez quando a Maria aparece num ponto novo. Ao sair de um ponto, a mesma folha toca de trás para frente. A animação de sumir termina inteira no ponto antigo antes de a de aparecer começar no novo. O tamanho e a velocidade ficam em `NPC_ASSETS` e `NPC_ANIMS`, em `front/src/game/objects/NpcConfig.ts`. Sem o arquivo, ela pula direto para o ponto novo
+- **Fim da fase:** quando a última missão termina e o painel do último reparo fecha, a Maria fala o `outro` sozinha. Ao fim da fala, ou com ESC, abre o painel de resultado em `front/src/ui/levelResult/`. Ele mostra as estrelas inteiras ganhas, de um total de 5, e cada dimensão da rubrica em pontos. O painel não tem botão de fechar e ignora ESC. O botão Retornar para o escritório fecha o círculo sobre a cena e carrega o escritório, como o computador faz com a fase. As missões do HUD voltam vazias a cada fase carregada
+- **Atalho de teste:** fora de produção, `/game?andar=4` abre direto o Arquivo Interno, dá os andares abaixo do 4 como feitos sem erro e põe a Marli e a Maria no andar 4. Vale para qualquer andar acima do 1. Com `/game?andar=5`, os quatro andares contam como feitos, e a fase abre direto na despedida da Maria e no painel de resultado. O código está em `front/src/game/data/devStart.ts`. Os andares pulados enviam ao PostHog os mesmos eventos de um andar jogado
+- **Portais entre andares:** cada portal tem a propriedade `floor` com o andar onde ele fica. O portal para um andar acima fica fechado enquanto o terminal do andar dele não está consertado. Um portal sem `floor` nunca fecha
 
 ## Upstream do gameplate
 
-O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O ISS continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
+O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O DesconfIA continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
 
 ### Configurar o remote
 
@@ -147,13 +161,13 @@ git remote add upstream https://github.com/Labs-de-Games/guardiao-da-cultura.git
 git fetch upstream
 ```
 
-O `upstream` serve só para leitura. Nenhuma branch do ISS vai para ele.
+O `upstream` serve só para leitura. Nenhuma branch do DesconfIA vai para ele.
 
 ### Commit de origem no histórico novo
 
-O upstream reescreveu o histórico depois da importação. O commit de origem do ISS, `8376df17`, não é ancestral de `upstream/develop` e não vem no `git fetch upstream`. O equivalente no histórico novo é `f5b39bd5`, o merge do PR #803, com a mesma data e a mesma mensagem.
+O upstream reescreveu o histórico depois da importação. O commit de origem do DesconfIA, `8376df17`, não é ancestral de `upstream/develop` e não vem no `git fetch upstream`. O equivalente no histórico novo é `f5b39bd5`, o merge do PR #803, com a mesma data e a mesma mensagem.
 
-As árvores dos dois commits são iguais fora de `docs/`. Dentro de `docs/`, 36 arquivos diferem: `docs/handoff/`, `docs/VERSIONING.md` e cinco imagens de `docs/screenshots/`. O ISS não importou `docs/`, então `f5b39bd5` vale como origem do código.
+As árvores dos dois commits são iguais fora de `docs/`. Dentro de `docs/`, 36 arquivos diferem: `docs/handoff/`, `docs/VERSIONING.md` e cinco imagens de `docs/screenshots/`. O DesconfIA não importou `docs/`, então `f5b39bd5` vale como origem do código.
 
 Para ver o que mudou num arquivo do upstream desde a importação:
 
@@ -164,18 +178,18 @@ git diff f5b39bd5 upstream/develop -- <caminho>
 ### Trazer uma correção
 
 1. Encontre o commit da correção em `upstream/develop`.
-2. Numa branch do ISS, rode `git cherry-pick -x <sha>`. O `-x` grava o SHA de origem na mensagem do commit.
+2. Numa branch do DesconfIA, rode `git cherry-pick -x <sha>`. O `-x` grava o SHA de origem na mensagem do commit.
 3. Se o cherry-pick não aplicar, rode `git cherry-pick --abort` e porte a mudança à mão. O corpo do commit cita o link do PR do upstream.
 
 ### Autenticação diverge
 
-O PR #810 do upstream trocou a autenticação por NextAuth v5, com login de instituição por Google e senha. O ISS remove a autenticação e roda só como visitante. Não traga patches de autenticação ou de NextAuth, nem do front nem do back.
+O PR #810 do upstream trocou a autenticação por NextAuth v5, com login de instituição por Google e senha. O DesconfIA remove a autenticação e roda só como visitante. Não traga patches de autenticação ou de NextAuth.
 
-Por causa dessa troca, a maior parte dos patches do front não aplica. Patches do back e de infraestrutura costumam aplicar.
+Por causa dessa troca, a maior parte dos patches do front não aplica. Patches de infraestrutura costumam aplicar, menos os que mexem no back ou no Postgres, que o DesconfIA não tem.
 
 ### Peças removidas que a matriz 7.1 manda adaptar
 
-A limpeza da [#69](https://github.com/bolder42/iss/issues/69), no PR [#70](https://github.com/bolder42/iss/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
 
 | Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
 |---|---|---|
@@ -183,7 +197,7 @@ A limpeza da [#69](https://github.com/bolder42/iss/issues/69), no PR [#70](https
 | Pistas e inventário viram fontes e Fragmentos de Contexto | Pistas do vilão com o tipo `CLUE_VILLAIN`. Coletar uma pista abre o quadro de evidências, e um card do HUD conta as pistas coletadas. O minijogo de foto tinha um inventário de fragmentos arrastáveis para uma grade | `front/src/ui/overlay/EvidenceBoardOverlay.tsx`, `front/src/ui/hud/HintCard.tsx`, `front/src/game/systems/CollectibleSystem.ts`, `front/src/ui/state/game-ui-store.ts`, `front/public/assets/data/levels/level_0N/collectibles.json`, `front/src/ui/panels/ChunkSelectorPanel.tsx`, `front/src/ui/panels/DraggableInventoryItem.tsx`, `front/src/ui/panels/InventoryDropZone.tsx`, `front/src/ui/panels/chunk-selector-types.ts`, `front/src/game/objects/ui/chunkSelectorNavigation.ts` |
 | Portas e elevadores liberam os andares | Portais em pares que levam o jogador de um ponto a outro. Plataformas móveis na horizontal ou na vertical | `front/src/game/objects/Portal.ts`, `front/src/game/objects/MovingPlatform.ts` |
 | Pontuação | Quartos de estrela por andar, pelo quiz final e pelos quizzes intermediários, com nota por faixa fixa de quartos. Na `main`, a nota virou proporção do máximo dos andares | `front/src/game/objects/ScoreManager.ts`, `front/src/game/types/ScoringTypes.ts`, `back/src/modules/scoring/scoring.service.ts` |
-| Badges | Catálogo Explorador, Restaurador, Curador, Detetive e Persistente, com ícones. A migração de seed continua na `main`, e `1780000000008-RemoveSeededBadges.ts` apaga as linhas | `front/src/lib/badges.mock.ts`, `BADGE_ASSETS` em `front/src/game/data/LevelConfig.ts`, `front/public/assets/data/badges/`, `front/src/components/dashboard/BadgeProgress.tsx`, `back/src/core/database/migrations/1777927558353-SeedBadges.ts` |
+| Badges | Catálogo Explorador, Restaurador, Curador, Detetive e Persistente, com ícones | `front/src/lib/badges.mock.ts`, `BADGE_ASSETS` em `front/src/game/data/LevelConfig.ts`, `front/public/assets/data/badges/`, `front/src/components/dashboard/BadgeProgress.tsx`, `back/src/core/database/migrations/1777927558353-SeedBadges.ts` |
 
 Para ler um arquivo como ele era na Rouanet:
 
@@ -191,4 +205,4 @@ Para ler um arquivo como ele era na Rouanet:
 git show f5b39bd5:front/src/game/systems/QuizManager.ts
 ```
 
-O diff de cada remoção também está no histórico do ISS. `git show 0d63b5c4` mostra a saída do quiz. `git show 75431bfc` mostra a saída das mecânicas, das pistas, dos portais e das plataformas móveis. `git show 4eb32551` mostra a saída das badges.
+O diff de cada remoção também está no histórico do DesconfIA. `git show 0d63b5c4` mostra a saída do quiz. `git show 75431bfc` mostra a saída das mecânicas, das pistas, dos portais e das plataformas móveis. `git show 4eb32551` mostra a saída das badges.

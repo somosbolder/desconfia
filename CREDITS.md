@@ -9,6 +9,7 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Crédito: `DesconfIA, equipe do DesconfIA, CC BY 4.0`
 - Arquivos:
   - `assets/badges/primeira-manutencao.png`, a insígnia de conclusão da Fase 1
+  - `favicon.ico`, o ícone da mariposa na aba do navegador
 
 ## Assets herdados do gameplate
 
@@ -83,9 +84,8 @@ A matriz do gameplate marca estes arquivos como "Source unrecorded". Nenhuma lic
 - `assets/sound/sfx/player.footstep.ogg`, `player.climb.mp3`
 - `assets/sound/sfx/magnifying.up.mp3`, `magnifying.down.mp3` e `placeholder.mp3`
 
-Estes arquivos ficam fora de `front/public/assets/` e não aparecem na matriz do gameplate:
+Este arquivo fica fora de `front/public/assets/` e não aparece na matriz do gameplate:
 
-- `front/public/favicon.ico`
 - `front/public/images/etiqueta/icon-text-to-speech.svg`
 
 `assets/maps/archive-mvp/INSTRUCTIONS.txt` e `assets/maps/office-mvp/INSTRUCTIONS.txt` são o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega esses arquivos.

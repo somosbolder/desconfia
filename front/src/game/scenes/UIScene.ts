@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { Scene } from "phaser";
 import { badgeIconPath } from "@/lib/badgeCatalog";
+import { createId } from "@/lib/createId";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -12,6 +13,7 @@ import { CallbackRegistry } from "../systems/CallbackRegistry";
 import { onKeyDown, registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
+import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import type { Game } from "./Game";
 
 export class UIScene extends Scene {
@@ -56,7 +58,7 @@ export class UIScene extends Scene {
         onComplete?: () => void,
         worldPosition?: { x: number; y: number },
       ) => {
-        const callbackId = crypto.randomUUID();
+        const callbackId = createId();
         if (onComplete) {
           this.callbackRegistry.registerDialogue(callbackId, onComplete);
         }
@@ -75,6 +77,11 @@ export class UIScene extends Scene {
               lines,
               callbackId,
               worldPosition: pos,
+              // Marli's lines point at her, wherever the rest points. The
+              // dialogue froze her, so she stays put while it lasts.
+              speakerPositions: {
+                [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
+              },
             });
           },
         );
@@ -91,7 +98,7 @@ export class UIScene extends Scene {
         worldPosition?: { x: number; y: number },
         onDismiss?: () => void,
       ) => {
-        const callbackId = crypto.randomUUID();
+        const callbackId = createId();
         this.callbackRegistry.registerConfirm(
           callbackId,
           onYes,

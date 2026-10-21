@@ -6,6 +6,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-10-21
+
+### Adicionado
+
+- Música em loop no escritório e no Arquivo Interno
+- Falas da Marli e da Maria na Fase 1
+- Favicon com o ícone da mariposa
+
+### Alterado
+
+- Ajustes na Maria, na Marli e nos elevadores do Arquivo Interno
+- A homologação abre em https://staging.desconf-ia.com
+
+### Corrigido
+
+- Os diálogos, as confirmações e os avisos abrem fora de HTTPS, na [#208](https://github.com/bolder42/desconfia/issues/208)
+- O início do jogo e a conclusão da fase geram um evento cada no PostHog, na [#197](https://github.com/bolder42/desconfia/issues/197)
+
+### Problemas conhecidos
+
+- Os Fragmentos de Contexto ainda não existem, na [#105](https://github.com/bolder42/desconfia/issues/105)
+- Parte dos sons e ícones ainda vem do gameplate, na [#132](https://github.com/bolder42/desconfia/issues/132)
+
 ## [0.1.0] - 2026-10-21
 
 Primeira versão jogável da Fase 1.

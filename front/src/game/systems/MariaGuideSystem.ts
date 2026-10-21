@@ -134,6 +134,22 @@ export class MariaGuideSystem {
     this.refresh();
   }
 
+  /**
+   * Keeps Maria hidden until `appear`, while the level opens, so the
+   * player sees her show up.
+   */
+  hide() {
+    this.npc.hide();
+  }
+
+  /**
+   * Maria shows up on her spot. Once she is there, she hands the mission
+   * out on her own, like when she reaches a new floor.
+   */
+  appear() {
+    this.npc.appear();
+  }
+
   private floor(): GuideFloor | undefined {
     return this.floors[this.current];
   }

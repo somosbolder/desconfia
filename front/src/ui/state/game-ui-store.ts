@@ -3,6 +3,7 @@ import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
 import { BADGE_CATALOG } from "../../lib/badgeCatalog";
 import { getGuestBadgeIds } from "../../lib/badgesStorage";
+import { createId } from "../../lib/createId";
 import { getGuestSessionId } from "../../lib/guestSession";
 
 let loadGeneration = 0;
@@ -245,7 +246,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           Math.min(duration, MAX_TOAST_DURATION),
         );
         const newEntry: ToastEntry = {
-          id: crypto.randomUUID(),
+          id: createId(),
           message,
           duration: clampedDuration,
           iconSrc,

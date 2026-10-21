@@ -306,11 +306,6 @@ export class Game extends Scene implements GameDataAccessor {
     (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
       this.load.json(`${this.levelId}__floor_${index}`, path);
     });
-
-    this.load.spritesheet("placeholder", "misc/questionmark-spritesheet.png", {
-      frameWidth: 315,
-      frameHeight: 574,
-    });
   }
 
   /**
@@ -1069,18 +1064,6 @@ export class Game extends Scene implements GameDataAccessor {
   private createAnimations() {
     Player.createAnims(this);
     Npc.createAnims(this);
-
-    if (!this.anims.exists("placeholder_hint_anim")) {
-      this.anims.create({
-        key: "placeholder_hint_anim",
-        frames: this.anims.generateFrameNumbers("placeholder", {
-          start: 0,
-          end: 5,
-        }),
-        frameRate: 8,
-        repeat: -1,
-      });
-    }
 
     if (!this.anims.exists("star_anim")) {
       this.anims.create({

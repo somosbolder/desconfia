@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { Scene } from "phaser";
 import { badgeIconPath } from "@/lib/badgeCatalog";
+import { createId } from "@/lib/createId";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -57,7 +58,7 @@ export class UIScene extends Scene {
         onComplete?: () => void,
         worldPosition?: { x: number; y: number },
       ) => {
-        const callbackId = crypto.randomUUID();
+        const callbackId = createId();
         if (onComplete) {
           this.callbackRegistry.registerDialogue(callbackId, onComplete);
         }
@@ -97,7 +98,7 @@ export class UIScene extends Scene {
         worldPosition?: { x: number; y: number },
         onDismiss?: () => void,
       ) => {
-        const callbackId = crypto.randomUUID();
+        const callbackId = createId();
         this.callbackRegistry.registerConfirm(
           callbackId,
           onYes,

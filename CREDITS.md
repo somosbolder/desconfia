@@ -85,6 +85,7 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
   - `assets/player/animations/climbing.png`, `carrying_north_walk.png`, `carrying_south_walk.png`, `carrying_south_idle.png`
   - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no DesconfIA
   - `assets/misc/exclamation.png` e `star.png`
+  - `assets/misc/gold_star.png`, copiado de `assets/ui/stars/gold_star.png` do gameplate
 
 ### Atenção para uso comercial
 

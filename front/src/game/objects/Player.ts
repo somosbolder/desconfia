@@ -35,7 +35,6 @@ export class Player
   private grabOffsetY: number = 0;
   private dragLoopSound: Phaser.Sound.BaseSound | null = null;
   private footstepSound: Phaser.Sound.BaseSound | null = null;
-  private climbLoopSound: Phaser.Sound.BaseSound | null = null;
 
   // Coyote Time Variables
   private coyoteTime = 200;
@@ -150,10 +149,6 @@ export class Player
         if (this.footstepSound) {
           this.footstepSound.destroy();
           this.footstepSound = null;
-        }
-        if (this.climbLoopSound) {
-          this.climbLoopSound.destroy();
-          this.climbLoopSound = null;
         }
       },
       this,
@@ -399,12 +394,6 @@ export class Player
     const downDown = this.keys.down.isDown || this.keys.s.isDown;
 
     if (!isOnStairs) {
-      // Stop climb loop sound when leaving stairs
-      if (this.isClimbingStairs && this.climbLoopSound) {
-        this.climbLoopSound.stop();
-        this.climbLoopSound.destroy();
-        this.climbLoopSound = null;
-      }
       this.isClimbingStairs = false;
     } else {
       const isJumpAnimActive =
@@ -438,26 +427,6 @@ export class Player
       (upDown || downDown) &&
       !this.isGrabbing &&
       !this.isCarrying;
-
-    // Start/stop climb loop sound based on whether player is actively moving on stairs
-    if (isClimbing) {
-      if (!this.climbLoopSound) {
-        const settings = AudioManager.getSettings();
-        this.climbLoopSound = this.scene.sound.add("sfx.player.climb", {
-          loop: true,
-          volume: 0.3 * settings.sfxVolume,
-          mute: settings.muted,
-        });
-        this.climbLoopSound.play();
-      }
-    } else {
-      // Stop climb loop sound when not actively climbing
-      if (this.climbLoopSound) {
-        this.climbLoopSound.stop();
-        this.climbLoopSound.destroy();
-        this.climbLoopSound = null;
-      }
-    }
 
     if (isOnStairs && this.isClimbingStairs && !this.isGrabbing) {
       // Prevent climbing while carrying paintings
@@ -841,11 +810,6 @@ export class Player
    * Called when entering dialogue or other states that restrict movement.
    */
   private stopMovementSounds(): void {
-    if (this.climbLoopSound) {
-      this.climbLoopSound.stop();
-      this.climbLoopSound.destroy();
-      this.climbLoopSound = null;
-    }
     if (this.footstepSound) {
       this.footstepSound.stop();
       this.footstepSound.destroy();

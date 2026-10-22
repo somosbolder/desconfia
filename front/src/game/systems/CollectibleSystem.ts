@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
 import posthog from "posthog-js";
 import { EventBus } from "../../shared/events/event-bus";
-import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import type { EffectsManager } from "../objects/EffectsManager";
@@ -239,7 +238,6 @@ export class CollectibleSystem {
 
     if (animate) {
       this.effects.flash(650, 0xffffff);
-      AudioManager.playSfx("sfx.camera.click");
 
       this.scene.tweens.add({
         targets: instance.sprite,

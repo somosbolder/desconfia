@@ -35,18 +35,9 @@ Numa release normal, a `develop` já tem tudo o que vai para a `main`. Por isso,
 
 Depois de um hotfix, o back-merge da `main` para a `develop` é obrigatório. Sem ele, a correção sai de produção na release seguinte.
 
-## Janelas de release
+## Quando lançar
 
-Por enquanto, o DesconfIA usa as janelas do Guardião, no horário de Brasília.
-
-| Tipo | Dias | Horário |
-|---|---|---|
-| MINOR ou PATCH | Segunda | 13h a 15h |
-| MINOR ou PATCH | Terça e quinta | 13h a 19h |
-| MAJOR | Quinta | 13h a 15h |
-| Hotfix | Qualquer dia, com aprovação | Logo depois da validação, evitando o fim do dia |
-
-Release fora de hotfix não sai na sexta, em véspera de feriado nem em dia de divulgação pública.
+Uma release sai em qualquer dia útil, menos na sexta. Um hotfix sai em qualquer dia.
 
 ## Como fazer uma release
 
@@ -56,7 +47,7 @@ A preparação é um PR comum para a `develop`.
 
 1. Confira que o CI está verde na `develop` e que a homologação roda o código que vai sair
 2. Crie a branch `chore/release-vX.Y.Z` a partir da `develop`
-3. Mova as entradas de `[Não lançado]` do [CHANGELOG](./CHANGELOG.md) para uma seção `[X.Y.Z]` com a data. A seção `[Não lançado]` continua no topo, vazia
+3. Escreva no topo do [CHANGELOG](./CHANGELOG.md) a seção `[X.Y.Z]` com a data. As entradas saem dos PRs mergeados na `develop` desde a última release
 4. Suba a versão em `front/package.json` e no `package-lock.json` da raiz. O comando abaixo, rodado na raiz, muda os dois arquivos:
 
    ```bash

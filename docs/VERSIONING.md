@@ -41,6 +41,8 @@ Uma release sai em qualquer dia útil, menos na sexta. Um hotfix sai em qualquer
 
 ## Como fazer uma release
 
+A skill [`release`](../.agents/skills/release/SKILL.md) faz a preparação, a publicação e o deploy por um agente, com uma confirmação só. Os passos abaixo são os mesmos que ela segue.
+
 ### Preparação
 
 A preparação é um PR comum para a `develop`.

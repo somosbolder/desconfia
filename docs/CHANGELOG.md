@@ -4,7 +4,17 @@ As mudanças relevantes de cada release do DesconfIA ficam neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Semantic Versioning](https://semver.org/lang/pt-BR/). O processo de release está em [VERSIONING.md](./VERSIONING.md).
 
-## [Não lançado]
+## [0.2.1] - 2026-10-23
+
+### Removido
+
+- Sons herdados sem licença ou sem uso comercial liberado, que o jogo carregava sem tocar, na [#142](https://github.com/bolder42/desconfia/issues/142) e na [#143](https://github.com/bolder42/desconfia/issues/143)
+- Sprite de interrogação herdado, que o jogo carregava sem desenhar, na [#145](https://github.com/bolder42/desconfia/issues/145)
+
+### Problemas conhecidos
+
+- Os Fragmentos de Contexto ainda não existem, na [#105](https://github.com/bolder42/desconfia/issues/105)
+- Parte dos sons e ícones ainda vem do gameplate, na [#132](https://github.com/bolder42/desconfia/issues/132)
 
 ## [0.2.0] - 2026-10-21
 

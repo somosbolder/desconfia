@@ -8,22 +8,6 @@ import { EventBus } from "@/shared/events/event-bus";
  * Emits events that are handled by the Phaser game scene.
  */
 export function useSound() {
-  const playClick = useCallback(() => {
-    EventBus.emit("ui:sound-click", undefined);
-  }, []);
-
-  const playHover = useCallback(() => {
-    EventBus.emit("ui:sound-hover", undefined);
-  }, []);
-
-  const playModalOpen = useCallback(() => {
-    EventBus.emit("ui:sound-modal-open", undefined);
-  }, []);
-
-  const playModalClose = useCallback(() => {
-    EventBus.emit("ui:sound-modal-close", undefined);
-  }, []);
-
   const playBadgeUnlock = useCallback(() => {
     EventBus.emit("ui:sound-badge-unlock", undefined);
   }, []);
@@ -33,10 +17,6 @@ export function useSound() {
   }, []);
 
   return {
-    playClick,
-    playHover,
-    playModalOpen,
-    playModalClose,
     playBadgeUnlock,
     playLevelComplete,
   };

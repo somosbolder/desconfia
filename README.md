@@ -67,6 +67,6 @@ A homologação roda no recurso `desconfia-staging` do projeto `desconfia` no Co
 
 ### Produção
 
-Produção recebe só releases SemVer, publicadas a partir da `main`. Para abrir uma release, crie a `release/vX.Y.Z` a partir da `develop` e abra o PR para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `desconfia-front:main` e `desconfia-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, as janelas de release e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
+Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `desconfia-front:main` e `desconfia-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
 A produção roda no recurso `desconfia-production` do projeto `desconfia` no Coolify e abre em https://desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-production` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o túnel publica `desconf-ia.com` e `www.desconf-ia.com` em `http://nginx:80`. O CD Production chama o webhook do recurso pelo secret `COOLIFY_WEBHOOK_URL_PRODUCTION`.

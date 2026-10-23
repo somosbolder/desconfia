@@ -52,20 +52,6 @@ describe("Player Sound Integration", () => {
       expect(footstepVolume).toBeCloseTo(0.16, 10);
     });
 
-    it("should use correct volume calculation for climbing sounds", () => {
-      mockGetSettings.mockReturnValue({
-        musicVolume: 0.7,
-        sfxVolume: 0.8,
-        muted: false,
-      });
-
-      const settings = mockGetSettings();
-      const climbVolume = 0.3 * settings.sfxVolume;
-
-      // Climb volume should be 0.3 * sfxVolume (0.24 with default settings)
-      expect(climbVolume).toBeCloseTo(0.24, 10);
-    });
-
     it("should respect muted setting from AudioManager", () => {
       mockGetSettings.mockReturnValue({
         musicVolume: 0.7,
@@ -100,18 +86,6 @@ describe("Player Sound Integration", () => {
       expect(footstepConfig.volume).toBeCloseTo(0.16, 10);
     });
 
-    it("should play climbing sound with loop configuration", () => {
-      const settings = mockGetSettings();
-      const climbConfig = {
-        loop: true,
-        volume: 0.3 * settings.sfxVolume,
-        mute: settings.muted,
-      };
-
-      expect(climbConfig.loop).toBe(true);
-      expect(climbConfig.volume).toBeCloseTo(0.24, 10);
-    });
-
     it("should play drag sound with loop configuration", () => {
       const settings = mockGetSettings();
       const dragConfig = {
@@ -131,7 +105,6 @@ describe("Player Sound Integration", () => {
       const expectedSoundKeys = [
         "sfx.player.jump",
         "sfx.player.footstep",
-        "sfx.player.climb",
         "sfx.player.drag",
       ];
 

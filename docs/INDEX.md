@@ -35,7 +35,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Como trabalhar no repositório | Repositório |
-| [VERSIONING.md](./VERSIONING.md) | Números de versão, janelas de release, como publicar em produção e rollback | Repositório |
+| [VERSIONING.md](./VERSIONING.md) | Números de versão, quando lançar, como publicar em produção, hotfix e rollback | Repositório |
 | [CHANGELOG.md](./CHANGELOG.md) | O que mudou em cada release | Repositório |
 
 ## Em aberto

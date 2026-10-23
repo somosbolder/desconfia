@@ -12,20 +12,6 @@ import type {
  * Pools play a random variation each time, useful for avoiding repetition.
  */
 export const GLOBAL_SFX: AudioAssetDefinition[] = [
-  // Clue interaction
-  {
-    key: "sfx.clue.inspect",
-    paths: [
-      "sound/sfx/clue.inspect_1.mp3",
-      "sound/sfx/clue.inspect_2.mp3",
-      "sound/sfx/clue.inspect_3.mp3",
-      "sound/sfx/clue.inspect_4.mp3",
-      "sound/sfx/clue.inspect_5.mp3",
-      "sound/sfx/clue.inspect_6.mp3",
-      "sound/sfx/clue.inspect_7.mp3",
-    ],
-    avoidRepeat: true,
-  },
   // Object manipulation
   {
     key: "sfx.object.drag_loop",
@@ -49,26 +35,11 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     path: "sound/sfx/player.footstep.ogg",
     loop: true,
   },
-  {
-    key: "sfx.player.climb",
-    path: "sound/sfx/player.climb.mp3",
-    loop: true,
-  },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
   { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
-  // Magnifying glass
-  { key: "sfx.magnifying.up", path: "sound/sfx/magnifying.up.mp3" },
-  { key: "sfx.magnifying.down", path: "sound/sfx/magnifying.down.mp3" },
-  // UI feedback
-  { key: "sfx.ui.click", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.hover", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.modal_open", path: "sound/sfx/placeholder.mp3" },
-  { key: "sfx.ui.modal_close", path: "sound/sfx/placeholder.mp3" },
   // Puzzle/quiz
   { key: "sfx.puzzle.success", path: "sound/sfx/puzzle.succeed.ogg" },
   { key: "sfx.puzzle.failure", path: "sound/sfx/puzzle.error.mp3" },
-  // Camera/flash
-  { key: "sfx.camera.click", path: "sound/sfx/camera.click.wav" },
   // Rewards
   { key: "sfx.badge.unlock", path: "sound/sfx/badge.unlock.mp3" },
   { key: "sfx.level.complete", path: "sound/sfx/puzzle.succeed.ogg" },

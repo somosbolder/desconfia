@@ -164,22 +164,6 @@ export class UIScene extends Scene {
     );
 
     // UI Sound Effects
-    const unsubSoundClick = EventBus.on("ui:sound-click", () => {
-      AudioManager.playSfx("sfx.ui.click");
-    });
-
-    const unsubSoundHover = EventBus.on("ui:sound-hover", () => {
-      AudioManager.playSfx("sfx.ui.hover");
-    });
-
-    const unsubSoundModalOpen = EventBus.on("ui:sound-modal-open", () => {
-      AudioManager.playSfx("sfx.ui.modal_open");
-    });
-
-    const unsubSoundModalClose = EventBus.on("ui:sound-modal-close", () => {
-      AudioManager.playSfx("sfx.ui.modal_close");
-    });
-
     const unsubSoundBadgeUnlock = EventBus.on("ui:sound-badge-unlock", () => {
       AudioManager.playSfx("sfx.badge.unlock");
     });
@@ -205,10 +189,6 @@ export class UIScene extends Scene {
       unsubDialogueCompleted();
       unsubDialogueDismissed();
       unsubDialogueDequeueStarted();
-      unsubSoundClick();
-      unsubSoundHover();
-      unsubSoundModalOpen();
-      unsubSoundModalClose();
       unsubSoundBadgeUnlock();
       unsubSoundLevelComplete();
       unsubBadgeUnlocked();

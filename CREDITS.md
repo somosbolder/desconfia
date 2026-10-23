@@ -67,13 +67,6 @@ A seção sai do arquivo quando o último asset herdado for substituído.
 - Fonte: https://tunepocket.com/audio-loop-maker/
 - Licença: termos da plataforma TunePocket
 
-#### iPhone câmera click
-
-- Arquivo: `assets/sound/sfx/camera.click.wav`
-- Crédito: `iPhone câmera click.wav por Nathan_Lomeli`
-- Fonte: https://freesound.org/s/79190/
-- Licença: [Sampling+ 1.0](https://creativecommons.org/licenses/sampling+/1.0/)
-
 ### Assets originais do Guardião da Cultura
 
 A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A matriz do gameplate atribui os arquivos à equipe sem registro de origem.
@@ -82,25 +75,16 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
 - Arquivos:
   - `assets/player/animations/climbing.png`, `carrying_north_walk.png`, `carrying_south_walk.png`, `carrying_south_idle.png`
   - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no DesconfIA
-  - `assets/misc/exclamation.png`, `questionmark-spritesheet.png`, `star.png`
+  - `assets/misc/exclamation.png` e `star.png`
 
 ### Atenção para uso comercial
-
-#### Não liberado para uso comercial
-
-O `ASSETS-LICENSE.md` do gameplate, §5, lista estes arquivos como não liberados para uso comercial.
-
-- `assets/sound/sfx/camera.click.wav`. A licença Sampling+ não permite uso comercial do trecho sem transformação. O jogo toca o som em `front/src/game/systems/CollectibleSystem.ts` ao coletar um item.
-- `hmmm.wav por agent vivid`, Sampling+. A matriz do gameplate não liga o crédito a nenhum arquivo. O som pode estar entre os `clue.inspect_*.mp3` do DesconfIA.
 
 #### Licença não determinada
 
 A matriz do gameplate marca estes arquivos como "Source unrecorded". Nenhuma licença foi registrada para eles.
 
-- `assets/sound/sfx/clue.inspect_1.mp3` a `clue.inspect_7.mp3`
 - `assets/sound/sfx/puzzle.succeed.ogg`, `puzzle.error.mp3`, `badge.unlock.mp3`, `star_sound.mp3`
-- `assets/sound/sfx/player.footstep.ogg`, `player.climb.mp3`
-- `assets/sound/sfx/magnifying.up.mp3`, `magnifying.down.mp3` e `placeholder.mp3`
+- `assets/sound/sfx/player.footstep.ogg`
 
 Este arquivo fica fora de `front/public/assets/` e não aparece na matriz do gameplate:
 

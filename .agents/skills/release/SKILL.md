@@ -1,0 +1,124 @@
+---
+name: release
+description: Lança uma versão do DesconfIA em produção, do CHANGELOG ao CD Production. Use quando pedirem para fazer, lançar ou publicar uma release ou uma versão, ou com /release.
+---
+
+# Release
+
+Leva a `develop` para produção como `vX.Y.Z`, pelo fluxo do [VERSIONING.md](../../../docs/VERSIONING.md). Hotfix e rollback seguem o VERSIONING.md, fora desta skill.
+
+A skill para uma vez só, no passo 3. Depois do OK, ela faz push, abre e mergeia PRs, cria tag e release e roda o CD Production sem perguntar de novo. É a única exceção ao "Never merge" do [AGENTS.md](../../../AGENTS.md).
+
+Qualquer falha de check, merge ou deploy encerra a skill. Mostre o erro e o link e devolva a decisão a quem pediu.
+
+Todos os comandos usam `R=bolder42/desconfia`. Os textos de PR e de CHANGELOG seguem a seção [Escrita](../../../docs/CONTRIBUTING.md#escrita). Todo corpo de PR abre com `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>` e segue o `.github/pull_request_template.md`.
+
+## 1. Pré-checagem
+
+Rode `git fetch origin --tags` e confira cada item. Se algum falhar, pare e diga qual.
+
+- `TZ=America/Sao_Paulo date +%u` dá de 1 a 4. Sexta e fim de semana só passam com pedido explícito no chat para lançar mesmo assim
+- A execução mais recente do CD Staging na `develop` terminou com `success`, e o `headSha` dela é o `origin/develop`:
+
+  ```bash
+  gh run list -R $R --workflow cd-staging.yml --branch develop --limit 1 --json conclusion,headSha
+  ```
+
+- Não há PR aberto da `develop` para a `main`: `gh pr list -R $R --base main --head develop --state open`
+
+## 2. Rascunho
+
+**Retomada.** Se já existe um PR aberto de `chore/release-v*` para a `develop`, a versão e o CHANGELOG são os dele. Leia o diff, confira com a lista de PRs abaixo e siga para o passo 3.
+
+**Última versão.** `git tag -l 'v*' --sort=-v:refname | head -1`. A data dela sai de `git log -1 --format=%cI <tag>`.
+
+**PRs da versão.** Os PRs mergeados na `develop` depois da última tag, sem os de título `chore(release)`:
+
+```bash
+gh pr list -R $R --base develop --state merged --search "merged:>=<data da tag>" --json number,title,closingIssuesReferences
+```
+
+**Número.** Algum PR `feat` sobe o MINOR. Sem `feat`, sobe o PATCH. Um título com `!:` ou um PR que quebra o progresso salvo leva a uma pergunta sobre o MAJOR. Um número pedido no chat vale mais que a regra.
+
+**Seção do CHANGELOG.** Entra no topo do `docs/CHANGELOG.md`, logo depois do parágrafo de abertura, como `## [X.Y.Z] - AAAA-MM-DD`.
+
+- As categorias são as do Keep a Changelog já usadas no arquivo: Adicionado, Alterado, Corrigido, Removido e Problemas conhecidos
+- Cada linha descreve uma mudança que quem joga ou quem opera o jogo percebe. Termina com o link da issue no formato `na [#N](https://github.com/bolder42/desconfia/issues/N)`
+- PRs de documentação, CI ou processo ficam fora
+- Os Problemas conhecidos da versão anterior continuam se a issue ainda está aberta
+
+O passo termina quando cada PR da lista está numa linha do CHANGELOG ou marcado como fora, com o motivo.
+
+## 3. OK
+
+Mostre, nesta ordem:
+
+1. A última versão e a versão nova
+2. Os PRs, separados entre os que entram no CHANGELOG e os que ficam fora
+3. A seção do CHANGELOG completa
+4. As ações dos passos 4 a 6, em uma linha cada
+
+Espere um sim claro. Um pedido de mudança refaz o passo 2 e mostra tudo de novo.
+
+## 4. Preparação
+
+Pule este passo se o PR de preparação já existe e o conteúdo dele foi aprovado no passo 3.
+
+```bash
+git checkout -b chore/release-vX.Y.Z origin/develop
+# escreva a seção do CHANGELOG
+npm version X.Y.Z --no-git-tag-version --workspace front
+git commit -am "chore(release): prepara a vX.Y.Z"
+git push -u origin chore/release-vX.Y.Z
+gh pr create -R $R --base develop --title "chore(release): prepara a vX.Y.Z" --label release --body-file <corpo>
+```
+
+Espere os checks e faça o merge com squash:
+
+```bash
+gh pr checks <N> -R $R --watch --fail-fast
+gh pr merge <N> -R $R --squash --delete-branch
+```
+
+O passo termina quando `git show origin/develop:front/package.json` mostra a versão `X.Y.Z`.
+
+## 5. Publicação
+
+```bash
+gh pr create -R $R --base main --head develop --title "chore(release): vX.Y.Z" --label release --body-file <corpo>
+gh pr checks <N> -R $R --watch --fail-fast
+gh pr merge <N> -R $R --merge
+```
+
+Este merge leva só `--merge`. A branch de origem é a `develop`, que continua existindo.
+
+Crie a tag anotada no commit de merge e a GitHub Release. As notas são a seção do CHANGELOG sem o título:
+
+```bash
+SHA=$(gh pr view <N> -R $R --json mergeCommit -q .mergeCommit.oid)
+git fetch origin main
+git tag -a vX.Y.Z -m vX.Y.Z "$SHA"
+git push origin vX.Y.Z
+git show "$SHA":docs/CHANGELOG.md | awk '/^## \[X\.Y\.Z\]/{f=1;next} /^## \[/{f=0} f' > notas.md
+gh release create vX.Y.Z -R $R --title vX.Y.Z --notes-file notas.md --verify-tag
+```
+
+O passo termina quando `gh release view vX.Y.Z -R $R` mostra a release com as notas.
+
+## 6. Deploy
+
+```bash
+gh workflow run cd-production.yml -R $R --ref main
+gh run list -R $R --workflow cd-production.yml --branch main --limit 1 --json databaseId,headSha,status
+gh run watch <id> -R $R --exit-status
+```
+
+A execução certa é a que tem `headSha` igual ao commit de merge. Se a lista ainda não mostra essa execução, consulte de novo. O `gh run watch` passa de dois minutos, então rode em segundo plano.
+
+Depois do CD, o Coolify termina o deploy em alguns minutos. O passo termina quando `curl -s -o /dev/null -w '%{http_code}' https://desconf-ia.com/game` responde `200`.
+
+## 7. Relatório
+
+Liste os links do PR de preparação, do PR da release, da tag, da GitHub Release e da execução do CD Production.
+
+Lembre os passos manuais do VERSIONING.md: jogar a fase em produção do início ao fim como convidado e conferir no PostHog se os eventos da sessão chegaram.

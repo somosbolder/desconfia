@@ -32,7 +32,7 @@ endif
 .DEFAULT_GOAL := help
 
 # --- Phony Declarations ---
-.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
+.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test test-e2e clean deep-clean clean-images help up down logs
 
 # =============================================================================
 # Setup & Installation
@@ -153,6 +153,9 @@ lint: ## Run Biome (lint + format)
 
 test: ## Run tests via Turbo
 	@$(PKG) run test
+
+test-e2e: ## Run browser smoke tests against the game started by make up
+	@$(PKG) run test:e2e --workspace front
 
 # =============================================================================
 # Cleanup

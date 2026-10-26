@@ -1,0 +1,144 @@
+import { test as base, expect, type Page } from "@playwright/test";
+
+/** Same-origin requests that may fail without anything being wrong. */
+const EXPECTED_FAILED_REQUESTS = [
+  // LevelCinematic probes for an optional intro, and no level ships one yet.
+  /\/intro\/intro_config\.json$/,
+];
+
+/** Console errors that are not the game's. */
+const IGNORED_CONSOLE_ERRORS = [
+  // posthog-js logs its own network trouble. The stub below answers it.
+  /^\[PostHog\.js\]/,
+];
+
+const posthogHost = new URL(
+  process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+).host;
+
+function isPostHogRequest(url: URL): boolean {
+  return url.host === posthogHost || url.hostname.endsWith(".posthog.com");
+}
+
+type Fixtures = {
+  /** Uncaught errors, console errors and failed requests seen so far. */
+  pageProblems: string[];
+};
+
+/**
+ * Every test fails when the page throws, logs an error or gets a failed
+ * same-origin response. PostHog gets a stub answer, so test runs never
+ * reach analytics.
+ */
+export const test = base.extend<Fixtures>({
+  pageProblems: [
+    async ({ page, baseURL }, use) => {
+      const origin = new URL(baseURL as string).origin;
+      const problems: string[] = [];
+
+      await page.route(
+        (url) => isPostHogRequest(url),
+        (route) =>
+          route.request().resourceType() === "script"
+            ? route.fulfill({ contentType: "text/javascript", body: "" })
+            : route.fulfill({ json: {} }),
+      );
+
+      page.on("pageerror", (error) => {
+        problems.push(`Uncaught error: ${error.message}`);
+      });
+      page.on("console", (message) => {
+        if (message.type() !== "error") return;
+        const text = message.text();
+        // Chrome also logs every failed request, with its URL as location.
+        // Same-origin ones are caught below from the response. Third-party
+        // ones, like Google Fonts on a flaky network, are not the game's.
+        const source = message.location().url;
+        const failedLoad = text.startsWith("Failed to load resource");
+        if (
+          IGNORED_CONSOLE_ERRORS.some((pattern) => pattern.test(text)) ||
+          (failedLoad && !source.startsWith(origin)) ||
+          EXPECTED_FAILED_REQUESTS.some((pattern) => pattern.test(source))
+        ) {
+          return;
+        }
+        problems.push(`Console error: ${text} (${source})`);
+      });
+      page.on("response", (response) => {
+        const url = response.url();
+        if (response.status() < 400 || new URL(url).origin !== origin) return;
+        if (EXPECTED_FAILED_REQUESTS.some((pattern) => pattern.test(url))) {
+          return;
+        }
+        problems.push(`HTTP ${response.status()}: ${url}`);
+      });
+      page.on("requestfailed", (request) => {
+        const url = request.url();
+        const failure = request.failure()?.errorText ?? "unknown";
+        // The browser aborts requests it no longer needs, such as media
+        // range requests and requests cut short by a navigation.
+        if (new URL(url).origin !== origin || failure === "net::ERR_ABORTED") {
+          return;
+        }
+        problems.push(`Request failed, ${failure}: ${url}`);
+      });
+
+      await use(problems);
+
+      expect(problems, "The page reported problems").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+/**
+ * Waits until a level is playable: the canvas exists, the HUD is up and the
+ * loading screen, which stays at least 5 s, is gone.
+ */
+export async function waitForGameReady(page: Page) {
+  await expect(page.locator("#game-container canvas")).toBeVisible();
+  // The HUD only mounts after the Game scene emits game:started, so the
+  // loading screen hidden after this point means the level finished loading.
+  await expect(hudHeading(page)).toBeVisible();
+  await expect(page.getByText(/^Carregando/)).toBeHidden();
+}
+
+/** The "Controles" heading in the sidebar. */
+export function hudHeading(page: Page) {
+  return page
+    .locator("#game-overlay")
+    .getByText("Controles", { exact: true })
+    .filter({ visible: true });
+}
+
+/** Distinct colors a drawn level shows, well above a cleared canvas. */
+const MIN_DISTINCT_COLORS = 16;
+
+/** Fails when the canvas shows a flat color, as when WebGL draws nothing. */
+export async function expectCanvasNotBlank(page: Page) {
+  // The HUD and the Next.js dev badge are hidden for the shot, so only
+  // what the game drew counts.
+  const png = await page.locator("#game-container canvas").screenshot({
+    style: "#game-overlay, nextjs-portal { display: none !important; }",
+  });
+  const distinctColors = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(
+      new Blob([bytes], { type: "image/png" }),
+    );
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    if (!context) return 0;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const colors = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) {
+      colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    }
+    return colors.size;
+  }, png.toString("base64"));
+
+  expect(distinctColors).toBeGreaterThanOrEqual(MIN_DISTINCT_COLORS);
+}

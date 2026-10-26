@@ -23,6 +23,7 @@ This document defines frontend-specific conventions for AI agents working in `/f
 | Lint | `npm run lint` |
 | Fix lint | `npx biome check --write` |
 | Test | `npm test` |
+| Browser smoke tests | `npm run test:e2e`, with the game up through `make up` |
 | Typecheck | `npm run typecheck` |
 
 ## Directory Structure
@@ -113,6 +114,8 @@ front/src/
 - Use React Testing Library for component tests.
 - Mock API calls with `jest.mock` or MSW.
 - Happy DOM is the test environment.
+- Browser smoke tests live in `front/e2e` and run with Playwright against the dev container. They run only locally, not in CI. The shared fixture in `e2e/fixtures.ts` fails a test on any uncaught error, console error or failed same-origin request.
+- Never let Playwright start `next dev` on the host. The host and the dev container share `front/.next`, and a host dev server breaks the container's Turbopack cache.
 
 ## Patterns
 

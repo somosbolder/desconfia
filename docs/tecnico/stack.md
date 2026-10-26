@@ -29,6 +29,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |
 | Testes | Jest + Testing Library + happy-dom | 30 |
+| Testes no navegador | Playwright, só na máquina local. Veja [Testes no navegador](../../README.md#testes-no-navegador) | 1.64 |
 | Hooks de git | Husky + commitlint + lint-staged | |
 | Infra | Docker Compose, nginx, Cloudflare Tunnel em produção | |
 | CI/CD | GitHub Actions → GHCR → Coolify | |

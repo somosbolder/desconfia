@@ -4,6 +4,20 @@ As mudanças relevantes de cada release do DesconfIA ficam neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Semantic Versioning](https://semver.org/lang/pt-BR/). O processo de release está em [VERSIONING.md](./VERSIONING.md).
 
+## [0.3.0] - 2026-10-27
+
+### Adicionado
+
+- Gravação das sessões no PostHog, com a imagem do jogo, na [#247](https://github.com/bolder42/desconfia/issues/247)
+- Erros de JS não tratados chegam ao Error Tracking do PostHog, na [#247](https://github.com/bolder42/desconfia/issues/247)
+- Tempo de cada andar e de cada reparo nos eventos do PostHog, na [#247](https://github.com/bolder42/desconfia/issues/247)
+- O endereço `/game?participante=P03` liga a sessão ao participante P03 no PostHog, na [#247](https://github.com/bolder42/desconfia/issues/247)
+
+### Problemas conhecidos
+
+- Os Fragmentos de Contexto ainda não existem, na [#105](https://github.com/bolder42/desconfia/issues/105)
+- Parte dos sons e ícones ainda vem do gameplate, na [#132](https://github.com/bolder42/desconfia/issues/132)
+
 ## [0.2.1] - 2026-10-23
 
 ### Removido

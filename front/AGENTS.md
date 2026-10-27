@@ -39,7 +39,7 @@ front/src/
 │   └── ...
 ├── lib/                    # Utilities and business logic
 │   ├── persistence/        # Guest persistence in localStorage
-│   ├── posthog/            # PostHog ready context
+│   ├── posthog/            # PostHog ready context, interview participant
 │   ├── badgeCatalog.ts     # Badge catalog, bundled with the front
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
@@ -104,6 +104,7 @@ front/src/
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
 - Session replay records the game canvas at 4 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
+- `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
 - `minigame_completed` and `repair.completed` carry `duration_ms`. It counts from `minigame_started` and from the first time the terminal opens.
 
 ### Testing

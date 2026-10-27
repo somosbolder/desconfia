@@ -17,7 +17,7 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 ## Commands
 
-The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4). Skills for Phaser 4 and Next.js are in `.agents/skills/`. DesconfIA has no back end.
+The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4). Skills for Phaser 4, Next.js and the release flow are in `.agents/skills/`, and `.claude/skills` links to them. DesconfIA has no back end.
 
 CI runs `typecheck`, `lint`, `build` and `test` on every PR, on the self-hosted runner. A PR needs green CI. There is no local check to run before opening it.
 
@@ -43,7 +43,7 @@ This applies identically to hand-written code, AI-generated code, and copied cod
 ## Never
 
 - Open a PR or push without explicit human confirmation
-- Merge anything
+- Merge anything, except through the [`release`](./.agents/skills/release/SKILL.md) skill after its single confirmation
 - Change auth flows or secret handling
 - Add a major dependency without approval
 - Run destructive database operations

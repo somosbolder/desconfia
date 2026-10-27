@@ -140,6 +140,8 @@ export class FloorPuzzleSystem {
   private attempts = 0;
   private errors = 0;
   private cluesOpened = 0;
+  /** First talk with Maria on this floor, in ms, for the floor's duration. */
+  private startedAt: number | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -700,6 +702,7 @@ export class FloorPuzzleSystem {
   /** Counts a talk with Maria on this floor. */
   trackClueOpened(clueId: string) {
     this.cluesOpened += 1;
+    this.startedAt ??= Date.now();
     this.hooks.track(GameEventType.CLUE_OPENED, {
       floor: this.content.floor,
       clue_id: clueId,
@@ -790,6 +793,9 @@ export class FloorPuzzleSystem {
       floor: this.content.floor,
       attempts: this.attempts,
       errors: this.errors,
+      ...(this.startedAt !== null && {
+        duration_ms: Date.now() - this.startedAt,
+      }),
     });
     this.collectInfo(this.mission?.poweredInfo);
     this.turnTerminalOn();

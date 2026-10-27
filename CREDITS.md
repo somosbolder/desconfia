@@ -67,6 +67,15 @@ A seção sai do arquivo quando o último asset herdado for substituído.
 - Fonte: https://tunepocket.com/audio-loop-maker/
 - Licença: termos da plataforma TunePocket
 
+#### Text to speech
+
+- Arquivo: `images/etiqueta/icon-text-to-speech.svg`
+- Crédito: `text_to_speech, Material Symbols do Google`
+- Fonte: https://github.com/google/material-design-icons/blob/master/symbols/web/text_to_speech/materialsymbolsoutlined/text_to_speech_24px.svg
+- Licença: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+O gameplate não registra a origem deste arquivo. O desenho coincide com o ícone `text_to_speech` do Material Symbols, no estilo Outlined. O arquivo redimensiona o ícone para 36 por 36 e muda a cor para `#3088B9`.
+
 ### Assets originais do Guardião da Cultura
 
 A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A matriz do gameplate atribui os arquivos à equipe sem registro de origem.
@@ -76,6 +85,7 @@ A equipe do Guardião da Cultura produziu estes arquivos e os licencia sob [CC B
   - `assets/player/animations/climbing.png`, `carrying_north_walk.png`, `carrying_south_walk.png`, `carrying_south_idle.png`
   - `assets/data/levels/level_01/collectibles.json` e `npcs.json`, alterados no DesconfIA
   - `assets/misc/exclamation.png` e `star.png`
+  - `assets/misc/gold_star.png`, copiado de `assets/ui/stars/gold_star.png` do gameplate
 
 ### Atenção para uso comercial
 
@@ -85,10 +95,6 @@ A matriz do gameplate marca estes arquivos como "Source unrecorded". Nenhuma lic
 
 - `assets/sound/sfx/puzzle.succeed.ogg`, `puzzle.error.mp3`, `badge.unlock.mp3`, `star_sound.mp3`
 - `assets/sound/sfx/player.footstep.ogg`
-
-Este arquivo fica fora de `front/public/assets/` e não aparece na matriz do gameplate:
-
-- `front/public/images/etiqueta/icon-text-to-speech.svg`
 
 `assets/maps/archive-mvp/INSTRUCTIONS.txt` e `assets/maps/office-mvp/INSTRUCTIONS.txt` são o leia-me padrão de exportação do editor Sprite Fusion. O jogo não carrega esses arquivos.
 

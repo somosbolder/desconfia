@@ -27,7 +27,9 @@ const baseConfig: Types.Core.GameConfig = {
   // Phaser's LightsManager defaults to 10 and silently drops the
   // farthest-from-camera lights beyond that cap. Raised to leave headroom
   // for levels with many light sources.
-  render: { maxLights: 32 },
+  // preserveDrawingBuffer keeps the WebGL frame readable after it draws,
+  // so the PostHog session replay records the canvas instead of black.
+  render: { maxLights: 32, preserveDrawingBuffer: true },
 };
 
 const StartGame = (parent: string, userId: string) => {

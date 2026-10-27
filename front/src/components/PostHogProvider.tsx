@@ -5,6 +5,7 @@ import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useEffect, useState } from "react";
 import { env } from "../lib/env";
 import { PostHogReadyProvider } from "../lib/posthog/PostHogReadyContext";
+import { identifyParticipant } from "../lib/posthog/participant";
 import { PostHogStub } from "../lib/posthogStub";
 
 interface PostHogClientState {
@@ -36,8 +37,16 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         capture_pageview: false,
         capture_web_vitals: true,
         capture_dead_clicks: true,
-        // No gameplay video for now.
-        disable_session_recording: true,
+        capture_exceptions: true,
+        // The game draws on a canvas, which replay skips unless asked.
+        // Inputs stay masked, the default.
+        session_recording: {
+          captureCanvas: {
+            recordCanvas: true,
+            canvasFps: 4,
+            canvasQuality: "0.4",
+          },
+        },
         opt_in_site_apps: environment === "production",
         __add_tracing_headers: [],
         loaded: (ph) => {
@@ -47,6 +56,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           ph.register({ environment });
         },
       } as Parameters<typeof posthog.init>[1]);
+
+      // Before reading the distinct id, so the game boots as the participant.
+      identifyParticipant(posthog, window.location.search);
 
       // init creates the anonymous distinct id synchronously, from the
       // persisted one when the player has been here before.

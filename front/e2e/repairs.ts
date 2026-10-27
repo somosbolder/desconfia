@@ -1,0 +1,200 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, levelContent } from "./fixtures";
+
+// Plays each repair panel to the end, with the answers read from the same
+// content files the game loads. Each function starts with the panel open
+// and returns once its dialog closes.
+
+interface PromptContent {
+  terminal: string;
+  validateLabel: string;
+  blocks: { id: string; category: string }[];
+}
+
+interface GroundingContent {
+  terminal: string;
+  confirmLabel: string;
+  targets: { id: string }[];
+  claims: { id: string; answer: string }[];
+}
+
+interface VerificationContent {
+  terminal: string;
+  noEvidence: { key: string };
+  labels: {
+    testimony: string;
+    next: string;
+    confirm: string;
+    contest: string;
+  };
+  segments: { evidence: string[]; flaw: string | null }[];
+}
+
+interface SourcesContent {
+  sources: { id: string; items: string[] }[];
+}
+
+interface SupervisionContent {
+  terminal: string;
+  confirmLabel: string;
+  answer: string;
+  decisions: { id: string; label: string }[];
+  chatReturn: { finishLabel: string };
+}
+
+function repairDialog(page: Page, terminal: string): Locator {
+  return page.getByRole("dialog", { name: terminal });
+}
+
+/** Drags each block onto its category's zone, then validates. */
+export async function playPrompt(page: Page) {
+  const content = await levelContent<PromptContent>(
+    page,
+    "repairs/prompt.json",
+  );
+  const dialog = repairDialog(page, content.terminal);
+  await expect(dialog).toBeVisible();
+
+  for (const block of content.blocks) {
+    await dragOnto(
+      page,
+      dialog.getByTestId(`block-${block.id}`),
+      dialog.getByTestId(`zone-${block.category}`),
+    );
+  }
+  await dialog.getByRole("button", { name: content.validateLabel }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * dnd-kit starts a drag after the pointer moves 4 px and drops on the zone
+ * under the pointer, so the move goes in steps.
+ */
+async function dragOnto(page: Page, from: Locator, to: Locator) {
+  await from.scrollIntoViewIfNeeded();
+  const start = await from.boundingBox();
+  if (!start) throw new Error("The block is not on screen");
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    start.x + start.width / 2 + 10,
+    start.y + start.height / 2 + 10,
+    { steps: 1 },
+  );
+  await to.scrollIntoViewIfNeeded();
+  const end = await to.boundingBox();
+  if (!end) throw new Error("The zone is not on screen");
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, {
+    steps: 2,
+  });
+  await page.mouse.up();
+}
+
+/**
+ * Turns each claim's carousel from the empty slide to its answer, then
+ * checks. The slides are the targets with the empty one in the middle, as
+ * the panel builds them.
+ */
+export async function playGrounding(page: Page) {
+  const content = await levelContent<GroundingContent>(
+    page,
+    "repairs/grounding.json",
+  );
+  const dialog = repairDialog(page, content.terminal);
+  await expect(dialog).toBeVisible();
+
+  const ids = content.targets.map((target) => target.id);
+  const middle = Math.floor(ids.length / 2);
+  const slides = [...ids.slice(0, middle), null, ...ids.slice(middle)];
+  const empty = slides.indexOf(null);
+
+  for (const claim of content.claims) {
+    const row = dialog.getByTestId(`claim-${claim.id}`);
+    const steps = slides.indexOf(claim.answer) - empty;
+    const button = row.getByRole("button", {
+      name: steps < 0 ? "Anterior" : "Próximo",
+    });
+    for (let i = 0; i < Math.abs(steps); i++) await button.click();
+  }
+  await dialog.getByRole("button", { name: content.confirmLabel }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * For each segment, turns the evidence carousel to the segment's first
+ * evidence and answers CONFERE when it has no flaw, CONTESTAR otherwise.
+ * The carousel keeps its place between segments.
+ */
+export async function playVerification(page: Page) {
+  const content = await levelContent<VerificationContent>(
+    page,
+    "repairs/verification.json",
+  );
+  const { sources } = await levelContent<SourcesContent>(
+    page,
+    "repairs/sources.json",
+  );
+  const dialog = repairDialog(page, content.terminal);
+  await expect(dialog).toBeVisible();
+
+  const evidence = [
+    ...sources.flatMap((source) =>
+      source.items.map((_, i) => `${source.id}-${i}`),
+    ),
+    content.noEvidence.key,
+  ];
+  const { labels } = content;
+  const next = dialog.getByRole("button", { name: labels.next });
+  let current = 0;
+
+  for (const [i, segment] of content.segments.entries()) {
+    await expect(
+      dialog.getByText(
+        `${labels.testimony} ${i + 1}/${content.segments.length}`,
+      ),
+    ).toBeVisible();
+    const target = evidence.indexOf(segment.evidence[0] ?? "");
+    const clicks = (target - current + evidence.length) % evidence.length;
+    for (let n = 0; n < clicks; n++) {
+      await expect(next).toBeEnabled();
+      await next.click();
+    }
+    current = target;
+
+    const action = dialog.getByRole("button", {
+      name: segment.flaw === null ? labels.confirm : labels.contest,
+      exact: true,
+    });
+    // The line types letter by letter on timers, which crawl while software
+    // WebGL holds the main thread.
+    await expect(action).toBeEnabled({ timeout: 90_000 });
+    await action.click();
+  }
+  await expect(dialog).toBeHidden();
+}
+
+/** Picks the right decision, registers it and closes the revised answer. */
+export async function playSupervision(page: Page) {
+  const content = await levelContent<SupervisionContent>(
+    page,
+    "repairs/supervision.json",
+  );
+  const dialog = repairDialog(page, content.terminal);
+  await expect(dialog).toBeVisible();
+
+  const right = content.decisions.find(
+    (decision) => decision.id === content.answer,
+  );
+  if (!right) throw new Error(`No decision "${content.answer}"`);
+  await dialog
+    .getByRole("radio", { name: new RegExp(`^${right.label}`) })
+    .click();
+  await dialog.getByRole("button", { name: content.confirmLabel }).click();
+
+  const finish = dialog.getByRole("button", {
+    name: content.chatReturn.finishLabel,
+  });
+  await expect(finish).toBeEnabled();
+  await finish.click();
+  await expect(dialog).toBeHidden();
+}

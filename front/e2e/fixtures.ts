@@ -1,4 +1,9 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 /** Same-origin requests that may fail without anything being wrong. */
 const EXPECTED_FAILED_REQUESTS = [
@@ -141,4 +146,86 @@ export async function expectCanvasNotBlank(page: Page) {
   }, png.toString("base64"));
 
   expect(distinctColors).toBeGreaterThanOrEqual(MIN_DISTINCT_COLORS);
+}
+
+/** Waits for the test hook the Game scene installs. See `game/data/testApi.ts`. */
+async function waitForTestApi(page: Page) {
+  await page.waitForFunction(() => window.__desconfiaTest !== undefined);
+}
+
+/**
+ * Puts Marli next to the Tiled object with this name, on the ground. A talk
+ * that just closed can hold her for a few frames, so the call is retried.
+ */
+export async function placeMarli(page: Page, objectName: string) {
+  await waitForTestApi(page);
+  await expect(async () => {
+    await page.evaluate(
+      (name) => window.__desconfiaTest?.placeMarli(name),
+      objectName,
+    );
+  }).toPass({ timeout: 10_000 });
+}
+
+/** Tiled name of the right switch, charger or battery on a floor. */
+export async function challengeAnswer(
+  page: Page,
+  floor: number,
+): Promise<string> {
+  await waitForTestApi(page);
+  const answer = await page.evaluate(
+    (n) => window.__desconfiaTest?.challengeAnswer(n) ?? null,
+    floor,
+  );
+  if (!answer) throw new Error(`Floor ${floor} has no challenge answer`);
+  return answer;
+}
+
+/** Solves a floor's challenge without errors, up to its unlocked terminal. */
+export async function solveChallenge(page: Page, floor: number) {
+  await waitForTestApi(page);
+  await page.evaluate((n) => window.__desconfiaTest?.solveChallenge(n), floor);
+}
+
+/**
+ * Presses E long enough for Phaser to see it. Software WebGL draws a few
+ * frames a second, so a plain press can start and end between two frames.
+ */
+export async function pressE(page: Page) {
+  await page.keyboard.down("e");
+  await page.waitForTimeout(500);
+  await page.keyboard.up("e");
+}
+
+/** Presses SPACE through a dialogue until `until` shows. */
+export async function advanceDialogue(page: Page, until: Locator) {
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(until).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 40_000 });
+}
+
+/** A content file of level 1, from the same server the game loads it from. */
+export async function levelContent<T>(page: Page, path: string): Promise<T> {
+  const response = await page.request.get(
+    `/assets/data/levels/level_01/${path}`,
+  );
+  expect(response.ok(), `GET ${path}`).toBe(true);
+  return (await response.json()) as T;
+}
+
+/** A step of the HUD objectives, by its text. */
+export function objectiveStep(page: Page, text: string) {
+  return page
+    .locator("#game-overlay")
+    .getByText(text, { exact: true })
+    .filter({ visible: true });
+}
+
+/** Waits until a HUD objective step is checked, which strikes its text. */
+export async function expectStepDone(page: Page, text: string) {
+  await expect(objectiveStep(page, text)).toHaveCSS(
+    "text-decoration-line",
+    "line-through",
+  );
 }

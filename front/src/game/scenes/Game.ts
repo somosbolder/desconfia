@@ -6,6 +6,7 @@ import {
   badgeIconPath,
   levelCompletedStat,
 } from "@/lib/badgeCatalog";
+import { env } from "@/lib/env";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
@@ -48,6 +49,15 @@ import {
   MissionRequirements,
 } from "../data/MissionRegistry";
 import { getRepairKind } from "../data/RepairConfig";
+import {
+  type DesconfiaTestApi,
+  findTarget,
+  nearPortal,
+  standPoint,
+  type TestTarget,
+  targetFromTiled,
+  testApiEnabled,
+} from "../data/testApi";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
 import { IrisTransition } from "../objects/IrisTransition";
@@ -937,11 +947,133 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.setupLighting();
     this.applyDevStartFloor();
+    this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
+  }
+
+  /**
+   * Test hook `window.__desconfiaTest` for the browser tests. Production
+   * never installs it. The scene removes it on shutdown, and a restart for
+   * the next level installs it again.
+   */
+  private installTestApi(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    if (typeof window === "undefined" || !testApiEnabled(env.client.env)) {
+      return;
+    }
+    const tiled = objectLayers.flatMap((layer) =>
+      layer.objects.flatMap((obj) => targetFromTiled(obj, this.mapScale) ?? []),
+    );
+    const api: DesconfiaTestApi = {
+      placeMarli: (name) => this.placeMarliForTest(name, tiled),
+      challengeAnswer: (floor) => this.puzzleForTest(floor).answerForDev(),
+      solveChallenge: (floor) => this.solveChallengeForTest(floor),
+    };
+    window.__desconfiaTest = api;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (window.__desconfiaTest === api) delete window.__desconfiaTest;
+    });
+  }
+
+  /**
+   * Targets by Tiled name. A terminal stands on its interaction point,
+   * which follows a kiosk docked on a charger.
+   */
+  private testTargets(tiled: readonly TestTarget[]): TestTarget[] {
+    const terminals = this.placeholderSystem.getAll().map((placeholder) => ({
+      name: placeholder.instanceId,
+      ...this.placeholderSystem.getInteractionPoint(placeholder),
+    }));
+    const names = new Set(terminals.map((target) => target.name));
+    return [...terminals, ...tiled.filter((target) => !names.has(target.name))];
+  }
+
+  private placeMarliForTest(
+    name: string,
+    tiled: readonly TestTarget[],
+  ): Promise<void> {
+    if (this.activeRepair || this.isLevelTransitionOpen) {
+      return Promise.reject(new Error("A panel is open"));
+    }
+    if (this.player.isInDialogue) {
+      return Promise.reject(new Error("A dialogue is open"));
+    }
+    let target: TestTarget;
+    try {
+      target = findTarget(name, this.testTargets(tiled));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const { x, y } = standPoint(target);
+    if (nearPortal(x, target, this.portals)) {
+      return Promise.reject(new Error(`"${name}" is next to a portal`));
+    }
+
+    this.player.setPosition(x, y);
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    body?.reset(x, y);
+    // Maria opens her talk as soon as Marli comes near, which holds her in
+    // the air until the talk ends.
+    return this.waitForTest(
+      () => body?.blocked.down === true || this.player.isInDialogue,
+      `Marli did not land next to "${name}"`,
+    );
+  }
+
+  private puzzleForTest(floor: number): FloorPuzzleSystem {
+    const puzzle = this.floorPuzzles.find((entry) => entry.floor === floor);
+    if (!puzzle) throw new Error(`No floor puzzle on floor ${floor}`);
+    return puzzle;
+  }
+
+  private solveChallengeForTest(floor: number): Promise<void> {
+    let puzzle: FloorPuzzleSystem;
+    try {
+      puzzle = this.puzzleForTest(floor);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const missionId = puzzle.missionId;
+    if (
+      missionId &&
+      this.questManager.getStatus(missionId) === QuestStatus.IDLE
+    ) {
+      this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
+    }
+    puzzle.solveForDev();
+    const terminal = this.placeholderSystem
+      .getAll()
+      .find((placeholder) => puzzle.ownsTerminal(placeholder.instanceId));
+    return this.waitForTest(
+      () => terminal !== undefined && !terminal.isLocked,
+      `The terminal of floor ${floor} did not unlock`,
+    );
+  }
+
+  /**
+   * Resolves once `done` holds, checked every frame, or rejects after 3 s of
+   * game time. Game time is what animations and physics see: a slow browser
+   * caps each frame's delta, so it runs behind the wall clock.
+   */
+  private waitForTest(done: () => boolean, failure: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      let elapsed = 0;
+      const check = (_time: number, delta: number) => {
+        elapsed += delta;
+        if (done()) {
+          this.events.off(Phaser.Scenes.Events.POST_UPDATE, check);
+          resolve();
+        } else if (elapsed > 3000) {
+          this.events.off(Phaser.Scenes.Events.POST_UPDATE, check);
+          reject(new Error(failure));
+        }
+      };
+      this.events.on(Phaser.Scenes.Events.POST_UPDATE, check);
+    });
   }
 
   /**
    * Test shortcut `?andar=N`: the floors below N count as done without
-   * errors, and Marli and Maria start on floor N. Production never sets it.
+   * errors, and Marli and Maria start on floor N. On floor 1 Marli stays
+   * at the spawn point. Production never sets it.
    */
   private applyDevStartFloor() {
     const floor = takeDevStartFloor();
@@ -958,7 +1090,10 @@ export class Game extends Scene implements GameDataAccessor {
     }
     this.mariaGuide?.start(floor);
 
-    const arrival = this.portals.find((portal) => portal.floor === floor);
+    const arrival =
+      floor > 1
+        ? this.portals.find((portal) => portal.floor === floor)
+        : undefined;
     if (arrival) {
       // Same spot a portal drops the player at.
       const x = arrival.x - 40;

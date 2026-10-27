@@ -76,6 +76,8 @@ export interface FloorPuzzleHooks {
 }
 
 interface SwitchEntry {
+  /** Tiled name, e.g. "SW_1". */
+  name: string;
   sprite: Phaser.GameObjects.Sprite;
   sheet: string;
   correct: boolean;
@@ -294,7 +296,13 @@ export class FloorPuzzleSystem {
       .setScale(rawScale !== undefined ? Number(rawScale) : mapScale)
       .setDepth(10);
 
-    this.switches.push({ sprite, sheet, correct, busy: false });
+    this.switches.push({
+      name: obj.name,
+      sprite,
+      sheet,
+      correct,
+      busy: false,
+    });
   }
 
   private registerCharger(
@@ -829,15 +837,50 @@ export class FloorPuzzleSystem {
   }
 
   /**
+   * Test only: Tiled name of the right switch, charger or battery. Null on a
+   * floor without a challenge.
+   */
+  answerForDev(): string | null {
+    const right =
+      this.switches.find((entry) => entry.correct)?.name ??
+      this.chargers.find((entry) => entry.correct)?.name ??
+      this.batteries.find((entry) => entry.correct)?.item.itemId;
+    return right ?? null;
+  }
+
+  /**
+   * Test only: solves the challenge on the first try, the way a player
+   * would. The kiosk docks on the right charger and the right battery
+   * seats. Its mission must already have started, so the info keys reach
+   * it, and the player must not be holding the kiosk or a battery.
+   */
+  solveForDev() {
+    if (this.solved) return;
+    if (!this.variant) {
+      this.openIfStarted();
+      return;
+    }
+    const charger = this.chargers.find((entry) => entry.correct);
+    const battery = this.batteries.find((entry) => entry.correct);
+    const kiosk = this.kiosk;
+    const slot = this.slot;
+    if (kiosk && charger) {
+      this.dock(kiosk, charger);
+      if (this.terminal) this.terminal.area.centerX = kiosk.x;
+    } else if (slot && battery) {
+      this.seat(battery.item, slot, batterySlot(slot.x, slot.y, slot.scale));
+    }
+    this.recordAttempt(true);
+    this.powerOn();
+  }
+
+  /**
    * Test shortcut: the floor as if played without errors. Its mission must
    * already have started, so the info keys reach it.
    */
   skipForDev() {
     if (this.isRepaired()) return;
-    if (!this.solved) {
-      if (this.variant) this.powerOn();
-      else this.openIfStarted();
-    }
+    this.solveForDev();
     this.completeRepair(0);
   }
 

@@ -132,7 +132,8 @@ export class Game extends Scene implements GameDataAccessor {
   private scoreManager!: ScoreManager;
   private readonly mapScale = LayoutConfig.GAME.MAP_SCALE;
 
-  private startedFloors: Set<number> = new Set();
+  /** Floor index to the time its minigame started, in ms. */
+  private startedFloors: Map<number, number> = new Map();
   stairsLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
@@ -159,6 +160,8 @@ export class Game extends Scene implements GameDataAccessor {
   private aiChat: AiChatBundle | null = null;
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
+  /** First time each terminal opened, in ms, for the repair's duration. */
+  private repairStartedAt: Map<string, number> = new Map();
   private repairWrongValidations: Map<string, number> = new Map();
   private floorContents: FloorContent[] = [];
   private floorPuzzles: FloorPuzzleSystem[] = [];
@@ -213,6 +216,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.aiChat = null;
     this.activeRepair = null;
     this.repairAttempts.clear();
+    this.repairStartedAt.clear();
     this.repairWrongValidations.clear();
     this.floorContents = [];
     this.floorPuzzles = [];
@@ -1505,6 +1509,9 @@ export class Game extends Scene implements GameDataAccessor {
       .openRepair({ instanceId, kind, content: this.repairContent });
     EventBus.emit("repair:open", { instanceId, kind });
 
+    if (!this.repairStartedAt.has(instanceId)) {
+      this.repairStartedAt.set(instanceId, Date.now());
+    }
     this.trackRepair(GameEventType.REPAIR_STARTED, kind, instanceId);
   }
 
@@ -1672,8 +1679,10 @@ export class Game extends Scene implements GameDataAccessor {
       } else {
         this.placeholderSystem.lockPlaceholder(instanceId);
       }
+      const startedAt = this.repairStartedAt.get(instanceId);
       this.trackRepair(GameEventType.REPAIR_COMPLETED, kind, instanceId, {
         attempts: this.repairAttempts.get(instanceId) ?? 0,
+        ...(startedAt !== undefined && { duration_ms: Date.now() - startedAt }),
       });
     });
   }
@@ -1835,7 +1844,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   public markFloorStarted(floorIndex: number): boolean {
     if (this.startedFloors.has(floorIndex)) return false;
-    this.startedFloors.add(floorIndex);
+    this.startedFloors.set(floorIndex, Date.now());
     return true;
   }
 
@@ -1849,11 +1858,13 @@ export class Game extends Scene implements GameDataAccessor {
     this.scoreManager.completeFloor(floorIndex);
     if (!alreadyCompleted) {
       const floor = this.scoreManager.getPayload().floors[floorIndex];
+      const startedAt = this.startedFloors.get(floorIndex);
       posthog.capture("minigame_completed", {
         minigame_number: floorIndex + 1,
         level_id: this.levelId,
         errors: floor.errors,
         quarters_earned: floor.quartersEarned,
+        ...(startedAt !== undefined && { duration_ms: Date.now() - startedAt }),
       });
     }
   }

@@ -132,8 +132,7 @@ export class Game extends Scene implements GameDataAccessor {
   private scoreManager!: ScoreManager;
   private readonly mapScale = LayoutConfig.GAME.MAP_SCALE;
 
-  /** Floor index to the time its minigame started, in ms. */
-  private startedFloors: Map<number, number> = new Map();
+  private startedFloors: Set<number> = new Set();
   stairsLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
@@ -1844,7 +1843,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   public markFloorStarted(floorIndex: number): boolean {
     if (this.startedFloors.has(floorIndex)) return false;
-    this.startedFloors.set(floorIndex, Date.now());
+    this.startedFloors.add(floorIndex);
     return true;
   }
 
@@ -1858,13 +1857,11 @@ export class Game extends Scene implements GameDataAccessor {
     this.scoreManager.completeFloor(floorIndex);
     if (!alreadyCompleted) {
       const floor = this.scoreManager.getPayload().floors[floorIndex];
-      const startedAt = this.startedFloors.get(floorIndex);
       posthog.capture("minigame_completed", {
         minigame_number: floorIndex + 1,
         level_id: this.levelId,
         errors: floor.errors,
         quarters_earned: floor.quartersEarned,
-        ...(startedAt !== undefined && { duration_ms: Date.now() - startedAt }),
       });
     }
   }

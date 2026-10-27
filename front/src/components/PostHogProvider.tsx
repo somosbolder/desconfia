@@ -5,6 +5,7 @@ import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useEffect, useState } from "react";
 import { env } from "../lib/env";
 import { PostHogReadyProvider } from "../lib/posthog/PostHogReadyContext";
+import { identifyParticipant } from "../lib/posthog/participant";
 import { PostHogStub } from "../lib/posthogStub";
 
 interface PostHogClientState {
@@ -55,6 +56,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           ph.register({ environment });
         },
       } as Parameters<typeof posthog.init>[1]);
+
+      // Before reading the distinct id, so the game boots as the participant.
+      identifyParticipant(posthog, window.location.search);
 
       // init creates the anonymous distinct id synchronously, from the
       // persisted one when the player has been here before.

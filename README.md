@@ -69,10 +69,15 @@ A suíte usa a porta do `FRONTEND_PORT` do `.env`, ou a 3000 sem ele. Ela confer
 - `/game?andar=2`, `3` e `4` abrem o Arquivo Interno no andar pedido
 - `/game?andar=5` mostra a pontuação final completa e volta ao escritório
 - Tab esconde e mostra a barra lateral, e B abre e fecha a galeria de conquistas
+- o computador do escritório abre o Arquivo Interno
+- no andar 1, a Maria entrega a missão, o interruptor certo liga o terminal e o reparo de instrução fecha
+- os reparos dos andares 2, 3 e 4 fecham, e o último leva à pontuação final
+
+Para chegar a cada ponto sem andar com a Marli pelo mapa, os testes usam o gancho `window.__desconfiaTest`. Ele existe só fora de produção. Veja o gancho de teste em [Arquitetura](docs/tecnico/arquitetura.md).
 
 Um erro sem tratamento, um erro no console ou uma resposta 4xx ou 5xx do próprio jogo reprova o teste. A exceção é o 404 do `intro_config.json`, um arquivo opcional que o jogo procura. As chamadas ao PostHog recebem uma resposta falsa, então os testes não geram eventos.
 
-Os testes rodam um de cada vez e levam uns 4 minutos. Não rode duas suítes ao mesmo tempo, porque elas dividem a pasta `front/test-results` e uma apaga os arquivos da outra. Quando um teste falha, o trace fica em `front/test-results`. Para abrir, rode `npx playwright show-trace` com o caminho do `trace.zip`.
+Os testes rodam um de cada vez. Com placa de vídeo, a suíte leva uns 3 minutos. Sem ela, o Chromium desenha o jogo em software, a uns 3 quadros por segundo, e a suíte leva bem mais. Não rode duas suítes ao mesmo tempo, porque elas dividem a pasta `front/test-results` e uma apaga os arquivos da outra. Quando um teste falha, o trace fica em `front/test-results`. Para abrir, rode `npx playwright show-trace` com o caminho do `trace.zip`.
 
 ## Verificações do CI
 

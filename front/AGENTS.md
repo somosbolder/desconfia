@@ -115,6 +115,7 @@ front/src/
 - Mock API calls with `jest.mock` or MSW.
 - Happy DOM is the test environment.
 - Browser smoke tests live in `front/e2e` and run with Playwright against the dev container. They run only locally, not in CI. The shared fixture in `e2e/fixtures.ts` fails a test on any uncaught error, console error or failed same-origin request.
+- Browser tests reach a spot through `window.__desconfiaTest`, which the Game scene installs outside production. See `src/game/data/testApi.ts` and the helpers in `e2e/fixtures.ts`. Repair panels are played from their content files in `e2e/repairs.ts`.
 - Never let Playwright start `next dev` on the host. The host and the dev container share `front/.next`, and a host dev server breaks the container's Turbopack cache.
 
 ## Patterns

@@ -36,8 +36,16 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         capture_pageview: false,
         capture_web_vitals: true,
         capture_dead_clicks: true,
-        // No gameplay video for now.
-        disable_session_recording: true,
+        capture_exceptions: true,
+        // The game draws on a canvas, which replay skips unless asked.
+        // Inputs stay masked, the default.
+        session_recording: {
+          captureCanvas: {
+            recordCanvas: true,
+            canvasFps: 4,
+            canvasQuality: "0.4",
+          },
+        },
         opt_in_site_apps: environment === "production",
         __add_tracing_headers: [],
         loaded: (ph) => {

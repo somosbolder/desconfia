@@ -25,5 +25,16 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Headless Chromium draws WebGL in software by default, at about 3
+        // frames a second, and every input waits for a frame. These flags use
+        // the host GPU when there is one, and fall back to software without.
+        launchOptions: { args: ["--enable-gpu", "--use-angle=gl"] },
+      },
+    },
+  ],
 });

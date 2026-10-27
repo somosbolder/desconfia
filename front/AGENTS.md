@@ -105,7 +105,7 @@ front/src/
 - Session replay records the game canvas at 4 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
 - `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
-- `minigame_completed` and `repair.completed` carry `duration_ms`. It counts from `minigame_started` and from the first time the terminal opens.
+- `floor_puzzle.completed` and `repair.completed` carry `duration_ms`. It counts from the first talk with Maria on the floor and from the first time the terminal opens.
 
 ### Testing
 

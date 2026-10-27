@@ -102,6 +102,7 @@ front/src/
 - DesconfIA has no back end. Game events go straight from the browser to PostHog.
 - Send game events with `posthog.capture`, under the `GameEventType` name, through `AnalyticsSystem` where a scene has one.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
+- `minigame_completed` and `repair.completed` carry `duration_ms`. It counts from `minigame_started` and from the first time the terminal opens.
 
 ### Testing
 

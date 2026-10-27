@@ -104,6 +104,15 @@ export { expect };
  */
 export async function waitForGameReady(page: Page) {
   await expect(page.locator("#game-container canvas")).toBeVisible();
+  // Without WebGL, Phaser falls back to Canvas, which skips the lights, so
+  // the test would no longer see the game players see.
+  const hasWebGL = await page.evaluate(
+    () => document.createElement("canvas").getContext("webgl") !== null,
+  );
+  expect(
+    hasWebGL,
+    "Chromium has no WebGL. Without a usable GPU, run with E2E_SOFTWARE_GL=1.",
+  ).toBe(true);
   // The HUD only mounts after the Game scene emits game:started, so the
   // loading screen hidden after this point means the level finished loading.
   await expect(hudHeading(page)).toBeVisible();

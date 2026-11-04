@@ -27,19 +27,37 @@ describe("repair content", () => {
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it("every verification evidence key points to a source item or no-evidence", () => {
+  it("every verification evidence key points to a source item", () => {
     const result = parseRepairContent(loadLevelRepairs("level_01"));
     if (!result.ok) throw new Error(result.errors.join("\n"));
     const { sources, verification } = result.content;
-    const keys = new Set([
-      ...sources.flatMap((s) => s.items.map((_, i) => `${s.id}-${i}`)),
-      verification.noEvidence.key,
-    ]);
+    const keys = new Set(
+      sources.flatMap((s) => s.items.map((_, i) => `${s.id}-${i}`)),
+    );
     for (const segment of verification.segments) {
       for (const key of segment.evidence) {
         expect(keys).toContain(key);
       }
     }
+  });
+
+  it.each([
+    ["sem-evidencia", ["f1-0"]],
+    ["contestar", []],
+    ["confere", []],
+  ])("rejects a %s segment with evidence %j", (verdict, evidence) => {
+    const raw = loadLevelRepairs("level_01");
+    const verification = raw.verification as {
+      segments: Record<string, unknown>[];
+    };
+    const result = parseRepairContent({
+      ...raw,
+      verification: {
+        ...verification,
+        segments: [{ ...verification.segments[0], verdict, evidence }],
+      },
+    });
+    expect(result.ok).toBe(false);
   });
 
   it("the supervision's answer is one of its decisions", () => {

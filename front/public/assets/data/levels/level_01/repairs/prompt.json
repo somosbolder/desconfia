@@ -1,7 +1,8 @@
 {
   "terminal": "Terminal de Instruções Corrompidas",
   "title": "Melhorar o pedido à IA — não deixe a IA adivinhar objetivo, contexto, restrições ou formato.",
-  "instructions": "Arraste cada bloco — ou use o teclado — para a área correta. Use WASD ou setas e ENTER ou ESPAÇO para confirmar.",
+  "instructions": "*Arraste* cada bloco para a área correta.",
+  "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] pegar e soltar",
   "zoneCapacity": 2,
   "poolLabel": "Blocos embaralhados",
   "dropHint": "solte aqui",

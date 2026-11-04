@@ -90,6 +90,18 @@ const stamp = keyframes`
   to { opacity: 1; transform: scale(1) rotate(-8deg); }
 `;
 
+// A rule line leaves or enters sideways. `--dir` is 1 or -1: the side the
+// player's cursor moved to.
+const ruleOut = keyframes`
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(calc(var(--dir) * 32px)); }
+`;
+
+const ruleIn = keyframes`
+  from { opacity: 0; transform: translateX(calc(var(--dir) * -32px)); }
+  to { opacity: 1; transform: translateX(0); }
+`;
+
 export const REPAIR_ANIMATIONS = {
   shake: `${shake} 0.4s ease`,
   rise: `${rise} 0.45s cubic-bezier(0.22, 1, 0.36, 1) both`,
@@ -98,6 +110,8 @@ export const REPAIR_ANIMATIONS = {
   glitch: `${glitch} 3.2s steps(1, end) infinite`,
   flicker: `${flicker} 2.4s steps(3, end) infinite`,
   stamp: `${stamp} 0.35s cubic-bezier(0.22, 1, 0.36, 1) both`,
+  ruleOut: `${ruleOut} 0.22s ease-in both`,
+  ruleIn: `${ruleIn} 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both`,
 } as const;
 
 /** Small uppercase mono label used for terminal names and section titles. */

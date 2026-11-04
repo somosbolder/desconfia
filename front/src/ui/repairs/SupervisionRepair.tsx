@@ -82,7 +82,7 @@ function ResponseText({
   return (
     <Box component="p" sx={{ m: 0, fontSize: "0.9rem", lineHeight: 1.7 }}>
       {segments.map((segment) => {
-        if (!segment.flaw) return `${segment.text} `;
+        if (segment.verdict === "confere") return `${segment.text} `;
         const fixed = flawIndex < revealed && segment.fixed;
         flawIndex += 1;
         return (
@@ -92,7 +92,7 @@ function ResponseText({
                 {segment.fixed}
               </Box>
             ) : (
-              <Box component="mark" data-flaw={segment.flaw} sx={flawSx}>
+              <Box component="mark" data-flaw={segment.verdict} sx={flawSx}>
                 {segment.text}
               </Box>
             )}{" "}
@@ -373,7 +373,7 @@ function ChatReturn({
   onFinish: () => void;
 }) {
   const chat = supervision.chatReturn;
-  const flaws = segments.filter((s) => s.flaw).length;
+  const flaws = segments.filter((s) => s.verdict !== "confere").length;
   const [revealed, setRevealed] = useState(animate ? 0 : flaws);
   const done = revealed >= flaws;
   const answerFeedback = supervision.decisions.find(

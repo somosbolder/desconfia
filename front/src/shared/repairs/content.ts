@@ -76,10 +76,13 @@ export const groundingContentSchema = headerSchema
     },
   );
 
+/** What the player answers about each segment of Maria's response. */
+export const VERDICTS = ["confere", "contestar", "sem-evidencia"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
 export const verificationContentSchema = headerSchema.extend({
   controls: z.string(),
   maxIntegrity: z.number().int().positive(),
-  noEvidence: z.object({ key: z.string(), code: z.string(), text: z.string() }),
   labels: z.object({
     testimony: z.string(),
     integrity: z.string(),
@@ -88,22 +91,43 @@ export const verificationContentSchema = headerSchema.extend({
     next: z.string(),
     confirm: z.string(),
     contest: z.string(),
+    noEvidence: z.string(),
     confirmStamp: z.string(),
     contestStamp: z.string(),
+    noEvidenceStamp: z.string(),
     collapsedTitle: z.string(),
     collapsedBody: z.string(),
-    hintTitle: z.string(),
+    explanationTitle: z.string(),
+  }),
+  /** The rule of each answer, shown next to the buttons. */
+  rules: z.object({
+    confere: z.string(),
+    contestar: z.string(),
+    "sem-evidencia": z.string(),
   }),
   segments: z
     .array(
-      z.object({
-        id: z.string(),
-        text: z.string(),
-        flaw: z.enum(["inventado", "divergente", "sem-evidencia"]).nullable(),
-        fixed: z.string().optional(),
-        evidence: z.array(z.string()).min(1),
-        hint: z.string(),
-      }),
+      z
+        .object({
+          id: z.string(),
+          text: z.string(),
+          verdict: z.enum(VERDICTS),
+          fixed: z.string().optional(),
+          /** Source items that back the verdict. Empty when no source does. */
+          evidence: z.array(z.string()),
+          /** How the sources treat the claim, shown after the first error. */
+          explanation: z.string(),
+        })
+        .refine(
+          (s) =>
+            s.verdict === "sem-evidencia"
+              ? s.evidence.length === 0
+              : s.evidence.length > 0,
+          {
+            message:
+              "sem-evidencia takes no evidence; confere and contestar need one",
+          },
+        ),
     )
     .min(1),
 });

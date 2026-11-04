@@ -8,7 +8,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GroundingContent } from "@/shared/repairs/content";
 
-import { RepairButton, RepairHeader, SourcesPanel } from "./primitives";
+import {
+  RepairButton,
+  RepairControls,
+  RepairHeader,
+  RepairStage,
+  SourcesPanel,
+} from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
 import {
   cursorOutline,
@@ -202,7 +208,7 @@ function EvidenceCarousel({
                       px: 0.5,
                       textAlign: "center",
                       fontFamily: REPAIR_FONTS.mono,
-                      fontSize: "0.62rem",
+                      fontSize: "0.75rem",
                       lineHeight: 1.25,
                       letterSpacing: "0.1em",
                       userSelect: "none",
@@ -334,25 +340,20 @@ export function GroundingRepair({
   }, [cursor]);
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        // Lets the panel shrink inside the modal and scroll on short screens.
-        minHeight: 0,
-        flexDirection: "column",
-        gap: 2.5,
-        overflowY: "auto",
-        pr: 5,
-        pb: 0.5,
-      }}
+    <RepairStage
+      header={
+        <RepairHeader
+          terminal={grounding.terminal}
+          title={grounding.title}
+          instructions={grounding.instructions}
+        />
+      }
     >
-      <RepairHeader
-        terminal={grounding.terminal}
-        title={grounding.title}
-        instructions={grounding.instructions}
+      {/* Opens the source picked on the claim under the cursor. */}
+      <SourcesPanel
+        sources={content.sources}
+        follow={answers[claims[cursor]?.id ?? ""]}
       />
-
-      <SourcesPanel sources={content.sources} />
 
       <Box
         sx={{
@@ -394,7 +395,7 @@ export function GroundingRepair({
                 sx={{
                   m: 0,
                   textAlign: { xs: "center", sm: "left" },
-                  fontSize: "0.875rem",
+                  fontSize: "0.9375rem",
                   transition: "color 150ms",
                   color: isWrong ? rc("destructive") : rc("foreground"),
                 }}
@@ -444,18 +445,8 @@ export function GroundingRepair({
             {grounding.confirmLabel}
           </RepairButton>
         </Box>
-        <Box
-          component="p"
-          sx={{
-            m: 0,
-            fontFamily: REPAIR_FONTS.mono,
-            fontSize: "0.65rem",
-            color: rc("mutedForeground"),
-          }}
-        >
-          {grounding.controls}
-        </Box>
+        <RepairControls controls={grounding.controls} />
       </Box>
-    </Box>
+    </RepairStage>
   );
 }

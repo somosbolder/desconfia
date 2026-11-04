@@ -1,8 +1,8 @@
 {
   "terminal": "Terminal de Supervisão",
   "title": "Decidir o que fazer com a resposta",
-  "instructions": "Esta é a resposta que a Maria entregou para a diretoria. Os trechos marcados são os que você contestou na Verificação. Antes do envio, quem decide é você.",
-  "controls": "A/D ou ←/→ escolher decisão · ENTER / ESPAÇO registrar",
+  "instructions": "Esta é a resposta que a Maria entregou para a diretoria. Os trechos marcados são os que você contestou na Verificação. Antes do envio, quem *decide* é você.",
+  "controls": "[A/D] ou [←/→] escolher decisão · [ENTER] / [ESPAÇO] registrar",
   "responseLabel": "Resposta original da Maria",
   "flawLegend": "Trecho com falha",
   "decisionLabel": "Sua decisão",
@@ -40,6 +40,6 @@
       "Você delimitou a tarefa, verificou as evidências e decidiu o que precisava ser revisado. Eu continuo sendo uma ferramenta que pode errar. A checagem final é sua."
     ],
     "finishLabel": "Concluir",
-    "controls": "ENTER / ESPAÇO concluir"
+    "controls": "[ENTER] / [ESPAÇO] concluir"
   }
 }

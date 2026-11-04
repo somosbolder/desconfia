@@ -1,8 +1,9 @@
 import { env } from "@/lib/env";
 
 // Test shortcut: `/game?andar=4` opens the archive on floor 4, with the
-// floors below done without errors. Production ignores it, so players
-// always start in the office.
+// floors below done without errors. `?andar=1` opens the archive from the
+// start, skipping the office. Production ignores it, so players always
+// start in the office.
 
 /** Level the shortcut opens, the one with the floors. */
 export const DEV_START_LEVEL_ID = "level_01";
@@ -11,7 +12,7 @@ const PARAM = "andar";
 
 /**
  * The floor to start on, from the page query. Null in production, without
- * the parameter, or with a floor that is not a whole number above 1.
+ * the parameter, or with a floor that is not a whole number from 1 up.
  */
 export function parseDevStartFloor(
   search: string,
@@ -21,7 +22,7 @@ export function parseDevStartFloor(
   const raw = new URLSearchParams(search).get(PARAM);
   if (!raw) return null;
   const floor = Number(raw);
-  return Number.isInteger(floor) && floor > 1 ? floor : null;
+  return Number.isInteger(floor) && floor >= 1 ? floor : null;
 }
 
 let taken = false;

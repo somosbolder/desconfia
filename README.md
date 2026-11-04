@@ -47,6 +47,38 @@ Para parar: `make down`. `make help` lista os outros comandos.
 
 O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.
 
+## Testes no navegador
+
+A suíte em `front/e2e` abre o jogo num Chromium sem janela, com o Playwright. Ela roda só na máquina de quem desenvolve. O CI não roda essa suíte.
+
+Na primeira vez, baixe o Chromium do Playwright:
+
+```bash
+npx playwright install chromium
+```
+
+Com o jogo no ar pelo `make up`, rode:
+
+```bash
+make test-e2e
+```
+
+A suíte usa a porta do `FRONTEND_PORT` do `.env`, ou a 3000 sem ele. Ela confere que:
+
+- o escritório carrega e desenha a fase
+- `/game?andar=2`, `3` e `4` abrem o Arquivo Interno no andar pedido
+- `/game?andar=5` mostra a pontuação final completa e volta ao escritório
+- Tab esconde e mostra a barra lateral, e B abre e fecha a galeria de conquistas
+- o computador do escritório abre o Arquivo Interno
+- no andar 1, a Maria entrega a missão, o interruptor certo liga o terminal e o reparo de instrução fecha
+- os reparos dos andares 2, 3 e 4 fecham, e o último leva à pontuação final
+
+Para chegar a cada ponto sem andar com a Marli pelo mapa, os testes usam o gancho `window.__desconfiaTest`. Ele existe só fora de produção. Veja o gancho de teste em [Arquitetura](docs/tecnico/arquitetura.md).
+
+Um erro sem tratamento, um erro no console ou uma resposta 4xx ou 5xx do próprio jogo reprova o teste. A exceção é o 404 do `intro_config.json`, um arquivo opcional que o jogo procura. As chamadas ao PostHog recebem uma resposta falsa, então os testes não geram eventos.
+
+Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo, e a suíte leva uns 3 minutos. Sem WebGL, os testes reprovam, porque o jogo cai para o Canvas e perde as luzes. Numa máquina sem placa de vídeo, rode `E2E_SOFTWARE_GL=1 make test-e2e`. Assim o Chromium desenha o jogo em software, a uns 3 quadros por segundo, e a suíte leva bem mais. Não rode duas suítes ao mesmo tempo, porque elas dividem a pasta `front/test-results` e uma apaga os arquivos da outra. Quando um teste falha, o trace fica em `front/test-results`. Para abrir, rode `npx playwright show-trace` com o caminho do `trace.zip`.
+
 ## Verificações do CI
 
 O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.

@@ -18,16 +18,18 @@ interface GroundingContent {
   claims: { id: string; answer: string }[];
 }
 
+type Verdict = "confere" | "contestar" | "sem-evidencia";
+
 interface VerificationContent {
   terminal: string;
-  noEvidence: { key: string };
   labels: {
     testimony: string;
     next: string;
     confirm: string;
     contest: string;
+    noEvidence: string;
   };
-  segments: { evidence: string[]; flaw: string | null }[];
+  segments: { evidence: string[]; verdict: Verdict }[];
 }
 
 interface SourcesContent {
@@ -122,8 +124,8 @@ export async function playGrounding(page: Page) {
 
 /**
  * For each segment, turns the evidence carousel to the segment's first
- * evidence and answers CONFERE when it has no flaw, CONTESTAR otherwise.
- * The carousel keeps its place between segments.
+ * evidence, when it has one, and clicks the segment's verdict. The carousel
+ * keeps its place between segments.
  */
 export async function playVerification(page: Page) {
   const content = await levelContent<VerificationContent>(
@@ -137,15 +139,18 @@ export async function playVerification(page: Page) {
   const dialog = repairDialog(page, content.terminal);
   await expect(dialog).toBeVisible();
 
-  const evidence = [
-    ...sources.flatMap((source) =>
-      source.items.map((_, i) => `${source.id}-${i}`),
-    ),
-    content.noEvidence.key,
-  ];
+  const evidence = sources.flatMap((source) =>
+    source.items.map((_, i) => `${source.id}-${i}`),
+  );
   const { labels } = content;
+  const verdictLabel: Record<Verdict, string> = {
+    confere: labels.confirm,
+    contestar: labels.contest,
+    "sem-evidencia": labels.noEvidence,
+  };
   const next = dialog.getByRole("button", { name: labels.next });
   let current = 0;
+  let locked = false;
 
   for (const [i, segment] of content.segments.entries()) {
     await expect(
@@ -153,22 +158,30 @@ export async function playVerification(page: Page) {
         `${labels.testimony} ${i + 1}/${content.segments.length}`,
       ),
     ).toBeVisible();
-    const target = evidence.indexOf(segment.evidence[0] ?? "");
-    const clicks = (target - current + evidence.length) % evidence.length;
-    for (let n = 0; n < clicks; n++) {
-      await expect(next).toBeEnabled();
-      await next.click();
+
+    const key = segment.evidence[0];
+    if (key !== undefined) {
+      // SEM EVIDÊNCIA stays selected and locks the carousel. W moves the
+      // cursor up to CONTESTAR, which unlocks it.
+      if (locked) await page.keyboard.press("w");
+      const target = evidence.indexOf(key);
+      const clicks = (target - current + evidence.length) % evidence.length;
+      for (let n = 0; n < clicks; n++) {
+        await expect(next).toBeEnabled();
+        await next.click();
+      }
+      current = target;
     }
-    current = target;
 
     const action = dialog.getByRole("button", {
-      name: segment.flaw === null ? labels.confirm : labels.contest,
+      name: verdictLabel[segment.verdict],
       exact: true,
     });
     // The line types letter by letter on timers, which crawl while software
     // WebGL holds the main thread.
     await expect(action).toBeEnabled({ timeout: 90_000 });
     await action.click();
+    locked = segment.verdict === "sem-evidencia";
   }
   await expect(dialog).toBeHidden();
 }

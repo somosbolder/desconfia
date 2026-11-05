@@ -117,7 +117,7 @@ export const REPAIR_ANIMATIONS = {
 /** Small uppercase mono label used for terminal names and section titles. */
 export const labelXs = {
   fontFamily: REPAIR_FONTS.mono,
-  fontSize: "0.68rem",
+  fontSize: "0.75rem",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   color: rc("mutedForeground"),

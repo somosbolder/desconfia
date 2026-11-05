@@ -162,6 +162,12 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
         key: `battery_${mark}`,
         path: `misc/charger/battery_${mark}.png`,
       })),
+      {
+        key: "arrow_indicator",
+        path: "misc/arrow_indicator.png",
+        frameWidth: 14,
+        frameHeight: 20,
+      },
     ],
     COLLECTIBLES: [],
   },

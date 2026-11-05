@@ -53,6 +53,12 @@ const INSERT_RANGE = 150;
 const EJECT_VELOCITY = { x: 400, y: -900 };
 // Between the charger (9) and the terminal (10), so the cradle hides its foot.
 const SEATED_DEPTH = 9.5;
+// Bobbing arrow over each charger while the player holds the kiosk.
+const ARROW_SHEET = "arrow_indicator";
+// Gap between the charger's top and the arrow, in pixels of the charger art.
+const ARROW_GAP = 2;
+// Over the grabbed kiosk (11), so pushing it past a charger never hides it.
+const ARROW_DEPTH = 12;
 
 function spriteTop(sprite: Phaser.GameObjects.Sprite): number {
   return sprite.y - sprite.displayHeight * sprite.originY;
@@ -92,6 +98,8 @@ interface ChargerEntry {
   y: number;
   base: Phaser.GameObjects.Image;
   mark: Phaser.GameObjects.Image;
+  /** Shown over the charger while the player holds the kiosk. */
+  arrow: Phaser.GameObjects.Sprite | null;
   correct: boolean;
 }
 
@@ -197,6 +205,9 @@ export class FloorPuzzleSystem {
 
     const sprite = this.terminal.hintSprite;
     this.kiosk = sprite instanceof DraggableItem ? sprite : null;
+    if (this.kiosk) {
+      this.scene.events.on("item-grabbed", this.onGrab, this);
+    }
     if (
       this.slot &&
       !this.kiosk &&
@@ -330,6 +341,14 @@ export class FloorPuzzleSystem {
         .setDepth(9);
     const base = layer(CHARGER_OFF);
     const markLayer = layer(chargerMarkTexture(mark));
+    const arrow = this.scene.textures.exists(ARROW_SHEET)
+      ? this.scene.add
+          .sprite(x, y - base.displayHeight - ARROW_GAP * scale, ARROW_SHEET, 0)
+          .setOrigin(0.5, 1)
+          .setScale(scale)
+          .setDepth(ARROW_DEPTH)
+          .setVisible(false)
+      : null;
 
     this.chargers.push({
       name: obj.name,
@@ -337,6 +356,7 @@ export class FloorPuzzleSystem {
       y,
       base,
       mark: markLayer,
+      arrow,
       correct: mark === this.variant?.answer,
     });
   }
@@ -596,6 +616,7 @@ export class FloorPuzzleSystem {
 
     const kiosk = this.kiosk;
     if (!kiosk || item !== kiosk) return false;
+    this.showArrows(false);
     if (this.solved) return true;
 
     // Before Maria hands the mission out, the chargers do not answer.
@@ -613,6 +634,23 @@ export class FloorPuzzleSystem {
     // The repair opens from the terminal's area, so it follows the kiosk.
     if (this.terminal) this.terminal.area.centerX = kiosk.x;
     return true;
+  }
+
+  /**
+   * The arrows point at the chargers while the player holds the kiosk, even
+   * before Maria hands the mission out.
+   */
+  private onGrab(item: DraggableItem) {
+    if (item === this.kiosk && !this.solved) this.showArrows(true);
+  }
+
+  private showArrows(visible: boolean) {
+    for (const { arrow } of this.chargers) {
+      if (!arrow) continue;
+      arrow.setVisible(visible);
+      if (visible) arrow.play(this.ensureAnim(ARROW_SHEET, -1));
+      else arrow.stop();
+    }
   }
 
   /**
@@ -780,6 +818,7 @@ export class FloorPuzzleSystem {
    */
   private dock(kiosk: DraggableItem, charger: ChargerEntry) {
     kiosk.disableInteractive();
+    this.showArrows(false);
     this.standOn(kiosk, charger.x, charger.y, charger.base.scaleX);
     const body = kiosk.body as Phaser.Physics.Arcade.Body | null;
     if (body) {
@@ -926,12 +965,14 @@ export class FloorPuzzleSystem {
       this.openIfStarted,
       this,
     );
+    this.scene.events.off("item-grabbed", this.onGrab, this);
     for (const { sprite } of this.switches) {
       sprite.destroy();
     }
-    for (const { base, mark } of this.chargers) {
+    for (const { base, mark, arrow } of this.chargers) {
       base.destroy();
       mark.destroy();
+      arrow?.destroy();
     }
     for (const { item } of this.batteries) item.destroy();
     this.slot?.base.destroy();

@@ -1,5 +1,4 @@
 import Cookies from "js-cookie";
-import posthog from "posthog-js";
 import {
   createGamePersistence,
   type GamePersistence,
@@ -89,14 +88,6 @@ export class PersistenceBridge {
       };
 
       await this.persistence.saveScore(persistencePayload);
-
-      posthog.capture("score_updated", {
-        level_id: payload.levelId,
-        total_quarters: payload.totalQuarters,
-        total_stars: payload.totalStars,
-        rating: payload.rating,
-        floor_scores: payload.floors,
-      });
     } catch (err) {
       console.error(
         "[PersistenceBridge] Failed to save score in persistence layer:",

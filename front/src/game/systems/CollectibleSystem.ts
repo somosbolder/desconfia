@@ -1,5 +1,4 @@
 import * as Phaser from "phaser";
-import posthog from "posthog-js";
 import { EventBus } from "../../shared/events/event-bus";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
@@ -196,17 +195,6 @@ export class CollectibleSystem {
 
       if (!instance.isCollected) {
         this.collectAndDestroy(instance, true);
-
-        const totalCollected = this.collectibles.filter(
-          (c) => c.isCollected,
-        ).length;
-        posthog.capture("collectible_collected", {
-          level_id: this.scene.registry.get("currentLevelId"),
-          collectible_id: instance.collectibleId,
-          collectible_type: instance.collectibleType,
-          total_collected: totalCollected,
-          total_available: this.collectibles.length,
-        });
 
         EventBus.emit("collectible:item-collected", {
           itemId: instance.collectibleId,

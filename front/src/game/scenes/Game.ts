@@ -1,6 +1,5 @@
 import * as Phaser from "phaser";
 import { Scene, WEBGL } from "phaser";
-import posthog from "posthog-js";
 import {
   BADGE_CATALOG,
   badgeIconPath,
@@ -72,7 +71,7 @@ import type { Portal } from "../objects/Portal";
 import { ProgressionManager } from "../objects/ProgressionManager";
 import { QuestManager, QuestStatus } from "../objects/QuestManager";
 import { ScoreManager } from "../objects/ScoreManager";
-import { AnalyticsSystem } from "../systems/AnalyticsSystem";
+import { analytics } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
 import {
@@ -105,7 +104,7 @@ import {
 import { getInteractionConfig } from "../systems/placeholderInteraction";
 import { type MapData, TiledMapLoader } from "../systems/TiledMapLoader";
 import { TutorialSystem } from "../systems/TutorialSystem";
-import { GameEventType } from "../types/AnalyticsTypes";
+import type { ProgressionWhere } from "../types/AnalyticsTypes";
 import type { GameDataAccessor } from "../types/GameDataAccessor";
 import type {
   CollectibleData,
@@ -142,7 +141,6 @@ export class Game extends Scene implements GameDataAccessor {
   private scoreManager!: ScoreManager;
   private readonly mapScale = LayoutConfig.GAME.MAP_SCALE;
 
-  private startedFloors: Set<number> = new Set();
   stairsLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   colliders: Phaser.Tilemaps.TilemapLayer[] = [];
   private effects!: EffectsManager;
@@ -156,7 +154,6 @@ export class Game extends Scene implements GameDataAccessor {
   private hintKeySystem!: HintKeySystem;
   private tutorialSystem!: TutorialSystem;
   public badgeSystem!: BadgeSystem;
-  public analyticsSystem!: AnalyticsSystem;
   public mechanicsManager!: MechanicsManager;
   public persistenceBridge!: PersistenceBridge;
   private progressionManager!: ProgressionManager;
@@ -537,23 +534,8 @@ export class Game extends Scene implements GameDataAccessor {
         const previousStars = Math.floor(lastTotalQuarters / 4);
         const currentStars = Math.floor(payload.totalQuarters / 4);
 
-        if (payload.totalQuarters > lastTotalQuarters) {
-          posthog.capture("player_scored", {
-            level_id: this.levelId,
-            total_quarters: payload.totalQuarters,
-            total_stars: currentStars,
-            quarters_earned: payload.totalQuarters - lastTotalQuarters,
-          });
-        }
-
         if (currentStars > previousStars) {
           this.effects.playScoreFeedback(this.player.x, this.player.y);
-          posthog.capture("star_collected", {
-            level_id: this.levelId,
-            total_stars: currentStars,
-            previous_stars: previousStars,
-            total_quarters: payload.totalQuarters,
-          });
         }
         lastTotalQuarters = payload.totalQuarters;
 
@@ -618,13 +600,6 @@ export class Game extends Scene implements GameDataAccessor {
       this.createMapBadges(this.badgeSystem.getUnlockedBadgeIds());
     });
 
-    this.analyticsSystem = new AnalyticsSystem(this);
-    this.analyticsSystem.trackGameStarted(
-      this.levelId,
-      this.levelDef.levelNumber,
-    );
-    this.analyticsSystem.setupAbandonmentTracking();
-
     void this.persistenceBridge.initializeProgression();
     void this.persistenceBridge.initializeCollectibles().then(() => {
       const collectedIds = new Set(
@@ -641,12 +616,6 @@ export class Game extends Scene implements GameDataAccessor {
     this.registry.set("currentLevelNumber", this.levelDef.levelNumber);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.analyticsSystem.track(GameEventType.SESSION_END, {
-        reason: "scene_shutdown",
-        lastScene: this.scene.key,
-        levelId: this.levelId,
-        levelNumber: this.levelDef.levelNumber,
-      });
       this.progressionManager?.removeAllListeners(
         ProgressionEvents.PROGRESSION_UPDATED,
       );
@@ -805,13 +774,10 @@ export class Game extends Scene implements GameDataAccessor {
         })),
       ]);
 
-      this.analyticsSystem.trackLevelEvent(
-        GameEventType.LEVEL_STARTED,
-        this.levelId,
-        {
-          levelNumber: this.levelDef.levelNumber,
-        },
-      );
+      // The office has no missions, so it is not a step of the progression.
+      if (this.levelDef.activeMissions.length > 0) {
+        analytics.start({ level_id: this.levelId, step: "level" });
+      }
     }
     this.setupCameras(map);
 
@@ -1357,10 +1323,19 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = true;
     const payload = this.scoreManager.getPayload();
 
-    this.analyticsSystem.trackLevelCompleted(
-      this.levelId,
-      this.levelDef.levelNumber,
-      payload,
+    analytics.complete(
+      { level_id: this.levelId, step: "level" },
+      {
+        error_count: payload.floors.reduce(
+          (sum, floor) => sum + floor.errors + floor.repairErrors,
+          0,
+        ),
+        // The time spent counts from the start of the level's score.
+        duration_ms: Date.now() - new Date(payload.startedAt).getTime(),
+        score: payload.totalQuarters,
+        stars: payload.totalStars,
+        rating: payload.rating,
+      },
     );
 
     void this.persistenceBridge.submitScore();
@@ -1375,15 +1350,6 @@ export class Game extends Scene implements GameDataAccessor {
     void this.persistenceBridge.saveProgress();
     // BadgeSystem watches the registry, so this unlocks the level's badge.
     this.registry.set(levelCompletedStat(this.levelId), 1);
-
-    const progressState = this.progressionManager.getState();
-    posthog.capture("progress_updated", {
-      level_id: this.levelId,
-      level_number: this.levelDef.levelNumber,
-      current_level: progressState.currentLevel,
-      total_stars: progressState.totalStars,
-      completed_levels_count: Object.keys(progressState.completedLevels).length,
-    });
 
     this.levelManager.updateProgress();
 
@@ -1523,10 +1489,6 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
-  /**
-   * Provisional floor events until #35 names them, like the repair ones.
-   * Properties hold counts only, never the switch the player picked.
-   */
   private floorPuzzleHooks(): FloorPuzzleHooks {
     return {
       missionStarted: (missionId) =>
@@ -1538,11 +1500,7 @@ export class Game extends Scene implements GameDataAccessor {
       completeRepair: (floorIndex, wrongValidations) =>
         this.scoreManager.completeRepair(floorIndex, wrongValidations),
       shake: () => this.effects.shake(),
-      track: (type, properties) =>
-        this.analyticsSystem.track(type, {
-          level_id: this.levelId,
-          ...properties,
-        }),
+      levelId: this.levelId,
     };
   }
 
@@ -1643,33 +1601,26 @@ export class Game extends Scene implements GameDataAccessor {
       .openRepair({ instanceId, kind, content: this.repairContent });
     EventBus.emit("repair:open", { instanceId, kind });
 
+    // Reopening the terminal does not start the repair again.
     if (!this.repairStartedAt.has(instanceId)) {
       this.repairStartedAt.set(instanceId, Date.now());
+      const where = this.repairWhere(kind, instanceId);
+      if (where) analytics.start(where);
     }
-    this.trackRepair(GameEventType.REPAIR_STARTED, kind, instanceId);
   }
 
   /**
-   * Provisional repair events until #35 names them. They go to PostHog
-   * through `AnalyticsSystem`, under the `GameEventType` name.
-   * Properties hold counts only, never the player's answers.
+   * Where a repair is, for the analytics events. The floor comes from the
+   * floor puzzle that owns the terminal. A terminal outside a floor puzzle
+   * has no floor, so it sends no events.
    */
-  private trackRepair(
-    type:
-      | GameEventType.REPAIR_STARTED
-      | GameEventType.REPAIR_ATTEMPTED
-      | GameEventType.REPAIR_COMPLETED,
-    repair: RepairKind,
+  private repairWhere(
+    kind: RepairKind,
     instanceId: string,
-    extra: Record<string, number | boolean> = {},
-  ) {
-    const properties = {
-      level_id: this.levelId,
-      repair,
-      instance_id: instanceId,
-      ...extra,
-    };
-    this.analyticsSystem.track(type, properties);
+  ): ProgressionWhere | null {
+    const puzzle = this.floorPuzzles.find((p) => p.ownsTerminal(instanceId));
+    if (!puzzle) return null;
+    return { level_id: this.levelId, step: kind, floor: puzzle.floor };
   }
 
   private findNearbyTransition(): LevelTransitionSpot | null {
@@ -1780,19 +1731,22 @@ export class Game extends Scene implements GameDataAccessor {
             (this.repairWrongValidations.get(instanceId) ?? 0) + 1,
           );
         }
-        this.trackRepair(GameEventType.REPAIR_ATTEMPTED, kind, instanceId, {
+        const where = this.repairWhere(kind, instanceId);
+        if (!where) return;
+        analytics.attempt(where, {
           attempt,
-          correct,
-          wrong_count: wrongCount,
+          is_correct: correct,
+          wrong_item_count: wrongCount,
         });
-        // Provisional until #35 names it. The decision is the whole answer
-        // of the supervision, so it goes out with the errors so far.
-        if (kind === "supervision" && choice) {
-          this.analyticsSystem.track(GameEventType.SUPERVISION_SUBMITTED, {
+        // The decision is the whole answer of the supervision, so it goes
+        // out with the errors so far.
+        if (where.step === "supervision" && choice) {
+          analytics.supervisionSubmit({
             level_id: this.levelId,
+            floor: where.floor,
             decision: choice,
-            correct,
-            errors: this.repairWrongValidations.get(instanceId) ?? 0,
+            is_correct: correct,
+            error_count: this.repairWrongValidations.get(instanceId) ?? 0,
           });
         }
       },
@@ -1813,9 +1767,12 @@ export class Game extends Scene implements GameDataAccessor {
       } else {
         this.placeholderSystem.lockPlaceholder(instanceId);
       }
+      const where = this.repairWhere(kind, instanceId);
+      if (!where) return;
       const startedAt = this.repairStartedAt.get(instanceId);
-      this.trackRepair(GameEventType.REPAIR_COMPLETED, kind, instanceId, {
-        attempts: this.repairAttempts.get(instanceId) ?? 0,
+      analytics.complete(where, {
+        attempt_count: this.repairAttempts.get(instanceId) ?? 0,
+        error_count: this.repairWrongValidations.get(instanceId) ?? 0,
         ...(startedAt !== undefined && { duration_ms: Date.now() - startedAt }),
       });
     });
@@ -1974,40 +1931,6 @@ export class Game extends Scene implements GameDataAccessor {
 
   public getLevelId(): string {
     return this.levelId;
-  }
-
-  public markFloorStarted(floorIndex: number): boolean {
-    if (this.startedFloors.has(floorIndex)) return false;
-    this.startedFloors.add(floorIndex);
-    return true;
-  }
-
-  public recordFloorError(floorIndex: number) {
-    this.scoreManager.recordFloorError(floorIndex);
-  }
-
-  public completeFloor(floorIndex: number) {
-    const alreadyCompleted =
-      !!this.scoreManager.getPayload().floors[floorIndex]?.completedAt;
-    this.scoreManager.completeFloor(floorIndex);
-    if (!alreadyCompleted) {
-      const floor = this.scoreManager.getPayload().floors[floorIndex];
-      posthog.capture("minigame_completed", {
-        minigame_number: floorIndex + 1,
-        level_id: this.levelId,
-        errors: floor.errors,
-        quarters_earned: floor.quartersEarned,
-      });
-    }
-  }
-
-  public captureMinigameStarted(floorIndex: number) {
-    if (this.markFloorStarted(floorIndex)) {
-      posthog.capture("minigame_started", {
-        minigame_number: floorIndex + 1,
-        level_id: this.levelId,
-      });
-    }
   }
 
   public showSpotlightBeam() {

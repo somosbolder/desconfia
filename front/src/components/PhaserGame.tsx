@@ -42,11 +42,9 @@ export default function PhaserGame() {
   const [loadingProgress, setLoadingProgress] = useState<number | undefined>();
   const [overlayMounted, setOverlayMounted] = useState(false);
   const loadingStartedAtRef = useRef<number | null>(null);
-  const currentLevelIdRef = useRef<string | undefined>(undefined);
   const minLoadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const gameLoadSuccessSentRef = useRef(false);
   const gameLoadFailedSentRef = useRef(false);
 
   useEffect(() => {
@@ -59,9 +57,7 @@ export default function PhaserGame() {
         clearTimeout(minLoadingTimeoutRef.current);
         minLoadingTimeoutRef.current = null;
       }
-      gameLoadSuccessSentRef.current = false;
       loadingStartedAtRef.current = Date.now();
-      currentLevelIdRef.current = customEvent.detail?.levelId;
       setLoadingLevelId(customEvent.detail?.levelId);
       setLoadingProgress(undefined);
       setIsLoading(true);
@@ -76,14 +72,6 @@ export default function PhaserGame() {
       const elapsed = loadingStartedAtRef.current
         ? Date.now() - loadingStartedAtRef.current
         : MIN_LEVEL_LOADING_MS;
-
-      if (!gameLoadSuccessSentRef.current) {
-        gameLoadSuccessSentRef.current = true;
-        posthog.capture("game_load_success", {
-          level_id: currentLevelIdRef.current,
-          loading_time_ms: elapsed,
-        });
-      }
 
       const remaining = Math.max(0, MIN_LEVEL_LOADING_MS - elapsed);
 
@@ -202,11 +190,8 @@ export default function PhaserGame() {
       } catch (err) {
         if (!gameLoadFailedSentRef.current) {
           gameLoadFailedSentRef.current = true;
-          posthog.capture("game_load_failed", {
-            error_message: err instanceof Error ? err.message : String(err),
-            error_type: err instanceof Error ? err.name : "unknown",
-            loading_stage: stage,
-          });
+          // Caught here, so capture_exceptions never sees it.
+          posthog.captureException(err, { loading_stage: stage });
         }
         console.error("[PhaserGame] Error initializing game:", err);
         setIsLoading(false);

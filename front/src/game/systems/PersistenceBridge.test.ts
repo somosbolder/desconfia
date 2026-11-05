@@ -1,4 +1,3 @@
-import posthog from "posthog-js";
 import type { ProgressionManager } from "../objects/ProgressionManager";
 import type { QuestManager } from "../objects/QuestManager";
 import type { ScoreManager } from "../objects/ScoreManager";
@@ -13,12 +12,6 @@ jest.mock("@/lib/persistence/gamePersistence", () => ({
     saveScore: jest.fn().mockResolvedValue(undefined),
     saveProgress: jest.fn().mockResolvedValue(undefined),
   })),
-}));
-
-// Mock posthog
-jest.mock("posthog-js", () => ({
-  __esModule: true,
-  default: { capture: jest.fn() },
 }));
 
 // Mock js-cookie (used by PersistenceBridge to sync currentLevel)
@@ -142,16 +135,12 @@ describe("PersistenceBridge", () => {
   });
 
   describe("submitScore", () => {
-    it("saves score and captures posthog event", async () => {
+    it("saves the score", async () => {
       await bridge.submitScore();
 
       expect(mocks.persistence.saveScore).toHaveBeenCalledTimes(1);
       expect(mocks.persistence.saveScore).toHaveBeenCalledWith(
         expect.objectContaining({ levelId: "level_01" }),
-      );
-      expect(posthog.capture).toHaveBeenCalledWith(
-        "score_updated",
-        expect.any(Object),
       );
     });
 

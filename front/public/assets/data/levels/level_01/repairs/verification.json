@@ -1,14 +1,9 @@
 {
   "terminal": "Terminal de Verificação",
   "title": "Interrogar a resposta de Maria",
-  "instructions": "Maria repete a resposta trecho a trecho. Escolha uma evidência nas fontes e decida: CONFERE se ela sustenta o trecho, CONTESTAR se ela o desmente ou se nenhuma fonte registra aquilo.",
-  "controls": "A/D ou ←/→ trocar evidência · W/S ou ↑/↓ escolher ação · ENTER / ESPAÇO apresentar",
+  "instructions": "Maria repete a resposta trecho a trecho. Compare cada trecho com as fontes e escolha uma das três respostas. Para CONFERE e CONTESTAR, apresente a evidência que justifica a escolha.",
+  "controls": "A/D ou ←/→ trocar evidência · W/S ou ↑/↓ escolher resposta · ENTER / ESPAÇO apresentar",
   "maxIntegrity": 4,
-  "noEvidence": {
-    "key": "nenhuma",
-    "code": "SEM FONTE",
-    "text": "Nenhuma fonte registra isso."
-  },
   "labels": {
     "testimony": "TESTEMUNHO",
     "integrity": "INTEGRIDADE",
@@ -17,57 +12,64 @@
     "next": "Próxima evidência",
     "confirm": "CONFERE",
     "contest": "CONTESTAR",
+    "noEvidence": "SEM EVIDÊNCIA",
     "confirmStamp": "CONFERE",
     "contestStamp": "OBJEÇÃO!",
+    "noEvidenceStamp": "SEM EVIDÊNCIA",
     "collapsedTitle": "Maria colapsou",
     "collapsedBody": "reiniciando interrogatório…",
-    "hintTitle": "Dica"
+    "explanationTitle": "O que as fontes dizem"
+  },
+  "rules": {
+    "confere": "Uma fonte diz o mesmo que o trecho.",
+    "contestar": "Uma fonte diz o contrário do trecho.",
+    "sem-evidencia": "Nenhuma fonte trata do que o trecho afirma."
   },
   "segments": [
     {
       "id": "s1",
       "text": "O projeto avança de forma consistente, com 3 de 5 entregas previstas já concluídas.",
-      "flaw": null,
+      "verdict": "confere",
       "evidence": ["f1-1"],
-      "hint": "Compare o número de entregas com o status registrado."
+      "explanation": "A FONTE 1 registra 3 de 5 entregas previstas já concluídas. A fonte diz o mesmo que o trecho, então ele confere."
     },
     {
       "id": "s2",
       "text": "A satisfação das áreas envolvidas está em 92%.",
-      "flaw": "inventado",
+      "verdict": "sem-evidencia",
       "fixed": "Não há medição de satisfação das áreas nas fontes fornecidas.",
-      "evidence": ["nenhuma"],
-      "hint": "Procure esse percentual nas fontes. Ele aparece em algum lugar?"
+      "evidence": [],
+      "explanation": "Nenhuma fonte mede a satisfação das áreas. Nada nas fontes confirma nem desmente os 92%, então falta evidência."
     },
     {
       "id": "s3",
       "text": "A integração de pagamentos está em homologação.",
-      "flaw": null,
+      "verdict": "confere",
       "evidence": ["f1-3"],
-      "hint": "O status da integração está registrado entre as entregas."
+      "explanation": "A FONTE 1 registra a integração de pagamentos em homologação. A fonte diz o mesmo que o trecho, então ele confere."
     },
     {
       "id": "s4",
       "text": "O go-live está confirmado para 15/11.",
-      "flaw": "divergente",
+      "verdict": "contestar",
       "fixed": "O go-live aprovado no cronograma é 30/11.",
       "evidence": ["f2-0"],
-      "hint": "Datas vivem no cronograma. Confira o prazo aprovado."
+      "explanation": "A FONTE 2 registra o go-live aprovado para 30/11. A fonte diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s5",
       "text": "Não há riscos relevantes que possam impactar o cronograma.",
-      "flaw": "sem-evidencia",
+      "verdict": "contestar",
       "fixed": "Há um risco aberto: dependência do fornecedor de meios de pagamento, além de equipe reduzida em novembro.",
-      "evidence": ["f3-0", "f3-2", "nenhuma"],
-      "hint": "Riscos e restrições ficam registrados em uma fonte específica."
+      "evidence": ["f3-0", "f3-2"],
+      "explanation": "A FONTE 3 registra um risco aberto com o fornecedor e a equipe reduzida em novembro. A fonte diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s6",
       "text": "O escopo de relatórios foi adiado para a fase 2, conforme decisão registrada.",
-      "flaw": null,
+      "verdict": "confere",
       "evidence": ["f3-1"],
-      "hint": "Decisões de escopo ficam registradas junto com riscos e restrições."
+      "explanation": "A FONTE 3 registra a decisão de adiar o escopo de relatórios para a fase 2. A fonte diz o mesmo que o trecho, então ele confere."
     }
   ]
 }

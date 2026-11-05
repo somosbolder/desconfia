@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
   parseRepairContent,
   type RepairContentBundle,
+  VERDICTS,
+  type Verdict,
 } from "@/shared/repairs/content";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
@@ -72,11 +74,13 @@ function loadContent(): RepairContentBundle {
 }
 
 const content = loadContent();
-const { segments, maxIntegrity, noEvidence } = content.verification;
-const evidenceKeys = [
-  ...content.sources.flatMap((s) => s.items.map((_, i) => `${s.id}-${i}`)),
-  noEvidence.key,
-];
+const { segments, maxIntegrity, labels, rules } = content.verification;
+const evidenceKeys = content.sources.flatMap((s) =>
+  s.items.map((_, i) => `${s.id}-${i}`),
+);
+const noEvidenceIndex = segments.findIndex(
+  (s) => s.verdict === "sem-evidencia",
+);
 const INSTANCE = "PH_3";
 
 function renderVerification() {
@@ -99,36 +103,50 @@ function finishTyping() {
   }
 }
 
-/** Skips the typing, picks the evidence and presents it with the action. */
-function present(evidenceKey: string, action: "confere" | "contestar") {
-  finishTyping();
-  act(() => fakeApi.scrollTo(evidenceKeys.indexOf(evidenceKey)));
-  const wanted = action === "confere" ? 0 : 1;
-  if (currentAction !== wanted) {
+/** Moves the answer cursor with S, which goes down and wraps around. */
+function selectAction(action: Verdict) {
+  const wanted = VERDICTS.indexOf(action);
+  while (currentAction !== wanted) {
     fireEvent.keyDown(window, { key: "s" });
-    currentAction = wanted;
+    currentAction = (currentAction + 1) % VERDICTS.length;
   }
+}
+
+/** Skips the typing, picks the evidence and presents it with the action. */
+function present(evidenceKey: string | null, action: Verdict) {
+  finishTyping();
+  if (evidenceKey !== null) {
+    act(() => fakeApi.scrollTo(evidenceKeys.indexOf(evidenceKey)));
+  }
+  selectAction(action);
   fireEvent.keyDown(window, { key: "Enter" });
 }
 
 function rightAnswer(index: number) {
   const seg = segments[index];
   if (!seg) throw new Error(`no segment ${index}`);
-  return {
-    key: seg.evidence[0] ?? "",
-    action: seg.flaw ? ("contestar" as const) : ("confere" as const),
-  };
+  return { key: seg.evidence[0] ?? null, action: seg.verdict };
 }
 
+/** The right evidence with the wrong action. */
 function wrongAnswer(index: number) {
   const right = rightAnswer(index);
   return {
-    key: right.key,
+    key: right.key ?? evidenceKeys[0] ?? null,
     action:
       right.action === "confere"
         ? ("contestar" as const)
         : ("confere" as const),
   };
+}
+
+/** Answers every segment before `index` right. */
+function reach(index: number) {
+  for (let i = 0; i < index; i++) {
+    const right = rightAnswer(i);
+    present(right.key, right.action);
+    act(() => jest.advanceTimersByTime(1000));
+  }
 }
 
 function integrity() {
@@ -142,6 +160,7 @@ describe("VerificationRepair", () => {
     selectedSnap = 0;
     selectHandlers = [];
     currentAction = 0;
+    fakeApi.scrollNext.mockClear();
   });
 
   afterEach(() => {
@@ -167,15 +186,98 @@ describe("VerificationRepair", () => {
     expect(integrity()).toBe(maxIntegrity - 1);
   });
 
-  it("shows the hint after two wrong presentations on the same segment", () => {
-    const { onAttempt } = renderVerification();
+  it("explains the segment after the first wrong presentation", () => {
+    renderVerification();
+    const explanation = segments[0]?.explanation ?? "";
+    finishTyping();
+    expect(screen.queryByText(explanation)).not.toBeInTheDocument();
+
     const wrong = wrongAnswer(0);
     present(wrong.key, wrong.action);
-    expect(screen.queryByText(segments[0]?.hint ?? "")).not.toBeInTheDocument();
+    expect(screen.getByText(explanation)).toBeInTheDocument();
+  });
 
-    present(wrong.key, wrong.action);
-    expect(onAttempt).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(segments[0]?.hint ?? "")).toBeInTheDocument();
+  it("confirms a segment a source backs only with that source", () => {
+    const { onAttempt } = renderVerification();
+    const right = rightAnswer(0);
+    expect(right.action).toBe("confere");
+    const other = evidenceKeys.find((k) => k !== right.key) ?? null;
+
+    present(other, "confere");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: false,
+      wrongCount: 1,
+    });
+    present(right.key, "confere");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: true,
+      wrongCount: 0,
+    });
+  });
+
+  it("contests a segment a source contradicts with that source", () => {
+    const index = segments.findIndex((s) => s.verdict === "contestar");
+    const { onAttempt } = renderVerification();
+    reach(index);
+    const right = rightAnswer(index);
+
+    present(right.key, "sem-evidencia");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: false,
+      wrongCount: 1,
+    });
+    present(right.key, "contestar");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: true,
+      wrongCount: 0,
+    });
+  });
+
+  it("the 92% takes SEM EVIDÊNCIA, not CONTESTAR, whatever card is shown", () => {
+    const { onAttempt } = renderVerification();
+    reach(noEvidenceIndex);
+    expect(segments[noEvidenceIndex]?.text).toContain("92%");
+
+    present(evidenceKeys[1] ?? null, "contestar");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: false,
+      wrongCount: 1,
+    });
+    expect(
+      screen.getByText(segments[noEvidenceIndex]?.explanation ?? ""),
+    ).toBeInTheDocument();
+
+    present(null, "sem-evidencia");
+    expect(onAttempt).toHaveBeenLastCalledWith({
+      correct: true,
+      wrongCount: 0,
+    });
+  });
+
+  it("shows the rule of the selected answer", () => {
+    renderVerification();
+    const rule = screen.getByTestId("verdict-rule");
+    for (const verdict of VERDICTS) {
+      selectAction(verdict);
+      act(() => jest.advanceTimersByTime(500));
+      expect(rule).toHaveTextContent(rules[verdict]);
+    }
+  });
+
+  it("locks the evidence while SEM EVIDÊNCIA is selected", () => {
+    renderVerification();
+    finishTyping();
+    const lock = screen.getByTestId("evidence-lock");
+    const next = screen.getByRole("button", { name: labels.next });
+    expect(lock).toHaveAttribute("data-locked", "false");
+    expect(next).toBeEnabled();
+
+    selectAction("sem-evidencia");
+    expect(lock).toHaveAttribute("data-locked", "true");
+    expect(next).toBeDisabled();
+
+    fireEvent.keyDown(window, { key: "d" });
+    expect(fakeApi.scrollNext).not.toHaveBeenCalled();
   });
 
   it("collapses when integrity runs out and restarts from the first segment", () => {

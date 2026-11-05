@@ -39,7 +39,9 @@ function loadContent(): RepairContentBundle {
 const content = loadContent();
 const { supervision } = content;
 const { chatReturn } = supervision;
-const flawed = content.verification.segments.filter((s) => s.flaw);
+const flawed = content.verification.segments.filter(
+  (s) => s.verdict !== "confere",
+);
 
 function decision(id: string) {
   const found = supervision.decisions.find((d) => d.id === id);

@@ -9,7 +9,13 @@ import type {
   VerificationContent,
 } from "@/shared/repairs/content";
 
-import { Feedback, RepairButton, RepairHeader } from "./primitives";
+import {
+  Feedback,
+  RepairButton,
+  RepairControls,
+  RepairHeader,
+  RepairStage,
+} from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
 import {
   cursorOutline,
@@ -211,13 +217,15 @@ function DecisionStage({
   });
 
   return (
-    <StageLayout>
-      <RepairHeader
-        terminal={supervision.terminal}
-        title={supervision.title}
-        instructions={supervision.instructions}
-      />
-
+    <RepairStage
+      header={
+        <RepairHeader
+          terminal={supervision.terminal}
+          title={supervision.title}
+          instructions={supervision.instructions}
+        />
+      }
+    >
       <Box
         component="section"
         aria-label={supervision.responseLabel}
@@ -330,7 +338,7 @@ function DecisionStage({
                   component="span"
                   sx={{
                     mt: 0.5,
-                    fontSize: "0.75rem",
+                    fontSize: "0.8125rem",
                     color: rc("mutedForeground"),
                   }}
                 >
@@ -357,7 +365,7 @@ function DecisionStage({
           {supervision.confirmLabel}
         </RepairButton>
       </StageFooter>
-    </StageLayout>
+    </RepairStage>
   );
 }
 
@@ -401,20 +409,22 @@ function ChatReturn({
   });
 
   return (
-    <StageLayout>
-      <Box
-        sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-        }}
-      >
-        <RepairHeader terminal={chat.label} title={chat.title} />
-        <MariaModules speaker={chat.speaker} modules={chat.modules} />
-      </Box>
-
+    <RepairStage
+      header={
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <RepairHeader terminal={chat.label} title={chat.title} />
+          <MariaModules speaker={chat.speaker} modules={chat.modules} />
+        </Box>
+      }
+    >
       <ChatBubble speaker={chat.speaker}>
         <p>{chat.revisedIntro}</p>
         <Box
@@ -446,26 +456,7 @@ function ChatReturn({
           {chat.finishLabel}
         </RepairButton>
       </StageFooter>
-    </StageLayout>
-  );
-}
-
-function StageLayout({ children }: { children: ReactNode }) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        // Lets the panel shrink inside the modal and scroll on short screens.
-        minHeight: 0,
-        flexDirection: "column",
-        gap: 2.5,
-        overflowY: "auto",
-        pr: 5,
-        pb: 0.5,
-      }}
-    >
-      {children}
-    </Box>
+    </RepairStage>
   );
 }
 
@@ -487,17 +478,7 @@ function StageFooter({
       }}
     >
       {children}
-      <Box
-        component="p"
-        sx={{
-          m: 0,
-          fontFamily: REPAIR_FONTS.mono,
-          fontSize: "0.65rem",
-          color: rc("mutedForeground"),
-        }}
-      >
-        {controls}
-      </Box>
+      <RepairControls controls={controls} />
     </Box>
   );
 }

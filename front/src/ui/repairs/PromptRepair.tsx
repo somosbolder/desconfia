@@ -27,7 +27,12 @@ import { createPortal } from "react-dom";
 
 import type { PromptContent } from "@/shared/repairs/content";
 
-import { RepairButton, RepairHeader } from "./primitives";
+import {
+  RepairButton,
+  RepairControls,
+  RepairHeader,
+  RepairStage,
+} from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
 import {
   cursorOutline,
@@ -147,7 +152,7 @@ function BlockCard({
         px: 1.5,
         py: 1,
         textAlign: "left",
-        fontSize: "0.75rem",
+        fontSize: "0.8125rem",
         color: rc("foreground"),
         fontFamily: REPAIR_FONTS.sans,
         ...blockTone(locked, wrong),
@@ -479,24 +484,16 @@ export function PromptRepair({
   const placing = mode === "place";
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        height: "100%",
-        flexDirection: "column",
-        gap: 2,
-        overflowY: "auto",
-        pr: 5,
-        // Room for the keyboard cursor outline on the last row.
-        pb: 0.5,
-      }}
+    <RepairStage
+      gap={2}
+      header={
+        <RepairHeader
+          terminal={prompt.terminal}
+          title={prompt.title}
+          instructions={prompt.instructions}
+        />
+      }
     >
-      <RepairHeader
-        terminal={prompt.terminal}
-        title={prompt.title}
-        instructions={prompt.instructions}
-      />
-
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
@@ -608,7 +605,7 @@ export function PromptRepair({
                         component="span"
                         sx={{
                           fontFamily: REPAIR_FONTS.mono,
-                          fontSize: "0.65rem",
+                          fontSize: "0.75rem",
                           color: rc("mutedForeground"),
                         }}
                       >
@@ -617,7 +614,10 @@ export function PromptRepair({
                     </Box>
                     <Box
                       component="span"
-                      sx={{ fontSize: "0.65rem", color: rc("mutedForeground") }}
+                      sx={{
+                        fontSize: "0.8125rem",
+                        color: rc("foreground", 0.8),
+                      }}
                     >
                       {cat.hint}
                     </Box>
@@ -651,7 +651,7 @@ export function PromptRepair({
                           border: `1px dashed ${rc("border")}`,
                           py: 1.5,
                           textAlign: "center",
-                          fontSize: "0.7rem",
+                          fontSize: "0.75rem",
                           color: rc("mutedForeground"),
                         }}
                       >
@@ -715,7 +715,8 @@ export function PromptRepair({
             {prompt.validateLabel}
           </RepairButton>
         </Box>
+        <RepairControls controls={prompt.controls} />
       </Box>
-    </Box>
+    </RepairStage>
   );
 }

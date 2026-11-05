@@ -22,7 +22,9 @@ import {
 import {
   Feedback,
   RepairButton,
+  RepairControls,
   RepairHeader,
+  RepairStage,
   SourcesPanel,
 } from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
@@ -50,7 +52,8 @@ const VERDICT_COLOR = {
 } as const satisfies Record<Verdict, string>;
 
 type Segment = VerificationContent["segments"][number];
-type Evidence = { key: string; code: string; text: string };
+/** `source` is the id of the source the item comes from. */
+type Evidence = { key: string; code: string; text: string; source: string };
 
 /** What survives closing and reopening the terminal. */
 interface VerificationProgress {
@@ -64,6 +67,7 @@ function buildEvidence(sources: RepairSources): Evidence[] {
     src.items.map((text, i) => ({
       key: `${src.id}-${i}`,
       code: src.code,
+      source: src.id,
       text,
     })),
   );
@@ -191,7 +195,9 @@ function EvidenceCarousel({
                   onClick={() => api?.scrollTo(i)}
                   sx={{
                     minWidth: 0,
-                    flex: "0 0 25%",
+                    // Three cards at a time leave each one wide enough to
+                    // read its item without clipping.
+                    flex: "0 0 calc(100% / 3)",
                     p: 0.75,
                     transition: "opacity 150ms",
                   }}
@@ -199,7 +205,9 @@ function EvidenceCarousel({
                   <Box
                     sx={{
                       display: "flex",
-                      height: 108,
+                      // The row stretches to the longest item.
+                      height: "100%",
+                      minHeight: 108,
                       flexDirection: "column",
                       alignItems: "center",
                       justifyContent: "center",
@@ -216,7 +224,7 @@ function EvidenceCarousel({
                       component="span"
                       sx={{
                         fontFamily: REPAIR_FONTS.mono,
-                        fontSize: "0.6rem",
+                        fontSize: "0.75rem",
                         letterSpacing: "0.1em",
                       }}
                     >
@@ -224,7 +232,7 @@ function EvidenceCarousel({
                     </Box>
                     <Box
                       component="span"
-                      sx={{ fontSize: "0.75rem", lineHeight: 1.4 }}
+                      sx={{ fontSize: "0.8125rem", lineHeight: 1.4 }}
                     >
                       {ev.text}
                     </Box>
@@ -512,24 +520,20 @@ export function VerificationRepair({
   const done = segments.slice(0, index);
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        height: "100%",
-        flexDirection: "column",
-        gap: 2.5,
-        overflowY: "auto",
-        pr: 5,
-        pb: 0.5,
-      }}
+    <RepairStage
+      header={
+        <RepairHeader
+          terminal={verification.terminal}
+          title={verification.title}
+          instructions={verification.instructions}
+        />
+      }
     >
-      <RepairHeader
-        terminal={verification.terminal}
-        title={verification.title}
-        instructions={verification.instructions}
+      {/* Opens the source of the evidence in the carousel. */}
+      <SourcesPanel
+        sources={content.sources}
+        follow={evidence[evidenceIndex]?.source}
       />
-
-      <SourcesPanel sources={content.sources} />
 
       {seg && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, px: 1 }}>
@@ -554,7 +558,7 @@ export function VerificationRepair({
                   alignItems: "center",
                   justifyContent: "space-between",
                   fontFamily: REPAIR_FONTS.mono,
-                  fontSize: "0.65rem",
+                  fontSize: "0.75rem",
                   letterSpacing: "0.1em",
                   color: rc("mutedForeground"),
                 }}
@@ -709,7 +713,7 @@ export function VerificationRepair({
                         mt: 0.5,
                         mb: 0,
                         fontFamily: REPAIR_FONTS.mono,
-                        fontSize: "0.65rem",
+                        fontSize: "0.75rem",
                         color: rc("mutedForeground"),
                       }}
                     >
@@ -810,7 +814,7 @@ export function VerificationRepair({
                           sx={{
                             mr: 1,
                             fontFamily: REPAIR_FONTS.mono,
-                            fontSize: "0.65rem",
+                            fontSize: "0.75rem",
                             letterSpacing: "0.1em",
                             color: rc(VERDICT_COLOR[v]),
                           }}
@@ -828,23 +832,13 @@ export function VerificationRepair({
                   }}
                 />
               </Box>
-              <Box
-                component="p"
-                sx={{
-                  mt: 1.5,
-                  mb: 0,
-                  textAlign: "center",
-                  fontFamily: REPAIR_FONTS.mono,
-                  fontSize: "0.65rem",
-                  color: rc("mutedForeground"),
-                }}
-              >
-                {verification.controls}
+              <Box sx={{ mt: 1.5 }}>
+                <RepairControls controls={verification.controls} />
               </Box>
             </Box>
           </Box>
         </Box>
       )}
-    </Box>
+    </RepairStage>
   );
 }

@@ -12,6 +12,8 @@ export const REPAIR_KINDS = [
 ] as const;
 export type RepairKind = (typeof REPAIR_KINDS)[number];
 
+// Texts shown in a terminal accept two marks: *word* highlights the action
+// the player takes, and [KEY] draws a keyboard key.
 const headerSchema = z.object({
   terminal: z.string(),
   title: z.string(),
@@ -33,6 +35,7 @@ export const sourcesSchema = z.object({
 
 export const promptContentSchema = headerSchema
   .extend({
+    controls: z.string(),
     zoneCapacity: z.number().int().positive(),
     poolLabel: z.string(),
     dropHint: z.string(),

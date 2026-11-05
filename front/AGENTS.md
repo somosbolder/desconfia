@@ -105,7 +105,7 @@ front/src/
 - Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.
 - Leave to PostHog what it records on its own: sessions, page views, clicks on the React panels (`autocapture`), errors and web vitals.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
-- Session replay records the game canvas at 4 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
+- Session replay records the game canvas at 15 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
 - `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
 - `progression_complete` carries `duration_ms`. For a floor puzzle it counts from the first talk with Maria or the first try, and for a repair from the first time the terminal opens.

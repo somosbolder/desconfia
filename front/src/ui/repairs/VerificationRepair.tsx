@@ -4,11 +4,19 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Box, ButtonBase } from "@mui/material";
 import useEmblaCarousel from "embla-carousel-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
-import type {
-  RepairSources,
-  VerificationContent,
+import {
+  type RepairSources,
+  VERDICTS,
+  type Verdict,
+  type VerificationContent,
 } from "@/shared/repairs/content";
 
 import {
@@ -34,8 +42,12 @@ const TYPE_MS = 22;
 const STAMP_MS = 900;
 const COLLAPSE_MS = 1600;
 
-type Action = "confere" | "contestar";
-const ACTIONS: Action[] = ["confere", "contestar"];
+/** Color of each answer, on its button and on its stamp. */
+const VERDICT_COLOR = {
+  confere: "success",
+  contestar: "destructive",
+  "sem-evidencia": "warning",
+} as const satisfies Record<Verdict, string>;
 
 type Segment = VerificationContent["segments"][number];
 type Evidence = { key: string; code: string; text: string };
@@ -46,21 +58,15 @@ interface VerificationProgress {
   integrity: number;
 }
 
-/** Every source item can be presented as evidence, plus "no source". */
-function buildEvidence(
-  sources: RepairSources,
-  noEvidence: Evidence,
-): Evidence[] {
-  return [
-    ...sources.flatMap((src) =>
-      src.items.map((text, i) => ({
-        key: `${src.id}-${i}`,
-        code: src.code,
-        text,
-      })),
-    ),
-    noEvidence,
-  ];
+/** Every source item can be presented as evidence. */
+function buildEvidence(sources: RepairSources): Evidence[] {
+  return sources.flatMap((src) =>
+    src.items.map((text, i) => ({
+      key: `${src.id}-${i}`,
+      code: src.code,
+      text,
+    })),
+  );
 }
 
 // Text typed letter by letter. A new text restarts the typing.
@@ -102,7 +108,6 @@ const arrowSx = {
 
 function EvidenceCarousel({
   evidence,
-  noEvidenceKey,
   locked,
   previousLabel,
   nextLabel,
@@ -110,7 +115,6 @@ function EvidenceCarousel({
   onApi,
 }: {
   evidence: Evidence[];
-  noEvidenceKey: string;
   locked: boolean;
   previousLabel: string;
   nextLabel: string;
@@ -169,23 +173,17 @@ function EvidenceCarousel({
           <Box sx={{ display: "flex", touchAction: "pan-y" }}>
             {evidence.map((ev, i) => {
               const center = i === selected;
-              const tone = !center
+              const tone = center
                 ? {
+                    borderColor: rc("primary"),
+                    bgcolor: rc("primary", 0.2),
+                    color: rc("primary"),
+                  }
+                : {
                     borderColor: rc("border"),
                     bgcolor: rc("card"),
                     color: rc("mutedForeground"),
-                  }
-                : ev.key === noEvidenceKey
-                  ? {
-                      borderColor: rc("warning"),
-                      bgcolor: rc("warning", 0.2),
-                      color: rc("warning"),
-                    }
-                  : {
-                      borderColor: rc("primary"),
-                      bgcolor: rc("primary", 0.2),
-                      color: rc("primary"),
-                    };
+                  };
               return (
                 <Box
                   key={ev.key}
@@ -250,6 +248,72 @@ function EvidenceCarousel({
   );
 }
 
+/** Selected answer, and the side the cursor moved to: 1 right, -1 left. */
+interface Cursor {
+  index: number;
+  dir: 1 | -1;
+}
+
+/**
+ * Shows one item at a time. On a change, the old one leaves toward the side
+ * the cursor moved to and the new one comes in behind it.
+ */
+function SlidingRule({
+  cursor,
+  render,
+}: {
+  cursor: Cursor;
+  render: (index: number) => ReactNode;
+}) {
+  const [shown, setShown] = useState({
+    index: cursor.index,
+    prev: null as number | null,
+    dir: cursor.dir,
+    tick: 0,
+  });
+  if (shown.index !== cursor.index) {
+    setShown({
+      index: cursor.index,
+      prev: shown.index,
+      dir: cursor.dir,
+      tick: shown.tick + 1,
+    });
+  }
+
+  const layer = {
+    gridArea: "1 / 1",
+    "--dir": shown.dir,
+    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+  } as const;
+
+  return (
+    <Box sx={{ display: "grid", overflow: "hidden" }}>
+      {shown.prev !== null && (
+        <Box
+          key={`out-${shown.tick}`}
+          aria-hidden
+          sx={{
+            ...layer,
+            animation: REPAIR_ANIMATIONS.ruleOut,
+            "@media (prefers-reduced-motion: reduce)": { display: "none" },
+          }}
+        >
+          {render(shown.prev)}
+        </Box>
+      )}
+      <Box
+        key={`in-${shown.tick}`}
+        sx={{
+          ...layer,
+          animation: shown.tick > 0 ? REPAIR_ANIMATIONS.ruleIn : "none",
+        }}
+      >
+        {render(shown.index)}
+      </Box>
+    </Box>
+  );
+}
+
 /** Interrogated segments so far: flawed ones struck through with the fix. */
 function SegmentLog({ segments }: { segments: Segment[] }) {
   return (
@@ -266,41 +330,44 @@ function SegmentLog({ segments }: { segments: Segment[] }) {
         "& > li + li": { mt: 1 },
       }}
     >
-      {segments.map((s) => (
-        <Box component="li" key={s.id} sx={{ display: "flex", gap: 1 }}>
-          <Box
-            component="span"
-            sx={{
-              fontFamily: REPAIR_FONTS.mono,
-              fontSize: "0.75rem",
-              color: s.flaw ? rc("destructive") : rc("success"),
-            }}
-          >
-            {s.flaw ? "✗" : "✓"}
+      {segments.map((s) => {
+        const flaw = s.verdict !== "confere";
+        return (
+          <Box component="li" key={s.id} sx={{ display: "flex", gap: 1 }}>
+            <Box
+              component="span"
+              sx={{
+                fontFamily: REPAIR_FONTS.mono,
+                fontSize: "0.75rem",
+                color: flaw ? rc("destructive") : rc("success"),
+              }}
+            >
+              {flaw ? "✗" : "✓"}
+            </Box>
+            <span>
+              {flaw ? (
+                <>
+                  <Box
+                    component="span"
+                    sx={{
+                      color: rc("mutedForeground"),
+                      textDecoration: "line-through",
+                      textDecorationColor: rc("destructive"),
+                    }}
+                  >
+                    {s.text}
+                  </Box>{" "}
+                  <Box component="span" sx={{ color: rc("success") }}>
+                    {s.fixed}
+                  </Box>
+                </>
+              ) : (
+                s.text
+              )}
+            </span>
           </Box>
-          <span>
-            {s.flaw ? (
-              <>
-                <Box
-                  component="span"
-                  sx={{
-                    color: rc("mutedForeground"),
-                    textDecoration: "line-through",
-                    textDecorationColor: rc("destructive"),
-                  }}
-                >
-                  {s.text}
-                </Box>{" "}
-                <Box component="span" sx={{ color: rc("success") }}>
-                  {s.fixed}
-                </Box>
-              </>
-            ) : (
-              s.text
-            )}
-          </span>
-        </Box>
-      ))}
+        );
+      })}
     </Box>
   );
 }
@@ -312,8 +379,18 @@ export function VerificationRepair({
   onSolved,
 }: RepairPanelProps) {
   const verification = content.verification;
-  const { segments, labels, maxIntegrity, noEvidence } = verification;
-  const [evidence] = useState(() => buildEvidence(content.sources, noEvidence));
+  const { segments, labels, rules, maxIntegrity } = verification;
+  const [evidence] = useState(() => buildEvidence(content.sources));
+  const verdictLabel: Record<Verdict, string> = {
+    confere: labels.confirm,
+    contestar: labels.contest,
+    "sem-evidencia": labels.noEvidence,
+  };
+  const stampLabel: Record<Verdict, string> = {
+    confere: labels.confirmStamp,
+    contestar: labels.contestStamp,
+    "sem-evidencia": labels.noEvidenceStamp,
+  };
 
   const [progress, setProgress] = useRepairProgress<VerificationProgress>(
     instanceId,
@@ -325,9 +402,16 @@ export function VerificationRepair({
   // Error counter: changes the testimony box key to restart the shake.
   const [wrongTick, setWrongTick] = useState(0);
   const [wrongNow, setWrongNow] = useState(false);
-  const [action, setAction] = useState(0);
+  const [cursor, setCursor] = useState<Cursor>({ index: 0, dir: 1 });
+  const action = cursor.index;
+  const noSource = VERDICTS[action] === "sem-evidencia";
+  const moveTo = useCallback((next: number) => {
+    setCursor((c) =>
+      c.index === next ? c : { index: next, dir: next > c.index ? 1 : -1 },
+    );
+  }, []);
   const [evidenceIndex, setEvidenceIndex] = useState(0);
-  const [stamp, setStamp] = useState<Action | null>(null);
+  const [stamp, setStamp] = useState<Verdict | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const api = useRef<EmblaApi | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
@@ -348,13 +432,14 @@ export function VerificationRepair({
     api.current = a;
   }, []);
 
-  function answer(chosen: Action) {
+  function answer(chosen: Verdict) {
     if (!seg || !canAct) return;
-    setAction(ACTIONS.indexOf(chosen));
+    moveTo(VERDICTS.indexOf(chosen));
     const key = evidence[evidenceIndex]?.key ?? "";
+    // Without evidence there is no source to present.
     const correct =
-      chosen === (seg.flaw ? "contestar" : "confere") &&
-      seg.evidence.includes(key);
+      chosen === seg.verdict &&
+      (chosen === "sem-evidencia" || seg.evidence.includes(key));
     onAttempt({ correct, wrongCount: correct ? 0 : 1 });
 
     if (correct) {
@@ -392,12 +477,12 @@ export function VerificationRepair({
     const key = e.key.toLowerCase();
     if (key === "a" || key === "arrowleft") {
       takeKey(e);
-      if (!busy) api.current?.scrollPrev();
+      if (!busy && !noSource) api.current?.scrollPrev();
       return true;
     }
     if (key === "d" || key === "arrowright") {
       takeKey(e);
-      if (!busy) api.current?.scrollNext();
+      if (!busy && !noSource) api.current?.scrollNext();
       return true;
     }
     if (
@@ -407,14 +492,18 @@ export function VerificationRepair({
       key === "arrowdown"
     ) {
       takeKey(e);
-      setAction((a) => 1 - a);
+      const step = key === "w" || key === "arrowup" ? -1 : 1;
+      setCursor((c) => ({
+        index: (c.index + step + VERDICTS.length) % VERDICTS.length,
+        dir: step,
+      }));
       return true;
     }
     if (key === "enter" || key === " ") {
       takeKey(e);
       if (e.repeat) return true;
       if (!testimony.done) testimony.skip();
-      else answer(ACTIONS[action] ?? "confere");
+      else answer(VERDICTS[action] ?? "confere");
       return true;
     }
     return false;
@@ -538,7 +627,7 @@ export function VerificationRepair({
                     fontFamily: REPAIR_FONTS.display,
                     fontSize: "1.125rem",
                     lineHeight: 1.6,
-                    ...(seg.flaw &&
+                    ...(seg.verdict !== "confere" &&
                       !busy && { animation: REPAIR_ANIMATIONS.glitch }),
                   }}
                 >
@@ -579,20 +668,11 @@ export function VerificationRepair({
                         fontWeight: 700,
                         letterSpacing: "0.1em",
                         bgcolor: rc("background", 0.8),
-                        ...(stamp === "contestar"
-                          ? {
-                              borderColor: rc("destructive"),
-                              color: rc("destructive"),
-                            }
-                          : {
-                              borderColor: rc("success"),
-                              color: rc("success"),
-                            }),
+                        borderColor: rc(VERDICT_COLOR[stamp]),
+                        color: rc(VERDICT_COLOR[stamp]),
                       }}
                     >
-                      {stamp === "contestar"
-                        ? labels.contestStamp
-                        : labels.confirmStamp}
+                      {stampLabel[stamp]}
                     </Box>
                   </Box>
                 )}
@@ -638,6 +718,14 @@ export function VerificationRepair({
                   </Box>
                 )}
               </Box>
+              {/* Next to the testimony, so the player sees it without scrolling. */}
+              {wrongHere >= 1 && !collapsed && (
+                <Box sx={{ pt: 1.5 }}>
+                  <Feedback tone="warn" title={labels.explanationTitle}>
+                    <p>{seg.explanation}</p>
+                  </Feedback>
+                </Box>
+              )}
               {done.length > 0 && (
                 <Box sx={{ pt: 1.5 }}>
                   <SegmentLog segments={done} />
@@ -652,27 +740,40 @@ export function VerificationRepair({
               >
                 {labels.evidence}
               </Box>
-              <EvidenceCarousel
-                evidence={evidence}
-                noEvidenceKey={noEvidence.key}
-                locked={busy}
-                previousLabel={labels.previous}
-                nextLabel={labels.next}
-                onSelect={pickEvidence}
-                onApi={setApi}
-              />
+              {/* SEM EVIDÊNCIA uses no source: the carousel greys out and locks. */}
+              <Box
+                data-testid="evidence-lock"
+                data-locked={noSource}
+                sx={{
+                  transition: "filter 350ms ease, opacity 350ms ease",
+                  ...(noSource && {
+                    filter: "grayscale(1) brightness(0.6)",
+                    opacity: 0.8,
+                  }),
+                }}
+              >
+                <EvidenceCarousel
+                  evidence={evidence}
+                  locked={busy || noSource}
+                  previousLabel={labels.previous}
+                  nextLabel={labels.next}
+                  onSelect={pickEvidence}
+                  onApi={setApi}
+                />
+              </Box>
               <Box
                 sx={{
                   mt: 2,
                   display: "flex",
+                  flexWrap: "wrap",
                   justifyContent: "center",
-                  gap: 2,
+                  gap: 1.5,
                 }}
               >
-                {ACTIONS.map((a, i) => (
+                {VERDICTS.map((v, i) => (
                   <Box
-                    key={a}
-                    onPointerDownCapture={() => setAction(i)}
+                    key={v}
+                    onPointerDownCapture={() => moveTo(i)}
                     sx={{
                       borderRadius: REPAIR_RADIUS.md,
                       transition: "all 150ms",
@@ -682,22 +783,50 @@ export function VerificationRepair({
                     <RepairButton
                       variant="ghost"
                       disabled={!canAct}
-                      onClick={() => answer(a)}
+                      onClick={() => answer(v)}
                       sx={{
-                        color:
-                          a === "contestar" ? rc("destructive") : rc("success"),
-                        "&:hover": {
-                          borderColor:
-                            a === "contestar"
-                              ? rc("destructive")
-                              : rc("success"),
-                        },
+                        color: rc(VERDICT_COLOR[v]),
+                        "&:hover": { borderColor: rc(VERDICT_COLOR[v]) },
                       }}
                     >
-                      {a === "contestar" ? labels.contest : labels.confirm}
+                      {verdictLabel[v]}
                     </RepairButton>
                   </Box>
                 ))}
+              </Box>
+              <Box
+                data-testid="verdict-rule"
+                aria-live="polite"
+                sx={{ mt: 1.5, fontSize: "0.8rem", lineHeight: 1.4 }}
+              >
+                <SlidingRule
+                  cursor={cursor}
+                  render={(i) => {
+                    const v = VERDICTS[i] ?? "confere";
+                    return (
+                      <Box sx={{ textAlign: "center" }}>
+                        <Box
+                          component="span"
+                          sx={{
+                            mr: 1,
+                            fontFamily: REPAIR_FONTS.mono,
+                            fontSize: "0.65rem",
+                            letterSpacing: "0.1em",
+                            color: rc(VERDICT_COLOR[v]),
+                          }}
+                        >
+                          {verdictLabel[v]}
+                        </Box>
+                        <Box
+                          component="span"
+                          sx={{ color: rc("mutedForeground") }}
+                        >
+                          {rules[v]}
+                        </Box>
+                      </Box>
+                    );
+                  }}
+                />
               </Box>
               <Box
                 component="p"
@@ -714,12 +843,6 @@ export function VerificationRepair({
               </Box>
             </Box>
           </Box>
-
-          {wrongHere >= 2 && !collapsed && (
-            <Feedback tone="warn" title={labels.hintTitle}>
-              <p>{seg.hint}</p>
-            </Feedback>
-          )}
         </Box>
       )}
     </Box>

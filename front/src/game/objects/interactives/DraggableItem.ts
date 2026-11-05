@@ -18,6 +18,7 @@ export class DraggableItem extends InteractiveItem {
       if (body) {
         body.moves = false;
       }
+      this.scene.events.emit("item-grabbed", this);
     } else {
       this.setDepth(10);
       this.scene.events.emit("item-dropped", this);

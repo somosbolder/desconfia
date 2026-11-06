@@ -2,7 +2,8 @@
   "floor": 4,
   "terminal": "PH_4",
   "rubric": {
-    "name": "Decisão e justificativa",
+    "name": "Decisão final",
+    "description": "Decidir se a resposta pode ser enviada como está.",
     "repairQuarters": 4
   },
   "poweredOffLines": [

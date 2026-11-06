@@ -4,25 +4,29 @@ import { type FloorRubric, ScoreManager } from "./ScoreManager";
 const LEVEL_01: FloorRubric[] = [
   {
     floorIndex: 0,
-    name: "Adequação da tarefa",
+    name: "Pedido à IA",
+    description: "Pedido",
     challengeQuarters: 2,
     repairQuarters: 2,
   },
   {
     floorIndex: 1,
-    name: "Brief da tarefa",
+    name: "Uso das fontes",
+    description: "Fontes",
     challengeQuarters: 2,
     repairQuarters: 3,
   },
   {
     floorIndex: 2,
-    name: "Avaliação da resposta",
+    name: "Conferência da resposta",
+    description: "Conferência",
     challengeQuarters: 2,
     repairQuarters: 5,
   },
   {
     floorIndex: 3,
-    name: "Decisão e justificativa",
+    name: "Decisão final",
+    description: "Decisão",
     challengeQuarters: 0,
     repairQuarters: 4,
   },
@@ -224,10 +228,34 @@ describe("ScoreManager", () => {
         stars: 5,
         maxStars: 5,
         rubrics: [
-          { name: "Adequação da tarefa", points: 20, maxPoints: 20 },
-          { name: "Brief da tarefa", points: 25, maxPoints: 25 },
-          { name: "Avaliação da resposta", points: 35, maxPoints: 35 },
-          { name: "Decisão e justificativa", points: 20, maxPoints: 20 },
+          {
+            name: "Pedido à IA",
+            description: "Pedido",
+            points: 20,
+            maxPoints: 20,
+            errors: 0,
+          },
+          {
+            name: "Uso das fontes",
+            description: "Fontes",
+            points: 25,
+            maxPoints: 25,
+            errors: 0,
+          },
+          {
+            name: "Conferência da resposta",
+            description: "Conferência",
+            points: 35,
+            maxPoints: 35,
+            errors: 0,
+          },
+          {
+            name: "Decisão final",
+            description: "Decisão",
+            points: 20,
+            maxPoints: 20,
+            errors: 0,
+          },
         ],
       });
     });
@@ -245,6 +273,19 @@ describe("ScoreManager", () => {
       const result = manager.getResult();
       expect(result.rubrics.map((r) => r.points)).toEqual([15, 15, 30, 15]);
       expect(result.stars).toBe(15 / 4);
+    });
+
+    it("counts the errors of the challenge and of the repair together", () => {
+      manager.recordFloorError(0);
+      manager.recordFloorError(0);
+      manager.recordFloorError(0);
+      manager.completeFloor(0);
+      manager.completeRepair(0, 1);
+
+      const [floor] = manager.getResult().rubrics;
+      expect(floor?.errors).toBe(4);
+      // The challenge keeps its last quarter: 3 errors cost 5 points, not 15.
+      expect(floor?.points).toBe(10);
     });
 
     it("has no rubrics on a level without floors", () => {
@@ -265,6 +306,7 @@ describe("ScoreManager", () => {
           {
             floorIndex: 0,
             name: "Teste",
+            description: "Teste",
             challengeQuarters: 0,
             repairQuarters: 5,
           },

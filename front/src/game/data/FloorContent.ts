@@ -37,6 +37,8 @@ export const floorContentSchema = z
     rubric: z.object({
       /** Shown on the result panel. */
       name: z.string().min(1),
+      /** What the floor assessed, in one plain line under the name. */
+      description: z.string().min(1),
       challengeQuarters: z.number().int().positive().optional(),
       repairQuarters: z.number().int().positive(),
     }),
@@ -109,6 +111,7 @@ export function floorRubric(content: FloorContent): FloorRubric {
   return {
     floorIndex: content.floor - 1,
     name: content.rubric.name,
+    description: content.rubric.description,
     challengeQuarters: content.rubric.challengeQuarters ?? 0,
     repairQuarters: content.rubric.repairQuarters,
   };

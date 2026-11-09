@@ -43,9 +43,9 @@ const CHARGER_BATTERY_ON = "charger_base_battery_on";
 // distance as the PlaceholderSystem.
 const DOCK_RANGE = 150;
 // Where a docked kiosk stands, in pixels of the charger art: the cradle sits
-// 2px left of the center, and its floor 10px above the bottom.
+// 2px left of the center, and its floor 7px above the bottom.
 const DOCK_OFFSET_X = -2;
-const DOCK_LIFT = 10;
+const DOCK_LIFT = 7;
 // How close to the socket the player's feet must be to insert a battery.
 // Same reach as picking one up.
 const INSERT_RANGE = 150;

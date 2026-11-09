@@ -57,9 +57,9 @@ export function batteryTexture(mark: string): string {
 }
 
 // The dark socket in the art of a battery charger, in art pixels, measured from
-// the bottom center of the base: 27px right of it, its floor 6px up.
+// the bottom center of the base: 27px right of it, its floor 4px up.
 const SLOT_OFFSET_X = 27;
-const SLOT_OFFSET_BOTTOM = 6;
+const SLOT_OFFSET_BOTTOM = 4;
 const SLOT_WIDTH = 8;
 const SLOT_HEIGHT = 20;
 

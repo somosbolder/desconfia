@@ -26,6 +26,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Task 43, espelho |
 | [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
+| [design/barra-de-contexto.md](./design/barra-de-contexto.md) | Proposta de mecânica de contexto para a fase 2, com barra, blocos corrompidos e lupa | Brainstorm de 06/11, sem original no Drive ainda |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |

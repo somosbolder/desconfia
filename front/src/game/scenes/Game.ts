@@ -181,6 +181,8 @@ export class Game extends Scene implements GameDataAccessor {
   /** Target of the open AI terminal, or the level being loaded after it. */
   private pendingLevelId: string | null = null;
   private isLevelTransitionOpen: boolean = false;
+  /** Mirrors the React badge gallery, which holds the player while open. */
+  private isBadgeGalleryOpen: boolean = false;
   /**
    * How far the end of the level went: Maria's farewell, then the result
    * panel, then the way back to the office.
@@ -233,10 +235,15 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
+    this.isBadgeGalleryOpen = false;
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
     this.mapBadges = [];
     this.unsubscribeFromEventBus();
+    // No level starts under the gallery.
+    if (useGameUIStore.getState().badgeGalleryOpen) {
+      useGameUIStore.getState().setBadgeGalleryOpen(false);
+    }
     this.contentData = {
       npcs: {},
       collectibles: Game.EMPTY_COLLECTIBLES,
@@ -915,6 +922,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupRepairEvents();
     this.setupLevelTransitionEvents();
     this.setupLevelResultEvents();
+    this.setupBadgeGalleryEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -1751,6 +1759,26 @@ export class Game extends Scene implements GameDataAccessor {
     EventBus.emit("level-result:open", result);
   }
 
+  /**
+   * The gallery lives only in the React store, so the scene follows the
+   * store to hold the player like the other panels do.
+   */
+  private setupBadgeGalleryEvents() {
+    this.eventBusUnsubs.push(
+      useGameUIStore.subscribe((state, prev) => {
+        if (state.badgeGalleryOpen === prev.badgeGalleryOpen) return;
+        this.isBadgeGalleryOpen = state.badgeGalleryOpen;
+        if (!this.player) return;
+        if (this.isBadgeGalleryOpen) {
+          this.player.isInDialogue = true;
+          this.player.setVelocity(0, 0);
+        } else {
+          this.checkDialogState();
+        }
+      }),
+    );
+  }
+
   /** The result's button leads to the office, with the world still paused. */
   private setupLevelResultEvents() {
     this.onEventBus("level-result:confirm", () => {
@@ -1826,6 +1854,7 @@ export class Game extends Scene implements GameDataAccessor {
       !this.isDialogueOpen &&
       !this.activeRepair &&
       !this.isLevelTransitionOpen &&
+      !this.isBadgeGalleryOpen &&
       this.levelEnding === "none"
     ) {
       if (this.player) this.player.isInDialogue = false;
@@ -1954,6 +1983,7 @@ export class Game extends Scene implements GameDataAccessor {
         this.isDialogueOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||
+        this.isBadgeGalleryOpen ||
         this.levelEnding !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 

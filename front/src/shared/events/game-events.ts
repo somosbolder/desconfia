@@ -36,10 +36,6 @@ export interface SidebarToggleData {
   open: boolean;
 }
 
-export interface BadgeGalleryToggleData {
-  open: boolean;
-}
-
 export interface BadgeUnlockedData {
   badgeId: string;
   badgeName: string;
@@ -172,7 +168,6 @@ export interface GameEventMap {
   "dialogue:queue-cleared": undefined;
   "dialogue:camera-sync": DialogueCameraSyncData;
   "canvas:viewport-changed": CanvasViewportData;
-  "ui:badge-gallery-toggle": BadgeGalleryToggleData;
   "badge:unlocked": BadgeUnlockedData;
   "progression:updated": UserProgressState;
   "intro:start": { levelId: string; config: IntroConfig };

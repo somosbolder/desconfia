@@ -10,7 +10,7 @@
     "missionLabel": "Missão desta fase",
     "mission": "Marli precisa preparar uma comunicação executiva curta sobre o andamento de um projeto para a diretoria.",
     "missionDetail": "Ela tem três fontes internas e vai pedir ajuda à IA que usa no trabalho, que batizou de Maria. A Maria ajuda, mas também erra.",
-    "note": "Duração aproximada: 12–15 minutos. Sem cronômetro, sem vidas: erros geram explicação e nova tentativa.",
+    "note": "Duração aproximada: 12–15 minutos. Sem cronômetro, sem vidas. Cada erro desconta pontos, e você sempre pode tentar de novo.",
     "start": "Começar"
   },
   "modules": {

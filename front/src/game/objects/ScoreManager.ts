@@ -15,6 +15,8 @@ export interface FloorRubric {
   floorIndex: number;
   /** Rubric dimension the floor scores, shown on the result panel. */
   name: string;
+  /** What the floor assessed, shown under the name. */
+  description: string;
   /** Quarters of the floor challenge without errors, 0 on a floor without one. */
   challengeQuarters: number;
   /** Quarters of the floor's repair terminal without wrong validations. */
@@ -173,10 +175,12 @@ export class ScoreManager extends Phaser.Events.EventEmitter {
           (floor?.quartersEarned ?? 0) + (floor?.repairQuarters ?? 0);
         return {
           name: rubric.name,
+          description: rubric.description,
           points: earned * POINTS_PER_QUARTER,
           maxPoints:
             (rubric.challengeQuarters + rubric.repairQuarters) *
             POINTS_PER_QUARTER,
+          errors: (floor?.errors ?? 0) + (floor?.repairErrors ?? 0),
         };
       }),
     };

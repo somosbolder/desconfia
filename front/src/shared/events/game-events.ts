@@ -126,8 +126,12 @@ export interface LevelTransitionEventData {
 /** One rubric dimension of the result panel, in points out of its weight. */
 export interface RubricResult {
   name: string;
+  /** What the floor assessed, in one plain line. */
+  description: string;
   points: number;
   maxPoints: number;
+  /** Errors on the floor challenge and on its repair. */
+  errors: number;
 }
 
 /** What the result panel shows once the level is complete. */

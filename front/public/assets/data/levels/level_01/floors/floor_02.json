@@ -2,7 +2,8 @@
   "floor": 2,
   "terminal": "PH_2",
   "rubric": {
-    "name": "Brief da tarefa",
+    "name": "Uso das fontes",
+    "description": "Escolher a fonte certa e ligar cada afirmação à fonte que a comprova.",
     "challengeQuarters": 2,
     "repairQuarters": 3
   },

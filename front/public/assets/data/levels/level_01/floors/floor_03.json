@@ -2,7 +2,8 @@
   "floor": 3,
   "terminal": "PH_3",
   "rubric": {
-    "name": "Avaliação da resposta",
+    "name": "Conferência da resposta",
+    "description": "Usar a ferramenta de cálculo e conferir cada trecho da resposta nas fontes.",
     "challengeQuarters": 2,
     "repairQuarters": 5
   },

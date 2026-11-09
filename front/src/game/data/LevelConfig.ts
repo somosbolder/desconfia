@@ -139,13 +139,13 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
         key: "repair_terminal_turning_on",
         path: "repair/animations/repair_terminal_turning_on.png",
         frameWidth: 86,
-        frameHeight: 86,
+        frameHeight: 73,
       },
       {
         key: "repair_terminal_solved",
         path: "repair/animations/repair_terminal_solved.png",
         frameWidth: 86,
-        frameHeight: 86,
+        frameHeight: 73,
       },
       ...[
         "base_off",

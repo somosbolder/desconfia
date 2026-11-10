@@ -54,6 +54,11 @@ const chat: AiChatBundle = {
         items: ["ESC fecha o terminal."],
       },
     },
+    news: {
+      label: "Plantão de notícias",
+      title: "ALERTA: ataques digitais.",
+      text: "Sem confirmação em Luminora.",
+    },
     mission: {
       label: "Missão 1",
       title: "Elaborar relatório",
@@ -152,6 +157,23 @@ describe("LevelTransitionHost", () => {
     ]);
     expect(useGameUIStore.getState().levelTransition).toBeNull();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens with the news alert above the mission card, and keeps it", () => {
+    openTerminal();
+
+    const news = screen.getByRole("region", { name: "Plantão de notícias" });
+    const mission = screen.getByRole("region", { name: "Missão 1" });
+    expect(within(news).getByText("ALERTA: ataques digitais.")).toBeVisible();
+    expect(
+      within(news).getByText("Sem confirmação em Luminora."),
+    ).toBeVisible();
+    expect(
+      news.compareDocumentPosition(mission) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.getByText("ALERTA: ataques digitais.")).toBeVisible();
   });
 
   it("advances each step on ENTER", () => {

@@ -58,6 +58,11 @@
       ]
     }
   },
+  "news": {
+    "label": "Plantão de notícias · Luminora",
+    "title": "ALERTA: ataques digitais atingem empresas do setor elétrico.",
+    "text": "Uma série de incidentes digitais atingiu empresas de energia. Equipes investigam alterações indevidas em sistemas e riscos à continuidade do fornecimento. Até o momento, não há confirmação de que Luminora tenha sido afetada."
+  },
   "mission": {
     "label": "Missão 1",
     "title": "Elaborar Relatório Executivo de Risco Cibernético",

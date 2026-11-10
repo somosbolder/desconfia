@@ -28,6 +28,7 @@ import { TerminalPanel, type TerminalPanelKind } from "./TerminalPanels";
 import {
   AiMessage,
   DraftCard,
+  NewsCard,
   PlayerMessage,
   SofiaAvatar,
   SystemCard,
@@ -199,6 +200,8 @@ function TerminalBody({
               py: 4,
             }}
           >
+            <NewsCard {...chat.news} />
+
             <SystemCard
               tone="warning"
               icon={WarningAmberOutlined}

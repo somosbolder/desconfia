@@ -15,6 +15,7 @@ const CHANNELS = {
   mutedForeground: "0.71 0.035 257",
   accent: "0.8 0.13 212",
   warning: "0.84 0.16 84",
+  destructive: "0.72 0.17 13",
   success: "0.77 0.15 163",
   electric: "0.75 0.14 232",
   sidebar: "0.13 0.03 265",

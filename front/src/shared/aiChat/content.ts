@@ -60,6 +60,12 @@ export const aiChatContentSchema = z.object({
     progress: panelSchema,
     help: panelSchema.extend({ items: z.array(z.string()).min(1) }),
   }),
+  /** News alert at the top of the conversation, above the mission card. */
+  news: z.object({
+    label: z.string(),
+    title: z.string(),
+    text: z.string(),
+  }),
   /** Card the conversation opens on. Its button starts the chat. */
   mission: z.object({
     label: z.string(),

@@ -1,6 +1,7 @@
 "use client";
 
 import ArrowForward from "@mui/icons-material/ArrowForward";
+import NewspaperOutlined from "@mui/icons-material/NewspaperOutlined";
 import { Box, type SxProps, type Theme } from "@mui/material";
 import type { ComponentType, ReactNode } from "react";
 
@@ -316,6 +317,69 @@ export function SystemCard({
         {title}
       </Box>
       {children}
+    </Box>
+  );
+}
+
+/** The news alert that opens the conversation, above the mission card. */
+export function NewsCard({
+  label,
+  title,
+  text,
+}: {
+  label: string;
+  title: string;
+  text: string;
+}) {
+  return (
+    <Box
+      component="section"
+      aria-label={label}
+      sx={{
+        mx: "auto",
+        width: "100%",
+        maxWidth: 576,
+        overflow: "hidden",
+        borderRadius: TERMINAL_RADIUS.lg,
+        border: `1px solid ${tc("destructive", 0.5)}`,
+        bgcolor: tc("card", 0.8),
+        animation: TERMINAL_ANIMATIONS.msgIn,
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+          px: 2,
+          py: 1,
+          bgcolor: tc("destructive", 0.15),
+          color: tc("destructive"),
+          fontFamily: TERMINAL_FONTS.pixel,
+          fontSize: "10px",
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+        }}
+      >
+        <NewspaperOutlined sx={{ fontSize: 16 }} />
+        {label}
+      </Box>
+      <Box sx={{ p: 2 }}>
+        <Box component="p" sx={{ m: 0, fontWeight: 600 }}>
+          {title}
+        </Box>
+        <Box
+          component="p"
+          sx={{
+            mt: 1,
+            mb: 0,
+            fontSize: "0.875rem",
+            color: tc("mutedForeground"),
+          }}
+        >
+          {text}
+        </Box>
+      </Box>
     </Box>
   );
 }

@@ -440,7 +440,6 @@ export class Game extends Scene implements GameDataAccessor {
     const result = parseAiChat({
       chat: raw("chat"),
       sources: raw("sources"),
-      verification: raw("verification"),
     });
 
     if (result.ok) {

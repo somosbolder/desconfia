@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { LEVEL_REGISTRY } from "@/game/data/LevelConfig";
+import {
+  MAX_DIALOGUE_LENGTH,
+  splitSpeakerLine,
+} from "@/shared/dialogue/speakerLine";
 
 import { type AiChatFiles, parseAiChat } from "./content";
 
@@ -15,7 +19,6 @@ function loadLevelChat(levelId: string): AiChatFiles {
   return {
     chat: read(paths.chat),
     sources: read(paths.sources),
-    verification: read(paths.verification),
   };
 }
 
@@ -25,14 +28,26 @@ describe("AI chat content", () => {
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it("the answer is the text of the verification segments, in order", () => {
-    const files = loadLevelChat("office");
-    const result = parseAiChat(files);
+  it("each briefing line names its speaker and fits the dialogue bubble", () => {
+    const result = parseAiChat(loadLevelChat("office"));
     if (!result.ok) throw new Error(result.errors.join("\n"));
 
-    const segments = (files.verification as { segments: { text: string }[] })
-      .segments;
-    expect(result.content.answer).toEqual(segments.map((s) => s.text));
+    for (const line of result.content.chat.briefing) {
+      const { speaker, text } = splitSpeakerLine(line);
+      expect(speaker).not.toBeNull();
+      expect(text.length).toBeLessThanOrEqual(MAX_DIALOGUE_LENGTH);
+    }
+  });
+
+  it("refuses a briefing line without a speaker", () => {
+    const files = loadLevelChat("office");
+    const chat = files.chat as Record<string, unknown>;
+    const result = parseAiChat({
+      ...files,
+      chat: { ...chat, briefing: ["Sem nome de quem fala."] },
+    });
+
+    expect(result.ok).toBe(false);
   });
 
   it("reports the file of each issue instead of throwing", () => {

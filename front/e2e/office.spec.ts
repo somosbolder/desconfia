@@ -9,8 +9,10 @@ import {
 } from "./fixtures";
 
 interface ChatContent {
-  intro: { start: string };
-  labels: { send: string; doubt: string; enter: string };
+  terminal: { label: string };
+  mission: { start: string };
+  labels: { send: string; doubt: string };
+  analysis: { enter: string };
 }
 
 test("the office computer opens the archive", async ({ page }) => {
@@ -22,18 +24,18 @@ test("the office computer opens the archive", async ({ page }) => {
 
   await placeMarli(page, "Computer");
   await pressE(page);
-  const computer = page.getByRole("dialog", { name: "Computador" });
-  await expect(computer).toBeVisible();
+  const terminal = page.getByRole("dialog", { name: chat.terminal.label });
+  await expect(terminal).toBeVisible();
 
   for (const label of [
-    chat.intro.start,
+    chat.mission.start,
     chat.labels.send,
     chat.labels.doubt,
-    chat.labels.enter,
+    chat.analysis.enter,
   ]) {
-    await computer.getByRole("button", { name: label }).click();
+    await terminal.getByRole("button", { name: label }).click();
   }
-  await expect(computer).toBeHidden();
+  await expect(terminal).toBeHidden();
 
   // Only the archive has floor 1, so its challenge answers once it loads.
   await expect(async () => {

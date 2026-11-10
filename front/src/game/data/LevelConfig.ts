@@ -9,7 +9,7 @@ import type { RepairContentBundle } from "../../shared/repairs/content";
 /** One JSON file per repair terminal, plus the sources they share. */
 export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
 
-/** The conversation JSON, plus the repair files it takes the answer from. */
+/** The conversation JSON, plus the sources its terminal shows. */
 export type AiChatPaths = Record<keyof AiChatFiles, string>;
 
 export interface LevelDefinition {
@@ -62,8 +62,10 @@ const LEVEL_01_REPAIRS: RepairContentPaths = {
 
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // Where the player spawns. Only the computer, a LevelTransition object in
-  // the tilemap, is interactive: it opens the conversation with Maria, which
-  // leads to the archive. Maria's answer is the one level_01 verifies.
+  // the tilemap, is interactive: it opens the Sof-IA terminal, which leads
+  // to the archive. Until #285 adapts the repairs, the terminal has its own
+  // copy of the sources, E01 to E03, and the archive keeps the repairs'
+  // sources.
   office: {
     id: "office",
     levelNumber: 0,
@@ -83,8 +85,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       collectibles: [],
       aiChat: {
         chat: "data/levels/level_01/chat.json",
-        sources: LEVEL_01_REPAIRS.sources,
-        verification: LEVEL_01_REPAIRS.verification,
+        sources: "data/levels/level_01/chat_sources.json",
       },
     },
   },

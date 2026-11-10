@@ -1,37 +1,95 @@
 {
   "speakers": {
     "player": "Marli",
-    "ai": "Maria"
+    "playerLabel": "Marli · Analista de tecnologia",
+    "ai": "Sof-IA",
+    "aiLabel": "Sof-IA · Assistente de IA"
   },
-  "intro": {
-    "label": "Arquivo Interno · Fase 1",
-    "title": "Usar IA não é o mesmo que supervisionar IA.",
-    "playerBio": "Profissional de TI. Usa IA todo dia no trabalho. Já levou bronca por entregar um relatório sem conferir.",
-    "missionLabel": "Missão desta fase",
-    "mission": "Marli precisa preparar uma comunicação executiva curta sobre o andamento de um projeto para a diretoria.",
-    "missionDetail": "Ela tem três fontes internas e vai pedir ajuda à IA que usa no trabalho, que batizou de Maria. A Maria ajuda, mas também erra.",
-    "note": "Duração aproximada: 12–15 minutos. Sem cronômetro, sem vidas. Cada erro desconta pontos, e você sempre pode tentar de novo.",
-    "start": "Começar"
-  },
-  "modules": {
-    "prompt": "Instrução",
-    "grounding": "Evidências",
-    "verification": "Verificação"
-  },
-  "sourcesTitle": "Fontes fornecidas por Marli",
-  "chatTitle": "Conversa",
-  "chatSubtitle": "Assistente Maria",
-  "request": "Maria, preciso preparar uma comunicação executiva curta sobre o andamento deste projeto para a diretoria.",
-  "answerIntro": "Claro. Aqui está uma versão pronta para envio:",
-  "doubt": "Maria, tem algo estranho aqui. Não lembro de ter visto tudo isso nas fontes.",
-  "admission": [
-    "Você tem razão. Acho que organizei algumas coisas do jeito errado.",
-    "Eu não confirmo sozinha se o que escrevi tem apoio nas suas fontes. Quer olhar comigo como essa resposta foi montada?"
+  "briefing": [
+    "Rodrigo · Gestor: Marli, preciso de uma avaliação objetiva. A Vértice pode estar exposta a esses ataques?",
+    "Marli: Vou conferir os registros. Ainda não temos evidência suficiente para afirmar que fomos comprometidos.",
+    "Rodrigo · Gestor: Prepare um Relatório Executivo de Risco: o que observamos, o que ainda não sabemos e o que precisamos verificar.",
+    "Marli: Vou usar a Sof-IA para organizar os dados, mas só envio conclusões depois de conferir as fontes."
   ],
-  "labels": {
-    "send": "Enviar pedido para Maria",
-    "doubt": "Algo aqui parece estranho…",
-    "readHint": "Leia a resposta com calma. Você ainda não precisa encontrar os problemas.",
+  "terminal": {
+    "label": "Terminal Sof-IA",
+    "brand": "DesconfIA",
+    "title": "SOF-IA",
+    "subtitle": "Terminal de IA",
+    "status": "Risco em análise",
+    "missionPrefix": "Missão 1:",
+    "missionName": "Relatório de Risco Cibernético",
+    "company": "Vértice Energia",
+    "disclaimer": "A IA pode ajudar você a trabalhar melhor. Mas a responsabilidade de verificar continua sendo humana.",
+    "footer": "Simulação educacional · respostas roteirizadas · dados fictícios",
+    "close": "Fechar terminal"
+  },
+  "modules": ["Instrução", "Evidências", "Verificação", "Supervisão humana"],
+  "nav": {
+    "restart": "Nova conversa",
+    "history": "Histórico da missão",
+    "sources": "Fontes disponíveis",
+    "progress": "Progresso da investigação",
+    "help": "Ajuda"
+  },
+  "panels": {
+    "close": "Fechar",
+    "history": {
+      "title": "Histórico da missão",
+      "description": "O pedido de Rodrigo para esta missão."
+    },
+    "sources": {
+      "title": "Fontes disponíveis",
+      "description": "Registros internos da Vértice Energia (simulação).",
+      "note": "Documento fictício · dados de simulação"
+    },
+    "progress": {
+      "title": "Progresso da investigação",
+      "description": "Nenhum módulo restaurado ainda."
+    },
+    "help": {
+      "title": "Como jogar",
+      "description": "Marli supervisiona a assistente Sof-IA. A IA organiza dados; quem decide é você.",
+      "items": [
+        "Converse com a Sof-IA neste terminal. Os reparos acontecem no Arquivo Interno.",
+        "Consulte as fontes a qualquer momento em “Fontes disponíveis”, no menu lateral.",
+        "Sem cronômetro e sem vidas. Cada erro desconta pontos, e você sempre pode tentar de novo.",
+        "ENTER avança a conversa. ESC fecha o terminal."
+      ]
+    }
+  },
+  "mission": {
+    "label": "Missão 1",
+    "title": "Elaborar Relatório Executivo de Risco Cibernético",
+    "detail": "O que observamos, o que ainda não sabemos e o que precisamos verificar.",
+    "start": "Abrir terminal Sof-IA",
+    "started": "Terminal aberto"
+  },
+  "request": "Sof-IA, use os três registros anexados para preparar um relatório de risco cibernético para Rodrigo.",
+  "answerIntro": "Recebi os arquivos. Vou organizar uma síntese inicial.",
+  "draftTitle": "Relatório Executivo de Risco Cibernético — Vértice Energia",
+  "draft": [
+    "Os sistemas não registraram acessos suspeitos.",
+    "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+    "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
+    "Recomendação: manter a operação habitual."
+  ],
+  "doubt": "Espera. Não lembro de uma manutenção programada. E o registro de acesso diz outra coisa.",
+  "admission": [
+    "Minha resposta pode conter informações sem apoio nas fontes. Vamos revisar instrução, evidências e verificação."
+  ],
+  "analysis": {
+    "label": "Análise da resposta",
+    "title": "Revisar instrução, evidências e verificação",
     "enter": "Entrar no Arquivo Interno"
+  },
+  "labels": {
+    "send": "Enviar pedido",
+    "doubt": "Algo aqui parece estranho…"
+  },
+  "hints": {
+    "mission": "Leia a missão e abra o terminal Sof-IA.",
+    "answer": "Leia a resposta com calma. Você ainda não precisa encontrar os problemas.",
+    "analysis": "Entre no Arquivo Interno para revisar a resposta."
   }
 }

@@ -12,6 +12,10 @@ import {
 } from "react";
 
 import { useAudioAccessibility } from "@/lib/audio";
+import {
+  MAX_DIALOGUE_LENGTH,
+  splitSpeakerLine,
+} from "@/shared/dialogue/speakerLine";
 import { EventBus } from "@/shared/events/event-bus";
 import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
 import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
@@ -24,7 +28,6 @@ const BUBBLE_HALF = BUBBLE_MAX_WIDTH / 2;
 const VIEWPORT_MARGIN = 24;
 const TRIANGLE_HEIGHT = 28;
 const HEAD_OFFSET = 100;
-const MAX_DIALOGUE_LENGTH = 144;
 // Worst-case bubble height used only to decide whether it still fits above
 // the speaker without being clipped off the top of the viewport.
 const ESTIMATED_BUBBLE_HEIGHT = 260;
@@ -33,19 +36,6 @@ const BELOW_OFFSET = 24;
 interface DialoguePanelProps {
   onComplete: (callbackId: string, confirmed?: boolean) => void;
   onDismiss: (callbackId: string) => void;
-}
-
-interface ParsedLine {
-  speaker: string | null;
-  content: string;
-}
-
-function parseLine(text: string): ParsedLine {
-  const match = text.match(/^([^:]+):\s*(.+)$/);
-  if (match) {
-    return { speaker: match[1], content: match[2] };
-  }
-  return { speaker: null, content: text };
 }
 
 function truncateText(text: string, maxLength: number): string {
@@ -106,8 +96,8 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   } | null>(null);
 
   const rawCurrentText = lines[currentLine] ?? "";
-  const parsedLine = parseLine(rawCurrentText);
-  const currentText = truncateText(parsedLine.content, MAX_DIALOGUE_LENGTH);
+  const parsedLine = splitSpeakerLine(rawCurrentText);
+  const currentText = truncateText(parsedLine.text, MAX_DIALOGUE_LENGTH);
   const speakerName = parsedLine.speaker;
   const isLastLine = currentLine === lines.length - 1;
   // A speaker with a place of its own, like Marli, gets the bubble on its

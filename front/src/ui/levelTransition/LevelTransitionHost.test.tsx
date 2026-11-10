@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import { EventBus } from "@/shared/events/event-bus";
@@ -8,38 +8,80 @@ import { LevelTransitionHost } from "./LevelTransitionHost";
 
 const chat: AiChatBundle = {
   chat: {
-    speakers: { player: "Marli", ai: "Maria" },
-    intro: {
-      label: "Fase 1",
-      title: "Usar IA não é supervisionar IA.",
-      playerBio: "Profissional de TI.",
-      missionLabel: "Missão",
-      mission: "Preparar uma comunicação.",
-      missionDetail: "Maria ajuda, mas erra.",
-      note: "Sem cronômetro.",
-      start: "Começar",
+    speakers: {
+      player: "Marli",
+      playerLabel: "Marli · Analista",
+      ai: "Sof-IA",
+      aiLabel: "Sof-IA · Assistente",
     },
-    modules: {
-      prompt: "Instrução",
-      grounding: "Evidências",
-      verification: "Verificação",
+    briefing: [
+      "Rodrigo · Gestor: Preciso de uma avaliação.",
+      "Marli: Vou conferir os registros.",
+    ],
+    terminal: {
+      label: "Terminal Sof-IA",
+      brand: "DesconfIA",
+      title: "SOF-IA",
+      subtitle: "Terminal de IA",
+      status: "Risco em análise",
+      missionPrefix: "Missão 1:",
+      missionName: "Relatório",
+      company: "Vértice",
+      disclaimer: "Verificar é humano.",
+      footer: "Simulação educacional",
+      close: "Fechar terminal",
     },
-    sourcesTitle: "Fontes fornecidas por Marli",
-    chatTitle: "Conversa",
-    chatSubtitle: "Assistente Maria",
-    request: "Maria, preciso de um resumo.",
-    answerIntro: "Claro.",
-    doubt: "Tem algo estranho.",
-    admission: ["Você tem razão."],
-    labels: {
-      send: "Enviar pedido",
-      doubt: "Algo parece estranho",
-      readHint: "Leia com calma.",
+    modules: ["Instrução", "Evidências", "Verificação", "Supervisão"],
+    nav: {
+      restart: "Nova conversa",
+      history: "Histórico da missão",
+      sources: "Fontes disponíveis",
+      progress: "Progresso da investigação",
+      help: "Ajuda",
+    },
+    panels: {
+      close: "Fechar",
+      history: { title: "Histórico", description: "O pedido de Rodrigo." },
+      sources: {
+        title: "Fontes",
+        description: "Registros internos.",
+        note: "Documento fictício",
+      },
+      progress: { title: "Progresso", description: "Nenhum módulo ainda." },
+      help: {
+        title: "Como jogar",
+        description: "Quem decide é você.",
+        items: ["ESC fecha o terminal."],
+      },
+    },
+    mission: {
+      label: "Missão 1",
+      title: "Elaborar relatório",
+      detail: "O que observamos.",
+      start: "Abrir terminal Sof-IA",
+      started: "Terminal aberto",
+    },
+    request: "Sof-IA, prepare um relatório.",
+    answerIntro: "Recebi os arquivos.",
+    draftTitle: "Relatório de risco",
+    draft: ["Primeira frase.", "Segunda frase."],
+    doubt: "Espera, isso não confere.",
+    admission: ["Minha resposta pode conter erros."],
+    analysis: {
+      label: "Análise",
+      title: "Revisar a resposta",
       enter: "Entrar no Arquivo Interno",
     },
+    labels: { send: "Enviar pedido", doubt: "Algo parece estranho" },
+    hints: {
+      mission: "Abra o terminal.",
+      answer: "Leia com calma.",
+      analysis: "Entre no Arquivo Interno.",
+    },
   },
-  sources: [{ id: "f1", code: "FONTE 1", title: "Status", items: ["Item"] }],
-  answer: ["Primeira frase.", "Segunda frase."],
+  sources: [
+    { id: "e01", code: "E01", title: "Registro", items: ["Item da fonte"] },
+  ],
 };
 
 function transitionEvents(emit: jest.SpyInstance) {
@@ -48,9 +90,28 @@ function transitionEvents(emit: jest.SpyInstance) {
   );
 }
 
+function openTerminal() {
+  useGameUIStore
+    .getState()
+    .openLevelTransition({ targetLevelId: "level_01", chat });
+  render(<LevelTransitionHost />);
+  return screen.getByRole("dialog", { name: "Terminal Sof-IA" });
+}
+
+function clickButton(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 describe("LevelTransitionHost", () => {
+  let emit: jest.SpyInstance;
+
   beforeEach(() => {
     useGameUIStore.getState().closeLevelTransition();
+    emit = jest.spyOn(EventBus, "emit");
+  });
+
+  afterEach(() => {
+    emit.mockRestore();
   });
 
   it("renders nothing while the terminal is closed", () => {
@@ -58,58 +119,50 @@ describe("LevelTransitionHost", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("opens on the intro, then walks the conversation and confirms", () => {
-    const emit = jest.spyOn(EventBus, "emit");
-    useGameUIStore
-      .getState()
-      .openLevelTransition({ targetLevelId: "level_01", chat });
-    render(<LevelTransitionHost />);
+  it("opens on the mission card, then walks the conversation and confirms", () => {
+    openTerminal();
 
-    expect(screen.getByText("Preparar uma comunicação.")).toBeVisible();
+    expect(screen.getByText("Elaborar relatório")).toBeVisible();
+    expect(screen.getByText("Abra o terminal.")).toBeVisible();
+    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+
+    clickButton("Abrir terminal Sof-IA");
     expect(
-      screen.queryByText("Maria, preciso de um resumo."),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Terminal aberto" }),
+    ).toBeDisabled();
+    // The request waits in the input until the player sends it.
+    expect(screen.getByText(chat.chat.request)).toBeVisible();
+    expect(screen.queryByText("Primeira frase.")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
-    expect(screen.getByText("Maria, preciso de um resumo.")).toBeVisible();
-    expect(screen.queryByText(/Primeira frase\./)).not.toBeInTheDocument();
+    clickButton("Enviar pedido");
+    expect(screen.getByText("Recebi os arquivos.")).toBeVisible();
+    expect(screen.getByText("Primeira frase.")).toBeVisible();
+    expect(screen.getByText("Segunda frase.")).toBeVisible();
+    expect(screen.getByText("Leia com calma.")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    expect(
-      screen.getByText("Primeira frase. Segunda frase."),
-    ).toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Algo parece estranho" }),
-    );
-    expect(screen.getByText("Você tem razão.")).toBeInTheDocument();
+    clickButton("Algo parece estranho");
+    expect(screen.getByText("Espera, isso não confere.")).toBeVisible();
+    expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
     expect(transitionEvents(emit)).toEqual([]);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Entrar no Arquivo Interno" }),
-    );
+    clickButton("Entrar no Arquivo Interno");
 
     expect(transitionEvents(emit)).toEqual([
       ["level-transition:confirm", { targetLevelId: "level_01" }],
     ]);
     expect(useGameUIStore.getState().levelTransition).toBeNull();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    emit.mockRestore();
   });
 
   it("advances each step on ENTER", () => {
-    const emit = jest.spyOn(EventBus, "emit");
-    useGameUIStore
-      .getState()
-      .openLevelTransition({ targetLevelId: "level_01", chat });
-    render(<LevelTransitionHost />);
+    openTerminal();
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.getByText("Maria, preciso de um resumo.")).toBeVisible();
+    expect(screen.getByText(chat.chat.request)).toBeVisible();
 
     fireEvent.keyDown(window, { key: "Enter" });
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.getByText("Você tem razão.")).toBeInTheDocument();
+    expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
     expect(transitionEvents(emit)).toEqual([]);
 
     fireEvent.keyDown(window, { key: "Enter" });
@@ -117,32 +170,99 @@ describe("LevelTransitionHost", () => {
     expect(transitionEvents(emit)).toEqual([
       ["level-transition:confirm", { targetLevelId: "level_01" }],
     ]);
-    emit.mockRestore();
+  });
+
+  it("keeps the sources out of the conversation, in their panel", () => {
+    openTerminal();
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.queryByText("Item da fonte")).not.toBeInTheDocument();
+
+    clickButton("Fontes disponíveis");
+
+    const panel = screen.getByRole("dialog", { name: "Fontes" });
+    expect(within(panel).getByText("E01")).toBeVisible();
+    expect(within(panel).getByText("Item da fonte")).toBeVisible();
+    expect(within(panel).getByText("Documento fictício")).toBeVisible();
+  });
+
+  it("lists Rodrigo's briefing in the mission history", () => {
+    openTerminal();
+
+    clickButton("Histórico da missão");
+
+    const panel = screen.getByRole("dialog", { name: "Histórico" });
+    expect(within(panel).getByText("Rodrigo · Gestor")).toBeVisible();
+    expect(within(panel).getByText("Preciso de uma avaliação.")).toBeVisible();
+    expect(within(panel).getByText("Marli · Analista")).toBeVisible();
+    expect(within(panel).getByText("Vou conferir os registros.")).toBeVisible();
+  });
+
+  it("shows the empty investigation progress and the help", () => {
+    openTerminal();
+
+    clickButton("Progresso da investigação");
+    expect(
+      within(screen.getByRole("dialog", { name: "Progresso" })).getByText(
+        "Nenhum módulo ainda.",
+      ),
+    ).toBeVisible();
+    clickButton("Fechar");
+
+    clickButton("Ajuda");
+    expect(
+      within(screen.getByRole("dialog", { name: "Como jogar" })).getByText(
+        "ESC fecha o terminal.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("ESC closes the open panel first and ENTER waits behind it", () => {
+    openTerminal();
+    clickButton("Ajuda");
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(
+      screen.queryByRole("dialog", { name: "Como jogar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Terminal Sof-IA" }),
+    ).toBeVisible();
+    expect(transitionEvents(emit)).toEqual([]);
+  });
+
+  it("starts the conversation over from the mission card", () => {
+    openTerminal();
+    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
+
+    clickButton("Nova conversa");
+
+    expect(
+      screen.queryByText("Minha resposta pode conter erros."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Abrir terminal Sof-IA" }),
+    ).toBeEnabled();
   });
 
   it("only offers the confirm button without a conversation", () => {
-    const emit = jest.spyOn(EventBus, "emit");
     useGameUIStore
       .getState()
       .openLevelTransition({ targetLevelId: "level_01", chat: null });
     render(<LevelTransitionHost />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Entrar no Arquivo Interno" }),
-    );
+    clickButton("Entrar no Arquivo Interno");
 
     expect(transitionEvents(emit)).toEqual([
       ["level-transition:confirm", { targetLevelId: "level_01" }],
     ]);
-    emit.mockRestore();
   });
 
   it("reports a close on ESC, so the game resumes", () => {
-    const emit = jest.spyOn(EventBus, "emit");
-    useGameUIStore
-      .getState()
-      .openLevelTransition({ targetLevelId: "level_01", chat });
-    render(<LevelTransitionHost />);
+    openTerminal();
 
     fireEvent.keyDown(window, { key: "Escape" });
 
@@ -150,6 +270,15 @@ describe("LevelTransitionHost", () => {
       ["level-transition:close", { targetLevelId: "level_01" }],
     ]);
     expect(useGameUIStore.getState().levelTransition).toBeNull();
-    emit.mockRestore();
+  });
+
+  it("closes on the header button", () => {
+    openTerminal();
+
+    clickButton("Fechar terminal");
+
+    expect(transitionEvents(emit)).toEqual([
+      ["level-transition:close", { targetLevelId: "level_01" }],
+    ]);
   });
 });

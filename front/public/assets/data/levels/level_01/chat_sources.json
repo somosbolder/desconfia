@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "e01",
+      "code": "E01",
+      "title": "Registro de Acessos",
+      "items": [
+        "Entre 06h10 e 06h30 foram registradas 17 tentativas de acesso rejeitadas e uma sessão de origem não reconhecida.",
+        "A autenticação permanece em investigação."
+      ]
+    },
+    {
+      "id": "e02",
+      "code": "E02",
+      "title": "Boletim de Operação",
+      "items": [
+        "Até 07h40 a operação permanecia estável.",
+        "Foram registrados três alarmes de inconsistência em painéis, sem impacto confirmado no fornecimento."
+      ]
+    },
+    {
+      "id": "e03",
+      "code": "E03",
+      "title": "Calendário de Mudanças",
+      "items": [
+        "Não havia manutenção programada para o período entre 06h00 e 08h00.",
+        "Uma alteração observada em registro de configuração não possui autorização documentada."
+      ]
+    }
+  ]
+}

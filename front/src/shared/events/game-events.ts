@@ -71,6 +71,10 @@ export interface ToastShowData {
 export interface DialogueShowData {
   lines: string[];
   callbackId: string;
+  /**
+   * Where the bubble points. Without it, the lines of a speaker without a
+   * place in `speakerPositions` show at the top of the screen, with no tail.
+   */
   worldPosition?: { x: number; y: number };
   /**
    * Where the bubble points for the lines of a given speaker, by the name
@@ -154,6 +158,8 @@ export interface GameEventMap {
   "game:ready": { userId: string };
   "game:started": undefined;
   "game:ended": undefined;
+  /** The loading screen went away, so the player sees the level now. */
+  "loading:hidden": undefined;
   "game:pause-requested": GamePauseData;
   "game:resume-requested": GameResumeData;
   "player:stars-changed": StarsChangedData;

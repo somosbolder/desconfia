@@ -122,6 +122,9 @@ const LEVEL_TRANSITION_IRIS_MS = 1500;
 /** Fade-in of the level's background music, in ms. */
 const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
+/** Registry flag: Rodrigo's briefing already played in this run. */
+const BRIEFING_PLAYED_KEY = "office_briefing_played";
+
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
  * to the top-left corner, so on that axis the bounds reach a view past each
@@ -947,6 +950,44 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupLighting();
     this.applyDevStartFloor();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
+    this.scheduleBriefing();
+  }
+
+  /**
+   * Rodrigo briefs Marli once per run, as soon as the office shows: when
+   * the loading screen goes away, or once the circle opens after a level.
+   * The game registry outlives scene restarts, so coming back from the
+   * archive does not play it again, and skipping it with ESC counts as
+   * heard. Rodrigo has no place in the map, so his lines show at the top.
+   */
+  private scheduleBriefing() {
+    const lines = this.aiChat?.chat.briefing;
+    if (!lines || this.registry.get(BRIEFING_PLAYED_KEY)) return;
+    this.registry.set(BRIEFING_PLAYED_KEY, true);
+
+    // Keys reach the game behind the loading screen. A player who got to
+    // the computer first already has the terminal open, so the briefing
+    // stays out of its way and counts as heard.
+    const play = () => {
+      if (this.pendingLevelId) return;
+      this.events.emit(
+        GameEvents.SHOW_DIALOGUE_REQUEST,
+        lines,
+        undefined,
+        null,
+      );
+    };
+
+    if (this.irisOpenOnCreate) {
+      this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, play);
+      return;
+    }
+    let waiting = true;
+    this.onEventBus("loading:hidden", () => {
+      if (!waiting) return;
+      waiting = false;
+      play();
+    });
   }
 
   /**

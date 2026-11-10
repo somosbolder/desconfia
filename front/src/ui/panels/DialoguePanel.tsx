@@ -2,6 +2,7 @@
 
 import ArrowRight from "@mui/icons-material/ArrowRight";
 import { Box, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import {
   useCallback,
   useEffect,
@@ -14,6 +15,7 @@ import {
 import { useAudioAccessibility } from "@/lib/audio";
 import {
   MAX_DIALOGUE_LENGTH,
+  speakerInitials,
   splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
 import { EventBus } from "@/shared/events/event-bus";
@@ -32,6 +34,7 @@ const HEAD_OFFSET = 100;
 // the speaker without being clipped off the top of the viewport.
 const ESTIMATED_BUBBLE_HEIGHT = 260;
 const BELOW_OFFSET = 24;
+const BADGE_SIZE = 40;
 
 interface DialoguePanelProps {
   onComplete: (callbackId: string, confirmed?: boolean) => void;
@@ -104,6 +107,9 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   // lines. Every other line points where the dialogue was asked for.
   const speakerPos =
     (speakerName ? speakerPositions[speakerName] : undefined) ?? dialoguePos;
+  // Without a place, like Rodrigo before he has art, the bubble shows at
+  // the top of the screen with no tail, and initials stand in for a face.
+  const unanchored = speakerPos === null;
 
   const positioning = useMemo(() => {
     if (!speakerPos || !cameraTransform) {
@@ -312,12 +318,16 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
           <TextToSpeechIcon onClick={() => currentText && speak(currentText)} />
           <DialogueContent
             speakerName={speakerName}
+            initials={
+              unanchored && speakerName ? speakerInitials(speakerName) : null
+            }
             text={displayedText}
             isLastLine={isLastLine}
             onAdvance={handleAdvance}
           />
           <Box
             sx={{
+              display: unanchored ? "none" : "block",
               position: "absolute",
               // Overlaps the box's edge by a couple px so sub-pixel rounding
               // of the (zoom-scaled) position never leaves a hairline gap
@@ -351,11 +361,14 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
 
 function DialogueContent({
   speakerName,
+  initials,
   text,
   isLastLine,
   onAdvance,
 }: {
   speakerName: string | null;
+  /** Shown beside the name for a speaker without a place in the world. */
+  initials: string | null;
   text: string;
   isLastLine: boolean;
   onAdvance: () => void;
@@ -363,17 +376,44 @@ function DialogueContent({
   return (
     <Box sx={{ cursor: "pointer" }} onClick={onAdvance}>
       {speakerName && (
-        <Typography
+        <Box
           sx={{
-            fontFamily: GAME_UI_TOKENS.fonts.display,
-            fontSize: "24px",
-            lineHeight: "1.21em",
-            color: GAME_UI_TOKENS.colors.accentGoldMuted,
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
             mb: "16px",
           }}
         >
-          {speakerName}
-        </Typography>
+          {initials && (
+            <Box
+              aria-hidden
+              sx={{
+                display: "grid",
+                placeItems: "center",
+                flexShrink: 0,
+                width: BADGE_SIZE,
+                height: BADGE_SIZE,
+                border: `2px solid ${GAME_UI_TOKENS.colors.accentGold}`,
+                bgcolor: alpha(GAME_UI_TOKENS.colors.accentGold, 0.15),
+                color: GAME_UI_TOKENS.colors.accentGold,
+                fontFamily: GAME_UI_TOKENS.fonts.display,
+                fontSize: "18px",
+              }}
+            >
+              {initials}
+            </Box>
+          )}
+          <Typography
+            sx={{
+              fontFamily: GAME_UI_TOKENS.fonts.display,
+              fontSize: "24px",
+              lineHeight: "1.21em",
+              color: GAME_UI_TOKENS.colors.accentGoldMuted,
+            }}
+          >
+            {speakerName}
+          </Typography>
+        </Box>
       )}
       <Typography
         sx={{

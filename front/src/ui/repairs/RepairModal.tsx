@@ -8,7 +8,11 @@ import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
 import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
 import { UI_LAYERS } from "@/ui/theme/tokens";
 
-import { type RepairKeyHandler, RepairKeysProvider } from "./RepairKeys";
+import {
+  type RepairKeyHandler,
+  RepairKeysProvider,
+  useCapturedKeys,
+} from "./RepairKeys";
 import {
   REPAIR_ANIMATIONS,
   REPAIR_FONTS,
@@ -18,19 +22,6 @@ import {
 } from "./repairTokens";
 
 const PANEL_HEIGHT = "min(94%, max(85%, 620px))";
-
-// Keys that would scroll the page if their default ran.
-const SCROLL_KEYS = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  " ",
-  "PageUp",
-  "PageDown",
-  "Home",
-  "End",
-]);
 
 export interface RepairModalProps {
   label: string;
@@ -58,26 +49,10 @@ export function RepairModal({
   const viewport = useCanvasViewport();
   const handlerRef = useRef<RepairKeyHandler | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useCapturedKeys(handlerRef, onClose);
 
   useEffect(() => {
     panelRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      e.stopPropagation();
-      const consumed = handlerRef.current?.(e) ?? false;
-      if (consumed) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCloseRef.current?.();
-        return;
-      }
-      if (SCROLL_KEYS.has(e.key)) e.preventDefault();
-    };
-
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, []);
 
   return (

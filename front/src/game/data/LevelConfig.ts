@@ -61,11 +61,11 @@ const LEVEL_01_REPAIRS: RepairContentPaths = {
 };
 
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
-  // Where the player spawns. Only the computer, a LevelTransition object in
-  // the tilemap, is interactive: it opens the Sof-IA terminal, which leads
-  // to the archive. Until #285 adapts the repairs, the terminal has its own
-  // copy of the sources, E01 to E03, and the archive keeps the repairs'
-  // sources.
+  // Where the player spawns, and where Rodrigo briefs Marli. Only the
+  // computer, a LevelTransition object in the tilemap, is interactive: it
+  // opens the Sof-IA terminal, which leads to the archive. Until #285
+  // adapts the repairs, the terminal has its own copy of the sources, E01
+  // to E03, and the archive keeps the repairs' sources.
   office: {
     id: "office",
     levelNumber: 0,

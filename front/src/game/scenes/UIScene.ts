@@ -56,17 +56,23 @@ export class UIScene extends Scene {
       (
         lines: string[],
         onComplete?: () => void,
-        worldPosition?: { x: number; y: number },
+        // Null when the other speakers have no place in the world: their
+        // lines show at the top of the screen. Missing, the bubble points
+        // at Marli.
+        worldPosition?: { x: number; y: number } | null,
       ) => {
         const callbackId = createId();
         if (onComplete) {
           this.callbackRegistry.registerDialogue(callbackId, onComplete);
         }
 
-        const pos = worldPosition ?? {
-          x: gameScene.player.x,
-          y: gameScene.player.y,
-        };
+        const pos =
+          worldPosition === null
+            ? undefined
+            : (worldPosition ?? {
+                x: gameScene.player.x,
+                y: gameScene.player.y,
+              });
 
         this.dialogueEndHandled = false;
         gameScene.events.emit(GameEvents.DIALOGUE_STARTED);

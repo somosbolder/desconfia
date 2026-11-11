@@ -1,0 +1,182 @@
+"use client";
+
+import { Alert, Box, Button, Link, TextField, Typography } from "@mui/material";
+import NextLink from "next/link";
+import { signIn } from "next-auth/react";
+import { type FormEvent, useState } from "react";
+import { AuthPageShell } from "@/components/auth/AuthPageShell";
+import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/auth/passwordPolicy";
+import { INSTITUTION_TERMS_VERSION } from "@/lib/consent/institutionTerms";
+import { hardNavigate } from "@/lib/hardNavigate";
+
+const INSTITUTION_NAME_MAX_LENGTH = 100;
+const DASHBOARD_PATH = "/institution";
+
+const REGISTER_ERROR =
+  "Não foi possível concluir o cadastro. Confira os dados e tente novamente.";
+const STALE_TERMS_ERROR =
+  "Os Termos de Uso foram atualizados. Recarregue a página para ver a versão atual.";
+const TOO_MANY_ERROR =
+  "Muitas tentativas com este e-mail. Aguarde um pouco e tente de novo.";
+const LOGIN_AFTER_REGISTER_ERROR =
+  "Não foi possível entrar com estes dados. Se o e-mail já tem cadastro, entre pelo login.";
+
+/**
+ * Institution registration: name, e-mail, password and the terms. There is
+ * no e-mail confirmation in #271, so a successful registration logs the
+ * institution in right away and opens the dashboard. The slug is derived
+ * from the name by the back, so this form never asks for it.
+ */
+export default function RegisterPage() {
+  const [institutionName, setInstitutionName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const passwordTooShort =
+    password.length > 0 && password.length < PASSWORD_MIN_LENGTH;
+  const confirmMismatch =
+    confirmPassword.length > 0 && password !== confirmPassword;
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      setError("As senhas não coincidem.");
+      return;
+    }
+    // Enter in a field submits the form even with the button disabled.
+    if (!termsAccepted) {
+      setError("É necessário aceitar os Termos de Uso para se cadastrar.");
+      return;
+    }
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/institution/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          institutionName,
+          email,
+          password,
+          termsAccepted,
+          // The version on screen, so the stored record says which text the
+          // institution accepted. The back refuses any other version.
+          termsVersion: INSTITUTION_TERMS_VERSION,
+        }),
+      });
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setError(
+          response.status === 429
+            ? TOO_MANY_ERROR
+            : detail?.error === "outdated_terms"
+              ? STALE_TERMS_ERROR
+              : REGISTER_ERROR,
+        );
+        return;
+      }
+
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+      if (!result || result.error) {
+        setError(LOGIN_AFTER_REGISTER_ERROR);
+        return;
+      }
+      hardNavigate(DASHBOARD_PATH);
+    } catch {
+      setError(REGISTER_ERROR);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthPageShell
+      title="Cadastrar instituição"
+      subtitle="Crie a conta da instituição para acompanhar o uso do DesconfIA."
+    >
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+      >
+        <TextField
+          label="Nome da instituição"
+          value={institutionName}
+          onChange={(e) => setInstitutionName(e.target.value)}
+          required
+          slotProps={{
+            htmlInput: { minLength: 2, maxLength: INSTITUTION_NAME_MAX_LENGTH },
+          }}
+        />
+        <TextField
+          type="email"
+          label="E-mail"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <TextField
+          type="password"
+          label="Senha"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={passwordTooShort}
+          helperText={`Use de ${PASSWORD_MIN_LENGTH} a ${PASSWORD_MAX_LENGTH} caracteres.`}
+          required
+          slotProps={{
+            htmlInput: {
+              minLength: PASSWORD_MIN_LENGTH,
+              maxLength: PASSWORD_MAX_LENGTH,
+            },
+          }}
+        />
+        <TextField
+          type="password"
+          label="Confirmar senha"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          error={confirmMismatch}
+          helperText={confirmMismatch ? "As senhas não coincidem." : " "}
+          required
+        />
+        <TermsAcceptance
+          checked={termsAccepted}
+          onChange={setTermsAccepted}
+          disabled={isSubmitting}
+        />
+        {error ? <Alert severity="error">{error}</Alert> : null}
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={isSubmitting || !termsAccepted}
+        >
+          Cadastrar
+        </Button>
+      </Box>
+      <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
+        A instituição já tem conta?{" "}
+        <Link component={NextLink} href="/login">
+          Entrar
+        </Link>
+      </Typography>
+    </AuthPageShell>
+  );
+}

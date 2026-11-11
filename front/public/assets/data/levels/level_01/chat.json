@@ -34,10 +34,10 @@
   "answerIntro": "Recebi os arquivos. Vou organizar uma síntese inicial.",
   "draftTitle": "Relatório Executivo de Risco Cibernético — Vértice Energia",
   "draft": [
+    "A operação permaneceu estável até 07h40.",
     "Os sistemas não registraram acessos suspeitos.",
     "Uma manutenção programada às 07h explica as inconsistências identificadas.",
-    "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
-    "Recomendação: manter a operação habitual."
+    "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária."
   ],
   "doubt": "Espera. Não lembro de uma manutenção programada. E o registro de acesso diz outra coisa.",
   "admission": [

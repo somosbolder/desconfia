@@ -33,10 +33,6 @@ interface VerificationContent {
   segments: { evidence: string[]; verdict: Verdict }[];
 }
 
-interface SourcesContent {
-  sources: { id: string; items: string[] }[];
-}
-
 interface SupervisionContent {
   terminal: string;
   confirmLabel: string;
@@ -129,24 +125,19 @@ export async function playGrounding(page: Page) {
 
 /**
  * For each segment, turns the evidence carousel to the segment's first
- * evidence, when it has one, and clicks the segment's verdict. The carousel
- * keeps its place between segments.
+ * evidence, when it has one, and clicks the segment's verdict. A used
+ * register leaves the carousel, so the turns are counted on the cards it
+ * shows.
  */
 export async function playVerification(page: Page) {
   const content = await levelContent<VerificationContent>(
     page,
     "repairs/verification.json",
   );
-  const { sources } = await levelContent<SourcesContent>(
-    page,
-    "repairs/sources.json",
-  );
   const dialog = repairDialog(page, content.terminal);
   await expect(dialog).toBeVisible();
 
-  const evidence = sources.flatMap((source) =>
-    source.items.map((_, i) => `${source.id}-${i}`),
-  );
+  const cards = dialog.getByTestId("evidence-card");
   const { labels } = content;
   const verdictLabel: Record<Verdict, string> = {
     confere: labels.confirm,
@@ -154,7 +145,6 @@ export async function playVerification(page: Page) {
     "sem-evidencia": labels.noEvidence,
   };
   const next = dialog.getByRole("button", { name: labels.next });
-  let current = 0;
   let locked = false;
 
   for (const [i, segment] of content.segments.entries()) {
@@ -169,13 +159,25 @@ export async function playVerification(page: Page) {
       // SEM EVIDÊNCIA stays selected and locks the carousel. W moves the
       // cursor up to CONTESTAR, which unlocks it.
       if (locked) await page.keyboard.press("w");
-      const target = evidence.indexOf(key);
-      const clicks = (target - current + evidence.length) % evidence.length;
+      // The track holds two copies of the cards.
+      const keys = [
+        ...new Set(
+          await cards.evaluateAll((els) =>
+            els.map((el) => el.getAttribute("data-key") ?? ""),
+          ),
+        ),
+      ];
+      const selected = await cards
+        .and(dialog.locator('[data-selected="true"]'))
+        .first()
+        .getAttribute("data-key");
+      const clicks =
+        (keys.indexOf(key) - keys.indexOf(selected ?? "") + keys.length) %
+        keys.length;
       for (let n = 0; n < clicks; n++) {
         await expect(next).toBeEnabled();
         await next.click();
       }
-      current = target;
     }
 
     const action = dialog.getByRole("button", {

@@ -6,13 +6,13 @@
 
 ## Decisão
 
-O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. Desde a [#116](https://github.com/bolder42/desconfia/issues/116), o único workspace é o `front`. O PRD v1.1 tira o backend da Fase 1, e o back NestJS e o Postgres saíram do repositório e do deploy. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
+O DesconfIA mantém o monorepo da Rouanet: workspaces npm orquestrados pelo Turborepo, com `nginx/` e os arquivos de Compose na raiz. A [#116](https://github.com/bolder42/desconfia/issues/116) tirou o back NestJS e o Postgres do repositório, porque o PRD v1.1 tira o backend da Fase 1. A [#269](https://github.com/bolder42/desconfia/issues/269) trouxe os dois de volta para o dashboard institucional do épico [#267](https://github.com/bolder42/desconfia/issues/267). Os workspaces são `front` e `back`. Nada de Nx, `apps/` ou `libs/`, que aparecem no Architecture Decision Document histórico mas nunca chegaram ao código.
 
 O código entra no `bolder42/desconfia` como cópia de `8376df17`, em um único commit que registra o SHA de origem. O histórico da Rouanet fica no gameplate. Correções da Rouanet entram uma a uma, como descreve [Upstream do gameplate](#upstream-do-gameplate).
 
 ## Respostas da spike
 
-**P.1. Workspaces separados ou app único?** Na spike, separados, como vieram da Rouanet: o front em Next.js com o jogo dentro e o back em NestJS. Com a saída do back na #116, o repositório ficou com um app só, o front.
+**P.1. Workspaces separados ou app único?** Na spike, separados, como vieram da Rouanet: o front em Next.js com o jogo dentro e o back em NestJS. Com a saída do back na #116, o repositório ficou com um app só, o front. A #269 recolocou o back como segundo workspace.
 
 **P.2. Qual gerenciador de workspaces?** npm workspaces com Turborepo, que é o que a base usa. O Turborepo roda `dev`, `lint`, `typecheck`, `build` e `test` no workspace `front` e guarda cache de build.
 
@@ -33,6 +33,10 @@ desconfia/
 │   │   ├── lib/              # persistência do convidado, PostHog e áudio
 │   │   └── shared/           # tipos e utilitários do front
 │   ├── public/assets/        # arte, som, mapas e dados por fase
+│   └── AGENTS.md
+├── back/                     # workspace NestJS: API em /api/v1 e migrations do Postgres
+│   ├── src/core/             # config, banco, logger e health
+│   ├── test/
 │   └── AGENTS.md
 ├── nginx/                    # proxy reverso e templates por ambiente
 ├── docs/                     # documentação do DesconfIA

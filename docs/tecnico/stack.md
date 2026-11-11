@@ -17,9 +17,11 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Camada | Tecnologia | Versão travada no lockfile |
 |---|---|---|
 | Runtime | Node.js | 24.15.0 (CI e Dockerfiles) |
-| Pacotes e workspaces | npm workspaces (`front`) | npm 11.12.1 |
+| Pacotes e workspaces | npm workspaces (`front`, `back`) | npm 11.12.1 |
 | Orquestração | Turborepo | 2.9 |
 | Frontend | Next.js (App Router) + React | 16.2 / 19.2 |
+| Backend | NestJS, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269) para o dashboard institucional | 11.1 |
+| Banco | PostgreSQL com TypeORM e migrations versionadas | 16 / 0.3 |
 | Engine do jogo | Phaser, encapsulado em `front/src/game` | 4.2.1 |
 | Estado de UI | Zustand | 5.0 |
 | Componentes e estilo | Material UI + Emotion | 9 / 11 |
@@ -42,9 +44,9 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.2. Qual framework de frontend?** Next.js 16 com React 19 para o shell e os overlays, e Phaser 4 para o jogo. O Phaser fica isolado em `front/src/game` e conversa com o React por um EventBus tipado. A Rouanet migrou para o Phaser 4 recentemente (`docs/phaser-4-upgrade.md` no gameplate). O que existir de exemplo em Phaser 3 na internet não serve direto.
 
-**P.3. Precisa de backend no lançamento?** Não. O PRD v1.1 tira o backend da Fase 1, e o repositório não tem mais back. O gameplay roda no cliente e envia os eventos do jogo direto ao PostHog. O jogo só tem modo convidado. Progresso e conquistas do convidado ficam no localStorage do front.
+**P.3. Precisa de backend no lançamento?** Não. O PRD v1.1 tira o backend da Fase 1, e a [#116](https://github.com/bolder42/desconfia/issues/116) removeu o back. O gameplay roda no cliente e envia os eventos do jogo direto ao PostHog. O jogo só tem modo convidado. Progresso e conquistas do convidado ficam no localStorage do front. A [#269](https://github.com/bolder42/desconfia/issues/269) recolocou o back para o dashboard institucional. O jogo continua sem depender dele.
 
-**P.4. Qual banco?** Nenhum. O que o jogo guarda fica no localStorage do navegador.
+**P.4. Qual banco?** O jogo não usa banco. O que ele guarda fica no localStorage do navegador. O dashboard institucional usa PostgreSQL 16 com TypeORM, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269).
 
 **P.5. Onde hospedar?** No Coolify da VPS da Contabo, a mesma do runner do CI. O CD publica a imagem do front no GHCR e dispara o deploy por webhook, com homologação e produção separadas. Os Compose dos dois ambientes expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
 

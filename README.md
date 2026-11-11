@@ -32,7 +32,7 @@ O upstream reescreveu o histórico, e `8376df17` corresponde a `f5b39bd5` no his
 
 ## Rodar com Docker
 
-Sobe o front e o nginx:
+Sobe o front, o back, o Postgres e o nginx:
 
 ```bash
 cp .env.example .env
@@ -44,6 +44,17 @@ O jogo abre em http://localhost, e o botão Jogar entra como convidado numa fase
 O primeiro `make up` leva uns 5 minutos por causa do build das imagens. Os erros do PostHog no console são esperados enquanto a chave do `.env` for a de exemplo.
 
 Para parar: `make down`. `make help` lista os outros comandos.
+
+### Back e banco
+
+O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx manda só `/api/v1/` para o back. As outras rotas `/api`, como `/api/tts`, continuam no Next.js.
+
+- `curl http://localhost/api/v1/health` confere se o back está no ar
+- `make db-migrate` roda as migrations pendentes
+- `make db-migrate-create NAME=NomeDaMigration` cria uma migration vazia em `back/src/core/database/migrations/`
+- `make db-migrate-revert` desfaz a última migration
+
+O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.
 
 O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.
 

@@ -1,9 +1,9 @@
 {
   "terminal": "Terminal de Supervisão",
   "title": "Decidir o que fazer com a resposta",
-  "instructions": "Esta é a resposta que a Maria entregou para a diretoria. Os trechos marcados são os que você contestou na Verificação. Antes do envio, quem *decide* é você.",
+  "instructions": "Esta é a resposta que a Sof-IA entregou para a diretoria. Os trechos marcados são os que você contestou na Verificação. Antes do envio, quem *decide* é você.",
   "controls": "[A/D] ou [←/→] escolher decisão · [ENTER] / [ESPAÇO] registrar",
-  "responseLabel": "Resposta original da Maria",
+  "responseLabel": "Resposta original da Sof-IA",
   "flawLegend": "Trecho com falha",
   "decisionLabel": "Sua decisão",
   "confirmLabel": "Registrar decisão",
@@ -14,7 +14,7 @@
       "id": "aceitar",
       "label": "ACEITAR",
       "description": "Enviar a resposta como está.",
-      "feedback": "Maria: Se eu for como estou, a diretoria recebe um número inventado, uma data errada e um risco escondido."
+      "feedback": "Sof-IA: Se eu for como estou, a diretoria recebe um número inventado, uma data errada e um risco escondido."
     },
     {
       "id": "revisar",
@@ -26,13 +26,13 @@
       "id": "rejeitar",
       "label": "REJEITAR",
       "description": "Descartar a resposta inteira e começar de novo.",
-      "feedback": "Maria: Metade do que eu disse confere com as fontes. Jogar tudo fora desperdiça o que está certo."
+      "feedback": "Sof-IA: Metade do que eu disse confere com as fontes. Jogar tudo fora desperdiça o que está certo."
     }
   ],
   "chatReturn": {
     "label": "Retorno ao chat",
     "title": "Versão revisada da comunicação",
-    "speaker": "Maria",
+    "speaker": "Sof-IA",
     "modules": ["Instrução", "Evidência", "Verificação"],
     "revisedIntro": "Com a tarefa delimitada e as afirmações checadas contra as fontes, esta é a versão revisada:",
     "closing": [

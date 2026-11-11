@@ -93,7 +93,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
   // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
   // behind the battery puzzle. Floor 4 has no challenge: its supervision
-  // terminal turns on when Maria hands the mission out. No collectibles yet.
+  // terminal turns on when Sof-IA hands the mission out. No collectibles yet.
   level_01: {
     id: "level_01",
     levelNumber: 1,

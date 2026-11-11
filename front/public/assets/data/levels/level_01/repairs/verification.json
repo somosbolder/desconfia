@@ -1,7 +1,7 @@
 {
   "terminal": "Terminal de Verificação",
-  "title": "Interrogar a resposta de Maria",
-  "instructions": "Maria repete a resposta trecho a trecho. *Compare* cada trecho com as fontes e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* a evidência que justifica a escolha.",
+  "title": "Interrogar a resposta da Sof-IA",
+  "instructions": "A Sof-IA repete a resposta trecho a trecho. *Compare* cada trecho com as fontes e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* a evidência que justifica a escolha.",
   "controls": "[A/D] ou [←/→] trocar evidência · [W/S] ou [↑/↓] escolher resposta · [ENTER] / [ESPAÇO] apresentar",
   "maxIntegrity": 4,
   "labels": {
@@ -16,7 +16,7 @@
     "confirmStamp": "CONFERE",
     "contestStamp": "OBJEÇÃO!",
     "noEvidenceStamp": "SEM EVIDÊNCIA",
-    "collapsedTitle": "Maria colapsou",
+    "collapsedTitle": "Sof-IA colapsou",
     "collapsedBody": "reiniciando interrogatório…",
     "explanationTitle": "O que as fontes dizem"
   },

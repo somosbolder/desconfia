@@ -10,7 +10,7 @@ import {
 /** Floors the `?andar=N` shortcut accepts. See `game/data/devStart.ts`. */
 const SHORTCUT_FLOORS = [2, 3, 4];
 
-/** `?andar=5` counts all four floors as done and opens Maria's farewell. */
+/** `?andar=5` counts all four floors as done and opens Sof-IA's farewell. */
 const AFTER_LAST_FLOOR = 5;
 
 test("the office boots and draws the level", async ({ page }) => {
@@ -45,7 +45,7 @@ for (const floor of SHORTCUT_FLOORS) {
 test("?andar=5 ends the level with full marks and returns to the office", async ({
   page,
 }) => {
-  // One level load, Maria's farewell and the office load.
+  // One level load, Sof-IA's farewell and the office load.
   test.slow();
   const resultTitle = page.getByRole("heading", { name: "Pontuação Final" });
   const objectives = page.getByText("Objetivos da fase:");
@@ -53,7 +53,7 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await page.goto(`/game?andar=${AFTER_LAST_FLOOR}`);
   await waitForGameReady(page);
 
-  // SPACE advances Maria's farewell, which ends on the result panel.
+  // SPACE advances Sof-IA's farewell, which ends on the result panel.
   await expect(async () => {
     await page.keyboard.press("Space");
     await expect(resultTitle).toBeVisible({ timeout: 1_000 });

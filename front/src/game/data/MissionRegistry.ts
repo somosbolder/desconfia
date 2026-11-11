@@ -99,7 +99,7 @@ export const MissionRegistry: Record<string, MissionDef> = {
     steps: [
       {
         infoKey: FLOOR_4.repairedInfo,
-        text: "Decidir o que fazer com a resposta da Maria",
+        text: "Decidir o que fazer com a resposta da Sof-IA",
       },
     ],
   },

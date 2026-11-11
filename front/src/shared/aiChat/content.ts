@@ -1,65 +1,33 @@
 import { z } from "zod";
 
 import { type RepairSources, sourcesSchema } from "../repairs/content";
+import {
+  type TerminalFrame,
+  terminalFrameSchema,
+  terminalHelpSchema,
+} from "../terminal/content";
 
 // The office before a level: Rodrigo's briefing, then the Sof-IA terminal
 // the computer opens. The lines and Sof-IA's draft live in
-// public/assets/data/levels/<level>/chat.json. The draft stays apart from
-// the verification segments, as in the Lovable prototype. The sources file
-// the terminal reads is set in LevelConfig, in the same format as the
-// repairs' sources.
+// public/assets/data/levels/<level>/chat.json. The draft repeats the
+// verification segments, as the archive verifies this same answer. The
+// terminal reads the frame and the sources the repairs read, set in
+// LevelConfig.
 
 /** A line written as "Speaker: text". */
 const speakerLineSchema = z
   .string()
   .regex(/^[^:]+: .+$/, "starts with the speaker's name and a colon");
 
-const panelSchema = z.object({ title: z.string(), description: z.string() });
-
 export const aiChatContentSchema = z.object({
-  /** Names match the dialogue prefixes. Labels add the role, for the chat. */
-  speakers: z.object({
-    player: z.string(),
-    playerLabel: z.string(),
-    ai: z.string(),
-    aiLabel: z.string(),
-  }),
   /**
    * Rodrigo and Marli talk in the office before the computer, once per run.
    * The "Histórico da missão" panel lists the same lines.
    */
   briefing: z.array(speakerLineSchema).min(1),
-  /** Frame of the terminal: sidebar, header and footer texts. */
-  terminal: z.object({
-    label: z.string(),
-    brand: z.string(),
-    title: z.string(),
-    subtitle: z.string(),
-    status: z.string(),
-    missionPrefix: z.string(),
-    missionName: z.string(),
-    company: z.string(),
-    disclaimer: z.string(),
-    footer: z.string(),
-    close: z.string(),
-  }),
-  /** Labels of the header lights, one per terminal of the archive. */
-  modules: z.array(z.string()).min(1),
-  nav: z.object({
-    restart: z.string(),
-    history: z.string(),
-    sources: z.string(),
-    progress: z.string(),
-    help: z.string(),
-  }),
-  panels: z.object({
-    close: z.string(),
-    history: panelSchema,
-    /** `note` closes each open source card. */
-    sources: panelSchema.extend({ note: z.string() }),
-    progress: panelSchema,
-    help: panelSchema.extend({ items: z.array(z.string()).min(1) }),
-  }),
+  /** Name of the terminal: its label for screen readers, and the header. */
+  terminal: z.object({ label: z.string(), subtitle: z.string() }),
+  help: terminalHelpSchema,
   /** News alert at the top of the conversation, above the mission card. */
   news: z.object({
     label: z.string(),
@@ -100,11 +68,12 @@ export const aiChatContentSchema = z.object({
 export type AiChatContent = z.infer<typeof aiChatContentSchema>;
 
 export interface AiChatBundle {
+  frame: TerminalFrame;
   chat: AiChatContent;
   sources: RepairSources;
 }
 
-export type AiChatFiles = Record<"chat" | "sources", unknown>;
+export type AiChatFiles = Record<keyof AiChatBundle, unknown>;
 
 /**
  * Validates the raw JSON of the conversation and of its sources. Returns
@@ -115,6 +84,7 @@ export function parseAiChat(
   raw: AiChatFiles,
 ): { ok: true; content: AiChatBundle } | { ok: false; errors: string[] } {
   const results = {
+    frame: terminalFrameSchema.safeParse(raw.frame),
     chat: aiChatContentSchema.safeParse(raw.chat),
     sources: sourcesSchema.safeParse(raw.sources),
   };
@@ -127,13 +97,19 @@ export function parseAiChat(
         ),
   );
 
-  if (errors.length > 0 || !results.chat.success || !results.sources.success) {
+  if (
+    errors.length > 0 ||
+    !results.frame.success ||
+    !results.chat.success ||
+    !results.sources.success
+  ) {
     return { ok: false, errors };
   }
 
   return {
     ok: true,
     content: {
+      frame: results.frame.data,
       chat: results.chat.data,
       sources: results.sources.data.sources,
     },

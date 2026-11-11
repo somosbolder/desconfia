@@ -9,7 +9,7 @@ import type { RepairContentBundle } from "../../shared/repairs/content";
 /** One JSON file per repair terminal, plus the sources they share. */
 export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
 
-/** The conversation JSON, plus the sources its terminal shows. */
+/** The conversation JSON, plus the frame and the sources of its terminal. */
 export type AiChatPaths = Record<keyof AiChatFiles, string>;
 
 export interface LevelDefinition {
@@ -84,6 +84,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       npcs: [],
       collectibles: [],
       aiChat: {
+        frame: "data/levels/level_01/terminal.json",
         chat: "data/levels/level_01/chat.json",
         sources: "data/levels/level_01/chat_sources.json",
       },

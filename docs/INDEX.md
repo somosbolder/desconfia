@@ -31,6 +31,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |
 | [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → DesconfIA, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
+| [tecnico/esquema-dashboard-institucional.md](./tecnico/esquema-dashboard-institucional.md) | O que volta do Guardião para o dashboard institucional, o fluxo de ponta a ponta e o esquema da v1 | Repositório (#268) |
 | [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub e foi para a VPS da Contabo, em uma página | Repositório |
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |

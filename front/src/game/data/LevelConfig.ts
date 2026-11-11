@@ -6,7 +6,10 @@
 import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
 
-/** One JSON file per repair terminal, plus the sources they share. */
+/**
+ * One JSON file per repair terminal, plus the terminal frame and the
+ * sources they share.
+ */
 export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
 
 /** The conversation JSON, plus the frame and the sources of its terminal. */
@@ -53,6 +56,7 @@ export interface LevelAssets {
 export const START_LEVEL_ID = "office";
 
 const LEVEL_01_REPAIRS: RepairContentPaths = {
+  frame: "data/levels/level_01/terminal.json",
   sources: "data/levels/level_01/repairs/sources.json",
   prompt: "data/levels/level_01/repairs/prompt.json",
   grounding: "data/levels/level_01/repairs/grounding.json",
@@ -63,9 +67,8 @@ const LEVEL_01_REPAIRS: RepairContentPaths = {
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // Where the player spawns, and where Rodrigo briefs Marli. Only the
   // computer, a LevelTransition object in the tilemap, is interactive: it
-  // opens the Sof-IA terminal, which leads to the archive. Until #285
-  // adapts the repairs, the terminal has its own copy of the sources, E01
-  // to E03, and the archive keeps the repairs' sources.
+  // opens the Sof-IA terminal, which leads to the archive. The terminal
+  // shows the frame and the sources of the archive's repair terminals.
   office: {
     id: "office",
     levelNumber: 0,
@@ -84,9 +87,9 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       npcs: [],
       collectibles: [],
       aiChat: {
-        frame: "data/levels/level_01/terminal.json",
+        frame: LEVEL_01_REPAIRS.frame,
         chat: "data/levels/level_01/chat.json",
-        sources: "data/levels/level_01/chat_sources.json",
+        sources: LEVEL_01_REPAIRS.sources,
       },
     },
   },

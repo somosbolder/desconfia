@@ -15,13 +15,13 @@
   ],
   "repairClues": [
     "Sof-IA: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
-    "Sof-IA: Confere vai com a evidência que diz o mesmo. Contestar, com a que desmente ou com sem fonte. Data parecida não é a mesma data."
+    "Sof-IA: Confere vai com o registro que sustenta. Contestar, com o que contradiz. Sem evidência, quando nenhum registro sustenta nem refuta."
   ],
   "repairSolvedClues": [
-    "Sof-IA: Interrogatório encerrado! Tirei o que inventei, corrigi a data do go-live e incluí o risco que eu tinha deixado de fora.",
+    "Sof-IA: Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base.",
     "Sof-IA: Me prometeram uma bateria de perguntas. Ao pé da letra, a bateria chegou antes das perguntas.",
-    "Sof-IA: Conferir não me deixa infalível. Quem decide se a resposta vai para a diretoria é uma pessoa, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o último andar. Lá você decide o que vai para a diretoria."
+    "Sof-IA: Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o último andar. Lá você decide o que vai para o Rodrigo."
   ],
   "lockedPortalLines": [
     "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
@@ -31,7 +31,7 @@
       "answer": "calculator",
       "clues": [
         "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me pediram a porcentagem de entregas prontas. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
+        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
       ],
       "solvedClues": [
         "Sof-IA: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
@@ -42,10 +42,10 @@
       "answer": "clock",
       "clues": [
         "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me perguntaram quantos dias faltam para o go-live. Não sei que dia é hoje se ninguém me contar. Encaixe a bateria que marca a hora."
+        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe a bateria que marca a hora."
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora consulto o relógio antes de contar os dias. O nome técnico disso é uso de ferramentas.",
+        "Sof-IA: Bateria certa! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
         "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
       ]
     },

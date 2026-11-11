@@ -26,6 +26,7 @@ function loadContent(): RepairContentBundle {
       ),
     );
   const result = parseRepairContent({
+    frame: read("../terminal"),
     sources: read("sources"),
     prompt: read("prompt"),
     grounding: read("grounding"),

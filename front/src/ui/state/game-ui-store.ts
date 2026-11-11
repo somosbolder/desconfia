@@ -31,6 +31,8 @@ export interface ActiveRepair {
   instanceId: string;
   kind: RepairKind;
   content: RepairContentBundle;
+  /** Lines said on the terminal's floor so far, oldest first. */
+  history: string[];
 }
 
 export interface LevelTransition {
@@ -132,6 +134,8 @@ export interface GameUIState {
   openLevelResult: (result: LevelResult) => void;
   closeLevelResult: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
+  /** Drops one terminal's progress, so its panel starts over. */
+  clearRepairProgress: (instanceId: string) => void;
   resetRepairs: () => void;
 }
 
@@ -311,6 +315,11 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },
       })),
+    clearRepairProgress: (instanceId) =>
+      set((s) => {
+        const { [instanceId]: _dropped, ...rest } = s.repairProgress;
+        return { repairProgress: rest };
+      }),
     resetRepairs: () => set({ activeRepair: null, repairProgress: {} }),
   };
 });

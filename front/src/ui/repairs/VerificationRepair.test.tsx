@@ -63,6 +63,7 @@ function loadContent(): RepairContentBundle {
       ),
     );
   const result = parseRepairContent({
+    frame: read("../terminal"),
     sources: read("sources"),
     prompt: read("prompt"),
     grounding: read("grounding"),
@@ -83,11 +84,11 @@ const noEvidenceIndex = segments.findIndex(
 );
 const INSTANCE = "PH_3";
 
-function renderVerification() {
+function renderVerification(bundle: RepairContentBundle = content) {
   const props = { onAttempt: jest.fn(), onSolved: jest.fn() };
   const view = render(
     <RepairModal label="Terminal" closeLabel="Fechar" onClose={jest.fn()}>
-      <VerificationRepair instanceId={INSTANCE} content={content} {...props} />
+      <VerificationRepair instanceId={INSTANCE} content={bundle} {...props} />
     </RepairModal>,
   );
   return { ...props, ...view };
@@ -198,9 +199,19 @@ describe("VerificationRepair", () => {
   });
 
   it("confirms a segment a source backs only with that source", () => {
-    const { onAttempt } = renderVerification();
-    const right = rightAnswer(0);
-    expect(right.action).toBe("confere");
+    // Every segment of level_01 is flawed, so this one is made up.
+    const backed = {
+      id: "backed",
+      text: "Até 07h40 a operação permanecia estável.",
+      verdict: "confere",
+      evidence: ["e02-0"],
+      explanation: "E02 diz o mesmo que o trecho.",
+    } as const;
+    const { onAttempt } = renderVerification({
+      ...content,
+      verification: { ...content.verification, segments: [backed] },
+    });
+    const right = { key: "e02-0", action: "confere" as const };
     const other = evidenceKeys.find((k) => k !== right.key) ?? null;
 
     present(other, "confere");
@@ -233,10 +244,9 @@ describe("VerificationRepair", () => {
     });
   });
 
-  it("the 92% takes SEM EVIDÊNCIA, not CONTESTAR, whatever card is shown", () => {
+  it("a segment without support takes SEM EVIDÊNCIA, not CONTESTAR, whatever card is shown", () => {
     const { onAttempt } = renderVerification();
     reach(noEvidenceIndex);
-    expect(segments[noEvidenceIndex]?.text).toContain("92%");
 
     present(evidenceKeys[1] ?? null, "contestar");
     expect(onAttempt).toHaveBeenLastCalledWith({

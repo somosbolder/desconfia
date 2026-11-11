@@ -71,9 +71,10 @@ export function RepairKeysProvider({
 }
 
 /**
- * Registers the minigame's keyboard handler with the open RepairModal. The
- * modal owns the only window listener, so the game never sees these keys.
- * The latest handler is always used, so it can read current state.
+ * Registers the minigame's keyboard handler with the open terminal or
+ * RepairModal. It owns the only window listener, so the game never sees
+ * these keys. The latest handler is always used, so it can read current
+ * state.
  */
 export function useRepairKeys(handler: RepairKeyHandler) {
   const ref = useContext(RepairKeysContext);

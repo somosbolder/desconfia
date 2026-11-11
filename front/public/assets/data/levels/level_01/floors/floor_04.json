@@ -3,20 +3,20 @@
   "terminal": "PH_4",
   "rubric": {
     "name": "Decisão final",
-    "description": "Decidir se a resposta pode ser enviada como está.",
+    "description": "Decidir se o relatório pode ser enviado como está.",
     "repairQuarters": 4
   },
   "poweredOffLines": [
     "Sof-IA: Este é o terminal de Supervisão. Fale comigo antes de usá-lo."
   ],
   "clues": [
-    "Sof-IA: Último andar! Meus terminais estão consertados, e a resposta para a diretoria está pronta.",
+    "Sof-IA: Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto.",
     "Sof-IA: Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi.",
     "Marli: Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo.",
     "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta."
   ],
   "repairClues": [
-    "Sof-IA: O terminal de Supervisão está ligado. Leia a resposta inteira, com os trechos que você contestou.",
+    "Sof-IA: O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou.",
     "Sof-IA: Aceitar, revisar ou rejeitar. Pense no que bate com as fontes e no que não bate."
   ],
   "repairSolvedClues": [

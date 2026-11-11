@@ -1,7 +1,7 @@
 /**
  * Name the dialogue shows for Marli, the player. A line written as
  * "Marli: text" is hers, and the dialogue bubble points at her for it. It
- * matches `speakers.player` in the level's `chat.json`.
+ * matches `speakers.player` in the level's `terminal.json`.
  */
 export const PLAYER_NAME = "Marli";
 

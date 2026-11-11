@@ -441,6 +441,7 @@ export class Game extends Scene implements GameDataAccessor {
     const raw = (name: string) =>
       this.cache.json.get(`${this.levelId}__chat_${name}`);
     const result = parseAiChat({
+      frame: raw("frame"),
       chat: raw("chat"),
       sources: raw("sources"),
     });

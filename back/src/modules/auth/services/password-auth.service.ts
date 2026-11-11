@@ -1,0 +1,184 @@
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { PinoLogger } from "nestjs-pino";
+import { isCurrentTermsVersion } from "../../../shared/consent/institution-terms";
+import { ConsentService } from "../../consent/consent.service";
+import { ConsentType } from "../../consent/enums/consent-type.enum";
+import { Role } from "../../users/enums/role.enum";
+import type { User } from "../../users/user.entity";
+import { UserService } from "../../users/user.service";
+import type {
+  AuthSessionResponseDto,
+  AuthTokensDto,
+  InstitutionProfileDto,
+} from "../dto/auth-session-response.dto";
+import type { PasswordLoginDto } from "../dto/password-login.dto";
+import type { PasswordRegisterDto } from "../dto/password-register.dto";
+import { InstitutionSlugService } from "./institution-slug.service";
+import { PasswordService } from "./password.service";
+import { TokenService } from "./token.service";
+
+/**
+ * Password credential surface for institution accounts, ported from the
+ * gameplate's PasswordAuthService (#747 there).
+ *
+ * What changed for DesconfIA (#271):
+ * - No e-mail confirmation: the account can log in right after registering,
+ *   so there is no magic-link token, no e-mail module and no welcome mail.
+ *   `isEmailVerified` stays false, which is the truth, and login no longer
+ *   checks it.
+ * - The slug is derived from the institution name on the server. The client
+ *   never sends it.
+ * - Login returns the back's own access and refresh tokens in the body. The
+ *   caller is the front's NextAuth server code, which keeps them in its
+ *   encrypted session cookie and sends the access token as a Bearer header.
+ * - No PostHog events.
+ *
+ * Account-linking policy kept from the gameplate: one row per email.
+ * Registration for an email that already exists is refused with the same
+ * response as a successful one, so the endpoint cannot be used to find out
+ * which addresses have an account.
+ */
+@Injectable()
+export class PasswordAuthService {
+  constructor(
+    private readonly logger: PinoLogger,
+    private readonly userService: UserService,
+    private readonly passwordService: PasswordService,
+    private readonly tokenService: TokenService,
+    private readonly consentService: ConsentService,
+    private readonly institutionSlugService: InstitutionSlugService,
+  ) {}
+
+  async register(dto: PasswordRegisterDto): Promise<{ message: string }> {
+    // Checked before the duplicate-email short-circuit below: a stale form is
+    // the one failure the client must be able to tell apart (it has to reload
+    // to get the current text), so it must not hide behind the generic reply.
+    if (!isCurrentTermsVersion(dto.termsVersion)) {
+      throw new BadRequestException("Outdated terms version");
+    }
+
+    const existing = await this.userService.findByEmail(dto.email);
+    if (existing) {
+      this.logger.warn(
+        { userId: existing.id },
+        "Password registration attempted for existing email",
+      );
+      return { message: "Registration received" };
+    }
+
+    const passwordHash = await this.passwordService.hash(dto.password);
+    const institutionName = dto.institutionName.trim();
+    const institutionSlug =
+      await this.institutionSlugService.uniqueSlugFor(institutionName);
+
+    const user = await this.userService.create({
+      email: dto.email,
+      role: Role.Institution,
+      institutionSlug,
+      institutionName,
+      passwordHash,
+      isEmailVerified: false,
+      isActive: true,
+    });
+
+    // Awaited right after the account exists: the account must never be
+    // reachable without the record that let it be created.
+    await this.consentService.record(
+      user.id,
+      ConsentType.InstitutionTerms,
+      dto.termsVersion,
+    );
+
+    this.logger.info(
+      { userId: user.id },
+      "Institution password account created",
+    );
+    return { message: "Registration received" };
+  }
+
+  async login(dto: PasswordLoginDto): Promise<AuthSessionResponseDto> {
+    const genericError = () =>
+      new UnauthorizedException("Invalid email or password");
+
+    const user = await this.userService.findByEmailWithPasswordHash(dto.email);
+
+    if (
+      !user?.isActive ||
+      user.role !== Role.Institution ||
+      !user.passwordHash
+    ) {
+      this.logger.warn(
+        { userId: user?.id },
+        "Password login attempted for missing, inactive, non-institution or passwordless account",
+      );
+      throw genericError();
+    }
+
+    const valid = await this.passwordService.verify(
+      user.passwordHash,
+      dto.password,
+    );
+    if (!valid) {
+      this.logger.warn({ userId: user.id }, "Password login: wrong password");
+      throw genericError();
+    }
+
+    const tokens = await this.issueTokens(user);
+    await this.userService.updateLastLoginAt(user.id);
+    this.logger.info({ userId: user.id }, "User logged in via password");
+
+    return {
+      redirectTo: "/institution",
+      ...tokens,
+      user: await this.profileOf(user),
+    };
+  }
+
+  /** Single-use: the old refresh token is revoked and replaced. */
+  async refresh(rawRefreshToken: string): Promise<AuthTokensDto> {
+    const { accessToken, refreshToken } =
+      await this.tokenService.rotateRefreshToken(rawRefreshToken);
+    return {
+      accessToken,
+      accessTokenExpiresAt: this.tokenService.accessTokenExpiresAt(accessToken),
+      refreshToken,
+    };
+  }
+
+  async logout(rawRefreshToken: string): Promise<{ success: true }> {
+    await this.tokenService.revokeRefreshToken(rawRefreshToken);
+    return { success: true };
+  }
+
+  /**
+   * What the front keeps in its session. `termsAccepted` travels with it so
+   * the middleware can gate the dashboard without a back-end call per request.
+   */
+  async profileOf(user: User): Promise<InstitutionProfileDto> {
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      institutionSlug: user.institutionSlug,
+      institutionName: user.institutionName,
+      termsAccepted: await this.consentService.hasCurrentConsent(
+        user.id,
+        ConsentType.InstitutionTerms,
+      ),
+    };
+  }
+
+  private async issueTokens(user: User): Promise<AuthTokensDto> {
+    const { token: accessToken } = this.tokenService.generateAccessToken(user);
+    const refreshToken = await this.tokenService.generateRefreshToken(user.id);
+    return {
+      accessToken,
+      accessTokenExpiresAt: this.tokenService.accessTokenExpiresAt(accessToken),
+      refreshToken,
+    };
+  }
+}

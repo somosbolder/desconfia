@@ -1,7 +1,11 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import { getRepositoryToken } from "@nestjs/typeorm";
 import { AppModule } from "../src/app.module";
 import { DatabaseModule } from "../src/core/database/database.module";
+import { RefreshToken } from "../src/modules/auth/entities/refresh-token.entity";
+import { UserConsent } from "../src/modules/consent/user-consent.entity";
+import { User } from "../src/modules/users/user.entity";
 
 class MockDatabaseModule {}
 
@@ -14,6 +18,12 @@ describe("App (e2e)", () => {
     })
       .overrideModule(DatabaseModule)
       .useModule({ module: MockDatabaseModule })
+      .overrideProvider(getRepositoryToken(User))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(RefreshToken))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserConsent))
+      .useValue({})
       .compile();
 
     app = moduleFixture.createNestApplication({ logger: false });

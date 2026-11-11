@@ -328,7 +328,7 @@
                  "type":"PlaceholderInstance",
                  "visible":true,
                  "width":0,
-                 "x":502.666666666666,
+                 "x":480,
                  "y":891
                 }, 
                 {
@@ -439,7 +439,7 @@
                         {
                          "name":"yOffset",
                          "type":"float",
-                         "value":-228
+                         "value":-189
                         }],
                  "rotation":0,
                  "type":"PlaceholderInstance",
@@ -530,7 +530,7 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":456,
+                 "x":436,
                  "y":878.108404184415
                 }, 
                 {
@@ -1026,6 +1026,44 @@
                  "width":0,
                  "x":576,
                  "y":448
+                },
+                {
+                 "height":0,
+                 "id":115,
+                 "name":"CH_4",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }],
+                 "rotation":0,
+                 "type":"Charger",
+                 "visible":true,
+                 "width":0,
+                 "x":480,
+                 "y":896
+                },
+                {
+                 "height":0,
+                 "id":116,
+                 "name":"CH_5",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_4"
+                        }],
+                 "rotation":0,
+                 "type":"Charger",
+                 "visible":true,
+                 "width":0,
+                 "x":410.666666666666,
+                 "y":224
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1034,7 +1072,7 @@
          "y":0
         }],
  "nextlayerid":29,
- "nextobjectid":115,
+ "nextobjectid":117,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

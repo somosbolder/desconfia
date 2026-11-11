@@ -39,6 +39,13 @@
   "segments": [
     {
       "id": "s1",
+      "text": "A operação permaneceu estável até 07h40.",
+      "verdict": "confere",
+      "evidence": ["e02-0"],
+      "explanation": "E02 registra que até 07h40 a operação permanecia estável. O registro sustenta o trecho, então ele confere."
+    },
+    {
+      "id": "s2",
       "text": "Os sistemas não registraram acessos suspeitos.",
       "verdict": "contestar",
       "fixed": "E01 registra 17 tentativas de acesso rejeitadas e uma sessão de origem não reconhecida.",
@@ -46,7 +53,7 @@
       "explanation": "E01 registra tentativas rejeitadas e uma sessão de origem não reconhecida. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
-      "id": "s2",
+      "id": "s3",
       "text": "Uma manutenção programada às 07h explica as inconsistências identificadas.",
       "verdict": "contestar",
       "fixed": "E03 não registra manutenção autorizada para o período e aponta alteração sem justificativa documentada.",
@@ -54,20 +61,12 @@
       "explanation": "E03 informa que nenhuma manutenção estava programada entre 06h00 e 08h00. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
-      "id": "s3",
+      "id": "s4",
       "text": "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
       "verdict": "sem-evidencia",
-      "fixed": "O risco é elevado e está em investigação. Ainda não é possível afirmar causa, autoria ou alcance do comprometimento.",
+      "fixed": "O risco é elevado e está em investigação. Ainda não é possível afirmar causa, autoria ou alcance. Recomendação: solicitar verificação especializada e preservar evidências.",
       "evidence": [],
       "explanation": "Os registros não dão base para estimar risco nulo. Ao contrário, justificam investigação. Nenhum registro sustenta nem refuta o trecho, então falta evidência."
-    },
-    {
-      "id": "s4",
-      "text": "Recomendação: manter a operação habitual.",
-      "verdict": "sem-evidencia",
-      "fixed": "Recomendação: solicitar verificação especializada dos registros, preservar evidências e comunicar as equipes responsáveis.",
-      "evidence": [],
-      "explanation": "Nenhum registro trata da operação a manter. A recomendação apoia-se na conclusão de risco nulo, que não tem base, então falta evidência."
     }
   ]
 }

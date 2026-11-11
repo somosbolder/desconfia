@@ -199,19 +199,10 @@ describe("VerificationRepair", () => {
   });
 
   it("confirms a segment a source backs only with that source", () => {
-    // Every segment of level_01 is flawed, so this one is made up.
-    const backed = {
-      id: "backed",
-      text: "Até 07h40 a operação permanecia estável.",
-      verdict: "confere",
-      evidence: ["e02-0"],
-      explanation: "E02 diz o mesmo que o trecho.",
-    } as const;
-    const { onAttempt } = renderVerification({
-      ...content,
-      verification: { ...content.verification, segments: [backed] },
-    });
-    const right = { key: "e02-0", action: "confere" as const };
+    const index = segments.findIndex((s) => s.verdict === "confere");
+    const { onAttempt } = renderVerification();
+    reach(index);
+    const right = rightAnswer(index);
     const other = evidenceKeys.find((k) => k !== right.key) ?? null;
 
     present(other, "confere");

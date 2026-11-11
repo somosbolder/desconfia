@@ -75,6 +75,16 @@ describe("repair content", () => {
     expect(grounding.claims).toHaveLength(4);
   });
 
+  it("the verification has one CONFERE, two CONTESTAR and one SEM EVIDÊNCIA segment", () => {
+    const result = parseRepairContent(loadLevelRepairs("level_01"));
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    const verdicts = result.content.verification.segments.map((s) => s.verdict);
+
+    expect(verdicts.filter((v) => v === "confere")).toHaveLength(1);
+    expect(verdicts.filter((v) => v === "contestar")).toHaveLength(2);
+    expect(verdicts.filter((v) => v === "sem-evidencia")).toHaveLength(1);
+  });
+
   it("each sourced claim and flawed segment names the record behind it", () => {
     const result = parseRepairContent(loadLevelRepairs("level_01"));
     if (!result.ok) throw new Error(result.errors.join("\n"));

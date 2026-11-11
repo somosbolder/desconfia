@@ -54,6 +54,28 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 - `make db-migrate-create NAME=NomeDaMigration` cria uma migration vazia em `back/src/core/database/migrations/`
 - `make db-migrate-revert` desfaz a última migration
 
+### Painel da instituição
+
+A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
+
+- `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). Não há confirmação de e-mail nem recuperação de senha
+- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente
+- O front guarda o token do back no cookie de sessão do NextAuth. O token vale pelo tempo de `JWT_EXPIRATION`, 8 horas por padrão. Depois disso, a instituição entra de novo
+- Antes do primeiro login, rode `make db-migrate`
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `JWT_SECRET` | back | Assina o token da instituição. Troque fora do desenvolvimento |
+| `JWT_EXPIRATION` | back | Validade do token, no formato `8h` ou `15m` |
+| `JWT_ISSUER` | back | Emissor do token, `desconfia` |
+| `AUTH_SECRET` | front | Criptografa o cookie de sessão do NextAuth. Troque fora do desenvolvimento |
+| `BACKEND_INTERNAL_URL` | front | Endereço do back para o servidor do Next.js. No Compose, `http://back:3001` |
+
+As rotas do back ficam em http://localhost/api/v1/docs:
+
+- `POST /api/v1/auth/password/register`, `login`, `refresh` e `logout` são públicas
+- `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
+
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.
 
 O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.

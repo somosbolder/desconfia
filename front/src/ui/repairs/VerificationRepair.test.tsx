@@ -113,11 +113,28 @@ function selectAction(action: Verdict) {
   }
 }
 
+/** The registers in the carousel, once each: the track holds two copies. */
+function cardKeys(): string[] {
+  const keys = screen
+    .getAllByTestId("evidence-card")
+    .map((card) => card.dataset.key ?? "");
+  return [...new Set(keys)];
+}
+
+/** The register the carousel stands on. */
+function selectedKey(): string | undefined {
+  return screen
+    .getAllByTestId("evidence-card")
+    .find((card) => card.dataset.selected === "true")?.dataset.key;
+}
+
 /** Skips the typing, picks the evidence and presents it with the action. */
 function present(evidenceKey: string | null, action: Verdict) {
   finishTyping();
   if (evidenceKey !== null) {
-    act(() => fakeApi.scrollTo(evidenceKeys.indexOf(evidenceKey)));
+    const at = cardKeys().indexOf(evidenceKey);
+    if (at < 0) throw new Error(`${evidenceKey} is not in the carousel`);
+    act(() => fakeApi.scrollTo(at));
   }
   selectAction(action);
   fireEvent.keyDown(window, { key: "Enter" });
@@ -133,7 +150,7 @@ function rightAnswer(index: number) {
 function wrongAnswer(index: number) {
   const right = rightAnswer(index);
   return {
-    key: right.key ?? evidenceKeys[0] ?? null,
+    key: right.key ?? cardKeys()[0] ?? null,
     action:
       right.action === "confere"
         ? ("contestar" as const)
@@ -203,7 +220,7 @@ describe("VerificationRepair", () => {
     const { onAttempt } = renderVerification();
     reach(index);
     const right = rightAnswer(index);
-    const other = evidenceKeys.find((k) => k !== right.key) ?? null;
+    const other = cardKeys().find((k) => k !== right.key) ?? null;
 
     present(other, "confere");
     expect(onAttempt).toHaveBeenLastCalledWith({
@@ -239,7 +256,7 @@ describe("VerificationRepair", () => {
     const { onAttempt } = renderVerification();
     reach(noEvidenceIndex);
 
-    present(evidenceKeys[1] ?? null, "contestar");
+    present(cardKeys()[1] ?? null, "contestar");
     expect(onAttempt).toHaveBeenLastCalledWith({
       correct: false,
       wrongCount: 1,
@@ -303,6 +320,45 @@ describe("VerificationRepair", () => {
         `${content.verification.labels.testimony} 1/${segments.length}`,
       ),
     ).toBeInTheDocument();
+    // The first segment needs its register again.
+    expect(cardKeys()).toEqual(evidenceKeys);
+  });
+
+  it("drops a register once its segment is done, and stands on the next one", () => {
+    renderVerification();
+    const first = rightAnswer(0);
+    if (!first.key) throw new Error("the first segment needs a register");
+    const next = evidenceKeys[evidenceKeys.indexOf(first.key) + 1];
+
+    present(first.key, first.action);
+    act(() => jest.advanceTimersByTime(1000));
+
+    expect(cardKeys()).not.toContain(first.key);
+    expect(cardKeys()).toHaveLength(evidenceKeys.length - 1);
+    expect(selectedKey()).toBe(next);
+  });
+
+  it("keeps a register a later segment still needs", () => {
+    const segment = (id: string) =>
+      ({
+        id,
+        text: `Trecho ${id}.`,
+        verdict: "contestar",
+        evidence: ["e01-0"],
+        explanation: "E01 contradiz o trecho.",
+      }) as const;
+    renderVerification({
+      ...content,
+      verification: {
+        ...content.verification,
+        segments: [segment("a"), segment("b")],
+      },
+    });
+
+    present("e01-0", "contestar");
+    act(() => jest.advanceTimersByTime(1000));
+
+    expect(cardKeys()).toContain("e01-0");
   });
 
   it("reports the solve after the last segment is confirmed", () => {
@@ -334,5 +390,6 @@ describe("VerificationRepair", () => {
         `${content.verification.labels.testimony} 2/${segments.length}`,
       ),
     ).toBeInTheDocument();
+    expect(cardKeys()).not.toContain(rightAnswer(0).key);
   });
 });

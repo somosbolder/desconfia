@@ -10,6 +10,7 @@
       "CONTESTAR: existe um registro que contradiz o trecho. Apresente esse registro.",
       "SEM EVIDÊNCIA: nenhum registro sustenta nem refuta o trecho. Não há registro a apresentar.",
       "Use A e D ou as setas para trocar o registro, e W e S para escolher a resposta.",
+      "Um registro já apresentado sai do carrossel. Ele volta se o interrogatório recomeça.",
       "Cada erro gasta uma barra de integridade. Sem barras, o interrogatório recomeça do primeiro trecho."
     ]
   },

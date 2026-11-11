@@ -73,6 +73,38 @@ function buildEvidence(sources: RepairSources): Evidence[] {
   );
 }
 
+/**
+ * The cards left to present at a segment. The evidence of the segments
+ * already done leaves, unless a segment still ahead uses it too.
+ */
+function cardsAt(
+  evidence: Evidence[],
+  segments: Segment[],
+  index: number,
+): Evidence[] {
+  const ahead = new Set(segments.slice(index).flatMap((s) => s.evidence));
+  const spent = new Set(
+    segments
+      .slice(0, index)
+      .flatMap((s) => s.evidence)
+      .filter((key) => !ahead.has(key)),
+  );
+  return evidence.filter((ev) => !spent.has(ev.key));
+}
+
+/**
+ * Where the carousel stands once its cards change: on the same card, or on
+ * the next one still there.
+ */
+function keepPlace(from: Evidence[], to: Evidence[], at: number): number {
+  for (let step = 0; step < from.length; step++) {
+    const key = from[(at + step) % from.length]?.key;
+    const found = to.findIndex((ev) => ev.key === key);
+    if (found >= 0) return found;
+  }
+  return 0;
+}
+
 // Text typed letter by letter. A new text restarts the typing.
 function useTypewriter(text: string) {
   const [typed, setTyped] = useState({ text, count: 0 });
@@ -112,6 +144,7 @@ const arrowSx = {
 
 function EvidenceCarousel({
   evidence,
+  startIndex,
   locked,
   previousLabel,
   nextLabel,
@@ -119,14 +152,29 @@ function EvidenceCarousel({
   onApi,
 }: {
   evidence: Evidence[];
+  startIndex: number;
   locked: boolean;
   previousLabel: string;
   nextLabel: string;
   onSelect: (index: number) => void;
   onApi: (api: EmblaApi | undefined) => void;
 }) {
-  const [emblaRef, api] = useEmblaCarousel({ loop: true, align: "center" });
-  const [selected, setSelected] = useState(0);
+  // Read once: new options make Embla reinit, which resets a drag in
+  // progress. New cards remount the carousel instead.
+  const [initialIndex] = useState(startIndex);
+  const [emblaRef, api] = useEmblaCarousel({
+    loop: true,
+    align: "center",
+    startIndex: initialIndex,
+  });
+  const [selected, setSelected] = useState(initialIndex);
+
+  // Three cards exactly fill the visible width, and Embla turns the loop
+  // off when nothing is left over. A second copy keeps the row turning
+  // like a wheel as used cards leave.
+  const track = ["a", "b"].flatMap((copy) =>
+    evidence.map((ev) => ({ ...ev, trackKey: `${ev.key}-${copy}` })),
+  );
 
   useSlideOpacity(api);
 
@@ -137,7 +185,7 @@ function EvidenceCarousel({
   useEffect(() => {
     if (!api) return;
     const handle = () => {
-      const index = api.selectedScrollSnap();
+      const index = api.selectedScrollSnap() % evidence.length;
       setSelected(index);
       onSelect(index);
     };
@@ -145,7 +193,7 @@ function EvidenceCarousel({
     return () => {
       api.off("select", handle);
     };
-  }, [api, onSelect]);
+  }, [api, onSelect, evidence.length]);
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -175,8 +223,8 @@ function EvidenceCarousel({
           }}
         >
           <Box sx={{ display: "flex", touchAction: "pan-y" }}>
-            {evidence.map((ev, i) => {
-              const center = i === selected;
+            {track.map((ev, i) => {
+              const center = i % evidence.length === selected;
               const tone = center
                 ? {
                     borderColor: rc("primary"),
@@ -190,7 +238,10 @@ function EvidenceCarousel({
                   };
               return (
                 <Box
-                  key={ev.key}
+                  key={ev.trackKey}
+                  data-testid="evidence-card"
+                  data-key={ev.key}
+                  data-selected={center}
                   // Embla already drops the click that follows a drag.
                   onClick={() => api?.scrollTo(i)}
                   sx={{
@@ -418,7 +469,18 @@ export function VerificationRepair({
       c.index === next ? c : { index: next, dir: next > c.index ? 1 : -1 },
     );
   }, []);
-  const [evidenceIndex, setEvidenceIndex] = useState(0);
+  // The cards left at this segment, and the one the carousel stands on.
+  // When cards leave or come back, the carousel keeps its place.
+  const cards = cardsAt(evidence, segments, index);
+  const cardsKey = cards.map((ev) => ev.key).join(" ");
+  const [place, setPlace] = useState({ cardsKey, cards, index: 0 });
+  const evidenceIndex =
+    place.cardsKey === cardsKey
+      ? place.index
+      : keepPlace(place.cards, cards, place.index);
+  if (place.cardsKey !== cardsKey) {
+    setPlace({ cardsKey, cards, index: evidenceIndex });
+  }
   const [stamp, setStamp] = useState<Verdict | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const api = useRef<EmblaApi | undefined>(undefined);
@@ -432,7 +494,7 @@ export function VerificationRepair({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const pickEvidence = useCallback((i: number) => {
-    setEvidenceIndex(i);
+    setPlace((p) => ({ ...p, index: i }));
     setWrongNow(false);
   }, []);
 
@@ -443,7 +505,7 @@ export function VerificationRepair({
   function answer(chosen: Verdict) {
     if (!seg || !canAct) return;
     moveTo(VERDICTS.indexOf(chosen));
-    const key = evidence[evidenceIndex]?.key ?? "";
+    const key = cards[evidenceIndex]?.key ?? "";
     // Without evidence there is no source to present.
     const correct =
       chosen === seg.verdict &&
@@ -532,7 +594,7 @@ export function VerificationRepair({
       {/* Opens the source of the evidence in the carousel. */}
       <SourcesPanel
         sources={content.sources}
-        follow={evidence[evidenceIndex]?.source}
+        follow={cards[evidenceIndex]?.source}
       />
 
       {seg && (
@@ -757,7 +819,9 @@ export function VerificationRepair({
                 }}
               >
                 <EvidenceCarousel
-                  evidence={evidence}
+                  key={cardsKey}
+                  evidence={cards}
+                  startIndex={evidenceIndex}
                   locked={busy || noSource}
                   previousLabel={labels.previous}
                   nextLabel={labels.next}

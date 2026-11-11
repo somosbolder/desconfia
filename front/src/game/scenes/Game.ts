@@ -1468,7 +1468,7 @@ export class Game extends Scene implements GameDataAccessor {
         this,
         this.placeholderSystem,
         content,
-        FLOOR_MISSIONS[content.floor],
+        FLOOR_MISSIONS[this.levelId]?.[content.floor],
         this.floorPuzzleHooks(),
       );
       if (puzzle.register(objectLayers)) {

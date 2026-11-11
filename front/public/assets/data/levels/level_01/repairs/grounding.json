@@ -1,7 +1,7 @@
 {
   "terminal": "Terminal de Grounding",
   "title": "Conectar afirmações às evidências",
-  "instructions": "Para cada afirmação retirada da resposta de Maria, *escolha* a fonte que a comprova. Se nenhuma fonte comprovar, *marque* “SEM EVIDÊNCIA”.",
+  "instructions": "Para cada afirmação retirada da resposta da Sof-IA, *escolha* a fonte que a comprova. Se nenhuma fonte comprovar, *marque* “SEM EVIDÊNCIA”.",
   "controls": "[W/S] ou [↑/↓] escolher afirmação · [A/D] ou [←/→] trocar fonte · [ENTER] / [ESPAÇO] conferir",
   "confirmLabel": "Conferir conexões",
   "emptyLabel": "[VAZIO]",

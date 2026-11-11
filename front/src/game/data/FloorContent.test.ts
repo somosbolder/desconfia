@@ -131,9 +131,9 @@ describe("floor content", () => {
     }
   });
 
-  it("level_01 lines are Maria's or Marli's", () => {
-    // A misspelled name would show on the line and leave the bubble on Maria.
-    const speaker = new RegExp(`^(Maria|${PLAYER_NAME}): `);
+  it("level_01 lines are Sof-IA's or Marli's", () => {
+    // A misspelled name would show on the line and leave the bubble on Sof-IA.
+    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
     for (const raw of loadLevelFloors("level_01")) {
       for (const line of floorLines(raw as RawLines)) {
         expect(line).toMatch(speaker);

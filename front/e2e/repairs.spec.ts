@@ -43,7 +43,7 @@ test("floor 4: the supervision repair ends the level", async ({ page }) => {
   await openTerminal(page, 4, "Terminal de Supervisão");
   await playSupervision(page);
 
-  // Maria's farewell ends on the result panel.
+  // Sof-IA's farewell ends on the result panel.
   const resultTitle = page.getByRole("heading", { name: "Fase concluída" });
   await expect(async () => {
     await page.keyboard.press("Space");

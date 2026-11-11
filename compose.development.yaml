@@ -91,6 +91,9 @@ services:
       - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/desconfia}
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
       - LOG_LEVEL=${LOG_LEVEL:-debug}
+      - JWT_SECRET=${JWT_SECRET:-change-me-in-development}
+      - JWT_EXPIRATION=${JWT_EXPIRATION:-8h}
+      - JWT_ISSUER=${JWT_ISSUER:-desconfia}
     healthcheck:
       test:
         [

@@ -1,0 +1,271 @@
+import { BadRequestException, UnauthorizedException } from "@nestjs/common";
+import type { PinoLogger } from "nestjs-pino";
+import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
+import type { PasswordService } from "../../../src/modules/auth/services/password.service";
+import { PasswordAuthService } from "../../../src/modules/auth/services/password-auth.service";
+import type { TokenService } from "../../../src/modules/auth/services/token.service";
+import type { ConsentService } from "../../../src/modules/consent/consent.service";
+import { ConsentType } from "../../../src/modules/consent/enums/consent-type.enum";
+import { Role } from "../../../src/modules/users/enums/role.enum";
+import type { User } from "../../../src/modules/users/user.entity";
+import type { UserService } from "../../../src/modules/users/user.service";
+import { INSTITUTION_TERMS_VERSION } from "../../../src/shared/consent/institution-terms";
+
+function buildService() {
+  const userService = {
+    findByEmail: jest.fn().mockResolvedValue(null),
+    findByEmailWithPasswordHash: jest.fn(),
+    create: jest.fn((data: Partial<User>) =>
+      Promise.resolve({ id: "user-1", ...data } as User),
+    ),
+    updateLastLoginAt: jest.fn(),
+  } as unknown as jest.Mocked<UserService>;
+
+  const passwordService = {
+    hash: jest.fn().mockResolvedValue("hashed"),
+    verify: jest.fn(),
+  } as unknown as jest.Mocked<PasswordService>;
+
+  const tokenService = {
+    generateAccessToken: jest
+      .fn()
+      .mockReturnValue({ token: "access-token", jti: "jti" }),
+    generateRefreshToken: jest.fn().mockResolvedValue("refresh-token"),
+    accessTokenExpiresAt: jest.fn().mockReturnValue("2026-11-11T20:00:00.000Z"),
+    rotateRefreshToken: jest.fn(),
+    revokeRefreshToken: jest.fn(),
+  } as unknown as jest.Mocked<TokenService>;
+
+  const consentService = {
+    record: jest.fn().mockResolvedValue(undefined),
+    hasCurrentConsent: jest.fn().mockResolvedValue(true),
+  } as unknown as jest.Mocked<ConsentService>;
+
+  const institutionSlugService = {
+    uniqueSlugFor: jest.fn().mockResolvedValue("escola-centro"),
+  } as unknown as jest.Mocked<InstitutionSlugService>;
+
+  const logger = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  } as unknown as PinoLogger;
+
+  const service = new PasswordAuthService(
+    logger,
+    userService,
+    passwordService,
+    tokenService,
+    consentService,
+    institutionSlugService,
+  );
+
+  return {
+    service,
+    userService,
+    passwordService,
+    tokenService,
+    consentService,
+    institutionSlugService,
+  };
+}
+
+const registerDto = {
+  email: "contato@escola.exemplo",
+  password: "Correct-Horse-Battery-Staple9",
+  institutionName: "  Escola Centro ",
+  termsAccepted: true as const,
+  termsVersion: INSTITUTION_TERMS_VERSION,
+};
+
+function institutionUser(overrides: Partial<User> = {}): User {
+  return {
+    id: "user-1",
+    email: "contato@escola.exemplo",
+    role: Role.Institution,
+    institutionSlug: "escola-centro",
+    institutionName: "Escola Centro",
+    passwordHash: "hashed",
+    isActive: true,
+    isEmailVerified: false,
+    ...overrides,
+  } as User;
+}
+
+describe("PasswordAuthService", () => {
+  describe("register", () => {
+    it("creates an institution account with a server-derived slug", async () => {
+      const { service, userService, institutionSlugService } = buildService();
+
+      await expect(service.register(registerDto)).resolves.toEqual({
+        message: "Registration received",
+      });
+
+      expect(institutionSlugService.uniqueSlugFor).toHaveBeenCalledWith(
+        "Escola Centro",
+      );
+      expect(userService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: registerDto.email,
+          role: Role.Institution,
+          institutionName: "Escola Centro",
+          institutionSlug: "escola-centro",
+          passwordHash: "hashed",
+          isActive: true,
+        }),
+      );
+    });
+
+    it("records the terms acceptance with the version the client saw", async () => {
+      const { service, consentService } = buildService();
+
+      await service.register(registerDto);
+
+      expect(consentService.record).toHaveBeenCalledWith(
+        "user-1",
+        ConsentType.InstitutionTerms,
+        INSTITUTION_TERMS_VERSION,
+      );
+    });
+
+    it("refuses an outdated terms version before touching the database", async () => {
+      const { service, userService } = buildService();
+
+      await expect(
+        service.register({ ...registerDto, termsVersion: "2020-01-01" }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(userService.findByEmail).not.toHaveBeenCalled();
+    });
+
+    it("answers an existing email exactly like a new one, without creating", async () => {
+      const { service, userService, consentService } = buildService();
+      userService.findByEmail.mockResolvedValue(institutionUser());
+
+      await expect(service.register(registerDto)).resolves.toEqual({
+        message: "Registration received",
+      });
+      expect(userService.create).not.toHaveBeenCalled();
+      expect(consentService.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("login", () => {
+    it("returns tokens and the profile for a valid institution", async () => {
+      const { service, userService, passwordService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser(),
+      );
+      passwordService.verify.mockResolvedValue(true);
+
+      const result = await service.login({
+        email: "contato@escola.exemplo",
+        password: "Correct-Horse-Battery-Staple9",
+      });
+
+      expect(result).toEqual({
+        redirectTo: "/institution",
+        accessToken: "access-token",
+        accessTokenExpiresAt: "2026-11-11T20:00:00.000Z",
+        refreshToken: "refresh-token",
+        user: {
+          id: "user-1",
+          email: "contato@escola.exemplo",
+          role: Role.Institution,
+          institutionSlug: "escola-centro",
+          institutionName: "Escola Centro",
+          termsAccepted: true,
+        },
+      });
+      expect(userService.updateLastLoginAt).toHaveBeenCalledWith("user-1");
+    });
+
+    it("lets an account with an unconfirmed email log in", async () => {
+      const { service, userService, passwordService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser({ isEmailVerified: false }),
+      );
+      passwordService.verify.mockResolvedValue(true);
+
+      await expect(
+        service.login({ email: "contato@escola.exemplo", password: "x" }),
+      ).resolves.toHaveProperty("accessToken");
+    });
+
+    it.each([
+      ["an unknown email", null],
+      ["a player account", institutionUser({ role: Role.Player })],
+      ["an inactive account", institutionUser({ isActive: false })],
+      [
+        "an account without a password",
+        institutionUser({ passwordHash: null }),
+      ],
+    ])("refuses %s with a generic 401", async (_label, user) => {
+      const { service, userService, tokenService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(user);
+
+      await expect(
+        service.login({ email: "contato@escola.exemplo", password: "x" }),
+      ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
+      expect(tokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("refuses a wrong password with the same generic 401", async () => {
+      const { service, userService, passwordService, tokenService } =
+        buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser(),
+      );
+      passwordService.verify.mockResolvedValue(false);
+
+      await expect(
+        service.login({ email: "contato@escola.exemplo", password: "nope" }),
+      ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
+      expect(tokenService.generateRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it("carries a missing terms acceptance into the profile", async () => {
+      const { service, userService, passwordService, consentService } =
+        buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser(),
+      );
+      passwordService.verify.mockResolvedValue(true);
+      consentService.hasCurrentConsent.mockResolvedValue(false);
+
+      const result = await service.login({
+        email: "contato@escola.exemplo",
+        password: "x",
+      });
+      expect(result.user.termsAccepted).toBe(false);
+    });
+  });
+
+  describe("refresh and logout", () => {
+    it("rotates the refresh token", async () => {
+      const { service, tokenService } = buildService();
+      tokenService.rotateRefreshToken.mockResolvedValue({
+        accessToken: "new-access",
+        refreshToken: "new-refresh",
+        jti: "jti-2",
+      });
+
+      await expect(service.refresh("old-refresh")).resolves.toEqual({
+        accessToken: "new-access",
+        accessTokenExpiresAt: "2026-11-11T20:00:00.000Z",
+        refreshToken: "new-refresh",
+      });
+      expect(tokenService.rotateRefreshToken).toHaveBeenCalledWith(
+        "old-refresh",
+      );
+    });
+
+    it("revokes the refresh token on logout", async () => {
+      const { service, tokenService } = buildService();
+
+      await expect(service.logout("refresh")).resolves.toEqual({
+        success: true,
+      });
+      expect(tokenService.revokeRefreshToken).toHaveBeenCalledWith("refresh");
+    });
+  });
+});

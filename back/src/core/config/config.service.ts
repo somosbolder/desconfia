@@ -12,6 +12,11 @@ export const configSchema = z.object({
     .enum(["development", "staging", "production"])
     .default("development"),
   DATABASE_URL: z.string().url(),
+  // Signs the access tokens the back issues to institution accounts.
+  JWT_SECRET: z.string().min(1),
+  // Lifetime of an access token, in the `ms` format: "15m", "8h".
+  JWT_EXPIRATION: z.string().default("8h"),
+  JWT_ISSUER: z.string().default("desconfia"),
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
   LOG_LEVEL: z
     .enum(["trace", "debug", "info", "warn", "error", "fatal"])
@@ -30,6 +35,9 @@ export class ConfigService {
       NODE_ENV: process.env.NODE_ENV,
       APP_ENV: process.env.APP_ENV,
       DATABASE_URL: process.env.DATABASE_URL,
+      JWT_SECRET: process.env.JWT_SECRET,
+      JWT_EXPIRATION: process.env.JWT_EXPIRATION,
+      JWT_ISSUER: process.env.JWT_ISSUER,
       FRONTEND_URL: process.env.FRONTEND_URL,
       LOG_LEVEL: process.env.LOG_LEVEL,
     });
@@ -46,6 +54,15 @@ export class ConfigService {
   }
   get databaseUrl() {
     return this.config.DATABASE_URL;
+  }
+  get jwtSecret() {
+    return this.config.JWT_SECRET;
+  }
+  get jwtExpiration() {
+    return this.config.JWT_EXPIRATION;
+  }
+  get jwtIssuer() {
+    return this.config.JWT_ISSUER;
   }
   get frontendUrl() {
     return this.config.FRONTEND_URL;

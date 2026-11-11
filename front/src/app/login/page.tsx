@@ -1,0 +1,90 @@
+"use client";
+
+import { Alert, Box, Button, Link, TextField, Typography } from "@mui/material";
+import NextLink from "next/link";
+import { useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { type FormEvent, Suspense, useState } from "react";
+import { AuthPageShell } from "@/components/auth/AuthPageShell";
+import { safeRedirectTarget } from "@/lib/auth/safeRedirect";
+import { hardNavigate } from "@/lib/hardNavigate";
+
+function LoginForm() {
+  const searchParams = useSearchParams();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+      if (!result || result.error) {
+        setError("E-mail ou senha inválidos.");
+        return;
+      }
+      // Full navigation so the middleware reads the new session cookie.
+      hardNavigate(safeRedirectTarget(searchParams.get("redirect")));
+    } catch {
+      setError("Não foi possível entrar. Tente novamente.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <AuthPageShell
+      title="Entrar"
+      subtitle="Acesse o painel da sua instituição."
+    >
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+      >
+        <TextField
+          type="email"
+          label="E-mail"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <TextField
+          type="password"
+          label="Senha"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        {error ? <Alert severity="error">{error}</Alert> : null}
+        <Button type="submit" variant="contained" disabled={isSubmitting}>
+          Entrar
+        </Button>
+      </Box>
+      <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
+        A instituição ainda não tem conta?{" "}
+        <Link component={NextLink} href="/register">
+          Cadastre-se
+        </Link>
+      </Typography>
+    </AuthPageShell>
+  );
+}
+
+/** Institution login. Players never log in: the game needs no account. */
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}

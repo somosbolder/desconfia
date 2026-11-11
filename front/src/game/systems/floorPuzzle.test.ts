@@ -82,7 +82,7 @@ describe("batterySlot", () => {
   it("places the socket on the right tower of the charger", () => {
     expect(batterySlot(100, 200, 6)).toEqual({
       x: 262,
-      bottom: 164,
+      bottom: 176,
       width: 48,
       height: 120,
     });

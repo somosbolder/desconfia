@@ -22,9 +22,10 @@ import {
   useCapturedKeys,
   useRepairKeys,
 } from "@/ui/repairs/RepairKeys";
-import { UI_LAYERS } from "@/ui/theme/tokens";
-
-import { TerminalPanel, type TerminalPanelKind } from "./TerminalPanels";
+import {
+  TerminalPanel,
+  type TerminalPanelKind,
+} from "@/ui/terminal/TerminalPanels";
 import {
   AiMessage,
   DraftCard,
@@ -33,7 +34,7 @@ import {
   SofiaAvatar,
   SystemCard,
   TerminalButton,
-} from "./TerminalParts";
+} from "@/ui/terminal/TerminalParts";
 import {
   TERMINAL_ANIMATIONS,
   TERMINAL_BACKGROUND,
@@ -44,7 +45,8 @@ import {
   TERMINAL_SCANLINES,
   TERMINAL_SIDEBAR_BORDER,
   tc,
-} from "./terminalTokens";
+} from "@/ui/terminal/terminalTokens";
+import { UI_LAYERS } from "@/ui/theme/tokens";
 
 /**
  * Where the conversation is. "mission": the mission card. "request": the

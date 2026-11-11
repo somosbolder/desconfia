@@ -32,6 +32,33 @@ function currentDevStartFloor(): number | null {
   return parseDevStartFloor(window.location.search, env.client.env);
 }
 
+// Temporary: `/game?fase=2` opens level_02 until the office leads to it
+// after Fase 1. It also works with `?andar=N`. Production ignores it.
+const LEVEL_PARAM = "fase";
+const DEV_START_LEVELS: Record<string, string> = { "2": "level_02" };
+
+/** The level `?fase` asks for. Null in production or for an unknown one. */
+export function parseDevStartLevel(
+  search: string,
+  envName: string,
+): string | null {
+  if (envName === "production") return null;
+  const raw = new URLSearchParams(search).get(LEVEL_PARAM);
+  return (raw && DEV_START_LEVELS[raw]) || null;
+}
+
+/**
+ * The level the page asks to open on, from `?fase` or `?andar`. Null
+ * without either, so the game opens in the office.
+ */
+export function devStartLevelId(): string | null {
+  if (typeof window !== "undefined") {
+    const level = parseDevStartLevel(window.location.search, env.client.env);
+    if (level) return level;
+  }
+  return hasDevStartFloor() ? DEV_START_LEVEL_ID : null;
+}
+
 /** Whether the page asks to start on a floor. Does not use the request up. */
 export function hasDevStartFloor(): boolean {
   return currentDevStartFloor() !== null;

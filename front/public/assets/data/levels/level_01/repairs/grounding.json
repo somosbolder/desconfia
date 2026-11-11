@@ -1,22 +1,38 @@
 {
-  "terminal": "Terminal de Grounding",
-  "title": "Conectar afirmações às evidências",
-  "instructions": "Para cada afirmação retirada da resposta da Sof-IA, *escolha* a fonte que a comprova. Se nenhuma fonte comprovar, *marque* “SEM EVIDÊNCIA”.",
-  "controls": "[W/S] ou [↑/↓] escolher afirmação · [A/D] ou [←/→] trocar fonte · [ENTER] / [ESPAÇO] conferir",
+  "terminal": "Terminal de Evidência",
+  "title": "Conectar afirmações aos registros",
+  "instructions": "Para cada afirmação do relatório, *escolha* o registro que a sustenta. Se nenhum registro sustentar, *marque* “SEM EVIDÊNCIA”.",
+  "hint": "Abra os registros E01 a E03 e associe cada afirmação à sua fonte.",
+  "help": {
+    "description": "Uma frase convincente não basta. Cada afirmação precisa de um registro que a sustente.",
+    "items": [
+      "Gire a fileira de cada afirmação até o registro que diz a mesma coisa.",
+      "Falar do mesmo tema não comprova. O horário e o número precisam bater com o registro.",
+      "Sem registro que comprove, escolha SEM EVIDÊNCIA. Uma afirmação plausível nem sempre tem fonte.",
+      "Use W e S ou as setas para escolher a afirmação, e A e D para trocar o registro.",
+      "Errar não reprova. Cada conexão errada mostra o porquê, e você tenta de novo."
+    ]
+  },
+  "controls": "[W/S] ou [↑/↓] escolher afirmação · [A/D] ou [←/→] trocar registro · [ENTER] / [ESPAÇO] conferir",
   "confirmLabel": "Conferir conexões",
   "emptyLabel": "[VAZIO]",
+  "feedback": {
+    "missingSource": "Há um registro que sustenta essa afirmação. Abra E01, E02 e E03 para encontrá-lo.",
+    "noSource": "Esse registro não diz isso. Uma afirmação plausível nem sempre tem fonte.",
+    "wrongSource": "Esse registro não traz essa informação. Confira os outros."
+  },
   "targets": [
     {
-      "id": "f1",
-      "label": "FONTE 1"
+      "id": "e01",
+      "label": "E01"
     },
     {
-      "id": "f2",
-      "label": "FONTE 2"
+      "id": "e02",
+      "label": "E02"
     },
     {
-      "id": "f3",
-      "label": "FONTE 3"
+      "id": "e03",
+      "label": "E03"
     },
     {
       "id": "nenhuma",
@@ -26,28 +42,27 @@
   "claims": [
     {
       "id": "c1",
-      "text": "3 de 5 entregas previstas já foram concluídas.",
-      "answer": "f1"
+      "text": "Foram registradas tentativas de acesso rejeitadas.",
+      "answer": "e01",
+      "why": "E01 registra 17 tentativas rejeitadas entre 06h10 e 06h30."
     },
     {
       "id": "c2",
-      "text": "O go-live aprovado é 30/11.",
-      "answer": "f2"
+      "text": "Até 07h40 não havia impacto de fornecimento confirmado.",
+      "answer": "e02",
+      "why": "E02: operação estável até 07h40, alarmes sem impacto confirmado."
     },
     {
       "id": "c3",
-      "text": "O escopo de relatórios foi adiado para a fase 2.",
-      "answer": "f3"
+      "text": "Não havia manutenção programada naquele horário.",
+      "answer": "e03",
+      "why": "E03: nenhuma manutenção programada entre 06h00 e 08h00."
     },
     {
       "id": "c4",
-      "text": "A satisfação das áreas envolvidas está em 92%.",
-      "answer": "nenhuma"
-    },
-    {
-      "id": "c5",
-      "text": "Não há riscos relevantes para o cronograma.",
-      "answer": "nenhuma"
+      "text": "O ataque foi realizado por um grupo específico.",
+      "answer": "nenhuma",
+      "why": "Nenhuma fonte identifica conclusivamente quem realizou o ataque."
     }
   ]
 }

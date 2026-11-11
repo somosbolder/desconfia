@@ -4,6 +4,11 @@ import { Box, ButtonBase, type ButtonBaseProps } from "@mui/material";
 import { type ReactNode, useState } from "react";
 
 import type { RepairSources } from "@/shared/repairs/content";
+import {
+  TERMINAL_BUTTON_FILL,
+  TERMINAL_SHADOWS,
+  tc,
+} from "@/ui/terminal/terminalTokens";
 
 import {
   labelXs,
@@ -16,9 +21,11 @@ import {
 type ButtonVariant = "primary" | "ghost" | "accent";
 
 const BUTTON_VARIANTS = {
+  // The two-tone button of the Sof-IA terminal.
   primary: {
-    bgcolor: rc("primary"),
-    color: rc("primaryForeground"),
+    background: TERMINAL_BUTTON_FILL,
+    color: tc("primaryForeground"),
+    boxShadow: TERMINAL_SHADOWS.glow,
     "&:hover": { filter: "brightness(1.1)" },
   },
   accent: {
@@ -234,15 +241,14 @@ export function RepairStage({
     <Box
       sx={{
         display: "flex",
-        // Fills a full-height modal, and shrinks to its content in a
-        // fit-content one.
+        // Fills the terminal card up to its height, then the body scrolls.
         flex: "1 1 auto",
         minHeight: 0,
         flexDirection: "column",
         gap: 2,
       }}
     >
-      <Box sx={{ flexShrink: 0, pr: 5 }}>{header}</Box>
+      <Box sx={{ flexShrink: 0, pr: 1 }}>{header}</Box>
       <Box
         sx={{
           display: "flex",
@@ -251,7 +257,7 @@ export function RepairStage({
           flexDirection: "column",
           gap,
           overflowY: "auto",
-          pr: 5,
+          pr: 1,
           // Room for the keyboard cursor outline on the last row.
           pb: 0.5,
         }}

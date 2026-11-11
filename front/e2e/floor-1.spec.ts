@@ -17,7 +17,7 @@ const REPAIR_STEP = "Consertar o terminal de Instrução";
 test("floor 1: Sof-IA's mission, the right switch and the prompt repair", async ({
   page,
 }) => {
-  // Sof-IA's talk, the switch, the power-on and eight drags, at the few
+  // Sof-IA's talk, the switch, the power-on and four drags, at the few
   // frames a second software WebGL draws.
   test.setTimeout(300_000);
   await page.goto("/game?andar=1");
@@ -33,9 +33,7 @@ test("floor 1: Sof-IA's mission, the right switch and the prompt repair", async 
 
   // The terminal unlocks after its power-on animation, so E is retried.
   await placeMarli(page, "PH_1");
-  const terminal = page.getByRole("dialog", {
-    name: "Terminal de Instruções Corrompidas",
-  });
+  const terminal = page.getByRole("dialog", { name: "Terminal de Instrução" });
   await expect(async () => {
     await pressE(page);
     await expect(terminal).toBeVisible({ timeout: 3_000 });

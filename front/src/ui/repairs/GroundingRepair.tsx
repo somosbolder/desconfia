@@ -29,9 +29,21 @@ import { type EmblaApi, useSlideOpacity } from "./useSlideOpacity";
 
 type Answers = Record<string, string | undefined>;
 type Slide = { key: string; label: string; target: string | undefined };
+type Claim = GroundingContent["claims"][number];
 
 /** Target that means "no source backs this claim". It gets the warning tone. */
 const NO_EVIDENCE_ID = "nenhuma";
+
+/** Why a wrong connection is wrong, by what the player picked. */
+function wrongReason(
+  content: GroundingContent,
+  claim: Claim,
+  picked: string | undefined,
+): string {
+  if (picked === NO_EVIDENCE_ID) return content.feedback.missingSource;
+  if (claim.answer === NO_EVIDENCE_ID) return content.feedback.noSource;
+  return content.feedback.wrongSource;
+}
 
 // Carousel order: the empty slide sits in the middle, so every row starts
 // without an answer.
@@ -251,6 +263,8 @@ export function GroundingRepair({
     () => ({}),
   );
   const [wrong, setWrong] = useState<string[]>([]);
+  // The last check, per claim: true when right. A changed answer drops it.
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
 
   // Keyboard cursor: 0..n-1 are the claims, n is the confirm button.
   const [cursor, setCursor] = useState(0);
@@ -281,6 +295,7 @@ export function GroundingRepair({
         fn = (target) => {
           setAnswers((a) => ({ ...a, [claimId]: target }));
           setWrong((w) => w.filter((id) => id !== claimId));
+          setChecked(({ [claimId]: _dropped, ...rest }) => rest);
         };
         choosers.current.set(claimId, fn);
       }
@@ -298,6 +313,9 @@ export function GroundingRepair({
       onSolved();
     } else {
       setWrong(misses);
+      setChecked(
+        Object.fromEntries(claims.map((c) => [c.id, !misses.includes(c.id)])),
+      );
       setCursor(claims.findIndex((c) => misses.includes(c.id)));
     }
   }
@@ -411,6 +429,23 @@ export function GroundingRepair({
                 onApi={apiSetter(i)}
                 onInteract={() => setCursor(i)}
               />
+              {c.id in checked && (
+                <Box
+                  component="p"
+                  data-testid={`claim-feedback-${c.id}`}
+                  aria-live="polite"
+                  sx={{
+                    gridColumn: "1 / -1",
+                    m: 0,
+                    fontSize: "0.8125rem",
+                    color: checked[c.id] ? rc("success") : rc("destructive"),
+                  }}
+                >
+                  {checked[c.id]
+                    ? `✓ ${c.why}`
+                    : `✕ ${wrongReason(grounding, c, answers[c.id])}`}
+                </Box>
+              )}
             </Box>
           );
         })}

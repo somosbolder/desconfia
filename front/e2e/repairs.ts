@@ -8,7 +8,8 @@ import { expect, levelContent } from "./fixtures";
 interface PromptContent {
   terminal: string;
   validateLabel: string;
-  blocks: { id: string; category: string }[];
+  /** A distractor has no category. */
+  blocks: { id: string; category?: string }[];
 }
 
 interface GroundingContent {
@@ -48,7 +49,10 @@ function repairDialog(page: Page, terminal: string): Locator {
   return page.getByRole("dialog", { name: terminal });
 }
 
-/** Drags each block onto its category's zone, then validates. */
+/**
+ * Drags each block that has a category onto its field, then validates. The
+ * distractors stay in the pool.
+ */
 export async function playPrompt(page: Page) {
   const content = await levelContent<PromptContent>(
     page,
@@ -58,6 +62,7 @@ export async function playPrompt(page: Page) {
   await expect(dialog).toBeVisible();
 
   for (const block of content.blocks) {
+    if (block.category === undefined) continue;
     await dragOnto(
       page,
       dialog.getByTestId(`block-${block.id}`),

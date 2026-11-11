@@ -2,7 +2,8 @@ import { keyframes } from "@mui/material/styles";
 
 // Visual identity of the Sof-IA terminal, ported from the prototype in
 // lov_desconf. Colors are OKLCH channels so any token can take an alpha.
-const CHANNELS = {
+// The repair terminals draw their minigames from the same channels.
+export const TERMINAL_CHANNELS = {
   background: "0.16 0.035 265",
   foreground: "0.984 0.003 248",
   card: "0.22 0.045 265",
@@ -22,13 +23,13 @@ const CHANNELS = {
   shadow: "0 0 0",
 } as const;
 
-export type TerminalColor = keyof typeof CHANNELS;
+export type TerminalColor = keyof typeof TERMINAL_CHANNELS;
 
 /** A terminal color, optionally with alpha (0 to 1). */
 export function tc(name: TerminalColor, alpha?: number): string {
   return alpha === undefined
-    ? `oklch(${CHANNELS[name]})`
-    : `oklch(${CHANNELS[name]} / ${alpha})`;
+    ? `oklch(${TERMINAL_CHANNELS[name]})`
+    : `oklch(${TERMINAL_CHANNELS[name]} / ${alpha})`;
 }
 
 /** Thin lines: electric blue at low alpha. */

@@ -8,6 +8,7 @@ import type {
   SupervisionContent,
   VerificationContent,
 } from "@/shared/repairs/content";
+import { SofiaAvatar } from "@/ui/terminal/TerminalParts";
 
 import {
   Feedback,
@@ -74,7 +75,7 @@ const fixedSx = {
 } as const;
 
 /**
- * Maria's response, segment by segment. Flaws are marked, except the first
+ * Sof-IA's response, segment by segment. Flaws are marked, except the first
  * `revealed` ones, which show their revised text instead.
  */
 function ResponseText({
@@ -110,10 +111,10 @@ function ResponseText({
 }
 
 /**
- * Last terminal of the archive. The player reads Maria's response with the
+ * Last terminal of the archive. The player reads Sof-IA's response with the
  * flaws found in the Verification and decides what happens to it. Only one
  * decision is right; a wrong one shows why and counts an error. The right
- * one takes the player back to the chat, where Maria sends the revised
+ * one takes the player back to the chat, where Sof-IA sends the revised
  * response, as in the prototype.
  */
 export function SupervisionRepair({
@@ -171,7 +172,7 @@ function DecisionStage({
   onRegister: (choice: string) => boolean;
 }) {
   const { decisions } = supervision;
-  // The last wrong decision registered: what Maria comments on.
+  // The last wrong decision registered: what Sof-IA comments on.
   const [wrongId, setWrongId] = useState<string | null>(null);
   // Changes on every wrong decision, so the shake replays.
   const [wrongTick, setWrongTick] = useState(0);
@@ -301,6 +302,8 @@ function DecisionStage({
                   alignItems: "flex-start",
                   justifyContent: "flex-start",
                   textAlign: "left",
+                  // A button keeps the browser font unless told otherwise.
+                  fontFamily: REPAIR_FONTS.sans,
                   borderRadius: REPAIR_RADIUS.md,
                   border: "1px solid",
                   p: 2,
@@ -421,7 +424,7 @@ function ChatReturn({
           }}
         >
           <RepairHeader terminal={chat.label} title={chat.title} />
-          <MariaModules speaker={chat.speaker} modules={chat.modules} />
+          <AiModules speaker={chat.speaker} modules={chat.modules} />
         </Box>
       }
     >
@@ -508,8 +511,8 @@ function ChatBubble({
   );
 }
 
-/** Maria with one light per repaired module, all on at the end. */
-function MariaModules({
+/** Sof-IA with one light per repaired module, all on at the end. */
+function AiModules({
   speaker,
   modules,
 }: {
@@ -518,28 +521,7 @@ function MariaModules({
 }) {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-      <Box
-        sx={{
-          display: "grid",
-          placeItems: "center",
-          width: 48,
-          height: 48,
-          flexShrink: 0,
-          borderRadius: "50%",
-          border: `1px solid ${rc("primary", 0.5)}`,
-          bgcolor: rc("primary", 0.1),
-        }}
-      >
-        <Box
-          sx={{
-            width: 20,
-            height: 20,
-            transform: "rotate(45deg)",
-            borderRadius: REPAIR_RADIUS.sm,
-            bgcolor: rc("primary"),
-          }}
-        />
-      </Box>
+      <SofiaAvatar />
       <Box>
         <Box
           component="p"

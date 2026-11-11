@@ -10,7 +10,7 @@
       "Falar do mesmo tema não comprova. O horário e o número precisam bater com o registro.",
       "Sem registro que comprove, escolha SEM EVIDÊNCIA. Uma afirmação plausível nem sempre tem fonte.",
       "Use W e S ou as setas para escolher a afirmação, e A e D para trocar o registro.",
-      "Errar não reprova. Cada conexão errada mostra o porquê, e você tenta de novo."
+      "Errar não reprova. As conexões certas travam ao conferir. Cada conexão errada mostra o porquê, e você tenta de novo."
     ]
   },
   "controls": "[W/S] ou [↑/↓] escolher afirmação · [A/D] ou [←/→] trocar registro · [ENTER] / [ESPAÇO] conferir",

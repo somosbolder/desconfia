@@ -60,6 +60,14 @@ const LEVEL_01_REPAIRS: RepairContentPaths = {
   supervision: "data/levels/level_01/repairs/supervision.json",
 };
 
+const LEVEL_02_REPAIRS: RepairContentPaths = {
+  sources: "data/levels/level_02/repairs/sources.json",
+  prompt: "data/levels/level_02/repairs/prompt.json",
+  grounding: "data/levels/level_02/repairs/grounding.json",
+  verification: "data/levels/level_02/repairs/verification.json",
+  supervision: "data/levels/level_02/repairs/supervision.json",
+};
+
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // Where the player spawns, and where Rodrigo briefs Marli. Only the
   // computer, a LevelTransition object in the tilemap, is interactive: it
@@ -119,7 +127,86 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       ],
     },
   },
+  // A copy of level_01 on the archive2 tilemap, the same map with the red
+  // tileset. Its content starts as a copy of level_01's, and its missions
+  // have their own ids. No transition in the office leads to it yet.
+  level_02: {
+    id: "level_02",
+    levelNumber: 2,
+    title: "Fase 2",
+    maxStars: 2,
+    initialGrayscale: 0.82,
+    activeMissions: [
+      "fase_2_andar_1",
+      "fase_2_andar_2",
+      "fase_2_andar_3",
+      "fase_2_andar_4",
+    ],
+    map: {
+      key: "map_level_02",
+      json: "maps/archive2-mvp/map.json",
+      tileset: "tiles_level_02",
+      tilesetImg: "maps/archive2-mvp/spritesheet.png",
+      tilesetName: "archive2",
+    },
+    data: {
+      npcs: ["data/levels/level_02/npcs.json"],
+      collectibles: ["data/levels/level_02/collectibles.json"],
+      repairs: LEVEL_02_REPAIRS,
+      floorPuzzles: [
+        "data/levels/level_02/floors/floor_01.json",
+        "data/levels/level_02/floors/floor_02.json",
+        "data/levels/level_02/floors/floor_03.json",
+        "data/levels/level_02/floors/floor_04.json",
+      ],
+    },
+  },
 };
+
+/** Switches, chargers, batteries and terminals of the archive floors. */
+const ARCHIVE_ASSETS: LevelAsset[] = [
+  ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
+    (["green", "red"] as const).map((result) => ({
+      key: `switch_${color}_to_${result}`,
+      path: `misc/switch/switch_${color}_to_${result}.png`,
+      frameWidth: 32,
+      frameHeight: 20,
+    })),
+  ),
+  {
+    key: "repair_terminal_turning_on",
+    path: "repair/animations/repair_terminal_turning_on.png",
+    frameWidth: 86,
+    frameHeight: 73,
+  },
+  {
+    key: "repair_terminal_solved",
+    path: "repair/animations/repair_terminal_solved.png",
+    frameWidth: 86,
+    frameHeight: 73,
+  },
+  ...[
+    "base_off",
+    "base_on",
+    "base_battery_off",
+    "base_battery_on",
+    "mark_folder",
+    "mark_globe",
+  ].map((name) => ({
+    key: `charger_${name}`,
+    path: `misc/charger/charger_${name}.png`,
+  })),
+  ...["calculator", "clock", "code"].map((mark) => ({
+    key: `battery_${mark}`,
+    path: `misc/charger/battery_${mark}.png`,
+  })),
+  {
+    key: "arrow_indicator",
+    path: "misc/arrow_indicator.png",
+    frameWidth: 14,
+    frameHeight: 20,
+  },
+];
 
 export const LEVEL_ASSETS: Record<string, LevelAssets> = {
   office: {
@@ -127,49 +214,11 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
     COLLECTIBLES: [],
   },
   level_01: {
-    OTHERS: [
-      ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
-        (["green", "red"] as const).map((result) => ({
-          key: `switch_${color}_to_${result}`,
-          path: `misc/switch/switch_${color}_to_${result}.png`,
-          frameWidth: 32,
-          frameHeight: 20,
-        })),
-      ),
-      {
-        key: "repair_terminal_turning_on",
-        path: "repair/animations/repair_terminal_turning_on.png",
-        frameWidth: 86,
-        frameHeight: 73,
-      },
-      {
-        key: "repair_terminal_solved",
-        path: "repair/animations/repair_terminal_solved.png",
-        frameWidth: 86,
-        frameHeight: 73,
-      },
-      ...[
-        "base_off",
-        "base_on",
-        "base_battery_off",
-        "base_battery_on",
-        "mark_folder",
-        "mark_globe",
-      ].map((name) => ({
-        key: `charger_${name}`,
-        path: `misc/charger/charger_${name}.png`,
-      })),
-      ...["calculator", "clock", "code"].map((mark) => ({
-        key: `battery_${mark}`,
-        path: `misc/charger/battery_${mark}.png`,
-      })),
-      {
-        key: "arrow_indicator",
-        path: "misc/arrow_indicator.png",
-        frameWidth: 14,
-        frameHeight: 20,
-      },
-    ],
+    OTHERS: ARCHIVE_ASSETS,
+    COLLECTIBLES: [],
+  },
+  level_02: {
+    OTHERS: ARCHIVE_ASSETS,
     COLLECTIBLES: [],
   },
 };

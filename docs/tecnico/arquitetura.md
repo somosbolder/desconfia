@@ -157,6 +157,21 @@ grep oom_kill /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.even
 grep oom_kill /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
 ```
 
+Antes de mudar um teto de memória, olhe o `anon` do slice durante um build. O número do `systemd-cgtop` inclui o cache de arquivos, que o kernel libera antes de matar um processo. O `anon` é a memória que os processos usam de fato:
+
+```bash
+grep -E '^(anon|file) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.stat
+grep -E '^(anon|file) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.stat
+```
+
+Medição de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. Os containers do `user-1002.slice` usaram só 353 MB de `anon`.
+
+Para mudar um teto:
+
+```bash
+systemctl set-property <slice> MemoryMax=<valor>
+```
+
 Para ver os logs dos três runners:
 
 ```bash

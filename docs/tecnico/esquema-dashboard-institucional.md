@@ -54,7 +54,7 @@ flowchart TD
     G --> H[Aceita o aviso de privacidade]
     H --> I[Joga]
   end
-  I -->|"AnalyticsSystem.track"| J[POST /api/v1/events<br/>com fila de reenvio]
+  I -->|"analytics, em AnalyticsSystem.ts"| J[POST /api/v1/events<br/>com fila de reenvio]
   J --> K[Nest valida consentimento,<br/>resolve o link de convite e grava]
   K --> L[(game_event)]
   L --> M[Nest calcula métricas<br/>filtradas por institutionSlug]
@@ -201,7 +201,7 @@ Caminhos relativos ao gameplate. O commit é o que criou a peça na `develop`.
 | Atribuição first-touch | `front/src/lib/edital/campaign.ts` | `e8a131ec` | Adaptar | As regras ficam. O arquivo vira `inviteAttribution.ts`. A origem passa de propriedade do PostHog para cookie gravado no middleware, para chegar ao back em todo request, inclusive por `sendBeacon` |
 | Aviso e gate de consentimento | `front/src/components/consent`, `back/src/shared/consent` | `aca52d65`, `e687e657` | Reusar | Texto do aviso do DesconfIA |
 | Envio de eventos e fila | `front/src/lib/analyticsApi.ts`, `front/src/lib/gameEventsApi.ts` | `86ea32c0`, `3dd35fab` | Reusar | Enviar `eventId`, `sessionId` e `schemaVersion` |
-| `AnalyticsSystem` | `front/src/game/systems/AnalyticsSystem.ts` | | Adaptar | O do DesconfIA chama `posthog.capture`. Passa a chamar `sendGameEvent`, como no Guardião |
+| `AnalyticsSystem` | `front/src/game/systems/AnalyticsSystem.ts` | | Adaptar | O objeto `analytics` do DesconfIA chama `posthog.capture`. Passa a chamar `sendGameEvent`, como no Guardião |
 | Ingestão | `back/src/modules/game` | `257d1b73` | Adaptar | Ignorar `eventId` repetido, resolver o link de convite, tirar o fallback de id aleatório |
 | `game_event` | `back/src/modules/analytics/game-event.entity.ts` | `257d1b73` | Adaptar | Ver a seção Mudanças em `game_event` |
 | Métricas no Nest | `back/src/modules/dashboard`, `analytics.service.ts` | `998d111f` | Adaptar | O módulo e a rota ficam. As consultas são novas, filtradas por `institutionSlug`, porque as atuais não têm tenant e adivinham a fase pelo texto do metadata |
@@ -216,7 +216,14 @@ Caminhos relativos ao gameplate. O commit é o que criou a peça na `develop`.
 
 ### Mudança no front do DesconfIA
 
-O `AnalyticsSystem.track` é o ponto único da maior parte dos eventos. Os arquivos que chamam `posthog.capture` direto hoje são `Game.ts`, `InteractionComponent.ts`, `CollectibleSystem.ts`, `BadgeSystem.ts`, `PersistenceBridge.ts`, `MariaGuideSystem.ts`, `PhaserGame.tsx` e `PostHogPageView.tsx`. Cada um precisa passar pelo envio ao back.
+Depois do [#264](https://github.com/bolder42/desconfia/pull/264), os eventos do jogo saem de um lugar só: o objeto `analytics`, em `front/src/game/systems/AnalyticsSystem.ts`. Ele tem cinco métodos: `start`, `attempt`, `complete`, `clueOpen` e `supervisionSubmit`. A troca para o back acontece nesses cinco métodos.
+
+O PostHog preenchia sozinho a hora, a sessão e o jogador de cada evento. No envio ao back, o front passa a mandar `eventId`, `sessionId` e `schemaVersion`. O jogador sai do cookie `gp_distinct_id`.
+
+As outras chamadas ao PostHog são de diagnóstico e não alimentam o dash. Ficam como estão:
+
+- `posthog.captureException` em `front/src/app/error.tsx`, `front/src/app/global-error.tsx` e `front/src/components/PhaserGame.tsx`
+- o `$pageview` em `front/src/components/PostHogPageView.tsx`
 
 ## Divergências com a spike #235
 
@@ -269,7 +276,7 @@ O `AnalyticsSystem.track` é o ponto único da maior parte dos eventos. Os arqui
 | [#271](https://github.com/bolder42/desconfia/issues/271) | Auth, telas, onboarding e termos |
 | [#272](https://github.com/bolder42/desconfia/issues/272) | Links, cookies de first-touch e atribuição no back |
 | [#312](https://github.com/bolder42/desconfia/issues/312) | `eventId` idempotente e ingestão adaptada |
-| [#273](https://github.com/bolder42/desconfia/issues/273) | Troca de `posthog.capture` por envio ao back nos arquivos listados |
+| [#273](https://github.com/bolder42/desconfia/issues/273) | Troca de `posthog.capture` por `sendGameEvent` nos cinco métodos do `analytics` |
 | [#274](https://github.com/bolder42/desconfia/issues/274) e [#277](https://github.com/bolder42/desconfia/issues/277) | Métricas no Nest, BFF e cards |
 
 ## Fontes

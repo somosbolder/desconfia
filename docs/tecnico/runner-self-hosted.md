@@ -23,7 +23,8 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - Dividem um Docker rootless próprio, então os jobs não enxergam os containers do Coolify e do Guardião
 - Juntos usam no máximo 3 núcleos e 3 GB de memória no `desconfia-runners.slice`
 - Os containers do Docker rootless têm outro limite, de 3 núcleos e 2 GB, no `user-1002.slice`
-- Os dois slices têm `CPUWeight=50`, metade do peso padrão, então a produção ganha quando houver disputa de CPU
+- O `desconfia.slice` e o `user.slice` têm `CPUWeight=50`, metade do peso padrão. Com a CPU cheia, o `system.slice`, onde roda a produção, fica com cerca de metade da CPU, e o CI divide o resto
+- As sessões SSH de root também ficam no `user.slice` e perdem prioridade quando o CI estiver pesado
 - Somados, os tetos de memória ficam em 5 GB e sobram cerca de 2,8 GB para o Coolify e a produção. Um build que passe do teto falha o job sem derrubar a produção
 
 O preço dessa solução é a concentração. CI, deploy e homologação dividem a mesma VPS, e se ela cair os três param juntos. A manutenção do runner também passa a ser do time. Se o build começar a pesar na máquina, o plano da [#148](https://github.com/bolder42/desconfia/issues/148) é mover os runners para uma VPS só deles.

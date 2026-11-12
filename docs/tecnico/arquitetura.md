@@ -71,35 +71,37 @@ O que os três dividem:
 | Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura, com 4 vCPU e 7,8 GB de memória |
 | Usuário | `desconfia-runner`, sem sudo |
 | Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
-| Limites dos runners | 3 núcleos, 3 GB de memória e `CPUWeight=50` no `desconfia-runners.slice`, somados para os três |
-| Limites dos containers | 3 núcleos, 2 GB de memória e `CPUWeight=50` no `user-1002.slice`, que só cobre o Docker rootless |
+| Limites dos runners | 3 núcleos e 3 GB de memória no `desconfia-runners.slice`, somados para os três |
+| Limites dos containers | 3 núcleos e 2 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
+| Prioridade de CPU | `CPUWeight=50` no `desconfia.slice` e no `user.slice`, contra 100 do `system.slice` |
 
-Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
+Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. Pelo hífen no nome, o systemd o põe dentro do `desconfia.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
 
 Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
 
 Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite.
 
-Os dois slices foram ajustados para caber juntos na VPS:
+Os tetos de memória foram ajustados para caber juntos na VPS:
 
 ```bash
-systemctl set-property desconfia-runners.slice MemoryMax=3G CPUWeight=50
-systemctl set-property user-1002.slice MemoryMax=2G CPUWeight=50
+systemctl set-property desconfia-runners.slice MemoryMax=3G
+systemctl set-property user-1002.slice MemoryMax=2G
 ```
 
-Somados, os tetos de memória ficam em 5 GB. Sobram cerca de 2,8 GB para o Coolify e para a produção. Os dois slices mantêm `CPUQuota=300%`. Com `CPUWeight=50`, a produção, que tem o peso padrão 100, ganha quando houver disputa de CPU.
+Somados, os tetos ficam em 5 GB. Sobram cerca de 2,8 GB para o Coolify e para a produção. Os dois slices mantêm `CPUQuota=300%`.
 
-Um build pesado pode estourar o teto de memória do slice. Nesse caso o job falha, e a produção continua no ar. Se um job falhar sem erro de código, procure no log do kernel se o slice matou algum processo por falta de memória:
+Um build pesado pode estourar o teto de memória do slice. Nesse caso o job falha, e a produção continua no ar. A seção [Supervisão](#supervisão) mostra como confirmar.
+
+O systemd só compara o peso de CPU entre slices do mesmo nível. No topo ficam o `system.slice`, o `user.slice` e o `desconfia.slice`. Por isso a prioridade foi ajustada nos slices do topo:
 
 ```bash
-journalctl -k --grep 'Memory cgroup out of memory'
+systemctl set-property desconfia.slice CPUWeight=50
+systemctl set-property user.slice CPUWeight=50
 ```
 
-Para ver o uso atual e o teto de memória de cada slice:
+Com a CPU cheia, o `system.slice` fica com cerca de metade da CPU. Nele rodam a produção, o Coolify e o Docker do sistema. O CI divide a outra metade. O `desconfia-runners.slice` e o `user-1002.slice` também têm `CPUWeight=50`, mas esse peso só conta contra slices do mesmo nível e não muda a divisão com a produção.
 
-```bash
-systemctl status desconfia-runners.slice user-1002.slice
-```
+As sessões SSH de root também ficam no `user.slice`. Quando o CI estiver pesado, elas perdem prioridade e podem ficar lentas.
 
 O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema. Os três runners usam o mesmo daemon.
 
@@ -130,6 +132,35 @@ Se um job falhar ao falar com o Docker, reinicie o Docker rootless. O reinício 
 
 ```bash
 systemctl --user -M desconfia-runner@ restart docker.service
+```
+
+### Supervisão
+
+Para ver os jobs que esperam runner:
+
+```bash
+gh run list --status queued
+```
+
+Para ver o uso de CPU e memória por slice, como root na VPS:
+
+```bash
+systemd-cgtop -d 3
+```
+
+O `systemd-cgtop` aceita no máximo um caminho. Sem argumento, ele mostra todos os slices, e os do CI aparecem como `desconfia.slice` e `user.slice`.
+
+Para saber se o kernel matou algum processo por falta de memória, confira o contador `oom_kill` de cada slice. Um valor acima de zero indica que um job bateu no teto:
+
+```bash
+grep oom_kill /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
+grep oom_kill /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
+```
+
+Para ver os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*'
 ```
 
 ### Fila de jobs

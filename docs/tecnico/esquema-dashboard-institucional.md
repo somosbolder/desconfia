@@ -5,9 +5,9 @@
 ## Resumo
 
 - O DesconfIA reaproveita do Guardião tudo o que serve à v1: auth, cadastro, termos, links, envio de eventos, ingestão, BFF e telas do dash.
-- Uma peça só muda quando é incompatível com o épico ou traz risco. Cada mudança está na [tabela por módulo](#tabela-por-módulo) com o motivo.
+- Uma peça só muda quando é incompatível com o épico ou traz risco. Cada mudança está na seção Tabela por módulo, com o motivo.
 - O dashboard lê só do Postgres próprio. O PostHog não alimenta nenhum card.
-- A maior adaptação é a tabela `game_event`. Ela ganha idempotência, sessão, versão de esquema e atribuição da campanha.
+- A maior adaptação é a tabela `game_event`. Ela ganha idempotência, sessão, versão de esquema e atribuição do link de convite.
 
 ## Base de origem
 
@@ -45,9 +45,9 @@ flowchart TD
     A[Cadastro com senha] --> B[Confirma e-mail]
     B --> C[Onboarding: nome e slug]
     C --> D[Aceita os termos]
-    D --> E[Cria link da turma]
+    D --> E[Cria link de convite do grupo]
   end
-  E -->|"link com utm_institution e utm_source"| F
+  E -->|"link com institution e group"| F
   subgraph Jogador
     direction LR
     F[Abre o link] --> G[Middleware grava cookies:<br/>id anônimo e first-touch]
@@ -55,7 +55,7 @@ flowchart TD
     H --> I[Joga]
   end
   I -->|"AnalyticsSystem.track"| J[POST /api/v1/events<br/>com fila de reenvio]
-  J --> K[Nest valida consentimento,<br/>resolve a campanha e grava]
+  J --> K[Nest valida consentimento,<br/>resolve o link de convite e grava]
   K --> L[(game_event)]
   L --> M[Nest calcula métricas<br/>filtradas por institutionSlug]
   M --> N[BFF /api/edital/*<br/>slug sai da sessão]
@@ -63,10 +63,10 @@ flowchart TD
 ```
 
 1. **Cadastro.** A instituição cria a conta com e-mail e senha, confirma o e-mail e preenche nome e slug. O aceite dos termos fica em `user_consent`.
-2. **Link.** A instituição cria um link por turma. O link leva o slug da instituição e o nome da turma.
+2. **Link de convite.** A instituição cria um link de convite por grupo. O link leva o slug da instituição e o slug do grupo.
 3. **Jogo.** No primeiro acesso, o middleware grava o id anônimo e a origem do jogador. A origem só é gravada uma vez e nunca muda.
 4. **Evento.** O jogo envia cada evento ao back com um `eventId` gerado no cliente. Se o envio falha, o evento entra numa fila local e é reenviado.
-5. **Banco.** O back confere se o par slug e turma existe em `campaign_link` e grava o evento com a atribuição. Um `eventId` repetido é ignorado.
+5. **Banco.** O back confere se o par instituição e grupo existe em `invite_link` e grava o evento com a atribuição. Um `eventId` repetido é ignorado.
 6. **Dashboard.** O BFF pega o slug da sessão autenticada e pede as métricas ao Nest. O cliente nunca escolhe o slug.
 
 ## Esquema da v1
@@ -76,8 +76,8 @@ erDiagram
   user ||--o{ user_consent : "aceita"
   user ||--o{ refresh_token : "tem"
   user ||--o{ magic_link_token : "recebe"
-  user ||--o{ campaign_link : "institutionSlug"
-  campaign_link ||--o{ game_event : "institutionSlug + campaignSource"
+  user ||--o{ invite_link : "institutionSlug"
+  invite_link ||--o{ game_event : "institutionSlug + groupSlug"
 
   user {
     uuid id PK
@@ -113,10 +113,10 @@ erDiagram
     timestamp expiresAt
     timestamp revokedAt
   }
-  campaign_link {
+  invite_link {
     uuid id PK
-    varchar institutionSlug "UK com source"
-    varchar source "UK com institutionSlug"
+    varchar institutionSlug "UK com groupSlug"
+    varchar groupSlug "UK com institutionSlug"
     timestamp createdAt
   }
   game_event {
@@ -127,7 +127,7 @@ erDiagram
     varchar type "era enum"
     int schemaVersion "novo"
     varchar institutionSlug "novo, resolvido no back"
-    varchar campaignSource "novo, resolvido no back"
+    varchar groupSlug "novo, resolvido no back"
     jsonb metadata
     timestamptz timestamp "hora do cliente"
     timestamp createdAt "hora do servidor"
@@ -144,7 +144,7 @@ As tabelas vêm das migrations do gameplate, aplicadas na mesma ordem. As mudan�
 | `sessionId` | Nova | O épico conta sessões. O Guardião usava o `$session_id` do PostHog, que sai do caminho |
 | `type` | Deixa de ser enum do Postgres e vira `varchar` | Com enum, cada evento novo pede uma migration. O esquema precisa aceitar a Fase 2 sem migration |
 | `schemaVersion` | Nova | O épico pede eventos versionados |
-| `institutionSlug`, `campaignSource` | Novas, preenchidas pelo back | No Guardião, a atribuição vivia em propriedades do PostHog no navegador. Sem PostHog, ela precisa estar no banco |
+| `institutionSlug`, `groupSlug` | Novas, preenchidas pelo back | No Guardião, a atribuição vivia em propriedades do PostHog no navegador. Sem PostHog, ela precisa estar no banco |
 | `userId` | Mantida, guarda o id anônimo do cookie `gp_distinct_id` | O fallback para `randomUUID()` sai, porque cada fallback cria um jogador fantasma e infla os jogadores únicos |
 | índice | Novo, em `institutionSlug` e `timestamp` | Toda consulta do dash filtra por instituição e período |
 
@@ -158,10 +158,26 @@ As tabelas vêm das migrations do gameplate, aplicadas na mesma ordem. As mudan�
 | `event_name` | `game_event.type` |
 | `anonymous_player_id` | `game_event.userId` |
 | `session_id` | `game_event.sessionId` |
-| `institution_campaign_id` | `game_event.institutionSlug` + `game_event.campaignSource` |
+| `institution_campaign_id` | `game_event.institutionSlug` + `game_event.groupSlug` |
 | `institutions`, `institution_users` | `user` com `role = institution` |
-| `campaigns` | `campaign_link` |
+| `campaigns` | `invite_link` |
 | `game_events` | `game_event` |
+
+### Link de convite e grupo
+
+No produto, o nome é link de convite. Cada link tem um grupo, que pode ser uma turma, uma área ou um evento. Campanha e turma não aparecem no DesconfIA, nem na tela nem no código. O código do Guardião é renomeado ao ser copiado.
+
+| Guardião | DesconfIA |
+|---|---|
+| Tabela `campaign_link` e entidade `CampaignLink` | Tabela `invite_link` e entidade `InviteLink` |
+| Módulo `campaign-links` e rota `/campaign-links` | Módulo `invite-links` e rota `/invite-links` |
+| Coluna `source` | Coluna `groupSlug` |
+| Parâmetros `utm_institution` e `utm_source` no link | Parâmetros `institution` e `group` |
+| `lib/edital/campaign.ts` | `inviteAttribution.ts` |
+| `TurmaSelect` e filtro `?turma=` no dash | `GroupSelect` e filtro `?group=` |
+| Textos "Campanhas e turmas" e "Nome da turma/grupo" | "Links de convite" e "Nome do grupo" |
+
+A coluna se chama `groupSlug`, não `group`, porque `group` é palavra reservada no Postgres. A migration do Guardião que cria `campaign_link` é copiada como está, e uma migration nova renomeia a tabela e a coluna. O texto final da tela passa pela Ana.
 
 ### Tabelas que vêm junto e a v1 não usa
 
@@ -180,14 +196,14 @@ Caminhos relativos ao gameplate. O commit é o que criou a peça na `develop`.
 | Onboarding, termos e upsert | `auth/controllers/oauth-upsert.controller.ts`, `modules/consent` | `dc94e1c4`, `b3c5d98b` | Reusar | Texto dos termos do DesconfIA |
 | NextAuth e middleware | `front/src/auth.ts`, `front/src/middleware.ts` | `31cac538` | Reusar | Login com Google fica desligado na v1, porque o épico o deixa fora do MVP e ele exige credenciais do Google |
 | Telas de login, cadastro, confirmação e reset | `front/src/app/login`, `register`, `confirm-verification`, `reset-institution-password` | `5fe592ba`, `21de8109`, `ca28e2c4` | Reusar | Copy do DesconfIA |
-| Links de campanha | `back/src/modules/campaign-links`, `front/src/app/institution/links` | `a5ae1dbf`, `ff7b02fa` | Reusar | Nenhum na tabela. O back passa a recusar atribuição de link apagado |
+| Links de convite | `back/src/modules/campaign-links`, `front/src/app/institution/links` | `a5ae1dbf`, `ff7b02fa` | Adaptar | Renomear, conforme a seção Link de convite e grupo. O back passa a recusar atribuição de link apagado |
 | Id anônimo do jogador | `front/src/lib/edital/anonymousPlayer.ts` | `5890f13c` | Reusar | Nenhum |
-| Atribuição first-touch | `front/src/lib/edital/campaign.ts` | `e8a131ec` | Adaptar | As regras ficam. A origem passa de propriedade do PostHog para cookie gravado no middleware, para chegar ao back em todo request, inclusive por `sendBeacon` |
+| Atribuição first-touch | `front/src/lib/edital/campaign.ts` | `e8a131ec` | Adaptar | As regras ficam. O arquivo vira `inviteAttribution.ts`. A origem passa de propriedade do PostHog para cookie gravado no middleware, para chegar ao back em todo request, inclusive por `sendBeacon` |
 | Aviso e gate de consentimento | `front/src/components/consent`, `back/src/shared/consent` | `aca52d65`, `e687e657` | Reusar | Texto do aviso do DesconfIA |
 | Envio de eventos e fila | `front/src/lib/analyticsApi.ts`, `front/src/lib/gameEventsApi.ts` | `86ea32c0`, `3dd35fab` | Reusar | Enviar `eventId`, `sessionId` e `schemaVersion` |
 | `AnalyticsSystem` | `front/src/game/systems/AnalyticsSystem.ts` | | Adaptar | O do DesconfIA chama `posthog.capture`. Passa a chamar `sendGameEvent`, como no Guardião |
-| Ingestão | `back/src/modules/game` | `257d1b73` | Adaptar | Ignorar `eventId` repetido, resolver a campanha, tirar o fallback de id aleatório |
-| `game_event` | `back/src/modules/analytics/game-event.entity.ts` | `257d1b73` | Adaptar | Ver [Mudanças em `game_event`](#mudanças-em-game_event) |
+| Ingestão | `back/src/modules/game` | `257d1b73` | Adaptar | Ignorar `eventId` repetido, resolver o link de convite, tirar o fallback de id aleatório |
+| `game_event` | `back/src/modules/analytics/game-event.entity.ts` | `257d1b73` | Adaptar | Ver a seção Mudanças em `game_event` |
 | Métricas no Nest | `back/src/modules/dashboard`, `analytics.service.ts` | `998d111f` | Adaptar | O módulo e a rota ficam. As consultas são novas, filtradas por `institutionSlug`, porque as atuais não têm tenant e adivinham a fase pelo texto do metadata |
 | BFF do dash | `front/src/lib/edital/server`, `front/src/app/api/edital` | `467f5d34`, `9b408da4` | Reusar | `resolveScope`, período, cache e contratos de resposta ficam |
 | Consultas HogQL | `lib/edital/server/hogql.ts`, `queries.ts` | `a086a5ca` | Substituir | Viram chamadas ao Nest. O dashboard não lê o PostHog |
@@ -219,7 +235,7 @@ O `AnalyticsSystem.track` é o ponto único da maior parte dos eventos. Os arqui
 | Épico | Este plano | Por quê |
 |---|---|---|
 | Confirmação de e-mail e reset fora do MVP | Os dois entram | O código existe e o custo é o SMTP, que o reset já exige |
-| Link com identificador não previsível | Link com slug e turma, como no Guardião | Quem tem o link já consegue enviar eventos falsos, então um token não fecha esse risco. Ver [Decisões tomadas](#decisões-tomadas) |
+| Link com identificador não previsível | Link com slug da instituição e do grupo, como no Guardião | Quem tem o link já consegue enviar eventos falsos, então um token não fecha esse risco. Ver a seção Decisões tomadas |
 | `institutions` e `institution_users` | `user` com role institution | Uma conta por instituição atende a v1 |
 
 ## Limites da identidade do jogador
@@ -231,7 +247,7 @@ O `AnalyticsSystem.track` é o ponto único da maior parte dos eventos. Os arqui
 
 ## Decisões tomadas
 
-1. **Link.** O formato do Guardião fica: `?utm_institution=<slug>&utm_source=<turma>`. A proteção contra eventos falsos é validar o par slug e turma em `campaign_link` e limitar a taxa no `/events`.
+1. **Link de convite.** O formato do Guardião fica, com parâmetros renomeados: `?institution=<slug>&group=<grupo>`. A proteção contra eventos falsos é validar o par instituição e grupo em `invite_link` e limitar a taxa no `/events`.
 2. **Aviso de privacidade.** O gate do Guardião fica como está. O jogo só começa depois da resposta, e sem aceite nenhum evento é gravado. O texto do DesconfIA precisa da aprovação da Ana.
 
 ## Decisões em aberto

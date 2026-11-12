@@ -54,34 +54,79 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, em três runners registrados só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+
+Os três runners têm a mesma label, e o GitHub manda cada job para o primeiro que estiver livre. Cada runner roda um job por vez, então a VPS roda até três jobs ao mesmo tempo. O segundo e o terceiro runner existem para que jobs curtos, como Branch policy e Docs policy, não esperem atrás de CI e CD.
+
+| Runner | Pasta | Serviço |
+|---|---|---|
+| `contabo-desconfia` | `/home/desconfia-runner/actions-runner` | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
+| `contabo-desconfia-2` | `/home/desconfia-runner/actions-runner-2` | `actions.runner.bolder42-desconfia.contabo-desconfia-2.service` |
+| `contabo-desconfia-3` | `/home/desconfia-runner/actions-runner-3` | `actions.runner.bolder42-desconfia.contabo-desconfia-3.service` |
+
+O que os três dividem:
 
 | Item | Valor |
 |---|---|
-| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-desconfia`, com a label `desconfia` |
+| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura, com 4 vCPU e 7,8 GB de memória |
 | Usuário | `desconfia-runner`, sem sudo |
-| Pasta | `/home/desconfia-runner/actions-runner` |
-| Serviço | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
 | Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
-| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1002.slice` |
+| Limites dos runners | 3 núcleos, 3 GB de memória e `CPUWeight=50` no `desconfia-runners.slice`, somados para os três |
+| Limites dos containers | 3 núcleos, 2 GB de memória e `CPUWeight=50` no `user-1002.slice`, que só cobre o Docker rootless |
 
-O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
+Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
 
-Para ver o estado e os logs do runner, como root na VPS:
+Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
 
-```bash
-systemctl status actions.runner.bolder42-desconfia.contabo-desconfia.service
-journalctl -u actions.runner.bolder42-desconfia.contabo-desconfia.service -f
-```
+Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite.
 
-Para reiniciar o runner:
+Os dois slices foram ajustados para caber juntos na VPS:
 
 ```bash
-systemctl restart actions.runner.bolder42-desconfia.contabo-desconfia.service
+systemctl set-property desconfia-runners.slice MemoryMax=3G CPUWeight=50
+systemctl set-property user-1002.slice MemoryMax=2G CPUWeight=50
 ```
 
-Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
+Somados, os tetos de memória ficam em 5 GB. Sobram cerca de 2,8 GB para o Coolify e para a produção. Os dois slices mantêm `CPUQuota=300%`. Com `CPUWeight=50`, a produção, que tem o peso padrão 100, ganha quando houver disputa de CPU.
+
+Um build pesado pode estourar o teto de memória do slice. Nesse caso o job falha, e a produção continua no ar. Se um job falhar sem erro de código, procure no log do kernel se o slice matou algum processo por falta de memória:
+
+```bash
+journalctl -k --grep 'Memory cgroup out of memory'
+```
+
+Para ver o uso atual e o teto de memória de cada slice:
+
+```bash
+systemctl status desconfia-runners.slice user-1002.slice
+```
+
+O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema. Os três runners usam o mesmo daemon.
+
+Os comandos abaixo rodam como root na VPS. O padrão `actions.runner.bolder42-desconfia.*` pega os três serviços.
+
+Para ver o estado dos três runners e do slice:
+
+```bash
+systemctl status 'actions.runner.bolder42-desconfia.*'
+systemctl status desconfia-runners.slice
+```
+
+Para acompanhar os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*' -f
+```
+
+Para reiniciar os três runners:
+
+```bash
+systemctl restart 'actions.runner.bolder42-desconfia.*'
+```
+
+Para ver ou reiniciar um runner só, troque o padrão pelo nome do serviço na tabela.
+
+Se um job falhar ao falar com o Docker, reinicie o Docker rootless. O reinício derruba os jobs que estiverem rodando nos três runners:
 
 ```bash
 systemctl --user -M desconfia-runner@ restart docker.service
@@ -89,7 +134,7 @@ systemctl --user -M desconfia-runner@ restart docker.service
 
 ### Fila de jobs
 
-O runner processa um job por vez, então os workflows usam `concurrency` para não acumular runs velhos na fila.
+Os workflows usam `concurrency` para não acumular runs velhos na fila e para nunca rodar dois deploys do mesmo ambiente ao mesmo tempo, mesmo com três runners livres.
 
 | Workflow | Grupo | Comportamento |
 |---|---|---|
@@ -101,13 +146,13 @@ No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit
 
 ### Trocar de runner
 
-O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para o runner da VPS.
+O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para os runners da VPS.
 
-O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar ao runner da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
+O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar aos runners da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
 
-Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto o runner da VPS estiver fora do ar.
+Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto os runners da VPS estiverem fora do ar.
 
-Nenhum passo dos workflows depende do runner da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
+Nenhum passo dos workflows depende dos runners da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
 
 ## O que a importação traz e o que fica de fora
 

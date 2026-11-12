@@ -81,7 +81,7 @@ Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo,
 
 ## Verificações do CI
 
-O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
+O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, nos runners self-hosted descritos em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
 
 Dois checks rodam junto. O `Branch policy` confere o nome da branch e a base do PR. O `Docs policy` falha quando o PR muda código sem mudar a documentação, como explica a seção [Documentação no PR](./docs/CONTRIBUTING.md#documentação-no-pr) do CONTRIBUTING.
 

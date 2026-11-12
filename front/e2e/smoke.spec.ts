@@ -2,6 +2,7 @@ import {
   expect,
   expectCanvasNotBlank,
   hudHeading,
+  skipBriefing,
   test,
   waitForGameReady,
 } from "./fixtures";
@@ -78,6 +79,8 @@ test.describe("HUD keys", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/game");
     await waitForGameReady(page);
+    // The briefing's dialogue holds Tab and Escape while it plays.
+    await skipBriefing(page);
   });
 
   test("Tab hides and shows the sidebar", async ({ page }) => {

@@ -9,12 +9,13 @@ import { useRepairKeys } from "@/ui/repairs/RepairKeys";
 import { RepairModal } from "@/ui/repairs/RepairModal";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
-import { AiChat } from "./AiChat";
+import { AiTerminal } from "./AiTerminal";
 
 /**
- * The AI terminal the office computer opens. The conversation with the AI
- * ends on a button that hands the target level back to the game, which
- * fades out and loads it. Without a conversation, only that button shows.
+ * The Sof-IA terminal the office computer opens. The conversation with the
+ * AI ends on a button that hands the target level back to the game, which
+ * fades out and loads it. Without a conversation, a small panel shows only
+ * that button.
  */
 export function LevelTransitionHost() {
   const transition = useGameUIStore((s) => s.levelTransition);
@@ -36,6 +37,16 @@ export function LevelTransitionHost() {
 
   if (!transition) return null;
 
+  if (transition.chat) {
+    return (
+      <AiTerminal
+        content={transition.chat}
+        onConfirm={confirm}
+        onClose={close}
+      />
+    );
+  }
+
   return (
     <RepairModal
       label="Computador"
@@ -43,11 +54,7 @@ export function LevelTransitionHost() {
       onClose={close}
       fitContent
     >
-      {transition.chat ? (
-        <AiChat content={transition.chat} onConfirm={confirm} />
-      ) : (
-        <ConfirmOnly onConfirm={confirm} />
-      )}
+      <ConfirmOnly onConfirm={confirm} />
     </RepairModal>
   );
 }

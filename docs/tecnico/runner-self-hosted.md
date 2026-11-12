@@ -12,6 +12,7 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - **30/09.** A verificação passa a ser local, com o `make check`, na [#74](https://github.com/bolder42/desconfia/pull/74)
 - **07/10.** Os workflows passam a rodar no runner da VPS, na [#160](https://github.com/bolder42/desconfia/pull/160)
 - **15/10.** O runner é renomeado de `contabo-iss` para `contabo-desconfia`, na [#186](https://github.com/bolder42/desconfia/issues/186)
+- **12/11.** A fila do runner acumula CD Staging de commits antigos. Os workflows ganham `concurrency` e a variable `RUNNER_LABELS`, que manda os jobs a outro runner
 
 ## Como o runner está montado
 
@@ -21,5 +22,7 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - Usa no máximo 3 núcleos e 5 GB de memória, para não disputar a VPS com o resto
 
 O preço dessa solução é a concentração. CI, deploy e homologação dividem a mesma VPS, e se ela cair os três param juntos. A manutenção do runner também passa a ser do time. Se o build começar a pesar na máquina, o plano da [#148](https://github.com/bolder42/desconfia/issues/148) é mover o runner para uma VPS só dele.
+
+Se a VPS cair, a variable `RUNNER_LABELS` manda os jobs aos runners do GitHub até ela voltar. Esses runners são cobrados. O passo a passo está em [Trocar de runner](./arquitetura.md#trocar-de-runner).
 
 Os comandos para ver logs e reiniciar o runner estão em [Runner do CI](./arquitetura.md#runner-do-ci).

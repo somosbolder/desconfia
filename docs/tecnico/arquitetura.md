@@ -54,7 +54,7 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
 
 | Item | Valor |
 |---|---|
@@ -86,6 +86,28 @@ Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
 ```bash
 systemctl --user -M desconfia-runner@ restart docker.service
 ```
+
+### Fila de jobs
+
+O runner processa um job por vez, então os workflows usam `concurrency` para não acumular runs velhos na fila.
+
+| Workflow | Grupo | Comportamento |
+|---|---|---|
+| CI, Docs policy e Branch policy | Um por workflow e por PR | Um push novo ou uma edição do PR cancela o run anterior do mesmo PR |
+| CD Staging | Um só para o workflow | O deploy em andamento termina. Dos runs que esperam, só o mais recente fica na fila |
+| CD Production | Um só para o workflow | Igual ao CD Staging |
+
+No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit antigo nunca é publicado na homologação depois de um commit novo. Para publicar um commit específico, rode o workflow de novo na aba Actions depois que a fila esvaziar.
+
+### Trocar de runner
+
+O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para o runner da VPS.
+
+O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar ao runner da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
+
+Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto o runner da VPS estiver fora do ar.
+
+Nenhum passo dos workflows depende do runner da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
 
 ## O que a importação traz e o que fica de fora
 

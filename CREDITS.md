@@ -9,6 +9,7 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Crédito: `DesconfIA, equipe do DesconfIA, CC BY 4.0`
 - Arquivos:
   - `assets/badges/primeira-manutencao.png`, a insígnia de conclusão da Fase 1
+  - `assets/npcs/maria/sof-ia_avatar.png`, o avatar da Sof-IA no terminal do escritório
   - `favicon.ico`, o ícone da mariposa na aba do navegador
 
 ## Assets de terceiros adicionados no DesconfIA

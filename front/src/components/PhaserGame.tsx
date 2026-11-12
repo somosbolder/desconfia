@@ -47,6 +47,12 @@ export default function PhaserGame() {
   );
   const gameLoadFailedSentRef = useRef(false);
 
+  // The Game scene holds what the player must watch, like the office
+  // briefing, until the loading screen is gone.
+  useEffect(() => {
+    if (!isLoading) EventBus.emit("loading:hidden", undefined);
+  }, [isLoading]);
+
   useEffect(() => {
     const handleLoadingStart = (event: Event) => {
       const customEvent = event as CustomEvent<{

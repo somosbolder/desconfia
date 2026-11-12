@@ -13,6 +13,47 @@ export type RepairKeyHandler = (e: KeyboardEvent) => boolean;
 
 type HandlerRef = { current: RepairKeyHandler | null };
 
+// Keys that would scroll the page if their default ran.
+const SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  " ",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
+/**
+ * While the panel is up, every keydown stops at the window, so nothing
+ * reaches Phaser or the overlay shortcuts. The handler in `handlerRef` runs
+ * first. A key it leaves unused gets the panel defaults: ESC calls
+ * `onClose`, and keys that would scroll the page do nothing.
+ */
+export function useCapturedKeys(handlerRef: HandlerRef, onClose?: () => void) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      e.stopPropagation();
+      const consumed = handlerRef.current?.(e) ?? false;
+      if (consumed) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (SCROLL_KEYS.has(e.key)) e.preventDefault();
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [handlerRef]);
+}
+
 const RepairKeysContext = createContext<HandlerRef | null>(null);
 
 export function RepairKeysProvider({

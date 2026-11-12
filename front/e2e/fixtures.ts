@@ -223,6 +223,31 @@ export async function levelContent<T>(page: Page, path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Who says a line written as "Speaker: text". */
+export function lineSpeaker(line: string): string {
+  return line.slice(0, line.indexOf(": "));
+}
+
+/** What a line written as "Speaker: text" says. */
+export function lineText(line: string): string {
+  return line.slice(line.indexOf(": ") + 2);
+}
+
+/**
+ * Waits for Rodrigo's briefing, which opens the office once per run, and
+ * skips it with ESC. While it plays, the dialogue holds the office keys.
+ */
+export async function skipBriefing(page: Page) {
+  const { briefing } = await levelContent<{ briefing: string[] }>(
+    page,
+    "chat.json",
+  );
+  const speaker = page.getByText(lineSpeaker(briefing[0]), { exact: true });
+  await expect(speaker).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(speaker).toBeHidden();
+}
+
 /** A step of the HUD objectives, by its text. */
 export function objectiveStep(page: Page, text: string) {
   return page

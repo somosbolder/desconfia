@@ -10,9 +10,15 @@ env:
   REGISTRY: ghcr.io
   FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
 
+# One deploy at a time. A running deploy is never cancelled, and only the newest
+# waiting run stays queued, so an older commit never deploys after a newer one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   build-and-push:
-    runs-on: [self-hosted, linux, desconfia]
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
     permissions:
       contents: read
       packages: write
@@ -59,7 +65,7 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: [self-hosted, linux, desconfia]
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
     steps:
       - name: Trigger Coolify staging deploy
         env:

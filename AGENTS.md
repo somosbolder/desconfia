@@ -19,7 +19,7 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4). Skills for Phaser 4, Next.js and the release flow are in `.agents/skills/`, and `.claude/skills` links to them. DesconfIA has no back end.
 
-CI runs `typecheck`, `lint`, `build` and `test` on every PR, on the self-hosted runner. A PR needs green CI. There is no local check to run before opening it.
+CI runs `typecheck`, `lint`, `build` and `test` on every PR, on the self-hosted runners. A PR needs green CI. There is no local check to run before opening it.
 
 Local environment: `cp .env.example .env`, then `make up`. The game opens at http://localhost. See the [README](./README.md) for details.
 ## Writing

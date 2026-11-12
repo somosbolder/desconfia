@@ -4,10 +4,15 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
+# A new push or edit cancels the run still going for the same pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
     if: github.event.pull_request.draft == false
-    runs-on: [self-hosted, linux, desconfia]
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

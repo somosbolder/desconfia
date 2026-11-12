@@ -18,7 +18,12 @@ function loadLevelFloors(levelId: string): unknown[] {
 
 type RawFloor = {
   terminal: string;
-  rubric: { name: string; challengeQuarters?: number; repairQuarters: number };
+  rubric: {
+    name: string;
+    description: string;
+    challengeQuarters?: number;
+    repairQuarters: number;
+  };
   poweredOffLines?: string[];
   carryingPortalLines?: string[];
   lockedPortalLines?: string[];
@@ -82,7 +87,7 @@ type TiledObject = {
   properties?: { name: string; value: unknown }[];
 };
 
-/** The mark of a charger or battery. A charger with none holds the socket. */
+/** The mark of a charger or battery. A charger with none holds the fixed terminal. */
 function optionalMark(obj: TiledObject): string | undefined {
   const mark = obj.properties?.find((p) => p.name === "mark")?.value;
   return typeof mark === "string" && mark !== "" ? mark : undefined;
@@ -277,11 +282,18 @@ describe("floor content", () => {
         r.repairQuarters,
       ]),
     ).toEqual([
-      [0, "Adequação da tarefa", 2, 2],
-      [1, "Brief da tarefa", 2, 3],
-      [2, "Avaliação da resposta", 2, 5],
-      [3, "Decisão e justificativa", 0, 4],
+      [0, "Pedido à IA", 2, 2],
+      [1, "Uso das fontes", 2, 3],
+      [2, "Conferência da resposta", 2, 5],
+      [3, "Decisão final", 0, 4],
     ]);
+  });
+
+  it("explains every level_01 rubric in one line", () => {
+    for (const raw of loadLevelFloors("level_01")) {
+      const { description } = floorRubric(parseFloorOk(raw));
+      expect(description).toMatch(/^[^\n]+\.$/);
+    }
   });
 
   it("scores a challenge only on a floor with variants", () => {

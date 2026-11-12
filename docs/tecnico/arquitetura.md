@@ -54,38 +54,151 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, em três runners registrados só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+
+Os três runners têm a mesma label, e o GitHub manda cada job para o primeiro que estiver livre. Cada runner roda um job por vez, então a VPS roda até três jobs ao mesmo tempo. O segundo e o terceiro runner existem para que jobs curtos, como Branch policy e Docs policy, não esperem atrás de CI e CD.
+
+| Runner | Pasta | Serviço |
+|---|---|---|
+| `contabo-desconfia` | `/home/desconfia-runner/actions-runner` | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
+| `contabo-desconfia-2` | `/home/desconfia-runner/actions-runner-2` | `actions.runner.bolder42-desconfia.contabo-desconfia-2.service` |
+| `contabo-desconfia-3` | `/home/desconfia-runner/actions-runner-3` | `actions.runner.bolder42-desconfia.contabo-desconfia-3.service` |
+
+O que os três dividem:
 
 | Item | Valor |
 |---|---|
-| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-desconfia`, com a label `desconfia` |
+| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura, com 4 vCPU e 7,8 GB de memória |
 | Usuário | `desconfia-runner`, sem sudo |
-| Pasta | `/home/desconfia-runner/actions-runner` |
-| Serviço | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
 | Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
-| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1002.slice` |
+| Limites dos runners | 3 núcleos e 3 GB de memória no `desconfia-runners.slice`, somados para os três |
+| Limites dos containers | 3 núcleos e 2 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
+| Prioridade de CPU | `CPUWeight=50` no `desconfia.slice` e no `user.slice`, contra 100 do `system.slice` |
 
-O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
+Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. Pelo hífen no nome, o systemd o põe dentro do `desconfia.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
 
-Para ver o estado e os logs do runner, como root na VPS:
+Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
+
+Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite.
+
+Os tetos de memória foram ajustados para caber juntos na VPS:
 
 ```bash
-systemctl status actions.runner.bolder42-desconfia.contabo-desconfia.service
-journalctl -u actions.runner.bolder42-desconfia.contabo-desconfia.service -f
+systemctl set-property desconfia-runners.slice MemoryMax=3G
+systemctl set-property user-1002.slice MemoryMax=2G
 ```
 
-Para reiniciar o runner:
+Somados, os tetos ficam em 5 GB. Sobram cerca de 2,8 GB para o Coolify e para a produção. Os dois slices mantêm `CPUQuota=300%`.
+
+Um build pesado pode estourar o teto de memória do slice. Nesse caso o job falha, e a produção continua no ar. A seção [Supervisão](#supervisão) mostra como confirmar.
+
+O systemd só compara o peso de CPU entre slices do mesmo nível. No topo ficam o `system.slice`, o `user.slice` e o `desconfia.slice`. Por isso a prioridade foi ajustada nos slices do topo:
 
 ```bash
-systemctl restart actions.runner.bolder42-desconfia.contabo-desconfia.service
+systemctl set-property desconfia.slice CPUWeight=50
+systemctl set-property user.slice CPUWeight=50
 ```
 
-Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
+Com a CPU cheia, o `system.slice` fica com cerca de metade da CPU. Nele rodam a produção, o Coolify e o Docker do sistema. O CI divide a outra metade. O `desconfia-runners.slice` e o `user-1002.slice` também têm `CPUWeight=50`, mas esse peso só conta contra slices do mesmo nível e não muda a divisão com a produção.
+
+As sessões SSH de root também ficam no `user.slice`. Quando o CI estiver pesado, elas perdem prioridade e podem ficar lentas.
+
+O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema. Os três runners usam o mesmo daemon.
+
+Os comandos abaixo rodam como root na VPS. O padrão `actions.runner.bolder42-desconfia.*` pega os três serviços.
+
+Para ver o estado dos três runners e do slice:
+
+```bash
+systemctl status 'actions.runner.bolder42-desconfia.*'
+systemctl status desconfia-runners.slice
+```
+
+Para acompanhar os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*' -f
+```
+
+Para reiniciar os três runners:
+
+```bash
+systemctl restart 'actions.runner.bolder42-desconfia.*'
+```
+
+Para ver ou reiniciar um runner só, troque o padrão pelo nome do serviço na tabela.
+
+Se um job falhar ao falar com o Docker, reinicie o Docker rootless. O reinício derruba os jobs que estiverem rodando nos três runners:
 
 ```bash
 systemctl --user -M desconfia-runner@ restart docker.service
 ```
+
+### Supervisão
+
+Para ver os jobs que esperam runner:
+
+```bash
+gh run list --status queued
+```
+
+Para ver o uso de CPU e memória por slice, como root na VPS:
+
+```bash
+systemd-cgtop -d 3
+```
+
+O `systemd-cgtop` aceita no máximo um caminho. Sem argumento, ele mostra todos os slices, e os do CI aparecem como `desconfia.slice` e `user.slice`.
+
+Para saber se o kernel matou algum processo por falta de memória, confira o contador `oom_kill` de cada slice. Um valor acima de zero indica que um job bateu no teto:
+
+```bash
+grep oom_kill /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
+grep oom_kill /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
+```
+
+Antes de mudar um teto de memória, olhe o `anon` do slice durante um build. O número do `systemd-cgtop` inclui o cache de arquivos, que o kernel libera antes de matar um processo. O `anon` é a memória que os processos usam de fato:
+
+```bash
+grep -E '^(anon|file) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.stat
+grep -E '^(anon|file) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.stat
+```
+
+Medição de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. Os containers do `user-1002.slice` usaram só 353 MB de `anon`.
+
+Para mudar um teto:
+
+```bash
+systemctl set-property <slice> MemoryMax=<valor>
+```
+
+Para ver os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*'
+```
+
+### Fila de jobs
+
+Os workflows usam `concurrency` para não acumular runs velhos na fila e para nunca rodar dois deploys do mesmo ambiente ao mesmo tempo, mesmo com três runners livres.
+
+| Workflow | Grupo | Comportamento |
+|---|---|---|
+| CI, Docs policy e Branch policy | Um por workflow e por PR | Um push novo ou uma edição do PR cancela o run anterior do mesmo PR |
+| CD Staging | Um só para o workflow | O deploy em andamento termina. Dos runs que esperam, só o mais recente fica na fila |
+| CD Production | Um só para o workflow | Igual ao CD Staging |
+
+No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit antigo nunca é publicado na homologação depois de um commit novo. Para publicar um commit específico, rode o workflow de novo na aba Actions depois que a fila esvaziar.
+
+### Trocar de runner
+
+O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para os runners da VPS.
+
+O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar aos runners da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
+
+Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto os runners da VPS estiverem fora do ar.
+
+Nenhum passo dos workflows depende dos runners da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
 
 ## O que a importação traz e o que fica de fora
 
@@ -140,15 +253,15 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
 - **Arte do terminal no mapa:** a propriedade `texture` do `PlaceholderInstance` define o sprite do terminal. As propriedades `alpha`, `scale` e `yOffset` ajustam o desenho. Sem `texture`, o jogo usa a textura de chave `<id>_ph`. Se a textura não foi carregada, o console mostra um aviso. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
 - **Terminal empurrável:** com a propriedade `pushable`, o `PlaceholderInstance` vira um item que a Marli empurra com a tecla E. O ponto do Tiled marca onde a base do item fica no chão. A propriedade `bodyWidth` dá a largura da colisão em pixels da arte. O PH_2 usa `bodyWidth` 32, a largura do quiosque dentro do frame de 86px
-- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Maria dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Maria entrega a missão. O terminal dele liga quando a missão começa. O `rubric` traz o nome da dimensão da rubrica que o andar pontua e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala e se cada variante tem o seu interruptor, carregador ou bateria no mapa
-- **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. Sem a propriedade `scale`, esses objetos usam a escala do mapa
+- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Maria dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Maria entrega a missão. O terminal dele liga quando a missão começa. O `rubric` traz o nome da dimensão da rubrica que o andar pontua, a `description` com o que o andar avalia em uma linha de linguagem comum e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala e se cada variante tem o seu interruptor, carregador ou bateria no mapa
+- **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. O `Charger` sem `mark` é o carregador do terminal fixo do andar, que é posto em cima dele ao carregar a fase. Num andar sem baterias, como os andares 1 e 4, esse carregador é desenhado com `charger_base_off` e troca para `charger_base_on` quando o terminal liga. Sem a propriedade `scale`, esses objetos usam a escala do mapa
 - **Encaixe no carregador:** o terminal empurrável solto a menos de 150px de um carregador conta como tentativa. No carregador certo, o terminal encaixa, a base troca para `charger_base_on` e o terminal liga. No errado, a tela treme, o andar conta um erro e o terminal continua solto. Solto longe dos carregadores, nada acontece. Antes de a Maria entregar a missão do andar, os interruptores e os carregadores não respondem. Enquanto a Marli segura o terminal, uma seta animada `arrow_indicator` pisca sobre cada carregador com marca, mesmo antes de a Maria entregar a missão. A seta some quando ela solta o terminal
-- **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. O objeto `Charger` sem `mark` é o carregador com encaixe, desenhado com `charger_base_battery_off`. O terminal fixo do andar é posto em cima dele ao carregar a fase. O encaixe fica 27px à direita do ponto do carregador, com a base 6px acima dele, em pixels da arte
+- **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. Num andar com baterias, o `Charger` sem `mark` tem o encaixe e é desenhado com `charger_base_battery_off`. O encaixe fica 27px à direita do ponto do carregador, com a base 4px acima dele, em pixels da arte
 - **Inserir a bateria:** a tecla E pega a bateria, e a tecla E de novo a solta. A bateria solta com os pés da Marli a menos de 150px do encaixe conta como tentativa. Na bateria errada, a tela treme, o andar conta um erro e a bateria salta para a direita. Na certa, ela fica presa no encaixe, a base troca para `charger_base_battery_on` e o terminal liga. Solta longe do encaixe, a bateria só cai. Com a bateria nas mãos, os portais recusam a Marli e a Maria pede para soltá-la. Antes de a Maria entregar a missão do andar, o encaixe não responde
 - **Maria nos hologramas:** a Maria é o objeto `Npc` do Tiled, com o `NPC1` do `npcs.json`. O `MariaGuideSystem`, em `front/src/game/systems/MariaGuideSystem.ts`, escolhe onde ela fica e o que ela diz a partir do JSON do andar. Cada ponto onde ela aparece é um objeto `HologramSpot` com a propriedade `placeholder_id` do terminal do andar. A propriedade `step` vale `puzzle` para o ponto da apresentação e do desafio, ou `repair` para o ponto do reparo. Num andar com carregadores, cada ponto `repair` tem a propriedade `charger` com o nome do carregador ao lado dele. Quando o terminal liga, a Maria some do ponto do desafio e aparece no ponto do reparo. Num andar sem desafio, ela troca de ponto ao fim da fala que entrega a missão. Enquanto troca de ponto, ela não responde. Depois do reparo, ela fica no ponto do reparo até a Marli sair do portal no andar de cima. Quando a animação de aparecer termina com a Maria na tela, ela entrega a missão sozinha, mesmo com a Marli longe. Fora da tela, ela espera a Marli chegar perto. Quando a fase abre com o círculo, vindo do escritório, a Maria fica escondida até o círculo abrir e então aparece no ponto do andar 1. O atalho de teste não tem círculo, e ela já começa no ponto
 - **Falas da Marli:** no Arquivo Interno, a Marli fala só dentro das conversas com a Maria. Num JSON de andar ou no `npcs.json`, a fala que começa com `Marli: ` é dela, e o balão aponta para a Marli nessa fala. No `npcs.json`, as falas sem nome são da Maria. As falas da Marli ficam nas listas que a Maria diz uma vez: o `intro` e o `outro` do `npcs.json`, o `solvedClues` das variantes e o `clues` do andar 4. Também ficam no `repairSolvedClues`, a conversa que fecha o andar. O `clues` dos andares com desafio e o `repairClues` se repetem a cada conversa, então não levam fala da Marli. O nome dela fica em `PLAYER_NAME`, em `front/src/game/utils/DialogueSpeaker.ts`, e é o mesmo do `speakers.player` do `chat.json`. O `npm test` confere que toda fala do Arquivo Interno começa com `Maria: ` ou `Marli: `
 - **Animações de sumir e aparecer:** a folha `front/public/assets/npcs/maria/maria-appear.png`, com frames de 61x46px, toca uma vez quando a Maria aparece num ponto novo. Ao sair de um ponto, a mesma folha toca de trás para frente. A animação de sumir termina inteira no ponto antigo antes de a de aparecer começar no novo. O tamanho e a velocidade ficam em `NPC_ASSETS` e `NPC_ANIMS`, em `front/src/game/objects/NpcConfig.ts`. Sem o arquivo, ela pula direto para o ponto novo
-- **Fim da fase:** quando a última missão termina e o painel do último reparo fecha, a Maria fala o `outro` sozinha. Ao fim da fala, ou com ESC, abre o painel de resultado em `front/src/ui/levelResult/`. Ele mostra as estrelas inteiras ganhas, de um total de 5, e cada dimensão da rubrica em pontos. O painel não tem botão de fechar e ignora ESC. O botão Retornar para o escritório fecha o círculo sobre a cena e carrega o escritório, como o computador faz com a fase. As missões do HUD voltam vazias a cada fase carregada
+- **Fim da fase:** quando a última missão termina e o painel do último reparo fecha, a Maria fala o `outro` sozinha. Ao fim da fala, ou com ESC, abre o painel de resultado em `front/src/ui/levelResult/`. O título anuncia que a fase foi concluída. O painel mostra os pontos de um total de 100 e as estrelas em quartos, de um total de 5. Cada dimensão da rubrica mostra os pontos, a `description` do andar e quantos erros teve, com os pontos que eles custaram. Uma linha explica que cada erro desconta 5 pontos e que cada desafio e cada terminal concluídos valem pelo menos 5. O painel não tem botão de fechar e ignora ESC. O botão Retornar para o escritório fecha o círculo sobre a cena e carrega o escritório, como o computador faz com a fase. As missões do HUD voltam vazias a cada fase carregada
 - **Atalho de teste:** fora de produção, `/game?andar=4` abre direto o Arquivo Interno, dá os andares abaixo do 4 como feitos sem erro e põe a Marli e a Maria no andar 4. Vale para qualquer andar a partir do 1. Com `/game?andar=1`, nenhum andar conta como feito e a Marli começa no ponto inicial do Arquivo Interno, sem passar pelo escritório. Com `/game?andar=5`, os quatro andares contam como feitos, e a fase abre direto na despedida da Maria e no painel de resultado. O código está em `front/src/game/data/devStart.ts`. Os andares pulados enviam ao PostHog os mesmos eventos de um andar jogado
 - **Participante de entrevista:** `/game?participante=P03` identifica a pessoa no PostHog como `P03`. Os eventos e a gravação da sessão ficam ligados a esse id. Só vale um id pseudônimo de até 32 letras, números, `_` ou `-`. Um e-mail ou um nome completo é ignorado. Quando o navegador já tem outra pessoa, o PostHog é reiniciado antes, e o participante começa com um id e uma sessão novos. O código está em `front/src/lib/posthog/participant.ts`
 - **Gancho de teste:** fora de produção, a cena `Game` instala `window.__desconfiaTest` para os testes no navegador. O `placeMarli` põe a Marli ao lado do objeto do Tiled com o nome pedido, como `Computer`, `PH_1`, `SW_2` ou `HS_1_P`, e espera ela pisar no chão. O `challengeAnswer` devolve o nome do interruptor, carregador ou bateria certo do andar. O `solveChallenge` resolve o desafio do andar sem erro, pelo mesmo caminho de quem joga, e espera o terminal ligar. Os tipos e as contas que não dependem do Phaser estão em `front/src/game/data/testApi.ts`

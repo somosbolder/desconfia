@@ -81,15 +81,19 @@ Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo,
 
 ## Verificações do CI
 
-O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, no runner self-hosted descrito em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
+O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, nos runners self-hosted descritos em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
 
 Dois checks rodam junto. O `Branch policy` confere o nome da branch e a base do PR. O `Docs policy` falha quando o PR muda código sem mudar a documentação, como explica a seção [Documentação no PR](./docs/CONTRIBUTING.md#documentação-no-pr) do CONTRIBUTING.
+
+Um push novo no PR cancela os checks que ainda rodam para o push anterior. Para mandar os jobs a outro runner, veja [Trocar de runner](./docs/tecnico/arquitetura.md#trocar-de-runner).
 
 O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push falha se algum deles falhar.
 
 ## Deploy
 
 Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e disparam o deploy no Coolify por webhook. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+
+Cada CD roda um deploy por vez. O deploy em andamento nunca é interrompido, e só o run mais recente espera na fila. A regra completa está em [Fila de jobs](./docs/tecnico/arquitetura.md#fila-de-jobs).
 
 ### Homologação
 

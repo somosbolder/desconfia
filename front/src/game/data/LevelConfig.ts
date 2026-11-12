@@ -18,6 +18,8 @@ export interface LevelDefinition {
   title: string;
   maxStars: number;
   initialGrayscale: number;
+  /** Ambient light of the level. Without it, the Game scene's default. */
+  ambientColor?: number;
   activeMissions: string[];
   map: {
     key: string;
@@ -136,6 +138,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     title: "Fase 2",
     maxStars: 2,
     initialGrayscale: 0.82,
+    // Darker than the default, so the red siren beams stand out.
+    ambientColor: 0x6e6e6e,
     activeMissions: [
       "fase_2_andar_1",
       "fase_2_andar_2",

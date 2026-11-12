@@ -1,0 +1,142 @@
+import type * as Phaser from "phaser";
+import {
+  LIGHT_DEFAULTS,
+  LIGHT_TYPE,
+  parseMapLights,
+  SIREN_DEFAULTS,
+  SIREN_TYPE,
+} from "./mapLights";
+
+const SCALE = 6;
+
+function tiledObject(
+  overrides: Partial<Phaser.Types.Tilemaps.TiledObject>,
+): Phaser.Types.Tilemaps.TiledObject {
+  return {
+    id: 1,
+    name: "Lamp",
+    type: LIGHT_TYPE,
+    x: 160,
+    y: 32,
+    width: 0,
+    height: 0,
+    ...overrides,
+  };
+}
+
+function degrees(value: number) {
+  return (value * Math.PI) / 180;
+}
+
+function parse(...objects: Phaser.Types.Tilemaps.TiledObject[]) {
+  return parseMapLights({ Lights: { objects } }, SCALE);
+}
+
+describe("parseMapLights", () => {
+  it("places a point light at its point, with the defaults", () => {
+    expect(parse(tiledObject({})).lights).toEqual([
+      {
+        name: "Lamp",
+        x: 160 * SCALE,
+        y: 32 * SCALE,
+        color: LIGHT_DEFAULTS.color,
+        radius: LIGHT_DEFAULTS.radius * SCALE,
+        intensity: LIGHT_DEFAULTS.intensity,
+      },
+    ]);
+  });
+
+  it("places a rectangle light at its center", () => {
+    const [spot] = parse(tiledObject({ width: 16, height: 16 })).lights;
+    expect(spot.x).toBe(168 * SCALE);
+    expect(spot.y).toBe(40 * SCALE);
+  });
+
+  it("places a tile object light at its center, from its bottom corner", () => {
+    const [spot] = parse(
+      tiledObject({ gid: 329, width: 16, height: 16 }),
+    ).lights;
+    expect(spot.x).toBe(168 * SCALE);
+    expect(spot.y).toBe(24 * SCALE);
+  });
+
+  it("reads the optional light properties", () => {
+    const [spot] = parse(
+      tiledObject({
+        properties: [
+          { name: "color", type: "color", value: "#ff00ff00" },
+          { name: "radius", type: "float", value: 40 },
+          { name: "intensity", type: "float", value: 1.5 },
+        ],
+      }),
+    ).lights;
+    expect(spot).toMatchObject({
+      color: 0x00ff00,
+      radius: 40 * SCALE,
+      intensity: 1.5,
+    });
+  });
+
+  it("reads a siren with its own defaults", () => {
+    const { lights, sirens } = parse(tiledObject({ type: SIREN_TYPE }));
+    expect(lights).toEqual([]);
+    expect(sirens).toEqual([
+      {
+        name: "Lamp",
+        x: 160 * SCALE,
+        y: 32 * SCALE,
+        color: SIREN_DEFAULTS.color,
+        radius: SIREN_DEFAULTS.radius * SCALE,
+        intensity: SIREN_DEFAULTS.intensity,
+        turnsPerSecond: SIREN_DEFAULTS.turnsPerSecond,
+        innerAngle: degrees(SIREN_DEFAULTS.beamAngle),
+        outerAngle: degrees(SIREN_DEFAULTS.beamAngle + SIREN_DEFAULTS.beamFade),
+      },
+    ]);
+  });
+
+  it("reads the turn speed of a siren", () => {
+    const [siren] = parse(
+      tiledObject({
+        type: SIREN_TYPE,
+        properties: [{ name: "turnsPerSecond", type: "float", value: -1 }],
+      }),
+    ).sirens;
+    expect(siren.turnsPerSecond).toBe(-1);
+  });
+
+  it("reads how wide the siren beams open", () => {
+    const [siren] = parse(
+      tiledObject({
+        type: SIREN_TYPE,
+        properties: [
+          { name: "beamAngle", type: "float", value: 40 },
+          { name: "beamFade", type: "float", value: 10 },
+        ],
+      }),
+    ).sirens;
+    expect(siren.innerAngle).toBeCloseTo(degrees(40));
+    expect(siren.outerAngle).toBeCloseTo(degrees(50));
+  });
+
+  it("keeps each siren beam within half a turn", () => {
+    const [siren] = parse(
+      tiledObject({
+        type: SIREN_TYPE,
+        properties: [
+          { name: "beamAngle", type: "float", value: 170 },
+          { name: "beamFade", type: "float", value: 30 },
+        ],
+      }),
+    ).sirens;
+    expect(siren.innerAngle).toBeCloseTo(degrees(170));
+    expect(siren.outerAngle).toBeCloseTo(degrees(180));
+  });
+
+  it("skips objects of other types", () => {
+    expect(parse(tiledObject({ type: "LevelTransition" }))).toEqual({
+      lights: [],
+      sirens: [],
+    });
+  });
+});

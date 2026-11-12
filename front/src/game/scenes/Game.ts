@@ -95,6 +95,7 @@ import {
   parseMapBadges,
   parseMapImages,
 } from "../systems/mapImages";
+import { createMapLights, parseMapLights } from "../systems/mapLights";
 import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
@@ -124,6 +125,9 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
+
+/** Light every object gets when its level sets no `ambientColor`. */
+const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
@@ -927,6 +931,12 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    if (mapData) {
+      createMapLights(
+        this,
+        parseMapLights(mapData.objectLayers, this.mapScale),
+      );
+    }
     this.applyDevStartFloor();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
     this.scheduleBriefing();
@@ -1151,7 +1161,9 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.renderer.type !== WEBGL) return;
 
     this.lights.enable();
-    this.lights.setAmbientColor(0xd9d9d9);
+    this.lights.setAmbientColor(
+      this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR,
+    );
 
     this.children.list.forEach((obj) => {
       const lightingObj = obj as unknown as {

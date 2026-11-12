@@ -1,5 +1,4 @@
 import type * as Phaser from "phaser";
-import posthog from "posthog-js";
 
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
@@ -178,11 +177,6 @@ export class MariaGuideSystem {
     const lines = puzzle.lines(stage, this.news, intro);
     if (lines.length === 0) return;
 
-    posthog.capture("npc_interacted", {
-      npc_id: this.npc.getName(),
-      mission_id: puzzle.missionId,
-      quest_status: stage,
-    });
     puzzle.trackClueOpened(this.spot?.name ?? this.npc.getName());
 
     this.scene.events.emit(

@@ -101,12 +101,14 @@ front/src/
 ### Analytics
 
 - DesconfIA has no back end. Game events go straight from the browser to PostHog.
-- Send game events with `posthog.capture`, under the `GameEventType` name, through `AnalyticsSystem` where a scene has one.
+- Send game events through `analytics` in `game/systems/AnalyticsSystem.ts`, the only place that calls `posthog.capture`. The tracking plan is in `docs/produto/primeira-fase.md`, section Instrumentação.
+- Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.
+- Leave to PostHog what it records on its own: sessions, page views, clicks on the React panels (`autocapture`), errors and web vitals.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
-- Session replay records the game canvas at 4 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
+- Session replay records the game canvas at 15 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
 - `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
-- `floor_puzzle.completed` and `repair.completed` carry `duration_ms`. It counts from the first talk with Maria on the floor and from the first time the terminal opens.
+- `progression_complete` carries `duration_ms`. For a floor puzzle it counts from the first talk with Maria or the first try, and for a repair from the first time the terminal opens.
 
 ### Testing
 
@@ -129,8 +131,10 @@ front/src/
 
 ### Adding a New Game Event
 
-1. Add the event to `GameEventType` in `front/src/game/types/AnalyticsTypes.ts`
-2. Send it with `AnalyticsSystem.track`, or `posthog.capture` where no `AnalyticsSystem` exists
+1. Check first whether a progression event with a new `step` covers it
+2. Add the event to `GameEventType` and its properties type to `front/src/game/types/AnalyticsTypes.ts`. Name it `object_action`, in snake_case with a present-tense verb
+3. Add a function for it to `analytics` in `front/src/game/systems/AnalyticsSystem.ts`
+4. Add it to the tracking plan in `docs/produto/primeira-fase.md`
 
 ## Implementing from Figma (MCP)
 

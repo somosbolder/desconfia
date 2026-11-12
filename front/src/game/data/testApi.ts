@@ -44,7 +44,7 @@ interface TiledTargetObject {
   gid?: number;
 }
 
-/** How far left of the target Marli lands, like a portal drops her. */
+/** How far left of the target Marli lands. */
 export const STAND_OFFSET_X = 40;
 /** How high above the target's base Marli appears, so she falls onto it. */
 export const STAND_LIFT = 130;

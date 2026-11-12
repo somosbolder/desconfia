@@ -7,9 +7,10 @@ import type { FloorContent, FloorVariant } from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
-import { GameEventType } from "../types/AnalyticsTypes";
+import type { ProgressionWhere } from "../types/AnalyticsTypes";
 import { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
+import { analytics } from "./AnalyticsSystem";
 import {
   batteryFitScale,
   batterySlot,
@@ -72,13 +73,8 @@ export interface FloorPuzzleHooks {
   completeFloor(floorIndex: number): void;
   completeRepair(floorIndex: number, wrongValidations: number): void;
   shake(): void;
-  track(
-    type:
-      | GameEventType.CLUE_OPENED
-      | GameEventType.FLOOR_PUZZLE_ATTEMPTED
-      | GameEventType.FLOOR_PUZZLE_COMPLETED,
-    properties: Record<string, string | number | boolean>,
-  ): void;
+  /** The level the floor belongs to, for the analytics events. */
+  levelId: string;
 }
 
 interface SwitchEntry {
@@ -746,12 +742,31 @@ export class FloorPuzzleSystem {
   /** Counts a talk with Maria on this floor. */
   trackClueOpened(clueId: string) {
     this.cluesOpened += 1;
-    this.startedAt ??= Date.now();
-    this.hooks.track(GameEventType.CLUE_OPENED, {
+    this.markStarted();
+    analytics.clueOpen({
+      level_id: this.hooks.levelId,
       floor: this.content.floor,
       clue_id: clueId,
-      times_opened: this.cluesOpened,
+      open_count: this.cluesOpened,
     });
+  }
+
+  private get progressionWhere(): ProgressionWhere {
+    return {
+      level_id: this.hooks.levelId,
+      step: "puzzle",
+      floor: this.content.floor,
+    };
+  }
+
+  /**
+   * The floor starts at the first talk with Maria, or at the first try
+   * when the player skips her.
+   */
+  private markStarted() {
+    if (this.startedAt !== null) return;
+    this.startedAt = Date.now();
+    analytics.start(this.progressionWhere);
   }
 
   private say(lines: string[], position: { x: number; y: number }) {
@@ -781,10 +796,10 @@ export class FloorPuzzleSystem {
    */
   private recordAttempt(correct: boolean) {
     this.attempts += 1;
-    this.hooks.track(GameEventType.FLOOR_PUZZLE_ATTEMPTED, {
-      floor: this.content.floor,
+    this.markStarted();
+    analytics.attempt(this.progressionWhere, {
       attempt: this.attempts,
-      correct,
+      is_correct: correct,
     });
     if (correct) return;
 
@@ -834,10 +849,9 @@ export class FloorPuzzleSystem {
     AudioManager.playSfx("sfx.puzzle.success");
 
     this.hooks.completeFloor(this.floorIndex);
-    this.hooks.track(GameEventType.FLOOR_PUZZLE_COMPLETED, {
-      floor: this.content.floor,
-      attempts: this.attempts,
-      errors: this.errors,
+    analytics.complete(this.progressionWhere, {
+      attempt_count: this.attempts,
+      error_count: this.errors,
       ...(this.startedAt !== null && {
         duration_ms: Date.now() - this.startedAt,
       }),

@@ -6,7 +6,7 @@
 >
 > **Status na origem:** pronto para aprovação de produto (Ana), com riscos não testados registrados.
 >
-> **Atualização de 25/09:** a [narrativa da Marli](../design/narrativa.md) substituiu a persona Rafael e o cenário "Quality Gate" de comunicação executiva descritos abaixo. Continuam valendo o resultado de aprendizagem, a rubrica e o escopo. O fluxo do jogador e os eventos de instrumentação desta página são do cenário antigo e serão refeitos na [#43](https://github.com/bolder42/desconfia/issues/43) e na [#35](https://github.com/bolder42/desconfia/issues/35).
+> **Atualização de 25/09:** a [narrativa da Marli](../design/narrativa.md) substituiu a persona Rafael e o cenário "Quality Gate" de comunicação executiva descritos abaixo. Continuam valendo o resultado de aprendizagem, a rubrica e o escopo. O fluxo do jogador desta página é do cenário antigo e será refeito na [#43](https://github.com/bolder42/desconfia/issues/43). A seção [Instrumentação](#instrumentação) foi refeita na [#35](https://github.com/bolder42/desconfia/issues/35) e descreve os eventos que o jogo envia hoje.
 >
 > Este briefing é mais recente que o [PRD de escopo](./prd-escopo.md) e prevalece onde os dois divergem: **uma fase só** (não 2 ou 3), **sem login obrigatório** e **sem leaderboard** no MVP.
 
@@ -69,18 +69,61 @@ O feedback explica o erro, mostra o sinal que dava para ter observado e permite 
 
 ## Instrumentação
 
-| Evento | O que comprova |
-|---|---|
-| `phase_started` | Início da fase |
-| `delegability_decided` | Decisão sobre uso de IA |
-| `brief_submitted` | Brief enviado e campos preenchidos |
-| `issue_flagged` | Tipo de falha e ordem de identificação |
-| `justification_submitted` | Decisão e evidência selecionadas |
-| `feedback_viewed` | Feedback consultado |
-| `retry_started` | Nova tentativa após erro |
-| `phase_completed` | Pontuação, tentativas e tempo total |
+> Refeita na [#35](https://github.com/bolder42/desconfia/issues/35), em 05/11/2026. Não vem do briefing da #27.
 
-Não registrar texto livre do usuário nem informação corporativa. Só ações e resultados.
+Os eventos vão do navegador direto ao PostHog. O código fica em `front/src/game/systems/AnalyticsSystem.ts`, que é o único lugar que chama `posthog.capture`.
+
+### O que o PostHog registra sozinho
+
+| Recurso | O que mostra |
+|---|---|
+| Session replay | A partida inteira: os painéis em React e o canvas do Phaser, a 15 quadros por segundo. Os campos de texto ficam mascarados |
+| Autocapture | Os cliques nos painéis em React, como evento `$autocapture`. Não enxerga o canvas |
+| Sessão e page view | Início, duração e fim da sessão, sem evento nosso |
+| Error Tracking | Erros de JS não tratados e falhas ao carregar o jogo, como `$exception` |
+| Web vitals | Tempo de carregamento da página |
+
+### Eventos do jogo
+
+Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verbo no presente. O que varia vai numa propriedade, nunca no nome. A progressão segue o modelo de jogos: cada etapa tem um início, tentativas e uma conclusão.
+
+| Evento | Quando dispara | Propriedades |
+|---|---|---|
+| `progression_start` | Uma etapa começa. O nível começa ao carregar o mapa do Arquivo Interno. O puzzle do andar começa na primeira conversa com a Maria ou na primeira tentativa. O reparo começa na primeira vez que o terminal abre | `level_id`, `step`, `floor` |
+| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo) |
+| `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating` |
+| `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
+| `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
+
+### Propriedades
+
+| Propriedade | Valores |
+|---|---|
+| `level_id` | `level_01` na Fase 1. O escritório não é etapa e não envia progressão |
+| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision` |
+| `floor` | 1 a 4. Não existe quando `step` é `level` |
+| `attempt` | Número da tentativa naquela etapa, a partir de 1 |
+| `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |
+| `duration_ms` | Tempo da etapa, do `progression_start` ao `progression_complete` |
+| `decision` | Id da opção escolhida, nunca texto livre |
+| `environment` | `development`, `staging` ou `production`. O PostHog põe em todo evento |
+
+Nenhum evento leva texto digitado pelo jogador, nome ou e-mail. A pessoa é identificada pelo id pseudônimo de `/game?participante=P03` ou por um id anônimo.
+
+### Critério de sucesso da fase
+
+A conclusão e a aprendizagem são medidas em separado.
+
+- **Conclusão:** a pessoa chega ao `progression_complete` com `step = level`. O funil vai do `progression_start` do nível ao `progression_complete` do nível, passando pelo `progression_complete` de cada andar.
+- **Indício de aprendizagem:** tentativas e erros por reparo, e se a decisão do `supervision_submit` está certa. Esses números mostram onde a pessoa travou, mas não provam que ela aprendeu. A aprendizagem é medida no teste de compreensão da [#110](https://github.com/bolder42/desconfia/issues/110), não nos eventos.
+
+### Como achar uma sessão no replay
+
+Filtre as gravações pelo evento e pela propriedade. Exemplos:
+
+- `progression_attempt` com `step = supervision` e `is_correct = false`: quem errou a decisão do andar 4
+- `progression_start` com `step = level` sem `progression_complete` com `step = level`: quem desistiu no meio da fase
+- `clue_open` com `open_count` maior que 3: quem pediu muita ajuda à Maria
 
 ## Decisões e hipóteses
 

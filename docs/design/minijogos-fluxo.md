@@ -38,19 +38,9 @@ Se algum minijogo for cortado, o seguinte assume a posição dele na ordem.
 | O jogador pula a abertura | Vai direto para a chegada. A missão explicada pela Maria cobre o contexto mínimo |
 | O jogador sai do jogo no meio da fase | Ver [Decisões em aberto](./minijogos-blocos.md#decisões-em-aberto) |
 
-### Eventos sugeridos para a #35
+### Eventos
 
-| Evento | Quando |
-|---|---|
-| `phase_started` | Carregamento da fase |
-| `intro_skipped` | Abertura pulada |
-| `minigame_started` | Abertura de um minijogo, com o id |
-| `minigame_attempt` | Cada validação, com o id e se acertou |
-| `minigame_completed` | Acerto, com o id e o número de tentativas |
-| `minigame_closed` | Minijogo fechado sem acerto |
-| `phase_completed` | Chegada à tela de resultado, com o tempo total |
-
-O número de tentativas por minijogo é o dado mais próximo de uma medida de aprendizagem sem pontuação no jogo.
+Os eventos da fase saíram da #35 e estão em [Instrumentação](../produto/primeira-fase.md#instrumentação). O número de tentativas e de erros por etapa é o dado mais próximo de uma medida de aprendizagem.
 
 ## Loop comum
 

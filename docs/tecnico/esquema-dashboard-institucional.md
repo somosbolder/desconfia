@@ -158,9 +158,9 @@ As tabelas vÃªm das migrations do gameplate, aplicadas na mesma ordem. As mudanÃ
 | `event_name` | `game_event.type` |
 | `anonymous_player_id` | `game_event.userId` |
 | `session_id` | `game_event.sessionId` |
-| `institution_campaign_id` | `game_event.institutionSlug` + `game_event.groupSlug` |
+| `invite_link_id` | `game_event.institutionSlug` + `game_event.groupSlug` |
 | `institutions`, `institution_users` | `user` com `role = institution` |
-| `campaigns` | `invite_link` |
+| `invite_links` | `invite_link` |
 | `game_events` | `game_event` |
 
 ### Link de convite e grupo

@@ -6,6 +6,8 @@ import type { NpcConfig } from "../objects/Npc";
  */
 export interface IPlayerState {
   isInDialogue: boolean;
+  /** She walks up to an NPC before a talk, so her interactions wait. */
+  readonly isApproaching: boolean;
 }
 
 /**

@@ -1055,8 +1055,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.setPosition(x, y);
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;
     body?.reset(x, y);
-    // Maria opens her talk as soon as Marli comes near, which holds her in
-    // the air until the talk ends.
+    // Maria's talk waits for Marli to land, but a tutorial that opens as she
+    // falls holds her in the air until it closes.
     return this.waitForTest(
       () => body?.blocked.down === true || this.player.isInDialogue,
       `Marli did not land next to "${name}"`,
@@ -2070,7 +2070,9 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
+      // The walk up to Maria ignores E, so it hides the hints too.
       const isPanelOpen =
+        this.player.isApproaching ||
         this.isDialogueOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||

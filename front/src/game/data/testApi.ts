@@ -7,7 +7,7 @@
 export interface DesconfiaTestApi {
   /**
    * Puts Marli next to the Tiled object with this name and resolves once
-   * she stands on the ground, or once Maria's talk holds her. Rejects for
+   * she stands on the ground, or once a tutorial holds her. Rejects for
    * an unknown name, a spot next to a portal, while a panel or dialogue is
    * open, or when she has not landed after 3 s of game time.
    */

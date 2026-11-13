@@ -59,6 +59,7 @@ import {
 } from "../data/testApi";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
+import { Elevator } from "../objects/Elevator";
 import { IrisTransition } from "../objects/IrisTransition";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
@@ -281,6 +282,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.load.setPath("assets/");
     Player.preload(this);
     Npc.preload(this);
+    Elevator.preload(this);
     EffectsManager.preload(this);
 
     // Preload global SFX assets (footsteps, climb, jump, drag, etc.)
@@ -647,7 +649,7 @@ export class Game extends Scene implements GameDataAccessor {
       // get the player's pickup, the ground colliders and the E hint.
       this.createFloorPuzzles(Object.values(mapData.objectLayers));
 
-      this.createEntities(mapData);
+      this.createEntities(mapData, map.tileHeight);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
       // After the entities: Maria is the map's NPC, and the portals lock.
@@ -761,7 +763,7 @@ export class Game extends Scene implements GameDataAccessor {
             return portal.height;
           },
           get active() {
-            return portal.active;
+            return portal.active && !portal.busy;
           },
           interactionDistance: 130,
         })),
@@ -1109,11 +1111,10 @@ export class Game extends Scene implements GameDataAccessor {
         ? this.portals.find((portal) => portal.floor === floor)
         : undefined;
     if (arrival) {
-      // Same spot a portal drops the player at.
-      const x = arrival.x - 40;
-      this.player.setPosition(x, arrival.y);
+      // In front of the elevator, where a ride leaves the player.
+      this.player.setPosition(arrival.x, arrival.y);
       (this.player.body as Phaser.Physics.Arcade.Body | null)?.reset(
-        x,
+        arrival.x,
         arrival.y,
       );
     }
@@ -1205,6 +1206,7 @@ export class Game extends Scene implements GameDataAccessor {
   private createAnimations() {
     Player.createAnims(this);
     Npc.createAnims(this);
+    Elevator.createAnims(this);
 
     if (!this.anims.exists("star_anim")) {
       this.anims.create({
@@ -1219,14 +1221,19 @@ export class Game extends Scene implements GameDataAccessor {
     }
   }
 
-  private createEntities(mapData: MapData) {
+  private createEntities(mapData: MapData, tileHeight: number) {
     this.npcs = MapManager.createNpcs(
       this,
       mapData,
       this.contentData,
       this.mapScale,
     );
-    this.portals = MapManager.createPortals(this, mapData, this.mapScale);
+    this.portals = MapManager.createPortals(
+      this,
+      mapData,
+      this.mapScale,
+      tileHeight,
+    );
     this.levelTransitions = parseLevelTransitions(
       mapData.objectLayers,
       this.mapScale,
@@ -1498,10 +1505,11 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * A portal up stays shut while the floor it leaves has its terminal to
-   * repair. Portals find their floor in the Tiled `floor` property. Every
-   * portal also stays shut while the player carries a floor's battery, so
-   * the battery stays on its floor.
+   * A portal up stays shut, its light red, while the floor it leaves has its
+   * terminal to repair. Portals find their floor in the Tiled `floor`
+   * property. Every portal also stays shut while the player carries a
+   * floor's battery, so the battery stays on its floor. That one leaves the
+   * light alone.
    */
   private lockPortalsUntilRepair() {
     const puzzleOn = (floor: number | undefined) =>
@@ -1510,13 +1518,14 @@ export class Game extends Scene implements GameDataAccessor {
       this.floorPuzzles.some((puzzle) =>
         puzzle.ownsBattery(this.player.carriedItem),
       );
+    const isPowered = (from: Portal) =>
+      !portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
+        puzzleOn(floor)?.isRepaired(),
+      );
     for (const portal of this.portals) {
       portal.setLock({
-        isLocked: (from) =>
-          carriesBattery() ||
-          portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
-            puzzleOn(floor)?.isRepaired(),
-          ),
+        isPowered,
+        isLocked: (from) => carriesBattery() || !isPowered(from),
         onBlocked: (from) => {
           if (this.blockPortalWhileCarrying()) return;
           const lines = puzzleOn(from.floor)?.lockedPortalLines();
@@ -1854,7 +1863,10 @@ export class Game extends Scene implements GameDataAccessor {
       !this.isBadgeGalleryOpen &&
       this.levelEnding === "none"
     ) {
-      if (this.player) this.player.isInDialogue = false;
+      // A ride lets Marli go itself, once she steps out of the elevator.
+      if (this.player && !this.player.isRiding) {
+        this.player.isInDialogue = false;
+      }
     }
   }
 

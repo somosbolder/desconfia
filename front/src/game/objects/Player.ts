@@ -21,6 +21,8 @@ export class Player
   isHit: boolean = false;
   isInDialogue: boolean = false;
   isTutorialActive: boolean = false;
+  /** A portal ride plays Marli's animations, so her update leaves them alone. */
+  isRiding: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
 
@@ -52,7 +54,7 @@ export class Player
    * With `restart`, the anim starts over from its first frame even when it
    * is already playing.
    */
-  private playAnim(key: string, restart = false) {
+  playAnim(key: string, restart = false) {
     const changed = this.anims.currentAnim?.key !== key;
     this.anims.play(key, !restart);
     if (changed) this.setPhysicsBodyForVisualScale(this.scaleX);
@@ -779,6 +781,8 @@ export class Player
       body.setVelocity(0, 0);
       body.setAllowGravity(false);
     }
+
+    if (this.isRiding) return;
 
     if (
       this.anims.currentAnim?.key === PLAYER_ANIMS.BACK.key ||

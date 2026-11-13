@@ -846,8 +846,7 @@ export class FloorPuzzleSystem {
 
   private powerOn() {
     this.solved = true;
-    AudioManager.playSfx("sfx.puzzle.success");
-
+    // Scoring the floor plays the score or the star sound.
     this.hooks.completeFloor(this.floorIndex);
     analytics.complete(this.progressionWhere, {
       attempt_count: this.attempts,

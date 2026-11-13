@@ -545,8 +545,11 @@ export class Game extends Scene implements GameDataAccessor {
         const previousStars = Math.floor(lastTotalQuarters / 4);
         const currentStars = Math.floor(payload.totalQuarters / 4);
 
+        // A new star plays only its own sound. Other gains play the score one.
         if (currentStars > previousStars) {
           this.effects.playScoreFeedback(this.player.x, this.player.y);
+        } else if (payload.totalQuarters > lastTotalQuarters) {
+          AudioManager.playSfx("sfx.score.gained");
         }
         lastTotalQuarters = payload.totalQuarters;
 

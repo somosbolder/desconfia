@@ -3,7 +3,9 @@ import { canUseLighting, parseColor } from "../utils/lightUtils";
 import type { TiledProperty } from "../utils/TiledUtils";
 
 // Lights placed in Tiled. Each one is a point, a rectangle or a tile object,
-// and shines from its center. Every property is optional.
+// and shines from its center. Every property is optional. A light with a
+// `floor` only shines while the player is on that floor, so a map with many
+// floors keeps few lights on at once.
 
 /** Tiled object type of a round light that shines all around. */
 export const LIGHT_TYPE = "Light";
@@ -56,6 +58,8 @@ export interface LightSpot {
   color: number;
   radius: number;
   intensity: number;
+  /** Floor the light belongs to. Without it, the light is always on. */
+  floor?: number;
 }
 
 /** A siren from the tilemap, already scaled to world px. */
@@ -88,7 +92,10 @@ function numberProperty(
     : undefined;
 }
 
-/** Center, `color`, `radius` in map px and `intensity` of a light object. */
+/**
+ * Center, `color`, `radius` in map px, `intensity` and `floor` of a light
+ * object.
+ */
 function readLight(
   obj: Phaser.Types.Tilemaps.TiledObject,
   scale: number,
@@ -109,6 +116,7 @@ function readLight(
     color: rawColor === undefined ? defaults.color : parseColor(rawColor),
     radius: (numberProperty(properties, "radius") ?? defaults.radius) * scale,
     intensity: numberProperty(properties, "intensity") ?? defaults.intensity,
+    floor: numberProperty(properties, "floor"),
   };
 }
 
@@ -151,8 +159,15 @@ export function parseMapLights(
   return result;
 }
 
+/** The Phaser lights of one Tiled object, and the tween that turns them. */
+interface PlacedLight {
+  floor: number | undefined;
+  lights: Phaser.GameObjects.Light[];
+  turn?: Phaser.Tweens.Tween;
+}
+
 /** Two opposite beams that keep turning in the plane of the map. */
-function createSiren(scene: Phaser.Scene, spot: SirenSpot) {
+function createSiren(scene: Phaser.Scene, spot: SirenSpot): PlacedLight {
   const beams = BEAM_OFFSETS.map((offset) =>
     scene.lights.addConeLight(
       spot.x,
@@ -166,10 +181,10 @@ function createSiren(scene: Phaser.Scene, spot: SirenSpot) {
       spot.radius * LIGHT_HEIGHT_RATIO,
     ),
   );
-  if (spot.turnsPerSecond === 0) return;
+  if (spot.turnsPerSecond === 0) return { floor: spot.floor, lights: beams };
 
   const direction = Math.sign(spot.turnsPerSecond);
-  scene.tweens.addCounter({
+  const turn = scene.tweens.addCounter({
     from: 0,
     to: FULL_TURN,
     duration: MS_PER_SECOND / Math.abs(spot.turnsPerSecond),
@@ -181,26 +196,46 @@ function createSiren(scene: Phaser.Scene, spot: SirenSpot) {
       });
     },
   });
+  return { floor: spot.floor, lights: beams, turn };
 }
 
 /**
- * Adds the map's lights to the scene. Lights are WebGL only, so Canvas gets
- * none. Phaser drops the lights and the tweens when the scene shuts down.
+ * The map's lights in the scene. They all start on. Lights are WebGL only,
+ * so Canvas gets none. Phaser drops the lights and the tweens when the
+ * scene shuts down.
  */
-export function createMapLights(scene: Phaser.Scene, mapLights: MapLights) {
-  if (!canUseLighting(scene)) return;
+export class MapLightSet {
+  private placed: PlacedLight[] = [];
 
-  for (const spot of mapLights.lights) {
-    scene.lights.addLight(
-      spot.x,
-      spot.y,
-      spot.radius,
-      spot.color,
-      spot.intensity,
-      spot.radius * LIGHT_HEIGHT_RATIO,
-    );
+  constructor(scene: Phaser.Scene, mapLights: MapLights) {
+    if (!canUseLighting(scene)) return;
+
+    for (const spot of mapLights.lights) {
+      const light = scene.lights.addLight(
+        spot.x,
+        spot.y,
+        spot.radius,
+        spot.color,
+        spot.intensity,
+        spot.radius * LIGHT_HEIGHT_RATIO,
+      );
+      this.placed.push({ floor: spot.floor, lights: [light] });
+    }
+    for (const spot of mapLights.sirens) {
+      this.placed.push(createSiren(scene, spot));
+    }
   }
-  for (const spot of mapLights.sirens) {
-    createSiren(scene, spot);
+
+  /**
+   * Keeps on only the lights of the given floors, and the ones without a
+   * floor. The sirens of the other floors also stop turning.
+   */
+  showFloors(floors: number[]) {
+    for (const { floor, lights, turn } of this.placed) {
+      const on = floor === undefined || floors.includes(floor);
+      for (const light of lights) light.setVisible(on);
+      if (on) turn?.resume();
+      else turn?.pause();
+    }
   }
 }

@@ -95,7 +95,7 @@ import {
   parseMapBadges,
   parseMapImages,
 } from "../systems/mapImages";
-import { createMapLights, parseMapLights } from "../systems/mapLights";
+import { MapLightSet, parseMapLights } from "../systems/mapLights";
 import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
@@ -181,6 +181,8 @@ export class Game extends Scene implements GameDataAccessor {
   private floorPuzzles: FloorPuzzleSystem[] = [];
   /** Maria handing the floors out, or null when the map has no NPC. */
   private mariaGuide: MariaGuideSystem | null = null;
+  /** Lights placed in Tiled, or null when the level has no map. */
+  private mapLights: MapLightSet | null = null;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
@@ -931,13 +933,22 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
-    if (mapData) {
-      createMapLights(
-        this,
-        parseMapLights(mapData.objectLayers, this.mapScale),
-      );
-    }
+    this.mapLights = mapData
+      ? new MapLightSet(
+          this,
+          parseMapLights(mapData.objectLayers, this.mapScale),
+        )
+      : null;
+    // The floor the player goes to lights up before the camera pans there.
+    // The floor they left goes dark once they are out of the portal.
+    this.onSceneEvent(GameEvents.PORTAL_ENTERED, (from: Portal, to: Portal) =>
+      this.showFloorLights(from.floor, to.floor),
+    );
+    this.onSceneEvent(GameEvents.PORTAL_EXITED, (portal: Portal) =>
+      this.showFloorLights(portal.floor),
+    );
     this.applyDevStartFloor();
+    this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
     this.scheduleBriefing();
   }
@@ -1132,6 +1143,28 @@ export class Game extends Scene implements GameDataAccessor {
       );
     }
     console.info(`[Game] Test shortcut: started on floor ${floor}`);
+  }
+
+  /**
+   * Lights the floor the player starts on, the one of the portal nearest in
+   * height. From then on, the portals switch the floor.
+   */
+  private showStartFloorLights() {
+    const distance = (portal: Portal) => Math.abs(portal.y - this.player.y);
+    const nearest = this.portals
+      .filter((portal) => portal.floor !== undefined)
+      .reduce<Portal | undefined>(
+        (best, portal) =>
+          !best || distance(portal) < distance(best) ? portal : best,
+        undefined,
+      );
+    this.showFloorLights(nearest?.floor);
+  }
+
+  /** Keeps on only the map lights of these floors. Unknown floors count none. */
+  private showFloorLights(...floors: (number | undefined)[]) {
+    const known = floors.filter((floor) => floor !== undefined);
+    if (known.length > 0) this.mapLights?.showFloors(known);
   }
 
   private buildCollectibleEntries(

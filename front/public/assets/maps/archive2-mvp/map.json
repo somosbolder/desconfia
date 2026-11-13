@@ -244,7 +244,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -257,6 +257,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -264,7 +269,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -288,7 +293,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -301,6 +306,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -308,7 +318,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -332,7 +342,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -345,6 +355,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -352,7 +367,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -376,7 +391,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -389,6 +404,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -396,7 +416,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -420,7 +440,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -433,6 +453,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -440,7 +465,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -464,7 +489,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -477,6 +502,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -484,7 +514,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -508,7 +538,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -521,6 +551,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -528,7 +563,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -552,7 +587,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -565,6 +600,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -572,7 +612,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -596,7 +636,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -609,6 +649,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -616,7 +661,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -640,7 +685,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -653,6 +698,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -660,7 +710,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -684,7 +734,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -697,6 +747,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -704,7 +759,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -728,7 +783,7 @@
                         {
                          "name":"beamAngle",
                          "type":"float",
-                         "value":50
+                         "value":40
                         }, 
                         {
                          "name":"beamFade",
@@ -741,6 +796,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3.5
@@ -748,7 +808,7 @@
                         {
                          "name":"radius",
                          "type":"float",
-                         "value":150
+                         "value":140
                         }, 
                         {
                          "name":"turnsPerSecond",
@@ -786,6 +846,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -813,6 +878,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
                         }, 
                         {
                          "name":"intensity",
@@ -844,6 +914,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -871,6 +946,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
                         }, 
                         {
                          "name":"intensity",
@@ -902,6 +982,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -929,6 +1014,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
                         }, 
                         {
                          "name":"intensity",
@@ -960,6 +1050,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -987,6 +1082,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
                         }, 
                         {
                          "name":"intensity",
@@ -1018,6 +1118,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -1045,6 +1150,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":2
                         }, 
                         {
                          "name":"intensity",
@@ -1076,6 +1186,11 @@
                          "value":"#ffff2a1a"
                         }, 
                         {
+                         "name":"floor",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
                          "name":"intensity",
                          "type":"float",
                          "value":3
@@ -1103,6 +1218,11 @@
                          "name":"color",
                          "type":"color",
                          "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":4
                         }, 
                         {
                          "name":"intensity",

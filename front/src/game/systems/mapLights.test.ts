@@ -2,10 +2,16 @@ import type * as Phaser from "phaser";
 import {
   LIGHT_DEFAULTS,
   LIGHT_TYPE,
+  MapLightSet,
   parseMapLights,
   SIREN_DEFAULTS,
   SIREN_TYPE,
 } from "./mapLights";
+
+jest.mock("../utils/lightUtils", () => ({
+  ...jest.requireActual("../utils/lightUtils"),
+  canUseLighting: () => true,
+}));
 
 const SCALE = 6;
 
@@ -133,10 +139,86 @@ describe("parseMapLights", () => {
     expect(siren.outerAngle).toBeCloseTo(degrees(180));
   });
 
+  it("reads the floor of a light", () => {
+    const [spot] = parse(
+      tiledObject({
+        properties: [{ name: "floor", type: "int", value: 2 }],
+      }),
+    ).lights;
+    expect(spot.floor).toBe(2);
+  });
+
   it("skips objects of other types", () => {
     expect(parse(tiledObject({ type: "LevelTransition" }))).toEqual({
       lights: [],
       sirens: [],
     });
+  });
+});
+
+describe("MapLightSet", () => {
+  function fakeScene() {
+    const lights: { visible: boolean }[] = [];
+    const turns: { paused: boolean }[] = [];
+    const light = () => {
+      const created = {
+        visible: true,
+        setVisible(visible: boolean) {
+          created.visible = visible;
+        },
+      };
+      lights.push(created);
+      return created;
+    };
+    const scene = {
+      lights: { addLight: light, addConeLight: light },
+      tweens: {
+        addCounter: () => {
+          const turn = {
+            paused: false,
+            pause: () => {
+              turn.paused = true;
+            },
+            resume: () => {
+              turn.paused = false;
+            },
+          };
+          turns.push(turn);
+          return turn;
+        },
+      },
+    } as unknown as Phaser.Scene;
+    return { scene, lights, turns };
+  }
+
+  const onFloor = (floor: number) => [
+    { name: "floor", type: "int", value: floor },
+  ];
+
+  it("keeps on only the lights of the given floors", () => {
+    const { scene, lights, turns } = fakeScene();
+    const set = new MapLightSet(
+      scene,
+      parse(
+        tiledObject({ properties: onFloor(1) }),
+        tiledObject({ properties: onFloor(2) }),
+        tiledObject({ type: SIREN_TYPE, properties: onFloor(2) }),
+        tiledObject({}),
+      ),
+    );
+    // Two lights with a floor, one without, then the two siren beams.
+    const [first, second, always, ...beams] = lights;
+
+    set.showFloors([1]);
+    expect(first.visible).toBe(true);
+    expect(second.visible).toBe(false);
+    expect(always.visible).toBe(true);
+    expect(beams.map((beam) => beam.visible)).toEqual([false, false]);
+    expect(turns[0].paused).toBe(true);
+
+    set.showFloors([1, 2]);
+    expect(second.visible).toBe(true);
+    expect(beams.map((beam) => beam.visible)).toEqual([true, true]);
+    expect(turns[0].paused).toBe(false);
   });
 });

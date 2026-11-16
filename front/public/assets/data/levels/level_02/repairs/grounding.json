@@ -1,0 +1,53 @@
+{
+  "terminal": "Terminal de Grounding",
+  "title": "Conectar afirmações às evidências",
+  "instructions": "Para cada afirmação retirada da resposta de Maria, *escolha* a fonte que a comprova. Se nenhuma fonte comprovar, *marque* “SEM EVIDÊNCIA”.",
+  "controls": "[W/S] ou [↑/↓] escolher afirmação · [A/D] ou [←/→] trocar fonte · [ENTER] / [ESPAÇO] conferir",
+  "confirmLabel": "Conferir conexões",
+  "emptyLabel": "[VAZIO]",
+  "targets": [
+    {
+      "id": "f1",
+      "label": "FONTE 1"
+    },
+    {
+      "id": "f2",
+      "label": "FONTE 2"
+    },
+    {
+      "id": "f3",
+      "label": "FONTE 3"
+    },
+    {
+      "id": "nenhuma",
+      "label": "SEM EVIDÊNCIA"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "3 de 5 entregas previstas já foram concluídas.",
+      "answer": "f1"
+    },
+    {
+      "id": "c2",
+      "text": "O go-live aprovado é 30/11.",
+      "answer": "f2"
+    },
+    {
+      "id": "c3",
+      "text": "O escopo de relatórios foi adiado para a fase 2.",
+      "answer": "f3"
+    },
+    {
+      "id": "c4",
+      "text": "A satisfação das áreas envolvidas está em 92%.",
+      "answer": "nenhuma"
+    },
+    {
+      "id": "c5",
+      "text": "Não há riscos relevantes para o cronograma.",
+      "answer": "nenhuma"
+    }
+  ]
+}

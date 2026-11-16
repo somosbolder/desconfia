@@ -75,6 +75,13 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
       path: "sound/music/suspense-sci-fi.mp3",
     },
   },
+  level_02: {
+    levelId: "level_02",
+    music: {
+      key: "music.level_02.main",
+      path: "sound/music/suspense-sci-fi.mp3",
+    },
+  },
 };
 
 /**

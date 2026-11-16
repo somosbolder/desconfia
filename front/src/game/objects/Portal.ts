@@ -175,6 +175,7 @@ export class Portal extends Phaser.GameObjects.Zone {
     camera.stopFollow();
     const y = to.floorY + heightAboveFloor;
     body.reset(to.x, y);
+    scene.events.emit(GameEvents.PORTAL_ENTERED, this, target);
     await pan(
       camera,
       to.x - followOffsetX,

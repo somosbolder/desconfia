@@ -21,6 +21,11 @@ export const GameEvents = {
   TUTORIAL_SHOWN: "tutorial-shown",
   TUTORIAL_DISMISSED: "tutorial-dismissed",
 
+  /**
+   * The player went into a portal and moved to its pair, before the camera
+   * pans there. Carries the portal they went into and its pair.
+   */
+  PORTAL_ENTERED: "portal-entered",
   /** The player came out of a portal. Carries the portal they came out of. */
   PORTAL_EXITED: "portal-exited",
 } as const;

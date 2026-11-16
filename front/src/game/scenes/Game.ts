@@ -95,6 +95,7 @@ import {
   parseMapBadges,
   parseMapImages,
 } from "../systems/mapImages";
+import { MapLightSet, parseMapLights } from "../systems/mapLights";
 import { portalLocked } from "../systems/mariaGuide";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
@@ -124,6 +125,9 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
+
+/** Light every object gets when its level sets no `ambientColor`. */
+const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
@@ -177,6 +181,8 @@ export class Game extends Scene implements GameDataAccessor {
   private floorPuzzles: FloorPuzzleSystem[] = [];
   /** Maria handing the floors out, or null when the map has no NPC. */
   private mariaGuide: MariaGuideSystem | null = null;
+  /** Lights placed in Tiled, or null when the level has no map. */
+  private mapLights: MapLightSet | null = null;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
@@ -927,7 +933,22 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.mapLights = mapData
+      ? new MapLightSet(
+          this,
+          parseMapLights(mapData.objectLayers, this.mapScale),
+        )
+      : null;
+    // The floor the player goes to lights up before the camera pans there.
+    // The floor they left goes dark once they are out of the portal.
+    this.onSceneEvent(GameEvents.PORTAL_ENTERED, (from: Portal, to: Portal) =>
+      this.showFloorLights(from.floor, to.floor),
+    );
+    this.onSceneEvent(GameEvents.PORTAL_EXITED, (portal: Portal) =>
+      this.showFloorLights(portal.floor),
+    );
     this.applyDevStartFloor();
+    this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
     this.scheduleBriefing();
   }
@@ -1124,6 +1145,28 @@ export class Game extends Scene implements GameDataAccessor {
     console.info(`[Game] Test shortcut: started on floor ${floor}`);
   }
 
+  /**
+   * Lights the floor the player starts on, the one of the portal nearest in
+   * height. From then on, the portals switch the floor.
+   */
+  private showStartFloorLights() {
+    const distance = (portal: Portal) => Math.abs(portal.y - this.player.y);
+    const nearest = this.portals
+      .filter((portal) => portal.floor !== undefined)
+      .reduce<Portal | undefined>(
+        (best, portal) =>
+          !best || distance(portal) < distance(best) ? portal : best,
+        undefined,
+      );
+    this.showFloorLights(nearest?.floor);
+  }
+
+  /** Keeps on only the map lights of these floors. Unknown floors count none. */
+  private showFloorLights(...floors: (number | undefined)[]) {
+    const known = floors.filter((floor) => floor !== undefined);
+    if (known.length > 0) this.mapLights?.showFloors(known);
+  }
+
   private buildCollectibleEntries(
     collectedIds: Set<string>,
   ): CollectiblesSyncData["entries"] {
@@ -1151,7 +1194,9 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.renderer.type !== WEBGL) return;
 
     this.lights.enable();
-    this.lights.setAmbientColor(0xd9d9d9);
+    this.lights.setAmbientColor(
+      this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR,
+    );
 
     this.children.list.forEach((obj) => {
       const lightingObj = obj as unknown as {
@@ -1468,7 +1513,7 @@ export class Game extends Scene implements GameDataAccessor {
         this,
         this.placeholderSystem,
         content,
-        FLOOR_MISSIONS[content.floor],
+        FLOOR_MISSIONS[this.levelId]?.[content.floor],
         this.floorPuzzleHooks(),
       );
       if (puzzle.register(objectLayers)) {

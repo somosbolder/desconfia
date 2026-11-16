@@ -1,0 +1,26 @@
+{
+  "floor": 4,
+  "terminal": "PH_4",
+  "rubric": {
+    "name": "Decisão final",
+    "description": "Decidir se a resposta pode ser enviada como está.",
+    "repairQuarters": 4
+  },
+  "poweredOffLines": [
+    "Maria: Este é o terminal de Supervisão. Fale comigo antes de usá-lo."
+  ],
+  "clues": [
+    "Maria: Último andar! Meus terminais estão consertados, e a resposta para a diretoria está pronta.",
+    "Maria: Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi.",
+    "Marli: Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo.",
+    "Maria: Sem fogo, por favor. O terminal de Supervisão basta."
+  ],
+  "repairClues": [
+    "Maria: O terminal de Supervisão está ligado. Leia a resposta inteira, com os trechos que você contestou.",
+    "Maria: Aceitar, revisar ou rejeitar. Pense no que bate com as fontes e no que não bate."
+  ],
+  "repairSolvedClues": [
+    "Maria: Decisão registrada! O que confere com as fontes fica, e o que não confere é corrigido antes do envio.",
+    "Maria: Eu ajudo a escrever, mas a responsabilidade pela entrega continua sendo sua."
+  ]
+}

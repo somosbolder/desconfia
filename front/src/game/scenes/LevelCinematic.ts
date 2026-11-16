@@ -4,7 +4,7 @@ import { EventBus } from "../../shared/events/event-bus";
 import type { IntroConfig } from "../../ui/intro/types";
 import { AudioManager, loadGlobalAudio, loadLevelAudio } from "../audio";
 import { SceneNames } from "../constants/SceneNames";
-import { DEV_START_LEVEL_ID, hasDevStartFloor } from "../data/devStart";
+import { devStartLevelId } from "../data/devStart";
 import { START_LEVEL_ID } from "../data/LevelConfig";
 
 /**
@@ -33,8 +33,8 @@ export class LevelCinematic extends Scene {
   init(data?: { levelId: string }) {
     if (data?.levelId) {
       this.levelId = data.levelId;
-    } else if (hasDevStartFloor()) {
-      this.levelId = DEV_START_LEVEL_ID;
+    } else {
+      this.levelId = devStartLevelId() ?? this.levelId;
     }
     this.introConfig = null;
     this.introConfigCacheKey = `intro_config:${this.levelId}`;

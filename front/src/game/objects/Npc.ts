@@ -181,8 +181,14 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  /** Hides until `appear`, so the player sees it show up. */
+  public hide() {
+    this.setVisible(false);
+  }
+
   /** Shows up where it stands, with the appear animation. */
   public appear() {
+    this.setVisible(true);
     this.playAppear(++this.moveId);
   }
 

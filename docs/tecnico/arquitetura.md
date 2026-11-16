@@ -50,42 +50,163 @@ desconfia/
 
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
 - **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
-- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `posthog.capture`. O DesconfIA não tem API própria.
+- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `analytics` de `front/src/game/systems/AnalyticsSystem.ts`. A lista está em [Instrumentação](../produto/primeira-fase.md#instrumentação). O DesconfIA não tem API própria.
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam com `runs-on: [self-hosted, linux, desconfia]`, num runner registrado só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, em três runners registrados só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+
+Os três runners têm a mesma label, e o GitHub manda cada job para o primeiro que estiver livre. Cada runner roda um job por vez, então a VPS roda até três jobs ao mesmo tempo. O segundo e o terceiro runner existem para que jobs curtos, como Branch policy e Docs policy, não esperem atrás de CI e CD.
+
+| Runner | Pasta | Serviço |
+|---|---|---|
+| `contabo-desconfia` | `/home/desconfia-runner/actions-runner` | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
+| `contabo-desconfia-2` | `/home/desconfia-runner/actions-runner-2` | `actions.runner.bolder42-desconfia.contabo-desconfia-2.service` |
+| `contabo-desconfia-3` | `/home/desconfia-runner/actions-runner-3` | `actions.runner.bolder42-desconfia.contabo-desconfia-3.service` |
+
+O que os três dividem:
 
 | Item | Valor |
 |---|---|
-| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura |
-| Runner | `contabo-desconfia`, com a label `desconfia` |
+| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura, com 4 vCPU e 7,8 GB de memória |
 | Usuário | `desconfia-runner`, sem sudo |
-| Pasta | `/home/desconfia-runner/actions-runner` |
-| Serviço | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
 | Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
-| Limites | 3 núcleos e 5 GB de memória no serviço e no `user-1002.slice` |
+| Limites dos runners | 3 núcleos e 3 GB de memória no `desconfia-runners.slice`, somados para os três |
+| Limites dos containers | 3 núcleos e 4 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
+| Piso da produção | `MemoryLow=1536M` no `system.slice` |
+| Prioridade de CPU | `CPUWeight=50` no `desconfia.slice` e no `user.slice`, contra 100 do `system.slice` |
 
-O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema.
+Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. Pelo hífen no nome, o systemd o põe dentro do `desconfia.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
 
-Para ver o estado e os logs do runner, como root na VPS:
+Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
+
+Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite. O CI roda direto no runner, no `desconfia-runners.slice`. O build da imagem do CD roda num container do Buildx, no `user-1002.slice`.
+
+Os tetos de memória foram ajustados para caber juntos na VPS:
 
 ```bash
-systemctl status actions.runner.bolder42-desconfia.contabo-desconfia.service
-journalctl -u actions.runner.bolder42-desconfia.contabo-desconfia.service -f
+systemctl set-property desconfia-runners.slice MemoryMax=3G
+systemctl set-property user-1002.slice MemoryMax=4G
+systemctl set-property system.slice MemoryLow=1536M
 ```
 
-Para reiniciar o runner:
+Somados, os tetos ficam em 7 GB, numa máquina de 7,8 GB. Um teto não reserva memória, e os dois slices só chegam ao pico juntos com três CIs e um CD no mesmo minuto. Fora do CI, a VPS usa menos de 1 GB de `anon`. O `MemoryLow` do `system.slice` protege a produção. Se a memória faltar, o kernel tira dos slices do CI antes. Os dois slices mantêm `CPUQuota=300%`.
+
+Um job que bate no teto de memória não falha. O kernel manda parte da memória dele para o swap, e o job fica mais lento. Em 12/11, com o teto de 2 GB no `user-1002.slice`, o build da imagem bateu no teto quase 59 mil vezes, e o CD Staging chegou a 17 minutos. A seção [Supervisão](#supervisão) mostra como conferir.
+
+O systemd só compara o peso de CPU entre slices do mesmo nível. No topo ficam o `system.slice`, o `user.slice` e o `desconfia.slice`. Por isso a prioridade foi ajustada nos slices do topo:
 
 ```bash
-systemctl restart actions.runner.bolder42-desconfia.contabo-desconfia.service
+systemctl set-property desconfia.slice CPUWeight=50
+systemctl set-property user.slice CPUWeight=50
 ```
 
-Se um job falhar ao falar com o Docker, reinicie o Docker rootless:
+Com a CPU cheia, o `system.slice` fica com cerca de metade da CPU. Nele rodam a produção, o Coolify e o Docker do sistema. O CI divide a outra metade. O `desconfia-runners.slice` e o `user-1002.slice` também têm `CPUWeight=50`, mas esse peso só conta contra slices do mesmo nível e não muda a divisão com a produção.
+
+As sessões SSH de root também ficam no `user.slice`. Quando o CI estiver pesado, elas perdem prioridade e podem ficar lentas.
+
+O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema. Os três runners usam o mesmo daemon.
+
+Os comandos abaixo rodam como root na VPS. O padrão `actions.runner.bolder42-desconfia.*` pega os três serviços.
+
+Para ver o estado dos três runners e do slice:
+
+```bash
+systemctl status 'actions.runner.bolder42-desconfia.*'
+systemctl status desconfia-runners.slice
+```
+
+Para acompanhar os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*' -f
+```
+
+Para reiniciar os três runners:
+
+```bash
+systemctl restart 'actions.runner.bolder42-desconfia.*'
+```
+
+Para ver ou reiniciar um runner só, troque o padrão pelo nome do serviço na tabela.
+
+Se um job falhar ao falar com o Docker, reinicie o Docker rootless. O reinício derruba os jobs que estiverem rodando nos três runners:
 
 ```bash
 systemctl --user -M desconfia-runner@ restart docker.service
 ```
+
+### Supervisão
+
+Para ver os jobs que esperam runner:
+
+```bash
+gh run list --status queued
+```
+
+Para ver o uso de CPU e memória por slice, como root na VPS:
+
+```bash
+systemd-cgtop -d 3
+```
+
+O `systemd-cgtop` aceita no máximo um caminho. Sem argumento, ele mostra todos os slices, e os do CI aparecem como `desconfia.slice` e `user.slice`.
+
+Para saber se um slice está batendo no teto, confira os contadores `max` e `oom_kill` do `memory.events`. O `max` conta as vezes em que o kernel teve de tirar memória do slice. Se ele sobe durante um job, o job está mais lento do que poderia. O `oom_kill` acima de zero indica que o kernel matou um processo:
+
+```bash
+grep -E '^(max|oom_kill) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
+grep -E '^(max|oom_kill) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
+```
+
+Para ver quanto do slice já foi para o swap:
+
+```bash
+systemctl --no-pager show desconfia-runners.slice user-1002.slice -p MemoryCurrent -p MemorySwapCurrent -p MemoryMax
+```
+
+Antes de mudar um teto de memória, olhe o `anon` do slice durante um build. O número do `systemd-cgtop` inclui o cache de arquivos, que o kernel libera antes de matar um processo. O `anon` é a memória que os processos usam de fato:
+
+```bash
+grep -E '^(anon|file) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.stat
+grep -E '^(anon|file) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.stat
+```
+
+Medições de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. O build da imagem do CD, sem cache de camadas, chegou a 3,6 GB no `user-1002.slice`.
+
+Para mudar um teto:
+
+```bash
+systemctl set-property <slice> MemoryMax=<valor>
+```
+
+Para ver os logs dos três runners:
+
+```bash
+journalctl -u 'actions.runner.bolder42-desconfia.*'
+```
+
+### Fila de jobs
+
+Os workflows usam `concurrency` para não acumular runs velhos na fila e para nunca rodar dois deploys do mesmo ambiente ao mesmo tempo, mesmo com três runners livres.
+
+| Workflow | Grupo | Comportamento |
+|---|---|---|
+| CI, Docs policy e Branch policy | Um por workflow e por PR | Um push novo ou uma edição do PR cancela o run anterior do mesmo PR |
+| CD Staging | Um só para o workflow | O deploy em andamento termina. Dos runs que esperam, só o mais recente fica na fila |
+| CD Production | Um só para o workflow | Igual ao CD Staging |
+
+No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit antigo nunca é publicado na homologação depois de um commit novo. Para publicar um commit específico, rode o workflow de novo na aba Actions depois que a fila esvaziar.
+
+### Trocar de runner
+
+O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para os runners da VPS.
+
+O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar aos runners da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
+
+Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto os runners da VPS estiverem fora do ar.
+
+Nenhum passo dos workflows depende dos runners da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
 
 ## O que a importação traz e o que fica de fora
 
@@ -96,7 +217,7 @@ systemctl --user -M desconfia-runner@ restart docker.service
 | `front/AGENTS.md`, `back/AGENTS.md`, `.agents/skills/`, `skills-lock.json` | Entra |
 | `AGENTS.md` da raiz | Não entra. O do DesconfIA já é derivado dele. As seções de comandos e estrutura entram no do DesconfIA |
 | `README.md` | Reescrito para o DesconfIA |
-| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. `EVENTS.md` volta como taxonomia do DesconfIA quando os eventos da fase forem definidos |
+| `docs/` inteiro, `prompt.md`, `EVENTS.md` | Não entra. A taxonomia do DesconfIA está em [Instrumentação](../produto/primeira-fase.md#instrumentação) |
 | `.github/ISSUE_TEMPLATE`, template de PR | Não entra. O DesconfIA já tem os seus |
 | Arte, som, mapas e textos culturais | Entram e saem na limpeza da [#54](https://github.com/bolder42/desconfia/issues/54). Ver a seção abaixo |
 
@@ -122,7 +243,7 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 
 ### Onde entra o conteúdo do DesconfIA
 
-- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`. A Fase 1 usa `maps/archive-mvp/`, com tiles de 32px. O `tilesetName` da fase precisa ser igual ao nome do tileset dentro do `map.json`, hoje `archive`. O jogo abre no escritório, a fase `office`, com o mapa em `maps/office-mvp/` e tiles de 16px. `START_LEVEL_ID` no mesmo arquivo define a fase inicial
+- **Fase:** `LEVEL_REGISTRY` e `LEVEL_ASSETS` em `front/src/game/data/LevelConfig.ts`, com o mapa em `front/public/assets/maps/`. A Fase 1 usa `maps/archive-mvp/`, com tiles de 16px. Cada peça de 32px do tileset ocupa um bloco de 2x2 tiles. O `tilesetName` da fase precisa ser igual ao nome do tileset dentro do `map.json`, hoje `archive`. A Fase 2, `level_02`, usa `maps/archive2-mvp/`, o mesmo mapa com o tileset vermelho `archive2`. As missões de cada fase ficam em `FLOOR_MISSIONS`, em `front/src/game/data/MissionRegistry.ts`. O jogo abre no escritório, a fase `office`, com o mapa em `maps/office-mvp/` e tiles de 16px. `START_LEVEL_ID` no mesmo arquivo define a fase inicial
 - **Troca de mapa:** um retângulo do tipo `LevelTransition` no Tiled, com a propriedade `targetLevelId`. Perto dele aparece a tecla de dica. A tecla de interação abre o terminal da Sof-IA, um painel React em `front/src/ui/levelTransition/` que cobre a tela do jogo. Ao confirmar, a cena escurece e reinicia com a fase de destino. O computador do escritório leva ao `level_01`
 - **Personagem:** os sprites da Marli ficam em `front/public/assets/player/animations/` e são registrados em `PLAYER_ASSETS` em `front/src/game/objects/PlayerConfig.ts`, com o tamanho de cada frame. O `Player` carrega todas as entradas de `PLAYER_ASSETS`. Ao trocar um sprite, confira os paddings em `PLAYER_PHYSICS`, que descontam o espaço transparente sob os pés para a hitbox seguir o desenho
 - **Câmera:** o zoom e o enquadramento ficam em `LayoutConfig.GAME.CAMERA`, em `front/src/game/constants/LayoutConfig.ts`. O `FOLLOW_OFFSET_Y` é medido em pixels de tela. O `resolveFollowOffsetY`, em `front/src/game/utils/CameraFraming.ts`, converte o valor para o zoom atual e o limita para manter visível o chão sob a personagem. A cena do jogo e os portais usam a mesma função
@@ -131,29 +252,33 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Objeto do mapa:** uma factory registrada com `ObjectLayerProcessor.registerFactory`, ou um `PlaceholderInstance` na camada `PlaceHolder` do Tiled
 - **Imagem solta no mapa:** um retângulo do tipo `Image` no Tiled, com a propriedade `image` do tipo arquivo. O Tiled grava o caminho relativo ao `map.json`, e o jogo carrega a imagem a partir de `front/public/assets/`. O retângulo define a posição e o tamanho da imagem. A propriedade `depth` é opcional. Sem ela, a imagem fica sobre as camadas de tiles e atrás da Marli. O escritório usa o objeto `Controls`, com `misc/controls.png`, na camada `Images`
 - **Insígnia no mapa:** um retângulo do tipo `Badge` no Tiled, com a propriedade `badge` igual ao `id` da insígnia no catálogo. O jogo desenha a imagem da insígnia no retângulo só depois que a jogadora a desbloqueia. O escritório usa o objeto `PrimeiraManutencao`, no quadro da direita, na camada `Images`
+- **Sirene:** um ponto ou retângulo do tipo `Siren` no Tiled, sobre o tile da lâmpada. O jogo acende dois feixes vermelhos opostos no centro do objeto, girando no plano do mapa, o tempo todo. As propriedades `color`, `radius` em px do mapa, `intensity`, `turnsPerSecond`, `beamAngle` e `beamFade` são opcionais. Um `turnsPerSecond` negativo gira para o outro lado. O `beamAngle` é a abertura de cada feixe com luz plena, em graus. O `beamFade` é a borda suave em volta dele, também em graus. Cada feixe abre no máximo 180 graus, somando as duas. A propriedade `floor` é opcional e vale para sirenes e luzes de área. Com ela, a luz só fica acesa enquanto a jogadora está naquele andar. Ao passar por um portal, o andar de destino acende antes de a câmera chegar, e o andar de origem apaga quando ela sai do portal. Sem `floor`, a luz fica sempre acesa. A luz só existe em WebGL. O código está em `front/src/game/systems/mapLights.ts`
+- **Luz de área:** um ponto ou retângulo do tipo `Light` no Tiled. O jogo acende uma luz redonda no centro do objeto. As propriedades `color`, `radius` em px do mapa, `intensity` e `floor` são opcionais. Um `Light` vermelho no mesmo ponto de um `Siren` dá o brilho fixo da lâmpada sob os feixes. O código está no mesmo arquivo das sirenes
+- **Luz ambiente:** a propriedade `ambientColor` da fase, em `LevelConfig.ts`, define a luz ambiente. Sem ela, vale `0xd9d9d9`. A Fase 2 usa uma luz mais escura, para os feixes das sirenes aparecerem
 - **NPC e colecionáveis:** `npcs.json` e `collectibles.json` na pasta da fase. No `npcs.json`, o `intro` da Sof-IA é a apresentação que ela faz antes da primeira missão, e o `outro` é a despedida dela no fim da fase
 - **Abertura:** `intro_config.json` e as imagens em `front/public/assets/data/levels/<fase>/intro/`
 - **Música da fase:** uma entrada em `LEVEL_AUDIO_MANIFESTS`, em `front/src/game/audio/registry.ts`, com a chave igual ao id da fase. O arquivo fica em `front/public/assets/sound/music/`. A cena do jogo carrega a música da fase e a toca em loop, com fade-in. Ao sair da fase, pela troca de mapa ou pelo botão do resultado, a música some junto com o círculo que fecha. O escritório toca `office-ambience.mp3`, e o `level_01` toca `suspense-sci-fi.mp3`. Todo arquivo de som novo entra no [CREDITS.md](../../CREDITS.md) com a fonte e a licença
 - **Briefing do Rodrigo:** o `briefing` do `chat.json` é a conversa entre o Rodrigo e a Marli no escritório. Cada fala começa com o nome de quem fala e dois pontos. A fala que começa com `Marli: ` aponta para a Marli. O Rodrigo ainda não tem arte nem lugar no mapa, então as falas dele aparecem no alto da tela, sem ponta, com as iniciais no lugar do rosto. O briefing toca uma vez por partida, quando a tela de carregamento some. A flag `office_briefing_played` no registry do Phaser impede que ele toque de novo na volta do Arquivo Interno. ESC pula o briefing e conta como ouvido. Recarregar a página começa uma partida nova e toca o briefing de novo
 - **Terminal da Sof-IA:** o `aiChat` da fase no `LevelConfig.ts` aponta três arquivos: o `terminal.json`, o `chat.json` e o `repairs/sources.json`. O `terminal.json` é a moldura que o terminal do escritório e os terminais de reparo compartilham: os nomes de quem fala, o menu lateral, o cabeçalho, o rodapé e os títulos dos painéis. O formato dele está em `front/src/shared/terminal/content.ts`, e a moldura em `front/src/ui/terminal/TerminalShell.tsx`. O `chat.json` traz o nome do terminal, a ajuda do escritório, o alerta do plantão de notícias, o card da missão, as falas da Marli e da Sof-IA, o rascunho da Sof-IA e as respostas da barra de baixo. O terminal abre com o alerta do plantão de notícias no alto e o card da missão logo abaixo. O alerta fica no alto da conversa até o fim. Cada passo espera um botão ou ENTER: abrir o terminal, enviar o pedido, apontar a dúvida e entrar no Arquivo Interno. As fontes do terminal são os registros E01 a E03 do `repairs/sources.json`, os mesmos dos reparos, e só aparecem no painel Fontes disponíveis. O rascunho da Sof-IA é o `draft` do `chat.json`. O `npm test` confere que ele é igual aos trechos do `verification.json`, que o Arquivo Interno verifica. O painel Histórico da missão lista as falas do `briefing`. O painel Progresso da investigação lista as missões da fase, como o painel do jogo, e no escritório mostra o aviso de que ainda não há objetivo. Nova conversa volta ao card da missão. ESC fecha o painel aberto e, sem painel, fecha o terminal. O cabeçalho acende uma luz por missão concluída. O avatar da Sof-IA é `front/public/assets/npcs/maria/sof-ia_avatar.png`, de 21x21 pixels, desenhado em dobro. As fontes Sora, Pixelify Sans e Press Start 2P do terminal são carregadas em `front/src/app/layout.tsx`. Os arquivos ficam na pasta do `level_01`. O formato do `chat.json` está em `front/src/shared/aiChat/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato e o limite de 144 caracteres por fala do briefing. Se um dos arquivos não passa na validação, o escritório fica sem briefing e o computador mostra só o botão que leva à fase
 - **Insígnias:** o catálogo fica em `BADGE_CATALOG`, em `front/src/lib/badgeCatalog.ts`. A imagem fica em `front/public/assets/badges/`, com o nome igual ao `icon_key`. Ao terminar uma fase, o jogo grava `level_completed:<fase>` com valor 1 no registry do Phaser, e o `BadgeSystem` desbloqueia a insígnia que pede esse dado. A insígnia aparece no aviso de conquista, na galeria da tecla B e no mapa. O `level_01` dá a `primeira_manutencao`. O desbloqueio fica no `localStorage`
-- **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham e o `terminal.json` da moldura. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato e a coerência entre os reparos. Cada terminal abre sobre a tela inteira, na moldura do terminal da Sof-IA. O `terminal` do JSON dá o nome no cabeçalho, o `hint` preenche a barra de baixo e o `help` preenche o painel Ajuda. Nova conversa apaga o progresso do terminal e recomeça o reparo. Os erros já registrados continuam contando. O painel Histórico da missão lista as falas ditas no andar do terminal durante a partida, da mais antiga à mais recente. O jogo guarda essas falas pelo andar em que a Sof-IA está quando elas são ditas. Os painéis Fontes disponíveis e Progresso da investigação são os mesmos do escritório. Os minijogos usam as cores e as fontes do terminal, em `front/src/ui/repairs/repairTokens.ts`. Nas instruções e nos controles, `*palavra*` destaca a ação do jogador e `[TECLA]` desenha uma tecla. Os grupos do campo `controls` são separados por `·`. Os painéis são validados na menor resolução suportada, 1366×768. No `prompt.json`, cada campo aceita `zoneCapacity` blocos, hoje um. Cada bloco tem a `category` do seu campo ou, se é um pedido inadequado, um `why`. O `npm test` confere que cada campo tem exatamente `zoneCapacity` blocos certos. O botão de enviar libera quando todos os campos estão cheios. Depois de enviar, cada bloco errado ganha um aviso da Sof-IA, montado com os modelos de `warnings`: o pedido inadequado diz o `why`, e o bloco no campo errado diz o `describes` dos dois campos. O aviso some quando o bloco sai do campo. No `grounding.json`, cada afirmação tem a fonte certa em `answer` e o `why`, que aparece em verde depois de conferir. Cada afirmação errada mostra em vermelho uma das frases de `feedback`. Depois de uma conferência com erro, as afirmações certas ficam travadas. O cursor passa só pelas que faltam. No `verification.json`, cada trecho tem um `verdict`: `confere`, `contestar` ou `sem-evidencia`. Os dois primeiros pedem uma evidência das fontes em `evidence`. O `sem-evidencia` não leva evidência, e o carrossel fica cinza e travado enquanto essa resposta está selecionada. Quando um trecho é resolvido, os registros do `evidence` dele saem do carrossel, menos os que um trecho seguinte também usa. Eles voltam quando o interrogatório recomeça. A `explanation` do trecho aparece no primeiro erro. As `rules` trazem a regra de cada resposta, e o terminal mostra só a da resposta selecionada. O `supervision.json` é o terminal do andar 4. Ele mostra os trechos do `verification.json` cujo `verdict` não é `confere`, marcados como falha, guarda as decisões, a decisão certa e a fala da Sof-IA para cada uma. Cada decisão registrada envia ao PostHog o evento provisório `supervision.submitted`, com a decisão, se ela está certa e os erros até ali. A decisão certa leva ao retorno ao chat, como no protótipo do Lovable: a Sof-IA manda a resposta revisada, com cada falha trocada pelo `fixed` do `verification.json`, e fecha o caso com as falas do `chatReturn`
+- **Terminais de reparo:** um JSON por terminal em `front/public/assets/data/levels/<fase>/repairs/`, mais o `sources.json` com as fontes que eles compartilham e o `terminal.json` da moldura. O formato está em `front/src/shared/repairs/content.ts`. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato e a coerência entre os reparos. Cada terminal abre sobre a tela inteira, na moldura do terminal da Sof-IA. O `terminal` do JSON dá o nome no cabeçalho, o `hint` preenche a barra de baixo e o `help` preenche o painel Ajuda. Nova conversa apaga o progresso do terminal e recomeça o reparo. Os erros já registrados continuam contando. O painel Histórico da missão lista as falas ditas no andar do terminal durante a partida, da mais antiga à mais recente. O jogo guarda essas falas pelo andar em que a Sof-IA está quando elas são ditas. Os painéis Fontes disponíveis e Progresso da investigação são os mesmos do escritório. Os minijogos usam as cores e as fontes do terminal, em `front/src/ui/repairs/repairTokens.ts`. Nas instruções e nos controles, `*palavra*` destaca a ação do jogador e `[TECLA]` desenha uma tecla. Os grupos do campo `controls` são separados por `·`. Os painéis são validados na menor resolução suportada, 1366×768. No `prompt.json`, cada campo aceita `zoneCapacity` blocos, hoje um. Cada bloco tem a `category` do seu campo ou, se é um pedido inadequado, um `why`. O `npm test` confere que cada campo tem exatamente `zoneCapacity` blocos certos. O botão de enviar libera quando todos os campos estão cheios. Depois de enviar, cada bloco errado ganha um aviso da Sof-IA, montado com os modelos de `warnings`: o pedido inadequado diz o `why`, e o bloco no campo errado diz o `describes` dos dois campos. O aviso some quando o bloco sai do campo. No `grounding.json`, cada afirmação tem a fonte certa em `answer` e o `why`, que aparece em verde depois de conferir. Cada afirmação errada mostra em vermelho uma das frases de `feedback`. Depois de uma conferência com erro, as afirmações certas ficam travadas. O cursor passa só pelas que faltam. No `verification.json`, cada trecho tem um `verdict`: `confere`, `contestar` ou `sem-evidencia`. Os dois primeiros pedem uma evidência das fontes em `evidence`. O `sem-evidencia` não leva evidência, e o carrossel fica cinza e travado enquanto essa resposta está selecionada. Quando um trecho é resolvido, os registros do `evidence` dele saem do carrossel, menos os que um trecho seguinte também usa. Eles voltam quando o interrogatório recomeça. A `explanation` do trecho aparece no primeiro erro. As `rules` trazem a regra de cada resposta, e o terminal mostra só a da resposta selecionada. O `supervision.json` é o terminal do andar 4. Ele mostra os trechos do `verification.json` cujo `verdict` não é `confere`, marcados como falha, guarda as decisões, a decisão certa e a fala da Sof-IA para cada uma. Cada decisão registrada envia ao PostHog o evento `supervision_submit`, com a decisão, se ela está certa e os erros até ali. A decisão certa leva ao retorno ao chat, como no protótipo do Lovable: a Sof-IA manda a resposta revisada, com cada falha trocada pelo `fixed` do `verification.json`, e fecha o caso com as falas do `chatReturn`
 - **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
 - **Arte do terminal no mapa:** a propriedade `texture` do `PlaceholderInstance` define o sprite do terminal. As propriedades `alpha`, `scale` e `yOffset` ajustam o desenho. Sem `texture`, o jogo usa a textura de chave `<id>_ph`. Se a textura não foi carregada, o console mostra um aviso. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
 - **Terminal empurrável:** com a propriedade `pushable`, o `PlaceholderInstance` vira um item que a Marli empurra com a tecla E. O ponto do Tiled marca onde a base do item fica no chão. A propriedade `bodyWidth` dá a largura da colisão em pixels da arte. O PH_2 usa `bodyWidth` 32, a largura do quiosque dentro do frame de 86px
 - **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Sof-IA dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Sof-IA entrega a missão. O terminal dele liga quando a missão começa. O `rubric` traz o nome da dimensão da rubrica que o andar pontua, a `description` com o que o andar avalia em uma linha de linguagem comum e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala e se cada variante tem o seu interruptor, carregador ou bateria no mapa
-- **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. Sem a propriedade `scale`, esses objetos usam a escala do mapa
+- **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. O `Charger` sem `mark` é o carregador do terminal fixo do andar, que é posto em cima dele ao carregar a fase. Num andar sem baterias, como os andares 1 e 4, esse carregador é desenhado com `charger_base_off` e troca para `charger_base_on` quando o terminal liga. Sem a propriedade `scale`, esses objetos usam a escala do mapa
 - **Encaixe no carregador:** o terminal empurrável solto a menos de 150px de um carregador conta como tentativa. No carregador certo, o terminal encaixa, a base troca para `charger_base_on` e o terminal liga. No errado, a tela treme, o andar conta um erro e o terminal continua solto. Solto longe dos carregadores, nada acontece. Antes de a Sof-IA entregar a missão do andar, os interruptores e os carregadores não respondem. Enquanto a Marli segura o terminal, uma seta animada `arrow_indicator` pisca sobre cada carregador com marca, mesmo antes de a Sof-IA entregar a missão. A seta some quando ela solta o terminal
-- **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. O objeto `Charger` sem `mark` é o carregador com encaixe, desenhado com `charger_base_battery_off`. O terminal fixo do andar é posto em cima dele ao carregar a fase. O encaixe fica 27px à direita do ponto do carregador, com a base 6px acima dele, em pixels da arte
+- **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. Num andar com baterias, o `Charger` sem `mark` tem o encaixe e é desenhado com `charger_base_battery_off`. O encaixe fica 27px à direita do ponto do carregador, com a base 4px acima dele, em pixels da arte
 - **Inserir a bateria:** a tecla E pega a bateria, e a tecla E de novo a solta. A bateria solta com os pés da Marli a menos de 150px do encaixe conta como tentativa. Na bateria errada, a tela treme, o andar conta um erro e a bateria salta para a direita. Na certa, ela fica presa no encaixe, a base troca para `charger_base_battery_on` e o terminal liga. Solta longe do encaixe, a bateria só cai. Com a bateria nas mãos, os portais recusam a Marli e a Sof-IA pede para soltá-la. Antes de a Sof-IA entregar a missão do andar, o encaixe não responde
 - **Sof-IA nos hologramas:** a Sof-IA é o objeto `Npc` do Tiled, com o `NPC1` do `npcs.json`. O `MariaGuideSystem`, em `front/src/game/systems/MariaGuideSystem.ts`, escolhe onde ela fica e o que ela diz a partir do JSON do andar. Cada ponto onde ela aparece é um objeto `HologramSpot` com a propriedade `placeholder_id` do terminal do andar. A propriedade `step` vale `puzzle` para o ponto da apresentação e do desafio, ou `repair` para o ponto do reparo. Num andar com carregadores, cada ponto `repair` tem a propriedade `charger` com o nome do carregador ao lado dele. Quando o terminal liga, a Sof-IA some do ponto do desafio e aparece no ponto do reparo. Num andar sem desafio, ela troca de ponto ao fim da fala que entrega a missão. Enquanto troca de ponto, ela não responde. Depois do reparo, ela fica no ponto do reparo até a Marli sair do portal no andar de cima. Quando a animação de aparecer termina com a Sof-IA na tela, ela entrega a missão sozinha, mesmo com a Marli longe. Fora da tela, ela espera a Marli chegar perto. Quando a fase abre com o círculo, vindo do escritório, a Sof-IA fica escondida até o círculo abrir e então aparece no ponto do andar 1. O atalho de teste não tem círculo, e ela já começa no ponto
 - **Falas da Marli:** no Arquivo Interno, a Marli fala só dentro das conversas com a Sof-IA. Num JSON de andar ou no `npcs.json`, a fala que começa com `Marli: ` é dela, e o balão aponta para a Marli nessa fala. No `npcs.json`, as falas sem nome são da Sof-IA. As falas da Marli ficam nas listas que a Sof-IA diz uma vez: o `intro` e o `outro` do `npcs.json`, o `solvedClues` das variantes e o `clues` do andar 4. Também ficam no `repairSolvedClues`, a conversa que fecha o andar. O `clues` dos andares com desafio e o `repairClues` se repetem a cada conversa, então não levam fala da Marli. O nome dela fica em `PLAYER_NAME`, em `front/src/game/utils/DialogueSpeaker.ts`, e é o mesmo do `speakers.player` do `terminal.json`. O `npm test` confere que toda fala do Arquivo Interno começa com `Sof-IA: ` ou `Marli: `
 - **Animações de sumir e aparecer:** a folha `front/public/assets/npcs/maria/maria-appear.png`, com frames de 61x46px, toca uma vez quando a Sof-IA aparece num ponto novo. Ao sair de um ponto, a mesma folha toca de trás para frente. A animação de sumir termina inteira no ponto antigo antes de a de aparecer começar no novo. O tamanho e a velocidade ficam em `NPC_ASSETS` e `NPC_ANIMS`, em `front/src/game/objects/NpcConfig.ts`. Sem o arquivo, ela pula direto para o ponto novo
 - **Fim da fase:** quando a última missão termina e o painel do último reparo fecha, a Sof-IA fala o `outro` sozinha. Ao fim da fala, ou com ESC, abre o painel de resultado em `front/src/ui/levelResult/`. O título anuncia que a fase foi concluída. O painel mostra os pontos de um total de 100 e as estrelas em quartos, de um total de 5. Cada dimensão da rubrica mostra os pontos, a `description` do andar e quantos erros teve, com os pontos que eles custaram. Uma linha explica que cada erro desconta 5 pontos e que cada desafio e cada terminal concluídos valem pelo menos 5. O painel não tem botão de fechar e ignora ESC. O botão Retornar para o escritório fecha o círculo sobre a cena e carrega o escritório, como o computador faz com a fase. As missões do HUD voltam vazias a cada fase carregada
 - **Atalho de teste:** fora de produção, `/game?andar=4` abre direto o Arquivo Interno, dá os andares abaixo do 4 como feitos sem erro e põe a Marli e a Sof-IA no andar 4. Vale para qualquer andar a partir do 1. Com `/game?andar=1`, nenhum andar conta como feito e a Marli começa no ponto inicial do Arquivo Interno, sem passar pelo escritório. Com `/game?andar=5`, os quatro andares contam como feitos, e a fase abre direto na despedida da Sof-IA e no painel de resultado. O código está em `front/src/game/data/devStart.ts`. Os andares pulados enviam ao PostHog os mesmos eventos de um andar jogado
+- **Atalho provisório da Fase 2:** fora de produção, `/game?fase=2` abre a `level_02` enquanto o escritório não leva até ela. Combinado com `?andar`, abre o andar pedido da Fase 2, como em `/game?fase=2&andar=3`. O código está em `front/src/game/data/devStart.ts` e sai quando a Fase 2 for alcançável pelo jogo
 - **Participante de entrevista:** `/game?participante=P03` identifica a pessoa no PostHog como `P03`. Os eventos e a gravação da sessão ficam ligados a esse id. Só vale um id pseudônimo de até 32 letras, números, `_` ou `-`. Um e-mail ou um nome completo é ignorado. Quando o navegador já tem outra pessoa, o PostHog é reiniciado antes, e o participante começa com um id e uma sessão novos. O código está em `front/src/lib/posthog/participant.ts`
 - **Gancho de teste:** fora de produção, a cena `Game` instala `window.__desconfiaTest` para os testes no navegador. O `placeMarli` põe a Marli ao lado do objeto do Tiled com o nome pedido, como `Computer`, `PH_1`, `SW_2` ou `HS_1_P`, e espera ela pisar no chão. O `challengeAnswer` devolve o nome do interruptor, carregador ou bateria certo do andar. O `solveChallenge` resolve o desafio do andar sem erro, pelo mesmo caminho de quem joga, e espera o terminal ligar. Os tipos e as contas que não dependem do Phaser estão em `front/src/game/data/testApi.ts`
-- **Portais entre andares:** cada portal tem a propriedade `floor` com o andar onde ele fica. O portal para um andar acima fica fechado enquanto o terminal do andar dele não está consertado. Um portal sem `floor` nunca fecha
+- **Portais entre andares:** cada portal é um ponto do tipo `Portal` na camada `Portals` do Tiled. O `pairID` liga o portal ao do outro andar. A propriedade `floor` diz o andar onde ele fica. O jogo desenha um elevador centrado em cada portal. O elevador se apoia na primeira borda de tile no ponto ou abaixo dele, então o ponto vai na linha de tiles logo acima do piso. A folha do elevador é `front/public/assets/misc/elevator-animation.png`, com 17 frames de 60x63px. O frame 0 mostra as portas fechadas com a luz vermelha. O frame 1 mostra as portas fechadas com a luz verde. Os frames 2 a 16 abrem as portas. O portal para um andar acima fica fechado, com a luz vermelha, enquanto o terminal do andar dele não está consertado. Um portal sem `floor` nunca fecha. Enquanto a Marli carrega uma bateria, todo portal recusa a viagem sem mudar a luz. Enquanto ela segura um objeto, o portal não responde. Na viagem, as portas abrem e a Marli anda até o meio delas. Ela entra de costas, encolhe um pouco e vira de frente. As portas fecham na frente dela. A câmera vai até o outro elevador, que abre. A Marli sai de frente e volta ao tamanho normal. O jogador volta a mover a Marli nesse momento. As portas fecham atrás dela. A cabine aberta fica numa camada atrás da Marli, e as portas ficam numa camada na frente dela. O jogo recorta a camada das portas da própria folha na primeira vez que a cena `Game` abre. O vão que cada frame já mostra aberto fica transparente. Os tempos e as camadas ficam em `ELEVATOR`, em `front/src/game/objects/ElevatorConfig.ts`
 
 ## Upstream do gameplate
 

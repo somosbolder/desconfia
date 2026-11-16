@@ -33,7 +33,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     try {
       posthog.init(key, {
         api_host: host || "https://us.i.posthog.com",
-        autocapture: false,
+        // Clicks on the React panels show up in session replay. Inside the
+        // Phaser canvas there is nothing to capture.
+        autocapture: true,
         capture_pageview: false,
         capture_web_vitals: true,
         capture_dead_clicks: true,
@@ -43,7 +45,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
         session_recording: {
           captureCanvas: {
             recordCanvas: true,
-            canvasFps: 4,
+            canvasFps: 15,
             canvasQuality: "0.4",
           },
         },

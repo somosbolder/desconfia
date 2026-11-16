@@ -5,12 +5,11 @@ import { createId } from "@/lib/createId";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
-import { Actions } from "../constants/KeyBindings";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { SceneNames } from "../constants/SceneNames";
 import type { QuestManager } from "../objects/QuestManager";
 import { CallbackRegistry } from "../systems/CallbackRegistry";
-import { onKeyDown, registerScene } from "../systems/InputManager";
+import { registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
@@ -42,7 +41,6 @@ export class UIScene extends Scene {
     this.callbackRegistry.setupListeners();
 
     this.setupEventListeners();
-    this.setupKeyboardListeners();
     registerScene(this);
 
     this.layout();
@@ -209,12 +207,6 @@ export class UIScene extends Scene {
         gameScene.events.off(GameEvents.SHOW_CONFIRMATION_REQUEST);
         gameScene.events.off(GameEvents.SHOW_BADGE_TOAST);
       }
-    });
-  }
-
-  private setupKeyboardListeners() {
-    onKeyDown(this, Actions.TOGGLE_BADGE_GALLERY, () => {
-      EventBus.emit("ui:badge-gallery-toggle", { open: true });
     });
   }
 

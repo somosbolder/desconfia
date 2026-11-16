@@ -1,0 +1,46 @@
+{
+  "speakers": {
+    "player": "Marli",
+    "playerLabel": "Marli · Analista de tecnologia",
+    "ai": "Sof-IA",
+    "aiLabel": "Sof-IA · Assistente de IA"
+  },
+  "brand": "DesconfIA",
+  "title": "SOF-IA",
+  "status": "Risco em análise",
+  "missionPrefix": "Missão 1:",
+  "missionName": "Relatório de Risco Cibernético",
+  "company": "Vértice Energia",
+  "disclaimer": "A IA pode ajudar você a trabalhar melhor. Mas a responsabilidade de verificar continua sendo humana.",
+  "footer": "Simulação educacional · respostas roteirizadas · dados fictícios",
+  "close": "Fechar terminal",
+  "modules": ["Instrução", "Evidências", "Verificação", "Supervisão humana"],
+  "nav": {
+    "restart": "Nova conversa",
+    "history": "Histórico da missão",
+    "sources": "Fontes disponíveis",
+    "progress": "Progresso da investigação",
+    "help": "Ajuda"
+  },
+  "panels": {
+    "close": "Fechar",
+    "history": {
+      "title": "Histórico da missão",
+      "description": "As conversas mais recentes desta missão.",
+      "empty": "Nenhuma conversa neste andar ainda."
+    },
+    "sources": {
+      "title": "Fontes disponíveis",
+      "description": "Registros internos da Vértice Energia (simulação).",
+      "note": "Documento fictício · dados de simulação"
+    },
+    "progress": {
+      "title": "Progresso da investigação",
+      "description": "Os objetivos da fase, os mesmos do painel do jogo.",
+      "empty": "Nenhum objetivo ainda. Eles começam no Arquivo Interno."
+    },
+    "help": {
+      "title": "Como jogar"
+    }
+  }
+}

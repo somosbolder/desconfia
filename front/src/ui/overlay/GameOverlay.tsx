@@ -39,6 +39,9 @@ function OverlayContent() {
   const dialogueOpen = useDialogueStore((s) => s.dialogueOpen);
   const dialogueMode = useDialogueStore((s) => s.dialogueMode);
   const badgeGalleryOpen = useGameUIStore((s) => s.badgeGalleryOpen);
+  const repairOpen = useGameUIStore((s) => s.activeRepair !== null);
+  const levelTransitionOpen = useGameUIStore((s) => s.levelTransition !== null);
+  const levelResultOpen = useGameUIStore((s) => s.levelResult !== null);
   const toggleSidebar = useGameUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
   const addToast = useGameUIStore((s) => s.addToast);
@@ -66,10 +69,6 @@ function OverlayContent() {
       setIntroData(data);
     });
 
-    const unsubBadgeGallery = EventBus.on("ui:badge-gallery-toggle", (data) => {
-      setBadgeGalleryOpen(data.open);
-    });
-
     const unsubBadgeUnlocked = EventBus.on("badge:unlocked", (data) => {
       addUnlockedBadge(data.badgeId);
     });
@@ -77,10 +76,9 @@ function OverlayContent() {
     return () => {
       unsubToast();
       unsubIntroStart();
-      unsubBadgeGallery();
       unsubBadgeUnlocked();
     };
-  }, [addToast, setIntroData, setBadgeGalleryOpen, addUnlockedBadge]);
+  }, [addToast, setIntroData, addUnlockedBadge]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -104,7 +102,10 @@ function OverlayContent() {
         }
       }
       if (e.key === "b" || e.key === "B") {
-        if (gameStarted) {
+        // B only closes the gallery while another panel holds the game.
+        const panelOpen =
+          dialogueOpen || repairOpen || levelTransitionOpen || levelResultOpen;
+        if (gameStarted && (badgeGalleryOpen || !panelOpen)) {
           setBadgeGalleryOpen(!badgeGalleryOpen);
         }
       }
@@ -116,6 +117,9 @@ function OverlayContent() {
     dialogueOpen,
     gameStarted,
     badgeGalleryOpen,
+    repairOpen,
+    levelTransitionOpen,
+    levelResultOpen,
     toggleSidebar,
     setSidebarOpen,
     setBadgeGalleryOpen,

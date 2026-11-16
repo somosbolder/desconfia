@@ -12,14 +12,25 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - **30/09.** A verificação passa a ser local, com o `make check`, na [#74](https://github.com/bolder42/desconfia/pull/74)
 - **07/10.** Os workflows passam a rodar no runner da VPS, na [#160](https://github.com/bolder42/desconfia/pull/160)
 - **15/10.** O runner é renomeado de `contabo-iss` para `contabo-desconfia`, na [#186](https://github.com/bolder42/desconfia/issues/186)
+- **12/11.** A fila do runner acumula CD Staging de commits antigos. Os workflows ganham `concurrency` e a variable `RUNNER_LABELS`, que manda os jobs a outro runner
+- **12/11.** A VPS ganha os runners `contabo-desconfia-2` e `contabo-desconfia-3`, para que Branch policy e Docs policy não esperem atrás de CI e CD
+- **12/11.** O CD Staging, que levava 5 minutos em 22/10, chega a 17. O build da imagem batia no teto de memória e ia para o swap. Os tetos sobem, e o build da imagem passa a usar cache no GHCR
 
-## Como o runner está montado
+## Como os runners estão montados
 
-- Registrado só no repositório `bolder42/desconfia`
-- Roda como serviço systemd, com o usuário `desconfia-runner`, sem sudo
-- Tem Docker rootless próprio, então os jobs não enxergam os containers do Coolify e do Guardião
-- Usa no máximo 3 núcleos e 5 GB de memória, para não disputar a VPS com o resto
+- São três runners, `contabo-desconfia`, `contabo-desconfia-2` e `contabo-desconfia-3`, todos com a label `desconfia`
+- Estão registrados só no repositório `bolder42/desconfia`
+- Rodam como serviços systemd, com o mesmo usuário `desconfia-runner`, sem sudo
+- Dividem um Docker rootless próprio, então os jobs não enxergam os containers do Coolify e do Guardião
+- Juntos usam no máximo 3 núcleos e 3 GB de memória no `desconfia-runners.slice`. O CI roda aqui, direto no runner
+- Os containers do Docker rootless têm outro limite, de 3 núcleos e 4 GB, no `user-1002.slice`. O build da imagem do CD roda aqui
+- O `desconfia.slice` e o `user.slice` têm `CPUWeight=50`, metade do peso padrão. Com a CPU cheia, o `system.slice`, onde roda a produção, fica com cerca de metade da CPU, e o CI divide o resto
+- As sessões SSH de root também ficam no `user.slice` e perdem prioridade quando o CI estiver pesado
+- Somados, os tetos de memória ficam em 7 GB. O `system.slice`, onde rodam o Coolify e a produção, tem `MemoryLow=1536M`. Se a memória faltar, o kernel tira do CI antes de tirar da produção
+- Um job que bate no teto não falha. O kernel manda parte da memória dele para o swap, e o job fica mais lento
 
-O preço dessa solução é a concentração. CI, deploy e homologação dividem a mesma VPS, e se ela cair os três param juntos. A manutenção do runner também passa a ser do time. Se o build começar a pesar na máquina, o plano da [#148](https://github.com/bolder42/desconfia/issues/148) é mover o runner para uma VPS só dele.
+O preço dessa solução é a concentração. CI, deploy e homologação dividem a mesma VPS, e se ela cair os três param juntos. A manutenção do runner também passa a ser do time. Se o build começar a pesar na máquina, o plano da [#148](https://github.com/bolder42/desconfia/issues/148) é mover os runners para uma VPS só deles.
 
-Os comandos para ver logs e reiniciar o runner estão em [Runner do CI](./arquitetura.md#runner-do-ci).
+Se a VPS cair, a variable `RUNNER_LABELS` manda os jobs aos runners do GitHub até ela voltar. Esses runners são cobrados. O passo a passo está em [Trocar de runner](./arquitetura.md#trocar-de-runner).
+
+Os comandos para ver logs e reiniciar os runners estão em [Runner do CI](./arquitetura.md#runner-do-ci).

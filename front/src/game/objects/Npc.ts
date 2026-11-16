@@ -1,10 +1,10 @@
 import * as Phaser from "phaser";
 
-import type { IPlayerState } from "../types/EntityTypes";
 import type { NpcDialogues } from "../types/GameDataTypes";
 import { prependSpeaker } from "../utils/DialogueSpeaker";
 import { InteractionComponent } from "./InteractionComponent";
-import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS } from "./NpcConfig";
+import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS, NPC_TALK } from "./NpcConfig";
+import type { Player } from "./Player";
 
 export interface NpcConfig {
   dialogues: NpcDialogues;
@@ -20,7 +20,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   interaction: InteractionComponent;
   private exclamationIcon: Phaser.GameObjects.Image;
   private config: NpcConfig;
-  private player: Phaser.Physics.Arcade.Sprite | null = null;
+  private player: Player | null = null;
   private talkHandler: (() => void) | null = null;
   /** Talks on its own the next time the player comes in reach. */
   private autoTalk = false;
@@ -30,7 +30,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private moving = false;
   /** Counts moves, so a move that a newer one replaced stops midway. */
   private moveId = 0;
-  /** The appear animation of a move just ended. */
+  /** An appear ended, and the auto talk has not checked it yet. */
   private appeared = false;
 
   static preload(scene: Phaser.Scene) {
@@ -167,9 +167,10 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   /**
    * Moves to a new spot. The disappear animation plays to the end where
-   * the NPC stands, then the appear animation plays at the new spot. The
-   * NPC only answers after both end. The player may walk past the spot
-   * while it appears, so an auto talk then fires anywhere on screen.
+   * the NPC stands, then the appear animation plays at the new spot. Both
+   * play even off screen, so every move takes the same time. The NPC only
+   * answers after both end. The player may walk past the spot while it
+   * appears, so an auto talk then fires anywhere on screen.
    */
   public moveTo(x: number, y: number) {
     const move = ++this.moveId;
@@ -185,12 +186,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.setVisible(false);
   }
 
-  /**
-   * Shows up where it stands, with the appear animation. Does nothing
-   * when it is already visible.
-   */
+  /** Shows up where it stands, with the appear animation. */
   public appear() {
-    if (this.visible) return;
     this.setVisible(true);
     this.playAppear(++this.moveId);
   }
@@ -210,18 +207,42 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     return this.scene.cameras.main.worldView.contains(this.x, this.y);
   }
 
-  /** Talks on its own when it has to and the player can be talked to. */
-  private tryAutoTalk(playerNear: boolean) {
-    const player = this.player as unknown as IPlayerState | null;
+  /**
+   * Talks on its own when it has to and the player can be talked to. It
+   * waits for the player to be free, so an appear that ends while she is
+   * busy, as in an elevator, still counts once she can talk.
+   */
+  private tryAutoTalk() {
+    if (!this.isPlayerFree()) return;
+    const appearedOnScreen = this.appeared && this.isOnScreen();
+    this.appeared = false;
     if (
       this.autoTalk &&
-      playerNear &&
       this.isAvailable() &&
-      player?.isInDialogue === false
+      (this.isPlayerNear() || appearedOnScreen)
     ) {
       this.autoTalk = false;
       this.talk();
     }
+  }
+
+  /** The player is near enough for it to talk on its own. */
+  private isPlayerNear(): boolean {
+    const player = this.player;
+    if (!player) return false;
+    const distance = Phaser.Math.Distance.Between(
+      this.x,
+      this.y,
+      player.x,
+      player.y,
+    );
+    return distance <= NPC_TALK.AUTO_TALK_RANGE;
+  }
+
+  /** The player is out of any dialogue and not walking up to anyone. */
+  private isPlayerFree(): boolean {
+    const player = this.player;
+    return player !== null && !player.isInDialogue && !player.isApproaching;
   }
 
   /**
@@ -251,12 +272,23 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     return prependSpeaker(name, lines);
   }
 
+  /**
+   * Turns to the player, who walks up to `NPC_TALK.DISTANCE` from it and
+   * turns to it, then talks. With nothing to say, it only turns.
+   */
   private talk() {
     this.faceThePlayer();
-    this.talkHandler?.();
+    const player = this.player;
+    if (!player || !this.talkHandler) return;
+    player.approach(this, NPC_TALK.DISTANCE, () => {
+      // It may have left for another spot while she walked.
+      if (!this.isAvailable()) return;
+      this.faceThePlayer();
+      this.talkHandler?.();
+    });
   }
 
-  setPlayerTracking(player: Phaser.Physics.Arcade.Sprite) {
+  setPlayerTracking(player: Player) {
     this.player = player;
     this.interaction.setPlayerTracking(player);
     this.faceThePlayer();
@@ -273,11 +305,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.interaction.update();
 
     const inReach = this.interaction.isPromptVisible;
-    this.tryAutoTalk(inReach || (this.appeared && this.isOnScreen()));
-    this.appeared = false;
+    this.tryAutoTalk();
 
+    // The talk keeps the player out of reach, so it hides the exclamation.
     this.exclamationIcon.setVisible(
-      this.news && this.isAvailable() && !inReach,
+      this.news && this.isAvailable() && !inReach && this.isPlayerFree(),
     );
   }
 }

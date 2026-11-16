@@ -3,6 +3,11 @@ import { AudioManager } from "../audio";
 import { Actions } from "../constants/KeyBindings";
 import { getKeys } from "../systems/InputManager";
 import type { IPlayerState } from "../types/EntityTypes";
+import {
+  type ApproachSpot,
+  approachSpeed,
+  approachSpot,
+} from "../utils/Approach";
 import type { CarryableItem } from "./interactives/CarryableItem";
 import type { DraggableItem } from "./interactives/DraggableItem";
 import {
@@ -23,6 +28,12 @@ export class Player
   isTutorialActive: boolean = false;
   /** A portal ride plays Marli's animations, so her update leaves them alone. */
   isRiding: boolean = false;
+  /**
+   * Holds her still with her keys and interactions off, as when a level
+   * opens and Sof-IA is about to talk. Gravity still works, so she lands.
+   * A walk from `approach` ends the hold.
+   */
+  isHeld: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
 
@@ -37,6 +48,8 @@ export class Player
   private grabOffsetY: number = 0;
   private dragLoopSound: Phaser.Sound.BaseSound | null = null;
   private footstepSound: Phaser.Sound.BaseSound | null = null;
+  /** The walk up to someone that `approach` started, or null. */
+  private approachWalk: ApproachWalk | null = null;
 
   // Coyote Time Variables
   private coyoteTime = 200;
@@ -174,6 +187,38 @@ export class Player
 
   private clearPortalExitIdleAnim() {
     this.portalExitIdleAnim = null;
+  }
+
+  /** She walks up to someone, so her keys and interactions wait. */
+  get isApproaching(): boolean {
+    return this.approachWalk !== null;
+  }
+
+  /**
+   * Walks up to `target`, then turns to it and runs `onArrive`. She stops
+   * `distance` from it on the side she is on, and walks away from it when
+   * she is closer. Her keys do nothing meanwhile. In the air, she lands
+   * first. Pushing an item or on the stairs, she stays where she is.
+   */
+  approach(target: { x: number }, distance: number, onArrive: () => void) {
+    if (this.isGrabbing || this.isClimbingStairs) {
+      onArrive();
+      return;
+    }
+    this.clearPortalExitIdleAnim();
+    // The walk takes over from a hold, and the talk at its end holds her.
+    this.isHeld = false;
+    // A dialogue or a ride turns her gravity off, and she lands before she
+    // walks. The walk skips the rest of `update`, which turns it back on.
+    (this.body as Phaser.Physics.Arcade.Body).setAllowGravity(true);
+    this.approachWalk = {
+      target,
+      distance,
+      onArrive,
+      spot: null,
+      dir: 0,
+      elapsed: 0,
+    };
   }
 
   public getNearbyCarryableItem(): CarryableItem | null {
@@ -337,6 +382,18 @@ export class Player
     if (body.blocked.down) {
       this.lastOnGroundTime = _ts;
       this.hasJumped = false;
+    }
+
+    if (this.approachWalk) {
+      this.updateApproach(this.approachWalk, body, dt);
+      return;
+    }
+
+    if (this.isHeld) {
+      this.stopMovementSounds();
+      body.setVelocityX(0);
+      this.playAnim(PLAYER_ANIMS.IDLE.key);
+      return;
     }
 
     const isJumpPlaying =
@@ -554,23 +611,7 @@ export class Player
       (leftDown || rightDown) &&
       Math.abs(body.velocity.x) > 10;
 
-    if (isWalkingOnGround && !this.isInDialogue) {
-      if (!this.footstepSound) {
-        const settings = AudioManager.getSettings();
-        this.footstepSound = this.scene.sound.add("sfx.player.footstep", {
-          loop: true,
-          volume: 0.2 * settings.sfxVolume,
-          mute: settings.muted,
-        });
-        this.footstepSound.play();
-      }
-    } else {
-      if (this.footstepSound) {
-        this.footstepSound.stop();
-        this.footstepSound.destroy();
-        this.footstepSound = null;
-      }
-    }
+    this.loopFootsteps(isWalkingOnGround && !this.isInDialogue);
 
     if (this.isGrabbing && this.grabbedItem) {
       const isMoving = Math.abs(body.velocity.x) > 10;
@@ -816,17 +857,104 @@ export class Player
    * Called when entering dialogue or other states that restrict movement.
    */
   private stopMovementSounds(): void {
-    if (this.footstepSound) {
-      this.footstepSound.stop();
-      this.footstepSound.destroy();
-      this.footstepSound = null;
-    }
+    this.loopFootsteps(false);
     if (this.dragLoopSound) {
       this.dragLoopSound.stop();
       this.dragLoopSound.destroy();
       this.dragLoopSound = null;
     }
   }
+
+  /** Loops the footstep sound while `walking`, and stops it otherwise. */
+  private loopFootsteps(walking: boolean) {
+    if (!walking) {
+      this.footstepSound?.stop();
+      this.footstepSound?.destroy();
+      this.footstepSound = null;
+      return;
+    }
+    if (this.footstepSound) return;
+    const settings = AudioManager.getSettings();
+    this.footstepSound = this.scene.sound.add("sfx.player.footstep", {
+      loop: true,
+      volume: 0.2 * settings.sfxVolume,
+      mute: settings.muted,
+    });
+    this.footstepSound.play();
+  }
+
+  /**
+   * One frame of the walk from `approach`. The drag stays off while she
+   * walks, so each physics step moves her by her velocity exactly.
+   */
+  private updateApproach(
+    walk: ApproachWalk,
+    body: Phaser.Physics.Arcade.Body,
+    dt: number,
+  ) {
+    walk.elapsed += dt;
+    const timedOut = walk.elapsed >= PLAYER_MOVEMENT.APPROACH_TIMEOUT_MS;
+    this.syncHeldItemPosition(body);
+
+    // In the air, the jump plays out and she lands before she walks.
+    if (!walk.spot) {
+      if (!body.blocked.down && !timedOut) return;
+      walk.spot = approachSpot(body.center.x, walk.target.x, walk.distance);
+      walk.dir = Math.sign(walk.spot.x - body.center.x);
+    }
+
+    const { spot, dir } = walk;
+    const movingLeft = dir < 0;
+    const speed = approachSpeed(
+      (spot.x - body.center.x) * dir,
+      PLAYER_MOVEMENT.APPROACH_SPEED,
+      body.world.fps,
+    );
+    const blocked = movingLeft ? body.blocked.left : body.blocked.right;
+    if (speed === 0 || blocked || timedOut) {
+      this.endApproach(spot.faceLeft);
+      return;
+    }
+
+    // She faces where she walks, and turns to the target once there.
+    body.setAllowDrag(false);
+    body.setVelocityX(dir * speed);
+    this.setFlipX(movingLeft);
+    this.playAnim(
+      this.isCarrying ? PLAYER_ANIMS.CARRY_WALK.key : PLAYER_ANIMS.WALK.key,
+    );
+    this.loopFootsteps(body.blocked.down);
+  }
+
+  /** Ends the walk from `approach` facing its target, then runs `onArrive`. */
+  private endApproach(faceLeft: boolean) {
+    const walk = this.approachWalk;
+    if (!walk) return;
+    this.approachWalk = null;
+
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    body.setVelocityX(0);
+    body.setAllowDrag(true);
+    this.loopFootsteps(false);
+    this.setFlipX(faceLeft);
+    this.playAnim(
+      this.isCarrying ? PLAYER_ANIMS.CARRY_IDLE.key : PLAYER_ANIMS.IDLE.key,
+    );
+    walk.onArrive();
+  }
+}
+
+/** A walk up to someone, from `Player.approach`. */
+interface ApproachWalk {
+  target: { x: number };
+  distance: number;
+  onArrive: () => void;
+  /** Where she stops, set once she stands on the ground. */
+  spot: ApproachSpot | null;
+  /** -1 to the left, 1 to the right, 0 when she already stands on the spot. */
+  dir: number;
+  /** Game time the walk has taken so far, in ms. */
+  elapsed: number;
 }
 
 type PlayerKeys = {

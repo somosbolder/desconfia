@@ -196,6 +196,18 @@ export const PLAYER_MOVEMENT = {
 
   /** Maximum distance to grab an item */
   GRAB_DISTANCE: 80,
+
+  /**
+   * Speed of the walk up to an NPC before a talk, in px/s. About the top
+   * speed of her own walk.
+   */
+  APPROACH_SPEED: 580,
+
+  /**
+   * Game time after which that walk ends where she is, in ms. A wall or a
+   * long fall can keep her from the spot.
+   */
+  APPROACH_TIMEOUT_MS: 3000,
 } as const;
 
 // ------------------------------------------------------------

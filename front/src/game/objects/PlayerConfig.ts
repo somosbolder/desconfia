@@ -250,7 +250,7 @@ export const PLAYER_ANIMS = {
   JUMP: {
     key: "jump",
     spritesheet: PLAYER_ASSETS.JUMP_SPRITESHEET.key,
-    frames: [1, 2, 3, 4, 5, 6, 7, 8],
+    frames: [1, 2, 3, 4, 5, 6, 7],
     frameRate: 10,
     repeat: 0,
   },
@@ -307,7 +307,7 @@ export const PLAYER_ANIMS = {
   IDLE_SOUTH: {
     key: "idle_south",
     spritesheet: PLAYER_ASSETS.IDLE_SOUTH_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
+    frames: [0, 1, 2, 3],
     frameRate: 4,
     repeat: -1,
   },

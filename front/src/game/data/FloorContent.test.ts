@@ -87,7 +87,7 @@ type TiledObject = {
   properties?: { name: string; value: unknown }[];
 };
 
-/** The mark of a charger or battery. A charger with none holds the socket. */
+/** The mark of a charger or battery. A charger with none holds the fixed terminal. */
 function optionalMark(obj: TiledObject): string | undefined {
   const mark = obj.properties?.find((p) => p.name === "mark")?.value;
   return typeof mark === "string" && mark !== "" ? mark : undefined;

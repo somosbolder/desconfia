@@ -1,0 +1,22 @@
+{
+  "npcs": {
+    "NPC1": {
+      "name": "Sof-IA",
+      "dialogues": {
+        "intro": [
+          "Bem-vinda ao Arquivo Interno, Marli! Aqui você vê por dentro como eu monto uma resposta.",
+          "Marli: Então isso tudo é você pensando?",
+          "Eu não penso nem sinto como você. Calculo a próxima palavra mais provável, e estes andares são um desenho disso.",
+          "Meus terminais estão com defeito, um em cada andar. Vamos consertá-los juntas.",
+          "Marli: Por onde eu começo? Me dá uma luz.",
+          "Luz é justamente o que falta no meu terminal."
+        ],
+        "outro": [
+          "Parabéns, Marli! Você consertou os quatro terminais do Arquivo Interno.",
+          "Marli: Obrigada, Sof-IA. Vou continuar te usando, agora sabendo o que pedir e o que conferir.",
+          "Agora vou mostrar o seu desempenho final."
+        ]
+      }
+    }
+  }
+}

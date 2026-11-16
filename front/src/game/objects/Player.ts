@@ -21,6 +21,8 @@ export class Player
   isHit: boolean = false;
   isInDialogue: boolean = false;
   isTutorialActive: boolean = false;
+  /** A portal ride plays Marli's animations, so her update leaves them alone. */
+  isRiding: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
 
@@ -49,10 +51,12 @@ export class Player
   /**
    * Play an animation and, if it wasn't already playing, resync the hitbox
    * to the new anim's frame size (spritesheets have different dimensions).
+   * With `restart`, the anim starts over from its first frame even when it
+   * is already playing.
    */
-  private playAnim(key: string) {
+  playAnim(key: string, restart = false) {
     const changed = this.anims.currentAnim?.key !== key;
-    this.anims.play(key, true);
+    this.anims.play(key, !restart);
     if (changed) this.setPhysicsBodyForVisualScale(this.scaleX);
     return changed;
   }
@@ -623,7 +627,7 @@ export class Player
       const jumpAnim = this.isCarrying
         ? PLAYER_ANIMS.CARRY_JUMP.key
         : PLAYER_ANIMS.JUMP.key;
-      this.playAnim(jumpAnim);
+      this.playAnim(jumpAnim, true);
     }
 
     if (
@@ -777,6 +781,8 @@ export class Player
       body.setVelocity(0, 0);
       body.setAllowGravity(false);
     }
+
+    if (this.isRiding) return;
 
     if (
       this.anims.currentAnim?.key === PLAYER_ANIMS.BACK.key ||

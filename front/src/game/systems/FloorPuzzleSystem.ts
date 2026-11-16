@@ -7,9 +7,10 @@ import type { FloorContent, FloorVariant } from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
-import { GameEventType } from "../types/AnalyticsTypes";
+import type { ProgressionWhere } from "../types/AnalyticsTypes";
 import { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
+import { analytics } from "./AnalyticsSystem";
 import {
   batteryFitScale,
   batterySlot,
@@ -43,9 +44,9 @@ const CHARGER_BATTERY_ON = "charger_base_battery_on";
 // distance as the PlaceholderSystem.
 const DOCK_RANGE = 150;
 // Where a docked kiosk stands, in pixels of the charger art: the cradle sits
-// 2px left of the center, and its floor 10px above the bottom.
+// 2px left of the center, and its floor 7px above the bottom.
 const DOCK_OFFSET_X = -2;
-const DOCK_LIFT = 10;
+const DOCK_LIFT = 7;
 // How close to the socket the player's feet must be to insert a battery.
 // Same reach as picking one up.
 const INSERT_RANGE = 150;
@@ -72,13 +73,8 @@ export interface FloorPuzzleHooks {
   completeFloor(floorIndex: number): void;
   completeRepair(floorIndex: number, wrongValidations: number): void;
   shake(): void;
-  track(
-    type:
-      | GameEventType.CLUE_OPENED
-      | GameEventType.FLOOR_PUZZLE_ATTEMPTED
-      | GameEventType.FLOOR_PUZZLE_COMPLETED,
-    properties: Record<string, string | number | boolean>,
-  ): void;
+  /** The level the floor belongs to, for the analytics events. */
+  levelId: string;
 }
 
 interface SwitchEntry {
@@ -108,24 +104,28 @@ interface BatteryEntry {
   correct: boolean;
 }
 
-/** The charger with a socket: where the terminal stands and a battery goes. */
+/**
+ * The charger without a mark: where the fixed terminal stands. On a floor
+ * with batteries it has the socket a battery goes into.
+ */
 interface SlotEntry {
   /** Where the charger stands: the bottom center of its art. */
   x: number;
   y: number;
   scale: number;
   base: Phaser.GameObjects.Image;
+  socket: boolean;
 }
 
 /**
  * A floor whose repair terminal starts off. Maria gives the clues, and only
  * the right switch powers the terminal on. A pushable terminal powers on
  * when the player docks it on the right charger instead. A fixed terminal
- * can stand on a charger with a socket, and the player carries the right
- * battery of several to it. The switches, chargers and socket only answer
- * once Maria hands the floor's mission out. The right switch color, charger
- * mark or battery mark is drawn once per level load from the variants of
- * the floor's JSON. A floor without variants has no challenge: its terminal
+ * can stand on a charger, which lights up with it. With a socket in that
+ * charger, the player carries the right battery of several to it. The
+ * switches, chargers and socket only answer once Maria hands the floor's
+ * mission out. The right switch color, charger mark or battery mark is
+ * drawn once per level load from the variants of the floor's JSON. A floor without variants has no challenge: its terminal
  * powers on as soon as the mission starts.
  */
 export class FloorPuzzleSystem {
@@ -195,11 +195,13 @@ export class FloorPuzzleSystem {
     for (const obj of this.objectsFor(objectLayers, "Switch")) {
       this.registerSwitch(obj, mapScale);
     }
+    // Only a floor with batteries has the socket. They come after the
+    // chargers, since a battery is drawn to fit the socket.
+    const batteries = this.objectsFor(objectLayers, "Battery");
     for (const obj of this.objectsFor(objectLayers, "Charger")) {
-      this.registerCharger(obj, mapScale);
+      this.registerCharger(obj, mapScale, batteries.length > 0);
     }
-    // After the chargers: a battery is drawn to fit the socket.
-    for (const obj of this.objectsFor(objectLayers, "Battery")) {
+    for (const obj of batteries) {
       this.registerBattery(obj, mapScale);
     }
 
@@ -245,14 +247,9 @@ export class FloorPuzzleSystem {
         `${where} the terminal is pushable, but no Charger has its placeholder_id`,
       );
     }
-    if (this.slot && !this.content.carryingPortalLines) {
+    if (this.slot?.socket && !this.content.carryingPortalLines) {
       console.error(
         `${where} has batteries, so its JSON needs carryingPortalLines for the portal`,
-      );
-    }
-    if (this.slot && this.batteries.length === 0) {
-      console.error(
-        `${where} has a charger with a socket, but no Battery has its placeholder_id`,
       );
     }
     if (!this.slot && this.batteries.length > 0) {
@@ -319,11 +316,12 @@ export class FloorPuzzleSystem {
   private registerCharger(
     obj: Phaser.Types.Tilemaps.TiledObject,
     mapScale: number,
+    socket: boolean,
   ) {
     const mark = TiledUtils.getProperty(obj, "mark");
-    // A charger without a mark is the one with the battery socket.
+    // A charger without a mark is the one the fixed terminal stands on.
     if (typeof mark !== "string" || mark === "") {
-      this.registerSlot(obj, mapScale);
+      this.registerSlot(obj, mapScale, socket);
       return;
     }
     const rawScale = TiledUtils.getProperty(obj, "scale");
@@ -364,10 +362,11 @@ export class FloorPuzzleSystem {
   private registerSlot(
     obj: Phaser.Types.Tilemaps.TiledObject,
     mapScale: number,
+    socket: boolean,
   ) {
     if (this.slot) {
       console.warn(
-        `[FloorPuzzleSystem] Charger "${obj.name}" is a second socket, and is ignored`,
+        `[FloorPuzzleSystem] Charger "${obj.name}" is a second charger without a mark, and is ignored`,
       );
       return;
     }
@@ -376,11 +375,11 @@ export class FloorPuzzleSystem {
     const { x, y } = TiledUtils.scaleCoords(obj, mapScale);
 
     const base = this.scene.add
-      .image(x, y, CHARGER_BATTERY_OFF)
+      .image(x, y, socket ? CHARGER_BATTERY_OFF : CHARGER_OFF)
       .setOrigin(0.5, 1)
       .setScale(scale)
       .setDepth(9);
-    this.slot = { x, y, scale, base };
+    this.slot = { x, y, scale, base, socket };
   }
 
   /**
@@ -524,7 +523,7 @@ export class FloorPuzzleSystem {
     // The socket answers only while a battery is in hand.
     const slotTargets: HintTarget[] = [];
     const slot = this.slot;
-    if (slot) {
+    if (slot?.socket) {
       const socket = batterySlot(slot.x, slot.y, slot.scale);
       const batteries = this.batteries;
       slotTargets.push({
@@ -675,7 +674,7 @@ export class FloorPuzzleSystem {
       this.eject(battery.item, socket.x, socket.bottom);
       return;
     }
-    this.seat(battery.item, slot, socket);
+    this.seat(battery.item, socket);
     this.powerOn();
   }
 
@@ -688,21 +687,16 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * The right battery fills the socket and lights the charger up. Nothing
-   * picks it up again, and the other batteries stop answering.
+   * The right battery fills the socket. Nothing picks it up again, and the
+   * other batteries stop answering. The charger lights up with the terminal.
    */
-  private seat(
-    item: CarryableItem,
-    slot: SlotEntry,
-    socket: ReturnType<typeof batterySlot>,
-  ) {
+  private seat(item: CarryableItem, socket: ReturnType<typeof batterySlot>) {
     item.disableInteractive();
     item.disableBody(false, false);
     item
       .setPosition(socket.x, socket.bottom)
       .setDisplaySize(socket.width, socket.height)
       .setDepth(SEATED_DEPTH);
-    slot.base.setTexture(CHARGER_BATTERY_ON);
     for (const other of this.batteries) other.item.disableInteractive();
   }
 
@@ -748,12 +742,31 @@ export class FloorPuzzleSystem {
   /** Counts a talk with Maria on this floor. */
   trackClueOpened(clueId: string) {
     this.cluesOpened += 1;
-    this.startedAt ??= Date.now();
-    this.hooks.track(GameEventType.CLUE_OPENED, {
+    this.markStarted();
+    analytics.clueOpen({
+      level_id: this.hooks.levelId,
       floor: this.content.floor,
       clue_id: clueId,
-      times_opened: this.cluesOpened,
+      open_count: this.cluesOpened,
     });
+  }
+
+  private get progressionWhere(): ProgressionWhere {
+    return {
+      level_id: this.hooks.levelId,
+      step: "puzzle",
+      floor: this.content.floor,
+    };
+  }
+
+  /**
+   * The floor starts at the first talk with Maria, or at the first try
+   * when the player skips her.
+   */
+  private markStarted() {
+    if (this.startedAt !== null) return;
+    this.startedAt = Date.now();
+    analytics.start(this.progressionWhere);
   }
 
   private say(lines: string[], position: { x: number; y: number }) {
@@ -783,10 +796,10 @@ export class FloorPuzzleSystem {
    */
   private recordAttempt(correct: boolean) {
     this.attempts += 1;
-    this.hooks.track(GameEventType.FLOOR_PUZZLE_ATTEMPTED, {
-      floor: this.content.floor,
+    this.markStarted();
+    analytics.attempt(this.progressionWhere, {
       attempt: this.attempts,
-      correct,
+      is_correct: correct,
     });
     if (correct) return;
 
@@ -833,13 +846,11 @@ export class FloorPuzzleSystem {
 
   private powerOn() {
     this.solved = true;
-    AudioManager.playSfx("sfx.puzzle.success");
-
+    // Scoring the floor plays the score or the star sound.
     this.hooks.completeFloor(this.floorIndex);
-    this.hooks.track(GameEventType.FLOOR_PUZZLE_COMPLETED, {
-      floor: this.content.floor,
-      attempts: this.attempts,
-      errors: this.errors,
+    analytics.complete(this.progressionWhere, {
+      attempt_count: this.attempts,
+      error_count: this.errors,
       ...(this.startedAt !== null && {
         duration_ms: Date.now() - this.startedAt,
       }),
@@ -859,10 +870,15 @@ export class FloorPuzzleSystem {
     this.turnTerminalOn();
   }
 
-  /** Plays the kiosk's power-on animation, then unlocks its repair. */
+  /**
+   * Lights up the charger under a fixed terminal, plays the kiosk's power-on
+   * animation, then unlocks its repair.
+   */
   private turnTerminalOn() {
     const terminal = this.terminal;
     if (!terminal) return;
+    const slot = this.slot;
+    slot?.base.setTexture(slot.socket ? CHARGER_BATTERY_ON : CHARGER_ON);
     const unlock = () =>
       this.placeholders.unlockByInstanceId(terminal.instanceId);
 
@@ -907,7 +923,7 @@ export class FloorPuzzleSystem {
       this.dock(kiosk, charger);
       if (this.terminal) this.terminal.area.centerX = kiosk.x;
     } else if (slot && battery) {
-      this.seat(battery.item, slot, batterySlot(slot.x, slot.y, slot.scale));
+      this.seat(battery.item, batterySlot(slot.x, slot.y, slot.scale));
     }
     this.recordAttempt(true);
     this.powerOn();

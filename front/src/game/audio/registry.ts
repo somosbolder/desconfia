@@ -38,12 +38,13 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
   { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
   // Puzzle/quiz
-  { key: "sfx.puzzle.success", path: "sound/sfx/puzzle.succeed.ogg" },
+  { key: "sfx.puzzle.success", path: "sound/sfx/score.ogg" },
   { key: "sfx.puzzle.failure", path: "sound/sfx/puzzle.error.mp3" },
   // Rewards
   { key: "sfx.badge.unlock", path: "sound/sfx/badge.unlock.mp3" },
-  { key: "sfx.level.complete", path: "sound/sfx/puzzle.succeed.ogg" },
+  { key: "sfx.level.complete", path: "sound/sfx/score.ogg" },
   { key: "sfx.star.earned", path: "sound/sfx/star_sound.mp3" },
+  { key: "sfx.score.gained", path: "sound/sfx/score.ogg" },
   { key: "sfx.object.drop", path: "sound/sfx/object.drop_5.mp3" },
 ];
 
@@ -71,6 +72,13 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
     levelId: "level_01",
     music: {
       key: "music.level_01.main",
+      path: "sound/music/suspense-sci-fi.mp3",
+    },
+  },
+  level_02: {
+    levelId: "level_02",
+    music: {
+      key: "music.level_02.main",
       path: "sound/music/suspense-sci-fi.mp3",
     },
   },

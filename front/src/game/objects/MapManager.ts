@@ -56,10 +56,17 @@ export namespace MapManager {
     return npcs;
   }
 
+  /**
+   * One portal per `Portal` point, paired with the one that shares its
+   * `pairID`. Its elevator is centered on the portal and stands on the first
+   * tile edge at or below the point, so the point goes in the tile row right
+   * above the floor.
+   */
   export function createPortals(
     scene: Phaser.Scene,
     mapData: MapData,
-    scale: number = 6,
+    scale: number,
+    tileHeight: number,
   ): Portal[] {
     const portals: Portal[] = [];
 
@@ -81,6 +88,7 @@ export namespace MapManager {
 
             const cx = obj.x * scale + width / 2;
             const cy = obj.y * scale + height / 2;
+            const floorY = Math.ceil(obj.y / tileHeight) * tileHeight * scale;
 
             const portal = new Portal(
               scene,
@@ -89,6 +97,8 @@ export namespace MapManager {
               width,
               height,
               pairID as string | number,
+              floorY,
+              scale,
             );
             if (typeof floor === "number") portal.floor = floor;
             portals.push(portal);

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { act } from "react";
-import { useGameUIStore } from "@/ui/state/game-ui-store";
+import { type ActiveRepair, useGameUIStore } from "@/ui/state/game-ui-store";
 import GameOverlay from "./GameOverlay";
 
 // The real EventBus drives this suite, so it needs a working EventEmitter.
@@ -31,6 +31,18 @@ jest.mock("@/ui/panels/BadgeGalleryPanel", () => ({
   default: () => null,
 }));
 
+jest.mock("@/ui/repairs/RepairHost", () => ({
+  RepairHost: () => null,
+}));
+
+jest.mock("@/ui/levelTransition/LevelTransitionHost", () => ({
+  LevelTransitionHost: () => null,
+}));
+
+jest.mock("@/ui/levelResult/LevelResultHost", () => ({
+  LevelResultHost: () => null,
+}));
+
 jest.mock("@/ui/panels/DialoguePanel", () => ({
   DialoguePanel: () => null,
 }));
@@ -43,6 +55,8 @@ jest.mock("@/ui/panels/ToastNotification", () => ({
   ToastNotification: () => <div data-testid="toast-notification" />,
 }));
 
+let mockDialogueOpen = false;
+
 jest.mock("@/ui/state/dialogue-store", () => ({
   useDialogueStore: Object.assign(
     (
@@ -53,13 +67,13 @@ jest.mock("@/ui/state/dialogue-store", () => ({
       }) => unknown,
     ) =>
       selector({
-        dialogueOpen: false,
+        dialogueOpen: mockDialogueOpen,
         dialogueQueue: [],
         dequeueDialogue: () => {},
       }),
     {
       getState: () => ({
-        dialogueOpen: false,
+        dialogueOpen: mockDialogueOpen,
         dialogueQueue: [],
         dequeueDialogue: () => {},
       }),
@@ -69,11 +83,15 @@ jest.mock("@/ui/state/dialogue-store", () => ({
 
 describe("GameOverlay", () => {
   beforeEach(() => {
+    mockDialogueOpen = false;
     useGameUIStore.setState({
       gameStarted: false,
       sidebarOpen: false,
       badgeGalleryOpen: false,
       introData: null,
+      activeRepair: null,
+      levelTransition: null,
+      levelResult: null,
     });
   });
 
@@ -103,5 +121,57 @@ describe("GameOverlay", () => {
     render(<GameOverlay />);
 
     expect(screen.queryByTestId("toast-notification")).toBeDefined();
+  });
+
+  describe("B key", () => {
+    const pressB = () =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
+      });
+
+    beforeEach(() => {
+      useGameUIStore.setState({
+        gameStarted: true,
+        sidebarOpen: true,
+        loadBadgeData: async () => {},
+      });
+    });
+
+    it("opens the gallery when no panel is open", () => {
+      render(<GameOverlay />);
+      pressB();
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(true);
+    });
+
+    it("closes the open gallery", () => {
+      useGameUIStore.setState({ badgeGalleryOpen: true });
+      render(<GameOverlay />);
+      pressB();
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
+    });
+
+    it.each([
+      ["a repair", { activeRepair: {} as ActiveRepair }],
+      [
+        "the AI terminal",
+        { levelTransition: { targetLevelId: "x", chat: null } },
+      ],
+      [
+        "the level result",
+        { levelResult: { stars: 0, maxStars: 4, rubrics: [] } },
+      ],
+    ])("does not open the gallery over %s", (_name, panel) => {
+      useGameUIStore.setState(panel);
+      render(<GameOverlay />);
+      pressB();
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
+    });
+
+    it("does not open the gallery over a dialogue", () => {
+      mockDialogueOpen = true;
+      render(<GameOverlay />);
+      pressB();
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
+    });
   });
 });

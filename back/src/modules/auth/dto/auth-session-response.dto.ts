@@ -5,16 +5,16 @@ export class InstitutionProfileDto {
   @ApiProperty({ example: "550e8400-e29b-41d4-a716-446655440000" })
   id!: string;
 
-  @ApiProperty({ example: "contato@escola.exemplo" })
+  @ApiProperty({ example: "contato@empresa.exemplo" })
   email!: string;
 
   @ApiProperty({ enum: Role, example: Role.Institution })
   role!: Role;
 
-  @ApiProperty({ example: "escola-municipal-centro", nullable: true })
+  @ApiProperty({ example: "empresa-exemplo", nullable: true })
   institutionSlug!: string | null;
 
-  @ApiProperty({ example: "Escola Municipal Centro", nullable: true })
+  @ApiProperty({ example: "Empresa Exemplo", nullable: true })
   institutionName!: string | null;
 
   @ApiProperty({

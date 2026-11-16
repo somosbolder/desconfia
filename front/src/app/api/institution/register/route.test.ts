@@ -19,8 +19,8 @@ function request(body: unknown): NextRequest {
 }
 
 const form = {
-  institutionName: "Escola A",
-  email: "a@escola.exemplo",
+  institutionName: "Empresa A",
+  email: "a@empresa.exemplo",
   password: "senha-forte-123",
   termsAccepted: true,
   termsVersion: "2026-11-11",
@@ -31,7 +31,7 @@ describe("POST /api/institution/register", () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
 
     const response = await POST(
-      request({ ...form, institutionSlug: "escola-b" }),
+      request({ ...form, institutionSlug: "empresa-b" }),
     );
 
     expect(response.status).toBe(200);

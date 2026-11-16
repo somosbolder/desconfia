@@ -30,8 +30,8 @@ describe("auth.config jwt callback", () => {
         id: "user-1",
         backendId: "user-1",
         backendRole: "institution",
-        institutionSlug: "escola-a",
-        institutionName: "Escola A",
+        institutionSlug: "empresa-a",
+        institutionName: "Empresa A",
         termsAccepted: true,
         accessToken: "access",
         accessTokenExpiresAt: inOneHour(),
@@ -42,8 +42,8 @@ describe("auth.config jwt callback", () => {
     expect(token).toMatchObject({
       userId: "user-1",
       role: "institution",
-      institutionSlug: "escola-a",
-      institutionName: "Escola A",
+      institutionSlug: "empresa-a",
+      institutionName: "Empresa A",
       termsAccepted: true,
       accessToken: "access",
       refreshToken: "refresh",
@@ -70,11 +70,11 @@ describe("auth.config jwt callback", () => {
         accessTokenExpiresAt: inOneHour(),
       },
       trigger: "update",
-      session: { institutionSlug: "escola-a", termsAccepted: true },
+      session: { institutionSlug: "empresa-a", termsAccepted: true },
     });
 
     expect(token).toMatchObject({
-      institutionSlug: "escola-a",
+      institutionSlug: "empresa-a",
       termsAccepted: true,
     });
   });
@@ -102,14 +102,14 @@ describe("auth.config session callback", () => {
     const session = runSession({
       userId: "user-1",
       role: "institution",
-      institutionSlug: "escola-a",
+      institutionSlug: "empresa-a",
       termsAccepted: true,
     });
 
     expect(session.user).toMatchObject({
       id: "user-1",
       role: "institution",
-      institutionSlug: "escola-a",
+      institutionSlug: "empresa-a",
       termsAccepted: true,
     });
   });

@@ -42,7 +42,7 @@ function buildService() {
   } as unknown as jest.Mocked<ConsentService>;
 
   const institutionSlugService = {
-    uniqueSlugFor: jest.fn().mockResolvedValue("escola-centro"),
+    uniqueSlugFor: jest.fn().mockResolvedValue("empresa-centro"),
   } as unknown as jest.Mocked<InstitutionSlugService>;
 
   const logger = {
@@ -71,9 +71,9 @@ function buildService() {
 }
 
 const registerDto = {
-  email: "contato@escola.exemplo",
+  email: "contato@empresa.exemplo",
   password: "Correct-Horse-Battery-Staple9",
-  institutionName: "  Escola Centro ",
+  institutionName: "  Empresa Centro ",
   termsAccepted: true as const,
   termsVersion: INSTITUTION_TERMS_VERSION,
 };
@@ -81,10 +81,10 @@ const registerDto = {
 function institutionUser(overrides: Partial<User> = {}): User {
   return {
     id: "user-1",
-    email: "contato@escola.exemplo",
+    email: "contato@empresa.exemplo",
     role: Role.Institution,
-    institutionSlug: "escola-centro",
-    institutionName: "Escola Centro",
+    institutionSlug: "empresa-centro",
+    institutionName: "Empresa Centro",
     passwordHash: "hashed",
     isActive: true,
     isEmailVerified: false,
@@ -102,14 +102,14 @@ describe("PasswordAuthService", () => {
       });
 
       expect(institutionSlugService.uniqueSlugFor).toHaveBeenCalledWith(
-        "Escola Centro",
+        "Empresa Centro",
       );
       expect(userService.create).toHaveBeenCalledWith(
         expect.objectContaining({
           email: registerDto.email,
           role: Role.Institution,
-          institutionName: "Escola Centro",
-          institutionSlug: "escola-centro",
+          institutionName: "Empresa Centro",
+          institutionSlug: "empresa-centro",
           passwordHash: "hashed",
           isActive: true,
         }),
@@ -158,7 +158,7 @@ describe("PasswordAuthService", () => {
       passwordService.verify.mockResolvedValue(true);
 
       const result = await service.login({
-        email: "contato@escola.exemplo",
+        email: "contato@empresa.exemplo",
         password: "Correct-Horse-Battery-Staple9",
       });
 
@@ -169,10 +169,10 @@ describe("PasswordAuthService", () => {
         refreshToken: "refresh-token",
         user: {
           id: "user-1",
-          email: "contato@escola.exemplo",
+          email: "contato@empresa.exemplo",
           role: Role.Institution,
-          institutionSlug: "escola-centro",
-          institutionName: "Escola Centro",
+          institutionSlug: "empresa-centro",
+          institutionName: "Empresa Centro",
           termsAccepted: true,
         },
       });
@@ -187,7 +187,7 @@ describe("PasswordAuthService", () => {
       passwordService.verify.mockResolvedValue(true);
 
       await expect(
-        service.login({ email: "contato@escola.exemplo", password: "x" }),
+        service.login({ email: "contato@empresa.exemplo", password: "x" }),
       ).resolves.toHaveProperty("accessToken");
     });
 
@@ -204,7 +204,7 @@ describe("PasswordAuthService", () => {
       userService.findByEmailWithPasswordHash.mockResolvedValue(user);
 
       await expect(
-        service.login({ email: "contato@escola.exemplo", password: "x" }),
+        service.login({ email: "contato@empresa.exemplo", password: "x" }),
       ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
       expect(tokenService.generateAccessToken).not.toHaveBeenCalled();
     });
@@ -218,7 +218,7 @@ describe("PasswordAuthService", () => {
       passwordService.verify.mockResolvedValue(false);
 
       await expect(
-        service.login({ email: "contato@escola.exemplo", password: "nope" }),
+        service.login({ email: "contato@empresa.exemplo", password: "nope" }),
       ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
       expect(tokenService.generateRefreshToken).not.toHaveBeenCalled();
     });
@@ -233,7 +233,7 @@ describe("PasswordAuthService", () => {
       consentService.hasCurrentConsent.mockResolvedValue(false);
 
       const result = await service.login({
-        email: "contato@escola.exemplo",
+        email: "contato@empresa.exemplo",
         password: "x",
       });
       expect(result.user.termsAccepted).toBe(false);

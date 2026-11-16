@@ -17,7 +17,7 @@ function buildService() {
     hasCurrentConsent: jest.fn().mockResolvedValue(false),
   } as unknown as jest.Mocked<ConsentService>;
   const institutionSlugService = {
-    uniqueSlugFor: jest.fn().mockResolvedValue("escola-nova"),
+    uniqueSlugFor: jest.fn().mockResolvedValue("empresa-nova"),
   } as unknown as jest.Mocked<InstitutionSlugService>;
 
   const service = new InstitutionAccountService(
@@ -44,18 +44,18 @@ describe("InstitutionAccountService", () => {
       const { service, userService, institutionSlugService } = buildService();
 
       await expect(
-        service.onboard(user(), " Escola Nova ", INSTITUTION_TERMS_VERSION),
+        service.onboard(user(), " Empresa Nova ", INSTITUTION_TERMS_VERSION),
       ).resolves.toEqual({
-        institutionSlug: "escola-nova",
-        institutionName: "Escola Nova",
+        institutionSlug: "empresa-nova",
+        institutionName: "Empresa Nova",
       });
       expect(institutionSlugService.uniqueSlugFor).toHaveBeenCalledWith(
-        "Escola Nova",
+        "Empresa Nova",
       );
       expect(userService.setInstitutionOnboarding).toHaveBeenCalledWith(
         "user-1",
-        "Escola Nova",
-        "escola-nova",
+        "Empresa Nova",
+        "empresa-nova",
       );
     });
 
@@ -64,13 +64,13 @@ describe("InstitutionAccountService", () => {
 
       await expect(
         service.onboard(
-          user({ institutionSlug: "escola-a", institutionName: "Escola A" }),
+          user({ institutionSlug: "empresa-a", institutionName: "Empresa A" }),
           "Outro Nome",
           INSTITUTION_TERMS_VERSION,
         ),
       ).resolves.toEqual({
-        institutionSlug: "escola-a",
-        institutionName: "Escola A",
+        institutionSlug: "empresa-a",
+        institutionName: "Empresa A",
       });
       expect(userService.setInstitutionOnboarding).not.toHaveBeenCalled();
     });
@@ -78,7 +78,7 @@ describe("InstitutionAccountService", () => {
     it("records the terms acceptance", async () => {
       const { service, consentService } = buildService();
 
-      await service.onboard(user(), "Escola Nova", INSTITUTION_TERMS_VERSION);
+      await service.onboard(user(), "Empresa Nova", INSTITUTION_TERMS_VERSION);
 
       expect(consentService.record).toHaveBeenCalledWith(
         "user-1",
@@ -91,7 +91,7 @@ describe("InstitutionAccountService", () => {
       const { service, userService } = buildService();
 
       await expect(
-        service.onboard(user(), "Escola Nova", "2020-01-01"),
+        service.onboard(user(), "Empresa Nova", "2020-01-01"),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(userService.setInstitutionOnboarding).not.toHaveBeenCalled();
     });

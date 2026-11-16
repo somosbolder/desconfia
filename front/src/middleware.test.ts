@@ -23,7 +23,7 @@ function institutionSession(
   return {
     user: {
       role: "institution",
-      institutionSlug: "escola-teste",
+      institutionSlug: "empresa-teste",
       termsAccepted: true,
       ...overrides,
     },

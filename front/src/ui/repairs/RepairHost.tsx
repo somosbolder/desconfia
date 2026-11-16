@@ -1,15 +1,21 @@
 "use client";
 
-import { type ComponentType, useCallback } from "react";
+import { Box } from "@mui/material";
+import { type ComponentType, useCallback, useState } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import type { RepairKind } from "@/shared/repairs/content";
 import { ErrorBoundary } from "@/ui/panels/ErrorBoundary";
-import { useGameUIStore } from "@/ui/state/game-ui-store";
+import { type ActiveRepair, useGameUIStore } from "@/ui/state/game-ui-store";
+import { TerminalShell } from "@/ui/terminal/TerminalShell";
+import {
+  TERMINAL_BORDER,
+  TERMINAL_RADIUS,
+  tc,
+} from "@/ui/terminal/terminalTokens";
 
 import { GroundingRepair } from "./GroundingRepair";
 import { PromptRepair } from "./PromptRepair";
-import { RepairModal } from "./RepairModal";
 import { SupervisionRepair } from "./SupervisionRepair";
 import type { RepairPanelProps } from "./types";
 import { VerificationRepair } from "./VerificationRepair";
@@ -20,9 +26,6 @@ const REPAIR_PANELS: Record<RepairKind, ComponentType<RepairPanelProps>> = {
   verification: VerificationRepair,
   supervision: SupervisionRepair,
 };
-
-// Panels with a fixed layout that leaves free space in a full-height modal.
-const FIT_CONTENT: ReadonlySet<RepairKind> = new Set(["grounding"]);
 
 /**
  * Opens the terminal the game asked for through the UI store, and reports
@@ -61,22 +64,90 @@ export function RepairHost() {
 
   // A crash closes the terminal the same way ESC does, so the game resumes
   // its physics. The key gives each opening a clean boundary.
-  const Panel = REPAIR_PANELS[active.kind];
   return (
     <ErrorBoundary key={active.instanceId} fallback={null} onError={close}>
-      <RepairModal
-        label={active.content[active.kind].terminal}
-        closeLabel="Fechar"
+      <RepairTerminal
+        repair={active}
+        onAttempt={onAttempt}
+        onSolved={onSolved}
         onClose={close}
-        fitContent={FIT_CONTENT.has(active.kind)}
-      >
-        <Panel
-          instanceId={active.instanceId}
-          content={active.content}
-          onAttempt={onAttempt}
-          onSolved={onSolved}
-        />
-      </RepairModal>
+      />
     </ErrorBoundary>
+  );
+}
+
+/**
+ * A repair in the Sof-IA terminal. "Nova conversa" drops the repair's
+ * progress and starts its panel over. Errors already reported still count.
+ */
+function RepairTerminal({
+  repair,
+  onAttempt,
+  onSolved,
+  onClose,
+}: {
+  repair: ActiveRepair;
+  onAttempt: RepairPanelProps["onAttempt"];
+  onSolved: () => void;
+  onClose: () => void;
+}) {
+  const { instanceId, kind, content, history } = repair;
+  const text = content[kind];
+  const Panel = REPAIR_PANELS[kind];
+  const [round, setRound] = useState(0);
+
+  const restart = () => {
+    useGameUIStore.getState().clearRepairProgress(instanceId);
+    setRound((n) => n + 1);
+  };
+
+  return (
+    <TerminalShell
+      frame={content.frame}
+      label={text.terminal}
+      subtitle={text.terminal}
+      panels={{ history, sources: content.sources, help: text.help }}
+      bar={{ text: text.hint }}
+      onRestart={restart}
+      onClose={onClose}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          flex: 1,
+          minHeight: 0,
+          flexDirection: "column",
+          alignItems: "center",
+          px: { xs: 2, md: 3 },
+          py: 2,
+        }}
+      >
+        <Box
+          component="section"
+          aria-label={text.title}
+          sx={{
+            display: "flex",
+            width: "100%",
+            maxWidth: 1120,
+            maxHeight: "100%",
+            minHeight: 0,
+            flexDirection: "column",
+            p: { xs: 2, md: 2.5 },
+            borderRadius: TERMINAL_RADIUS.lg,
+            border: `1px solid ${TERMINAL_BORDER}`,
+            bgcolor: tc("card", 0.55),
+            boxShadow: `0 24px 60px -30px ${tc("shadow", 0.85)}`,
+          }}
+        >
+          <Panel
+            key={round}
+            instanceId={instanceId}
+            content={content}
+            onAttempt={onAttempt}
+            onSolved={onSolved}
+          />
+        </Box>
+      </Box>
+    </TerminalShell>
   );
 }

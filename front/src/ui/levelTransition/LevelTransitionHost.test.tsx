@@ -7,30 +7,22 @@ import { useGameUIStore } from "@/ui/state/game-ui-store";
 import { LevelTransitionHost } from "./LevelTransitionHost";
 
 const chat: AiChatBundle = {
-  chat: {
+  frame: {
     speakers: {
       player: "Marli",
       playerLabel: "Marli · Analista",
       ai: "Sof-IA",
       aiLabel: "Sof-IA · Assistente",
     },
-    briefing: [
-      "Rodrigo · Gestor: Preciso de uma avaliação.",
-      "Marli: Vou conferir os registros.",
-    ],
-    terminal: {
-      label: "Terminal Sof-IA",
-      brand: "DesconfIA",
-      title: "SOF-IA",
-      subtitle: "Terminal de IA",
-      status: "Risco em análise",
-      missionPrefix: "Missão 1:",
-      missionName: "Relatório",
-      company: "Vértice",
-      disclaimer: "Verificar é humano.",
-      footer: "Simulação educacional",
-      close: "Fechar terminal",
-    },
+    brand: "DesconfIA",
+    title: "SOF-IA",
+    status: "Risco em análise",
+    missionPrefix: "Missão 1:",
+    missionName: "Relatório",
+    company: "Vértice",
+    disclaimer: "Verificar é humano.",
+    footer: "Simulação educacional",
+    close: "Fechar terminal",
     modules: ["Instrução", "Evidências", "Verificação", "Supervisão"],
     nav: {
       restart: "Nova conversa",
@@ -41,18 +33,33 @@ const chat: AiChatBundle = {
     },
     panels: {
       close: "Fechar",
-      history: { title: "Histórico", description: "O pedido de Rodrigo." },
+      history: {
+        title: "Histórico",
+        description: "As conversas mais recentes.",
+        empty: "Nenhuma conversa ainda.",
+      },
       sources: {
         title: "Fontes",
         description: "Registros internos.",
         note: "Documento fictício",
       },
-      progress: { title: "Progresso", description: "Nenhum módulo ainda." },
-      help: {
-        title: "Como jogar",
-        description: "Quem decide é você.",
-        items: ["ESC fecha o terminal."],
+      progress: {
+        title: "Progresso",
+        description: "Objetivos da fase.",
+        empty: "Nenhum objetivo ainda.",
       },
+      help: { title: "Como jogar" },
+    },
+  },
+  chat: {
+    briefing: [
+      "Rodrigo · Gestor: Preciso de uma avaliação.",
+      "Marli: Vou conferir os registros.",
+    ],
+    terminal: { label: "Terminal Sof-IA", subtitle: "Terminal de IA" },
+    help: {
+      description: "Quem decide é você.",
+      items: ["ESC fecha o terminal."],
     },
     news: {
       label: "Plantão de notícias",
@@ -220,12 +227,13 @@ describe("LevelTransitionHost", () => {
   });
 
   it("shows the empty investigation progress and the help", () => {
+    useGameUIStore.getState().setMissions([]);
     openTerminal();
 
     clickButton("Progresso da investigação");
     expect(
       within(screen.getByRole("dialog", { name: "Progresso" })).getByText(
-        "Nenhum módulo ainda.",
+        "Nenhum objetivo ainda.",
       ),
     ).toBeVisible();
     clickButton("Fechar");

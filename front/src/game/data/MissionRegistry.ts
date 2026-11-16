@@ -69,7 +69,7 @@ function floorSteps(floor: number, mission: FloorMission): MissionDef["steps"] {
     return [
       {
         infoKey: mission.repairedInfo,
-        text: "Decidir o que fazer com a resposta da Maria",
+        text: "Decidir o que fazer com o relatório da Sof-IA",
       },
     ];
   }

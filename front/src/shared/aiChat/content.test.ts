@@ -17,6 +17,7 @@ function loadLevelChat(levelId: string): AiChatFiles {
       readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
     );
   return {
+    frame: read(paths.frame),
     chat: read(paths.chat),
     sources: read(paths.sources),
   };

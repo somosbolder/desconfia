@@ -25,13 +25,13 @@ async function openTerminal(page: Page, floor: number, terminal: string) {
 
 test("floor 2: the grounding repair", async ({ page }) => {
   test.slow();
-  await openTerminal(page, 2, "Terminal de Grounding");
+  await openTerminal(page, 2, "Terminal de Evidência");
   await playGrounding(page);
   await expectStepDone(page, "Consertar o terminal de Evidência");
 });
 
 test("floor 3: the verification repair", async ({ page }) => {
-  // Six typed lines, see `playVerification`.
+  // Four typed lines, see `playVerification`.
   test.setTimeout(360_000);
   await openTerminal(page, 3, "Terminal de Verificação");
   await playVerification(page);
@@ -43,7 +43,7 @@ test("floor 4: the supervision repair ends the level", async ({ page }) => {
   await openTerminal(page, 4, "Terminal de Supervisão");
   await playSupervision(page);
 
-  // Maria's farewell ends on the result panel.
+  // Sof-IA's farewell ends on the result panel.
   const resultTitle = page.getByRole("heading", { name: "Fase concluída" });
   await expect(async () => {
     await page.keyboard.press("Space");

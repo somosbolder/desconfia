@@ -1,7 +1,7 @@
 {
   "npcs": {
     "NPC1": {
-      "name": "Maria",
+      "name": "Sof-IA",
       "dialogues": {
         "intro": [
           "Bem-vinda ao Arquivo Interno, Marli! Aqui você vê por dentro como eu monto uma resposta.",
@@ -13,7 +13,7 @@
         ],
         "outro": [
           "Parabéns, Marli! Você consertou os quatro terminais do Arquivo Interno.",
-          "Marli: Obrigada, Maria. Vou continuar te usando, agora sabendo o que pedir e o que conferir.",
+          "Marli: Obrigada, Sof-IA. Vou continuar te usando, agora sabendo o que pedir e o que conferir.",
           "Agora vou mostrar o seu desempenho final."
         ]
       }

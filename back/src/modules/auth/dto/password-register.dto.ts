@@ -31,7 +31,7 @@ export class PasswordRegisterDto {
   @Length(12, 128)
   password!: string;
 
-  @ApiProperty({ example: "Escola Municipal Centro" })
+  @ApiProperty({ example: "Empresa Exemplo" })
   @IsString()
   @Length(2, 100)
   institutionName!: string;

@@ -39,7 +39,7 @@ describe("UserService slug conflicts", () => {
     });
 
     await expect(
-      service.setInstitutionOnboarding("id", "Escola X", "escola-x"),
+      service.setInstitutionOnboarding("id", "Empresa X", "empresa-x"),
     ).rejects.toThrow(ConflictException);
   });
 

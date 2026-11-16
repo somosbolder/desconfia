@@ -42,19 +42,19 @@ class MockDatabaseModule {}
 
 const institutionA = {
   id: randomUUID(),
-  email: "a@escola.exemplo",
+  email: "a@empresa.exemplo",
   role: Role.Institution,
-  institutionSlug: "escola-a",
-  institutionName: "Escola A",
+  institutionSlug: "empresa-a",
+  institutionName: "Empresa A",
   isActive: true,
 } as User;
 
 const institutionB = {
   id: randomUUID(),
-  email: "b@escola.exemplo",
+  email: "b@empresa.exemplo",
   role: Role.Institution,
-  institutionSlug: "escola-b",
-  institutionName: "Escola B",
+  institutionSlug: "empresa-b",
+  institutionName: "Empresa B",
   isActive: true,
 } as User;
 
@@ -166,7 +166,7 @@ describe("Institution tenancy (e2e)", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       id: institutionA.id,
-      institutionSlug: "escola-a",
+      institutionSlug: "empresa-a",
       termsAccepted: true,
     });
   });
@@ -176,14 +176,17 @@ describe("Institution tenancy (e2e)", () => {
   });
 
   it("returns 403 when institution A asks for institution B's data by path", async () => {
-    const response = await get("/test-institution-data/escola-b", institutionA);
+    const response = await get(
+      "/test-institution-data/empresa-b",
+      institutionA,
+    );
 
     expect(response.status).toBe(403);
   });
 
   it("returns 403 when institution A names institution B in the query", async () => {
     const response = await get(
-      "/auth/institution/me?institutionSlug=escola-b",
+      "/auth/institution/me?institutionSlug=empresa-b",
       institutionA,
     );
 
@@ -196,7 +199,7 @@ describe("Institution tenancy (e2e)", () => {
       {
         termsAccepted: true,
         termsVersion: INSTITUTION_TERMS_VERSION,
-        institutionSlug: "escola-b",
+        institutionSlug: "empresa-b",
       },
       institutionA,
     );
@@ -205,22 +208,28 @@ describe("Institution tenancy (e2e)", () => {
   });
 
   it("lets institution A read its own data, with the slug taken from the token", async () => {
-    const response = await get("/test-institution-data/escola-a", institutionA);
+    const response = await get(
+      "/test-institution-data/empresa-a",
+      institutionA,
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      requested: "escola-a",
-      own: "escola-a",
+      requested: "empresa-a",
+      own: "empresa-a",
     });
   });
 
   it("serves institution B its own data with B's token", async () => {
-    const response = await get("/test-institution-data/escola-b", institutionB);
+    const response = await get(
+      "/test-institution-data/empresa-b",
+      institutionB,
+    );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      requested: "escola-b",
-      own: "escola-b",
+      requested: "empresa-b",
+      own: "empresa-b",
     });
   });
 

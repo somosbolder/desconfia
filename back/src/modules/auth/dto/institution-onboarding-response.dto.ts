@@ -1,9 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 export class InstitutionOnboardingResponseDto {
-  @ApiProperty({ example: "escola-exemplo" })
+  @ApiProperty({ example: "empresa-exemplo" })
   institutionSlug!: string;
 
-  @ApiProperty({ example: "Escola Exemplo" })
+  @ApiProperty({ example: "Empresa Exemplo" })
   institutionName!: string;
 }

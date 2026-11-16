@@ -17,7 +17,7 @@ const TERMS_VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  * account always comes from that token and the body has no `userId` (#271).
  */
 export class InstitutionOnboardingDto {
-  @ApiProperty({ example: "Escola Municipal Centro" })
+  @ApiProperty({ example: "Empresa Exemplo" })
   @IsString()
   @MinLength(2)
   @MaxLength(100)

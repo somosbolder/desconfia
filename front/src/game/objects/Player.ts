@@ -28,6 +28,12 @@ export class Player
   isTutorialActive: boolean = false;
   /** A portal ride plays Marli's animations, so her update leaves them alone. */
   isRiding: boolean = false;
+  /**
+   * Holds her still with her keys and interactions off, as when a level
+   * opens and Maria is about to talk. Gravity still works, so she lands.
+   * A walk from `approach` ends the hold.
+   */
+  isHeld: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
 
@@ -200,6 +206,8 @@ export class Player
       return;
     }
     this.clearPortalExitIdleAnim();
+    // The walk takes over from a hold, and the talk at its end holds her.
+    this.isHeld = false;
     // A dialogue or a ride turns her gravity off, and she lands before she
     // walks. The walk skips the rest of `update`, which turns it back on.
     (this.body as Phaser.Physics.Arcade.Body).setAllowGravity(true);
@@ -378,6 +386,13 @@ export class Player
 
     if (this.approachWalk) {
       this.updateApproach(this.approachWalk, body, dt);
+      return;
+    }
+
+    if (this.isHeld) {
+      this.stopMovementSounds();
+      body.setVelocityX(0);
+      this.playAnim(PLAYER_ANIMS.IDLE.key);
       return;
     }
 

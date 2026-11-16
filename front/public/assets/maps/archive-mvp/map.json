@@ -408,7 +408,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   },
@@ -593,7 +593,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   },
@@ -822,7 +822,7 @@
      "type":"HologramSpot",
      "visible":true,
      "width":0,
-     "x":560,
+     "x":625,
      "y":206.108404184415
     },
     {
@@ -853,7 +853,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   },
@@ -940,7 +940,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   },
@@ -1102,7 +1102,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   },
@@ -1224,7 +1224,7 @@
    ],
    "opacity":1,
    "type":"objectgroup",
-   "visible":false,
+   "visible":true,
    "x":0,
    "y":0
   }

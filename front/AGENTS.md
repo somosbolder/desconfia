@@ -33,6 +33,7 @@ front/src/
 ├── app/                    # Next.js App Router
 │   ├── game/page.tsx       # Game page (renders PhaserGame)
 │   ├── login/, register/   # Institution login and registration
+│   ├── forgot-password/, reset-password/  # Institution password reset, public
 │   ├── institution/        # Institutional dashboard, gated by middleware.ts
 │   ├── termos/             # Public Terms of Use of the dashboard
 │   ├── api/institution/    # Server-side proxies to the back, with the institution token

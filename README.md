@@ -91,7 +91,7 @@ O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push fa
 
 ## Deploy
 
-Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e disparam o deploy no Coolify por webhook. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e disparam o deploy no Coolify por webhook. O mesmo pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
 
 Cada CD roda um deploy por vez. O deploy em andamento nunca é interrompido, e só o run mais recente espera na fila. A regra completa está em [Fila de jobs](./docs/tecnico/arquitetura.md#fila-de-jobs).
 

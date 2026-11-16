@@ -72,25 +72,27 @@ O que os três dividem:
 | Usuário | `desconfia-runner`, sem sudo |
 | Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
 | Limites dos runners | 3 núcleos e 3 GB de memória no `desconfia-runners.slice`, somados para os três |
-| Limites dos containers | 3 núcleos e 2 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
+| Limites dos containers | 3 núcleos e 4 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
+| Piso da produção | `MemoryLow=1536M` no `system.slice` |
 | Prioridade de CPU | `CPUWeight=50` no `desconfia.slice` e no `user.slice`, contra 100 do `system.slice` |
 
 Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. Pelo hífen no nome, o systemd o põe dentro do `desconfia.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
 
 Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
 
-Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite.
+Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite. O CI roda direto no runner, no `desconfia-runners.slice`. O build da imagem do CD roda num container do Buildx, no `user-1002.slice`.
 
 Os tetos de memória foram ajustados para caber juntos na VPS:
 
 ```bash
 systemctl set-property desconfia-runners.slice MemoryMax=3G
-systemctl set-property user-1002.slice MemoryMax=2G
+systemctl set-property user-1002.slice MemoryMax=4G
+systemctl set-property system.slice MemoryLow=1536M
 ```
 
-Somados, os tetos ficam em 5 GB. Sobram cerca de 2,8 GB para o Coolify e para a produção. Os dois slices mantêm `CPUQuota=300%`.
+Somados, os tetos ficam em 7 GB, numa máquina de 7,8 GB. Um teto não reserva memória, e os dois slices só chegam ao pico juntos com três CIs e um CD no mesmo minuto. Fora do CI, a VPS usa menos de 1 GB de `anon`. O `MemoryLow` do `system.slice` protege a produção. Se a memória faltar, o kernel tira dos slices do CI antes. Os dois slices mantêm `CPUQuota=300%`.
 
-Um build pesado pode estourar o teto de memória do slice. Nesse caso o job falha, e a produção continua no ar. A seção [Supervisão](#supervisão) mostra como confirmar.
+Um job que bate no teto de memória não falha. O kernel manda parte da memória dele para o swap, e o job fica mais lento. Em 12/11, com o teto de 2 GB no `user-1002.slice`, o build da imagem bateu no teto quase 59 mil vezes, e o CD Staging chegou a 17 minutos. A seção [Supervisão](#supervisão) mostra como conferir.
 
 O systemd só compara o peso de CPU entre slices do mesmo nível. No topo ficam o `system.slice`, o `user.slice` e o `desconfia.slice`. Por isso a prioridade foi ajustada nos slices do topo:
 
@@ -150,11 +152,17 @@ systemd-cgtop -d 3
 
 O `systemd-cgtop` aceita no máximo um caminho. Sem argumento, ele mostra todos os slices, e os do CI aparecem como `desconfia.slice` e `user.slice`.
 
-Para saber se o kernel matou algum processo por falta de memória, confira o contador `oom_kill` de cada slice. Um valor acima de zero indica que um job bateu no teto:
+Para saber se um slice está batendo no teto, confira os contadores `max` e `oom_kill` do `memory.events`. O `max` conta as vezes em que o kernel teve de tirar memória do slice. Se ele sobe durante um job, o job está mais lento do que poderia. O `oom_kill` acima de zero indica que o kernel matou um processo:
 
 ```bash
-grep oom_kill /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
-grep oom_kill /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
+grep -E '^(max|oom_kill) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
+grep -E '^(max|oom_kill) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
+```
+
+Para ver quanto do slice já foi para o swap:
+
+```bash
+systemctl --no-pager show desconfia-runners.slice user-1002.slice -p MemoryCurrent -p MemorySwapCurrent -p MemoryMax
 ```
 
 Antes de mudar um teto de memória, olhe o `anon` do slice durante um build. O número do `systemd-cgtop` inclui o cache de arquivos, que o kernel libera antes de matar um processo. O `anon` é a memória que os processos usam de fato:
@@ -164,7 +172,7 @@ grep -E '^(anon|file) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/m
 grep -E '^(anon|file) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.stat
 ```
 
-Medição de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. Os containers do `user-1002.slice` usaram só 353 MB de `anon`.
+Medições de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. O build da imagem do CD, sem cache de camadas, chegou a 3,6 GB no `user-1002.slice`.
 
 Para mudar um teto:
 

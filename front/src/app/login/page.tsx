@@ -65,6 +65,14 @@ function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
+        <Link
+          component={NextLink}
+          href="/forgot-password"
+          variant="body2"
+          sx={{ alignSelf: "flex-end" }}
+        >
+          Esqueci a senha
+        </Link>
         {error ? <Alert severity="error">{error}</Alert> : null}
         <Button type="submit" variant="contained" disabled={isSubmitting}>
           Entrar

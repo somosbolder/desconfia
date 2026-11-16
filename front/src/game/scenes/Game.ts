@@ -2030,10 +2030,18 @@ export class Game extends Scene implements GameDataAccessor {
       resolveFollowOffsetY(this.cameras.main, this.player),
     );
     if (this.irisOpenOnCreate) {
-      // Maria shows up once the circle is open, so the player sees her.
-      this.mariaGuide?.hide();
-      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.mariaGuide?.appear(),
+      if (this.mariaGuide) {
+        // Maria shows up while the circle opens and hands the mission out
+        // as soon as she is there. Marli waits until the walk up to Maria
+        // starts, or until the circle is open at the latest.
+        this.player.isHeld = true;
+        this.mariaGuide.appear();
+      }
+      new IrisTransition(this, this.player).open(
+        LEVEL_TRANSITION_IRIS_MS,
+        () => {
+          this.player.isHeld = false;
+        },
       );
     }
     this.levelManager.updateProgress();
@@ -2070,9 +2078,10 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
-      // The walk up to Maria ignores E, so it hides the hints too.
+      // The walk up to Maria and a hold ignore E, so they hide the hints too.
       const isPanelOpen =
         this.player.isApproaching ||
+        this.player.isHeld ||
         this.isDialogueOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||

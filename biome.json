@@ -19,5 +19,16 @@
       "!**/playwright-report",
       "!**/front/public/assets/maps"
     ]
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "back/src/core/database/migrations/177*.ts",
+        "back/src/core/database/migrations/178*.ts"
+      ],
+      "linter": { "enabled": false },
+      "formatter": { "enabled": false },
+      "assist": { "enabled": false }
+    }
+  ]
 }

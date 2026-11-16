@@ -121,12 +121,12 @@ import { resolveFollowOffsetY } from "../utils/CameraFraming";
 const LEVEL_TRANSITION_IRIS_MS = 1500;
 
 /**
- * Wait between the level opening and Maria starting to appear, in ms, so
+ * Wait between the level opening and Sof-IA starting to appear, in ms, so
  * the opening circle has reached her and the player sees her show up. Her
  * appear takes 650 ms. Up to 850, she is there before the circle is open,
  * which lets Marli go at the latest.
  */
-const MARIA_APPEAR_DELAY_MS = 400;
+const SOFIA_APPEAR_DELAY_MS = 400;
 
 /** Fade-in of the level's background music, in ms. */
 const LEVEL_MUSIC_FADE_IN_MS = 1500;
@@ -1063,7 +1063,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.setPosition(x, y);
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;
     body?.reset(x, y);
-    // Maria's talk waits for Marli to land, but a tutorial that opens as she
+    // Sof-IA's talk waits for Marli to land, but a tutorial that opens as she
     // falls holds her in the air until it closes.
     return this.waitForTest(
       () => body?.blocked.down === true || this.player.isInDialogue,
@@ -2040,12 +2040,12 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.irisOpenOnCreate) {
       const guide = this.mariaGuide;
       if (guide) {
-        // Maria shows up once the opening circle reaches her and hands the
+        // Sof-IA shows up once the opening circle reaches her and hands the
         // mission out as soon as she is there. Marli waits until the walk
-        // up to Maria starts, or until the circle is open at the latest.
+        // up to Sof-IA starts, or until the circle is open at the latest.
         this.player.isHeld = true;
         guide.hide();
-        this.time.delayedCall(MARIA_APPEAR_DELAY_MS, () => guide.appear());
+        this.time.delayedCall(SOFIA_APPEAR_DELAY_MS, () => guide.appear());
       }
       new IrisTransition(this, this.player).open(
         LEVEL_TRANSITION_IRIS_MS,
@@ -2088,7 +2088,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
-      // The walk up to Maria and a hold ignore E, so they hide the hints too.
+      // The walk up to Sof-IA and a hold ignore E, so they hide the hints too.
       const isPanelOpen =
         this.player.isApproaching ||
         this.player.isHeld ||

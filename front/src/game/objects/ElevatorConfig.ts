@@ -60,13 +60,13 @@ export const ELEVATOR = {
   RIDE_MS: 1500,
 
   /**
-   * Wait between the camera leaving and Maria changing floor: she
+   * Wait between the camera leaving and Sof-IA changing floor: she
    * disappears, then appears on the next floor, 0.65 s each. Her appear
    * starts at this plus 650 ms and ends at this plus 1300 ms. The camera
    * arrives at `RIDE_MS`, and Marli steps out about 1.4 s later. Up to
-   * 1600, Maria stands on her spot by then and talks right away.
+   * 1600, Sof-IA stands on her spot by then and talks right away.
    */
-  MARIA_DELAY_MS: 1000,
+  SOFIA_DELAY_MS: 1000,
 
   /** Marli walking out of the cabin. */
   WALK_OUT_MS: 600,

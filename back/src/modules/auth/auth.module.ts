@@ -2,15 +2,19 @@ import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { EmailModule } from "../../core/email/email.module";
 import { ConsentModule } from "../consent/consent.module";
 import { UsersModule } from "../users/users.module";
 import { InstitutionAccountController } from "./controllers/institution-account.controller";
 import { PasswordAuthController } from "./controllers/password-auth.controller";
+import { MagicLinkToken } from "./entities/magic-link-token.entity";
 import { RefreshToken } from "./entities/refresh-token.entity";
 import { InstitutionAccountService } from "./services/institution-account.service";
 import { InstitutionSlugService } from "./services/institution-slug.service";
+import { MagicLinkService } from "./services/magic-link.service";
 import { PasswordService } from "./services/password.service";
 import { PasswordAuthService } from "./services/password-auth.service";
+import { PasswordResetService } from "./services/password-reset.service";
 import { TokenService } from "./services/token.service";
 import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
 
@@ -18,7 +22,8 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
   imports: [
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.register({}),
-    TypeOrmModule.forFeature([RefreshToken]),
+    TypeOrmModule.forFeature([RefreshToken, MagicLinkToken]),
+    EmailModule,
     UsersModule,
     ConsentModule,
   ],
@@ -28,6 +33,8 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     JwtAccessStrategy,
     PasswordService,
     PasswordAuthService,
+    PasswordResetService,
+    MagicLinkService,
     InstitutionSlugService,
     InstitutionAccountService,
   ],

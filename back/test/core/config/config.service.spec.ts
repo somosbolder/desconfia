@@ -35,4 +35,29 @@ describe("configSchema", () => {
       }),
     ).toThrow();
   });
+
+  it("leaves SMTP unset by default, so the mock e-mail service runs", () => {
+    const config = configSchema.parse({
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      JWT_SECRET: "secret",
+      SMTP_HOST: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
+    });
+
+    expect(config.SMTP_HOST).toBeUndefined();
+    expect(config.SMTP_PORT).toBe(587);
+    expect(config.PASSWORD_RESET_EXPIRATION_MINUTES).toBe(30);
+  });
+
+  it("rejects an SMTP user without a password", () => {
+    expect(() =>
+      configSchema.parse({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+        JWT_SECRET: "secret",
+        SMTP_HOST: "smtp.empresa.exemplo",
+        SMTP_USER: "contato@empresa.exemplo",
+      }),
+    ).toThrow();
+  });
 });

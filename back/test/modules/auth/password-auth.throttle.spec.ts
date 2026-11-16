@@ -4,6 +4,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { PasswordAuthController } from "../../../src/modules/auth/controllers/password-auth.controller";
 import { EmailThrottlerGuard } from "../../../src/modules/auth/guards/email-throttler.guard";
 import { PasswordAuthService } from "../../../src/modules/auth/services/password-auth.service";
+import { PasswordResetService } from "../../../src/modules/auth/services/password-reset.service";
 
 /**
  * Real integration test for issue #747's acceptance criterion "Tentativas
@@ -28,6 +29,12 @@ describe("PasswordAuthController — login rate limiting (e2e)", () => {
       ),
   };
 
+  const mockPasswordResetService = {
+    request: jest
+      .fn()
+      .mockResolvedValue({ message: "Password reset requested" }),
+  };
+
   beforeAll(async () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [
@@ -38,6 +45,7 @@ describe("PasswordAuthController — login rate limiting (e2e)", () => {
       controllers: [PasswordAuthController],
       providers: [
         { provide: PasswordAuthService, useValue: mockPasswordAuthService },
+        { provide: PasswordResetService, useValue: mockPasswordResetService },
         EmailThrottlerGuard,
       ],
     }).compile();
@@ -83,5 +91,22 @@ describe("PasswordAuthController — login rate limiting (e2e)", () => {
     });
 
     expect(response.status).not.toBe(429);
+  });
+
+  it("allows 3 reset requests for the same email per hour, then 429s the 4th", async () => {
+    const email = "contato@empresa.exemplo";
+    const results: number[] = [];
+
+    for (let i = 0; i < 4; i++) {
+      const response = await fetch(`${url}/auth/password/reset/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      results.push(response.status);
+    }
+
+    expect(results).toEqual([200, 200, 200, 429]);
+    expect(mockPasswordResetService.request).toHaveBeenCalledTimes(3);
   });
 });

@@ -16,20 +16,26 @@ import {
 } from "../dto/auth-session-response.dto";
 import { PasswordLoginDto } from "../dto/password-login.dto";
 import { PasswordRegisterDto } from "../dto/password-register.dto";
+import { PasswordResetConfirmDto } from "../dto/password-reset-confirm.dto";
+import { PasswordResetRequestDto } from "../dto/password-reset-request.dto";
 import { RefreshTokenDto } from "../dto/refresh-token.dto";
 import { PasswordAuthService } from "../services/password-auth.service";
+import { PasswordResetService } from "../services/password-reset.service";
 
 /**
  * Password credential surface for institution accounts, ported from the
- * gameplate. E-mail confirmation and password reset are out of scope for
- * #271, so their endpoints are not here. Refresh and logout take
+ * gameplate, with the password reset. E-mail confirmation is out of scope
+ * for #271, so its endpoints are not here. Refresh and logout take
  * the refresh token in the body, because the caller is the front's server
  * code and not a browser holding a cookie.
  */
 @ApiTags("Authentication")
 @Controller("auth/password")
 export class PasswordAuthController {
-  constructor(private readonly passwordAuthService: PasswordAuthService) {}
+  constructor(
+    private readonly passwordAuthService: PasswordAuthService,
+    private readonly passwordResetService: PasswordResetService,
+  ) {}
 
   @Public()
   @ThrottleByEmail(3, 3600000)
@@ -88,5 +94,37 @@ export class PasswordAuthController {
   @ApiOkResponse({ schema: { example: { success: true } } })
   async logout(@Body() dto: RefreshTokenDto): Promise<{ success: true }> {
     return this.passwordAuthService.logout(dto.refreshToken);
+  }
+
+  @Public()
+  @ThrottleByEmail(3, 3600000)
+  @Post("reset/request")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Request a password reset link by e-mail" })
+  @ApiBody({ type: PasswordResetRequestDto })
+  @ApiOkResponse({
+    description: "Same body whether or not the e-mail has an account",
+    schema: { example: { message: "Password reset requested" } },
+  })
+  @ApiBadRequestResponse({ description: "Invalid e-mail" })
+  @ApiTooManyRequestsResponse({ description: "Too many requests" })
+  async requestReset(
+    @Body() dto: PasswordResetRequestDto,
+  ): Promise<{ message: string }> {
+    return this.passwordResetService.request(dto.email);
+  }
+
+  @Public()
+  @Post("reset/confirm")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Set a new password with a reset link token" })
+  @ApiBody({ type: PasswordResetConfirmDto })
+  @ApiOkResponse({ schema: { example: { message: "Password updated" } } })
+  @ApiBadRequestResponse({ description: "Invalid input" })
+  @ApiUnauthorizedResponse({ description: "Invalid or expired reset link" })
+  async confirmReset(
+    @Body() dto: PasswordResetConfirmDto,
+  ): Promise<{ message: string }> {
+    return this.passwordResetService.confirm(dto.token, dto.newPassword);
   }
 }

@@ -227,8 +227,8 @@ export class MariaGuideSystem {
   }
 
   /**
-   * Maria goes up with the player, once her floor is done and the player's
-   * elevator leaves for the next floor. `ELEVATOR.MARIA_DELAY_MS` after the
+   * Sof-IA goes up with the player, once her floor is done and the player's
+   * elevator leaves for the next floor. `ELEVATOR.SOFIA_DELAY_MS` after the
    * camera leaves, she disappears, then appears on the next floor, so the
    * player sees her show up there. The player rides meanwhile, so she
    * cannot talk from her old spot.
@@ -243,7 +243,7 @@ export class MariaGuideSystem {
     this.stage = this.stageOf(next);
     this.news = true;
     const spot = spotFor(next.spots, this.stage, next.puzzle.dockedCharger());
-    this.scene.time.delayedCall(ELEVATOR.MARIA_DELAY_MS, () =>
+    this.scene.time.delayedCall(ELEVATOR.SOFIA_DELAY_MS, () =>
       this.moveTo(spot),
     );
     this.refresh();

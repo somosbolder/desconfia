@@ -30,7 +30,7 @@ export class Player
   isRiding: boolean = false;
   /**
    * Holds her still with her keys and interactions off, as when a level
-   * opens and Maria is about to talk. Gravity still works, so she lands.
+   * opens and Sof-IA is about to talk. Gravity still works, so she lands.
    * A walk from `approach` ends the hold.
    */
   isHeld: boolean = false;

@@ -200,6 +200,9 @@ export class Player
       return;
     }
     this.clearPortalExitIdleAnim();
+    // A dialogue or a ride turns her gravity off, and she lands before she
+    // walks. The walk skips the rest of `update`, which turns it back on.
+    (this.body as Phaser.Physics.Arcade.Body).setAllowGravity(true);
     this.approachWalk = {
       target,
       distance,

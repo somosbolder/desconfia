@@ -30,7 +30,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private moving = false;
   /** Counts moves, so a move that a newer one replaced stops midway. */
   private moveId = 0;
-  /** The appear animation of a move just ended. */
+  /** An appear ended, and the auto talk has not checked it yet. */
   private appeared = false;
 
   static preload(scene: Phaser.Scene) {
@@ -167,9 +167,10 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   /**
    * Moves to a new spot. The disappear animation plays to the end where
-   * the NPC stands, then the appear animation plays at the new spot. The
-   * NPC only answers after both end. The player may walk past the spot
-   * while it appears, so an auto talk then fires anywhere on screen.
+   * the NPC stands, then the appear animation plays at the new spot. Both
+   * play even off screen, so every move takes the same time. The NPC only
+   * answers after both end. The player may walk past the spot while it
+   * appears, so an auto talk then fires anywhere on screen.
    */
   public moveTo(x: number, y: number) {
     const move = ++this.moveId;
@@ -210,13 +211,19 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     return this.scene.cameras.main.worldView.contains(this.x, this.y);
   }
 
-  /** Talks on its own when it has to and the player can be talked to. */
-  private tryAutoTalk(playerNear: boolean) {
+  /**
+   * Talks on its own when it has to and the player can be talked to. It
+   * waits for the player to be free, so an appear that ends while she is
+   * busy, as in an elevator, still counts once she can talk.
+   */
+  private tryAutoTalk() {
+    if (!this.isPlayerFree()) return;
+    const appearedOnScreen = this.appeared && this.isOnScreen();
+    this.appeared = false;
     if (
       this.autoTalk &&
-      playerNear &&
       this.isAvailable() &&
-      this.isPlayerFree()
+      (this.isPlayerNear() || appearedOnScreen)
     ) {
       this.autoTalk = false;
       this.talk();
@@ -302,10 +309,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.interaction.update();
 
     const inReach = this.interaction.isPromptVisible;
-    this.tryAutoTalk(
-      this.isPlayerNear() || (this.appeared && this.isOnScreen()),
-    );
-    this.appeared = false;
+    this.tryAutoTalk();
 
     // The talk keeps the player out of reach, so it hides the exclamation.
     this.exclamationIcon.setVisible(

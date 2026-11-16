@@ -24,8 +24,8 @@ interface GuideFloor {
  * Maria in place of the floor labels. She hands each floor's mission out,
  * gives its clues, and moves between the `HologramSpot` points of the map
  * as the floor goes on: from the puzzle spot to the repair spot once the
- * terminal powers on, then up to the next floor when the player comes out
- * of a portal there.
+ * terminal powers on, then up to the next floor while the player's elevator
+ * travels there.
  */
 export class MariaGuideSystem {
   private scene: Phaser.Scene;
@@ -114,7 +114,7 @@ export class MariaGuideSystem {
   start(fromFloor?: number) {
     this.npc.setTalkHandler(() => this.talk());
     this.questManager.on("info-collected", this.onInfoCollected, this);
-    this.scene.events.on(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.on(GameEvents.PORTAL_ENTERED, this.onPortalEntered, this);
 
     if (fromFloor !== undefined) {
       const index = this.floors.findIndex(
@@ -226,10 +226,13 @@ export class MariaGuideSystem {
   }
 
   /**
-   * Maria goes up with the player, once her floor is done and the player
-   * comes out of a portal on the next floor.
+   * Maria goes up with the player, once her floor is done and the player's
+   * elevator leaves for the next floor. She disappears as the camera leaves
+   * and appears as it reaches the next floor, so the player sees her show
+   * up there. Her two animations last a little less than the camera's
+   * travel, `ELEVATOR.RIDE_MS`.
    */
-  private onPortalExited(portal: Portal) {
+  private onPortalEntered(_from: Portal, portal: Portal) {
     const floor = this.floor();
     const next = this.floors[this.current + 1];
     if (!floor || !next || portal.floor !== next.puzzle.floor) return;
@@ -270,6 +273,10 @@ export class MariaGuideSystem {
 
   destroy() {
     this.questManager.off("info-collected", this.onInfoCollected, this);
-    this.scene.events.off(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.off(
+      GameEvents.PORTAL_ENTERED,
+      this.onPortalEntered,
+      this,
+    );
   }
 }

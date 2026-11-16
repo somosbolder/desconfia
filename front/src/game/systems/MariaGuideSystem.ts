@@ -2,6 +2,7 @@ import type * as Phaser from "phaser";
 
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
+import { ELEVATOR } from "../objects/ElevatorConfig";
 import type { Npc } from "../objects/Npc";
 import type { Portal } from "../objects/Portal";
 import { type QuestManager, QuestStatus } from "../objects/QuestManager";
@@ -24,8 +25,8 @@ interface GuideFloor {
  * Maria in place of the floor labels. She hands each floor's mission out,
  * gives its clues, and moves between the `HologramSpot` points of the map
  * as the floor goes on: from the puzzle spot to the repair spot once the
- * terminal powers on, then up to the next floor when the player comes out
- * of a portal there.
+ * terminal powers on, then up to the next floor while the player's elevator
+ * travels there.
  */
 export class MariaGuideSystem {
   private scene: Phaser.Scene;
@@ -114,7 +115,7 @@ export class MariaGuideSystem {
   start(fromFloor?: number) {
     this.npc.setTalkHandler(() => this.talk());
     this.questManager.on("info-collected", this.onInfoCollected, this);
-    this.scene.events.on(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.on(GameEvents.PORTAL_ENTERED, this.onPortalEntered, this);
 
     if (fromFloor !== undefined) {
       const index = this.floors.findIndex(
@@ -226,10 +227,13 @@ export class MariaGuideSystem {
   }
 
   /**
-   * Maria goes up with the player, once her floor is done and the player
-   * comes out of a portal on the next floor.
+   * Sof-IA goes up with the player, once her floor is done and the player's
+   * elevator leaves for the next floor. `ELEVATOR.SOFIA_DELAY_MS` after the
+   * camera leaves, she disappears, then appears on the next floor, so the
+   * player sees her show up there. The player rides meanwhile, so she
+   * cannot talk from her old spot.
    */
-  private onPortalExited(portal: Portal) {
+  private onPortalEntered(_from: Portal, portal: Portal) {
     const floor = this.floor();
     const next = this.floors[this.current + 1];
     if (!floor || !next || portal.floor !== next.puzzle.floor) return;
@@ -238,7 +242,10 @@ export class MariaGuideSystem {
     this.current += 1;
     this.stage = this.stageOf(next);
     this.news = true;
-    this.moveTo(spotFor(next.spots, this.stage, next.puzzle.dockedCharger()));
+    const spot = spotFor(next.spots, this.stage, next.puzzle.dockedCharger());
+    this.scene.time.delayedCall(ELEVATOR.SOFIA_DELAY_MS, () =>
+      this.moveTo(spot),
+    );
     this.refresh();
   }
 
@@ -270,6 +277,10 @@ export class MariaGuideSystem {
 
   destroy() {
     this.questManager.off("info-collected", this.onInfoCollected, this);
-    this.scene.events.off(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.off(
+      GameEvents.PORTAL_ENTERED,
+      this.onPortalEntered,
+      this,
+    );
   }
 }

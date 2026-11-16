@@ -120,6 +120,14 @@ import { resolveFollowOffsetY } from "../utils/CameraFraming";
 /** Black circle closing on one level and opening on the next, in ms. */
 const LEVEL_TRANSITION_IRIS_MS = 1500;
 
+/**
+ * Wait between the level opening and Sof-IA starting to appear, in ms, so
+ * the opening circle has reached her and the player sees her show up. Her
+ * appear takes 650 ms. Up to 850, she is there before the circle is open,
+ * which lets Marli go at the latest.
+ */
+const SOFIA_APPEAR_DELAY_MS = 400;
+
 /** Fade-in of the level's background music, in ms. */
 const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
@@ -1055,8 +1063,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.setPosition(x, y);
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;
     body?.reset(x, y);
-    // Maria opens her talk as soon as Marli comes near, which holds her in
-    // the air until the talk ends.
+    // Sof-IA's talk waits for Marli to land, but a tutorial that opens as she
+    // falls holds her in the air until it closes.
     return this.waitForTest(
       () => body?.blocked.down === true || this.player.isInDialogue,
       `Marli did not land next to "${name}"`,
@@ -2030,10 +2038,20 @@ export class Game extends Scene implements GameDataAccessor {
       resolveFollowOffsetY(this.cameras.main, this.player),
     );
     if (this.irisOpenOnCreate) {
-      // Maria shows up once the circle is open, so the player sees her.
-      this.mariaGuide?.hide();
-      new IrisTransition(this, this.player).open(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.mariaGuide?.appear(),
+      const guide = this.mariaGuide;
+      if (guide) {
+        // Sof-IA shows up once the opening circle reaches her and hands the
+        // mission out as soon as she is there. Marli waits until the walk
+        // up to Sof-IA starts, or until the circle is open at the latest.
+        this.player.isHeld = true;
+        guide.hide();
+        this.time.delayedCall(SOFIA_APPEAR_DELAY_MS, () => guide.appear());
+      }
+      new IrisTransition(this, this.player).open(
+        LEVEL_TRANSITION_IRIS_MS,
+        () => {
+          this.player.isHeld = false;
+        },
       );
     }
     this.levelManager.updateProgress();
@@ -2070,7 +2088,10 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     if (this.player && this.hintKeySystem) {
+      // The walk up to Sof-IA and a hold ignore E, so they hide the hints too.
       const isPanelOpen =
+        this.player.isApproaching ||
+        this.player.isHeld ||
         this.isDialogueOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||

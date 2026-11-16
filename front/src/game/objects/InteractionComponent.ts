@@ -75,7 +75,9 @@ export class InteractionComponent {
     // Setup Key Listener
     this.handleInteract = () => {
       const player = this.playerRef as unknown as IPlayerState;
-      if (player?.isInDialogue) return;
+      if (player?.isInDialogue || player?.isApproaching || player?.isHeld) {
+        return;
+      }
 
       const now = Date.now();
       if (now - this.lastInteractionTime < this.INTERACTION_COOLDOWN) return;

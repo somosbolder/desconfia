@@ -20,6 +20,13 @@ export interface DesconfiaTestApi {
    * open.
    */
   solveChallenge(floor: number): Promise<void>;
+  /** Time left on the level's clock, in ms. Null on a level without one. */
+  missionClockMs(): number | null;
+  /**
+   * Takes time off the level's clock the way a frame does, so alerts and
+   * Game Over follow. Does nothing while the clock is held.
+   */
+  skipMissionClock(ms: number): void;
 }
 
 declare global {

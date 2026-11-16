@@ -5,6 +5,7 @@
 
 import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
+import type { MissionClockConfig } from "../systems/missionClock";
 
 /**
  * One JSON file per repair terminal, plus the terminal frame and the
@@ -24,6 +25,8 @@ export interface LevelDefinition {
   /** Ambient light of the level. Without it, the Game scene's default. */
   ambientColor?: number;
   activeMissions: string[];
+  /** Countdown that ends the level in Game Over. Without it, no clock. */
+  clock?: MissionClockConfig;
   map: {
     key: string;
     json: string;
@@ -53,6 +56,17 @@ export interface LevelAssets {
   OTHERS: LevelAsset[];
   COLLECTIBLES: LevelAsset[];
 }
+
+const MINUTE_MS = 60_000;
+
+/**
+ * Fase 2's clock: 12 minutes of play, one per hour of emergency power in
+ * the story, with alerts at 06:00 and 02:00. Mini-GDD of Fase 2, section 05.
+ */
+const LEVEL_02_CLOCK: MissionClockConfig = {
+  durationMs: 12 * MINUTE_MS,
+  alertsAtMs: [6 * MINUTE_MS, 2 * MINUTE_MS],
+};
 
 /** Level the game opens on. The office computer leads to level_01. */
 export const START_LEVEL_ID = "office";
@@ -145,6 +159,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0.82,
     // Darker than the default, so the red siren beams stand out.
     ambientColor: 0x6e6e6e,
+    clock: LEVEL_02_CLOCK,
     activeMissions: [
       "fase_2_andar_1",
       "fase_2_andar_2",

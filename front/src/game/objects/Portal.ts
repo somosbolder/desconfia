@@ -193,7 +193,11 @@ export class Portal extends Phaser.GameObjects.Zone {
       ease: "Sine.easeIn",
     });
 
+    // The display list sorts in place and keeps ties in list order. The ride
+    // depth moved her behind the NPCs that share her depth, so she goes back
+    // to the top of the list to draw over them again.
     p.setDepth(depth);
+    scene.children.bringToTop(p);
     p.playAnim(PLAYER_ANIMS.IDLE_SOUTH.key);
     p.setPortalExitIdleAnim(PLAYER_ANIMS.IDLE_SOUTH.key);
     body.reset(p.x, p.y);

@@ -23,7 +23,10 @@ export interface ToastEntry {
 }
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
-import type { LevelResult } from "@/shared/events/game-events";
+import type {
+  LevelResult,
+  MissionClockData,
+} from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 
@@ -91,6 +94,10 @@ export interface GameUIState {
   levelResult: LevelResult | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
+  /** The countdown of a timed level, or null when the level has none. */
+  missionClock: MissionClockData | null;
+  /** The clock ran out and the Game Over panel is showing. */
+  gameOver: boolean;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
@@ -137,6 +144,9 @@ export interface GameUIState {
   /** Drops one terminal's progress, so its panel starts over. */
   clearRepairProgress: (instanceId: string) => void;
   resetRepairs: () => void;
+  setMissionClock: (clock: MissionClockData | null) => void;
+  openGameOver: () => void;
+  closeGameOver: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -160,6 +170,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     levelTransition: null,
     levelResult: null,
     repairProgress: {},
+    missionClock: null,
+    gameOver: false,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -321,5 +333,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         return { repairProgress: rest };
       }),
     resetRepairs: () => set({ activeRepair: null, repairProgress: {} }),
+    setMissionClock: (clock) => set({ missionClock: clock }),
+    openGameOver: () => set({ gameOver: true }),
+    closeGameOver: () => set({ gameOver: false }),
   };
 });

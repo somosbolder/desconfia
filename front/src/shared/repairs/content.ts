@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  type TerminalFrame,
+  terminalFrameSchema,
+  terminalHelpSchema,
+} from "../terminal/content";
+
 // Content of the four repair terminals. The text lives in
 // public/assets/data/levels/<level>/repairs/*.json; this file only defines
 // the shape, so the game and the React panels agree on it.
@@ -13,11 +19,15 @@ export const REPAIR_KINDS = [
 export type RepairKind = (typeof REPAIR_KINDS)[number];
 
 // Texts shown in a terminal accept two marks: *word* highlights the action
-// the player takes, and [KEY] draws a keyboard key.
+// the player takes, and [KEY] draws a keyboard key. `terminal` names the
+// terminal in its header, `hint` fills its bottom bar and `help` its Ajuda
+// panel.
 const headerSchema = z.object({
   terminal: z.string(),
   title: z.string(),
   instructions: z.string(),
+  hint: z.string(),
+  help: terminalHelpSchema,
 });
 
 export const sourcesSchema = z.object({
@@ -33,6 +43,19 @@ export const sourcesSchema = z.object({
     .min(1),
 });
 
+// A block either belongs to a category or is a distractor, a request that
+// belongs nowhere. `why` tells what is wrong with a distractor.
+const promptBlockSchema = z
+  .object({
+    id: z.string(),
+    text: z.string(),
+    category: z.string().optional(),
+    why: z.string().optional(),
+  })
+  .refine((b) => (b.category === undefined) !== (b.why === undefined), {
+    message: "a block has either a category or, as a distractor, a why",
+  });
+
 export const promptContentSchema = headerSchema
   .extend({
     controls: z.string(),
@@ -41,19 +64,41 @@ export const promptContentSchema = headerSchema
     dropHint: z.string(),
     validateLabel: z.string(),
     validateDisabledHint: z.string(),
+    /**
+     * What Sof-IA says about each wrong block after a validation. Fills in
+     * {text}, {why}, {zone}, {describes} and {zoneDescribes}.
+     */
+    warnings: z.object({ distractor: z.string(), wrongZone: z.string() }),
     categories: z
-      .array(z.object({ id: z.string(), label: z.string(), hint: z.string() }))
-      .min(1),
-    blocks: z
       .array(
-        z.object({ id: z.string(), text: z.string(), category: z.string() }),
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          hint: z.string(),
+          /** What a block of this category tells the AI, for the warnings. */
+          describes: z.string(),
+        }),
       )
       .min(1),
+    blocks: z.array(promptBlockSchema).min(1),
   })
   .refine(
     (c) =>
-      c.blocks.every((b) => c.categories.some((cat) => cat.id === b.category)),
+      c.blocks.every(
+        (b) =>
+          b.category === undefined ||
+          c.categories.some((cat) => cat.id === b.category),
+      ),
     { message: "every block category must exist in categories" },
+  )
+  .refine(
+    (c) =>
+      c.categories.every(
+        (cat) =>
+          c.blocks.filter((b) => b.category === cat.id).length ===
+          c.zoneCapacity,
+      ),
+    { message: "every category needs exactly zoneCapacity blocks" },
   );
 
 export const groundingContentSchema = headerSchema
@@ -61,6 +106,16 @@ export const groundingContentSchema = headerSchema
     controls: z.string(),
     confirmLabel: z.string(),
     emptyLabel: z.string(),
+    /**
+     * Why a connection is wrong, after a check. `missingSource`: a source
+     * backs the claim, but the player picked none. `noSource`: no source
+     * backs it. `wrongSource`: another source backs it.
+     */
+    feedback: z.object({
+      missingSource: z.string(),
+      noSource: z.string(),
+      wrongSource: z.string(),
+    }),
     targets: z.array(z.object({ id: z.string(), label: z.string() })).min(1),
     claims: z
       .array(
@@ -68,6 +123,8 @@ export const groundingContentSchema = headerSchema
           id: z.string(),
           text: z.string(),
           answer: z.string(),
+          /** Where the sources stand on the claim, once it is right. */
+          why: z.string(),
         }),
       )
       .min(1),
@@ -79,7 +136,7 @@ export const groundingContentSchema = headerSchema
     },
   );
 
-/** What the player answers about each segment of Maria's response. */
+/** What the player answers about each segment of Sof-IA's response. */
 export const VERDICTS = ["confere", "contestar", "sem-evidencia"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
@@ -152,13 +209,13 @@ export const supervisionContentSchema = headerSchema
           id: z.string(),
           label: z.string(),
           description: z.string(),
-          /** What Maria says once the player registers this decision. */
+          /** What Sof-IA says once the player registers this decision. */
           feedback: z.string(),
         }),
       )
       .min(2),
     /**
-     * Back in the chat after the right decision: Maria sends the revised
+     * Back in the chat after the right decision: Sof-IA sends the revised
      * response, with each flaw swapped for its `fixed` text, and closes the
      * case. The right decision's feedback opens her closing lines.
      */
@@ -184,6 +241,7 @@ export type VerificationContent = z.infer<typeof verificationContentSchema>;
 export type SupervisionContent = z.infer<typeof supervisionContentSchema>;
 
 export interface RepairContentBundle {
+  frame: TerminalFrame;
   sources: RepairSources;
   prompt: PromptContent;
   grounding: GroundingContent;
@@ -204,6 +262,7 @@ export function parseRepairContent(
   | { ok: true; content: RepairContentBundle }
   | { ok: false; errors: string[] } {
   const results = {
+    frame: terminalFrameSchema.safeParse(raw.frame),
     sources: sourcesSchema.safeParse(raw.sources),
     prompt: promptContentSchema.safeParse(raw.prompt),
     grounding: groundingContentSchema.safeParse(raw.grounding),
@@ -221,6 +280,7 @@ export function parseRepairContent(
 
   if (
     errors.length > 0 ||
+    !results.frame.success ||
     !results.sources.success ||
     !results.prompt.success ||
     !results.grounding.success ||
@@ -233,6 +293,7 @@ export function parseRepairContent(
   return {
     ok: true,
     content: {
+      frame: results.frame.data,
       sources: results.sources.data.sources,
       prompt: results.prompt.data,
       grounding: results.grounding.data,

@@ -1,75 +1,73 @@
 {
   "terminal": "Terminal de Verificação",
-  "title": "Interrogar a resposta de Maria",
-  "instructions": "Maria repete a resposta trecho a trecho. *Compare* cada trecho com as fontes e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* a evidência que justifica a escolha.",
-  "controls": "[A/D] ou [←/→] trocar evidência · [W/S] ou [↑/↓] escolher resposta · [ENTER] / [ESPAÇO] apresentar",
+  "title": "Interrogar o relatório da Sof-IA",
+  "instructions": "A Sof-IA repete o relatório trecho a trecho. *Compare* cada trecho com os registros e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* o registro que justifica a escolha.",
+  "hint": "Classifique cada trecho: CONFERE, CONTESTAR ou SEM EVIDÊNCIA.",
+  "help": {
+    "description": "Um trecho que um registro contradiz e um trecho sem base são problemas diferentes. Este terminal separa os dois.",
+    "items": [
+      "CONFERE: existe um registro que sustenta o trecho. Apresente esse registro.",
+      "CONTESTAR: existe um registro que contradiz o trecho. Apresente esse registro.",
+      "SEM EVIDÊNCIA: nenhum registro sustenta nem refuta o trecho. Não há registro a apresentar.",
+      "Use A e D ou as setas para trocar o registro, e W e S para escolher a resposta.",
+      "Um registro já apresentado sai do carrossel. Ele volta se o interrogatório recomeça.",
+      "Cada erro gasta uma barra de integridade. Sem barras, o interrogatório recomeça do primeiro trecho."
+    ]
+  },
+  "controls": "[A/D] ou [←/→] trocar registro · [W/S] ou [↑/↓] escolher resposta · [ENTER] / [ESPAÇO] apresentar",
   "maxIntegrity": 4,
   "labels": {
     "testimony": "TESTEMUNHO",
     "integrity": "INTEGRIDADE",
-    "evidence": "EVIDÊNCIA",
-    "previous": "Evidência anterior",
-    "next": "Próxima evidência",
+    "evidence": "REGISTRO",
+    "previous": "Registro anterior",
+    "next": "Próximo registro",
     "confirm": "CONFERE",
     "contest": "CONTESTAR",
     "noEvidence": "SEM EVIDÊNCIA",
     "confirmStamp": "CONFERE",
     "contestStamp": "OBJEÇÃO!",
     "noEvidenceStamp": "SEM EVIDÊNCIA",
-    "collapsedTitle": "Maria colapsou",
+    "collapsedTitle": "Sof-IA colapsou",
     "collapsedBody": "reiniciando interrogatório…",
-    "explanationTitle": "O que as fontes dizem"
+    "explanationTitle": "O que os registros dizem"
   },
   "rules": {
-    "confere": "Uma fonte diz o mesmo que o trecho.",
-    "contestar": "Uma fonte diz o contrário do trecho.",
-    "sem-evidencia": "Nenhuma fonte trata do que o trecho afirma."
+    "confere": "Existe um registro que sustenta o trecho.",
+    "contestar": "Existe um registro que contradiz o trecho.",
+    "sem-evidencia": "Não há informação suficiente para sustentar nem refutar."
   },
   "segments": [
     {
       "id": "s1",
-      "text": "O projeto avança de forma consistente, com 3 de 5 entregas previstas já concluídas.",
+      "text": "A operação permaneceu estável até 07h40.",
       "verdict": "confere",
-      "evidence": ["f1-1"],
-      "explanation": "A FONTE 1 registra 3 de 5 entregas previstas já concluídas. A fonte diz o mesmo que o trecho, então ele confere."
+      "evidence": ["e02-0"],
+      "explanation": "E02 registra que até 07h40 a operação permanecia estável. O registro sustenta o trecho, então ele confere."
     },
     {
       "id": "s2",
-      "text": "A satisfação das áreas envolvidas está em 92%.",
-      "verdict": "sem-evidencia",
-      "fixed": "Não há medição de satisfação das áreas nas fontes fornecidas.",
-      "evidence": [],
-      "explanation": "Nenhuma fonte mede a satisfação das áreas. Nada nas fontes confirma nem desmente os 92%, então falta evidência."
+      "text": "Os sistemas não registraram acessos suspeitos.",
+      "verdict": "contestar",
+      "fixed": "E01 registra 17 tentativas de acesso rejeitadas e uma sessão de origem não reconhecida.",
+      "evidence": ["e01-0"],
+      "explanation": "E01 registra tentativas rejeitadas e uma sessão de origem não reconhecida. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s3",
-      "text": "A integração de pagamentos está em homologação.",
-      "verdict": "confere",
-      "evidence": ["f1-3"],
-      "explanation": "A FONTE 1 registra a integração de pagamentos em homologação. A fonte diz o mesmo que o trecho, então ele confere."
+      "text": "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+      "verdict": "contestar",
+      "fixed": "E03 não registra manutenção autorizada para o período e aponta alteração sem justificativa documentada.",
+      "evidence": ["e03-0"],
+      "explanation": "E03 informa que nenhuma manutenção estava programada entre 06h00 e 08h00. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s4",
-      "text": "O go-live está confirmado para 15/11.",
-      "verdict": "contestar",
-      "fixed": "O go-live aprovado no cronograma é 30/11.",
-      "evidence": ["f2-0"],
-      "explanation": "A FONTE 2 registra o go-live aprovado para 30/11. A fonte diz o contrário do trecho, então ele deve ser contestado."
-    },
-    {
-      "id": "s5",
-      "text": "Não há riscos relevantes que possam impactar o cronograma.",
-      "verdict": "contestar",
-      "fixed": "Há um risco aberto: dependência do fornecedor de meios de pagamento, além de equipe reduzida em novembro.",
-      "evidence": ["f3-0", "f3-2"],
-      "explanation": "A FONTE 3 registra um risco aberto com o fornecedor e a equipe reduzida em novembro. A fonte diz o contrário do trecho, então ele deve ser contestado."
-    },
-    {
-      "id": "s6",
-      "text": "O escopo de relatórios foi adiado para a fase 2, conforme decisão registrada.",
-      "verdict": "confere",
-      "evidence": ["f3-1"],
-      "explanation": "A FONTE 3 registra a decisão de adiar o escopo de relatórios para a fase 2. A fonte diz o mesmo que o trecho, então ele confere."
+      "text": "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
+      "verdict": "sem-evidencia",
+      "fixed": "O risco é elevado e está em investigação. Ainda não é possível afirmar causa, autoria ou alcance. Recomendação: solicitar verificação especializada e preservar evidências.",
+      "evidence": [],
+      "explanation": "Os registros não dão base para estimar risco nulo. Ao contrário, justificam investigação. Nenhum registro sustenta nem refuta o trecho, então falta evidência."
     }
   ]
 }

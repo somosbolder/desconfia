@@ -181,6 +181,8 @@ export class Game extends Scene implements GameDataAccessor {
   private floorPuzzles: FloorPuzzleSystem[] = [];
   /** Maria handing the floors out, or null when the map has no NPC. */
   private mariaGuide: MariaGuideSystem | null = null;
+  /** Lines said on each floor in this run, for the terminals' history. */
+  private floorDialogues: Map<number, string[]> = new Map();
   /** Lights placed in Tiled, or null when the level has no map. */
   private mapLights: MapLightSet | null = null;
   private sceneEventUnsubs: Array<() => void> = [];
@@ -239,6 +241,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.floorContents = [];
     this.floorPuzzles = [];
     this.mariaGuide = null;
+    this.floorDialogues.clear();
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
@@ -429,6 +432,7 @@ export class Game extends Scene implements GameDataAccessor {
     const raw = (name: string) =>
       this.cache.json.get(`${this.levelId}__repair_${name}`);
     const result = parseRepairContent({
+      frame: raw("frame"),
       sources: raw("sources"),
       prompt: raw("prompt"),
       grounding: raw("grounding"),
@@ -453,6 +457,7 @@ export class Game extends Scene implements GameDataAccessor {
     const raw = (name: string) =>
       this.cache.json.get(`${this.levelId}__chat_${name}`);
     const result = parseAiChat({
+      frame: raw("frame"),
       chat: raw("chat"),
       sources: raw("sources"),
     });
@@ -1395,6 +1400,11 @@ export class Game extends Scene implements GameDataAccessor {
       handleInteractionSubmitted,
     );
 
+    // A repair terminal lists what was said on its floor.
+    this.onSceneEvent(GameEvents.SHOW_DIALOGUE_REQUEST, (lines: string[]) =>
+      this.logFloorDialogue(lines),
+    );
+
     this.events.on("item-dropped", this.handleItemDropped, this);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1690,6 +1700,27 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * Keeps the lines said on Maria's floor. Talks follow her, so her floor
+   * is the one the player works on. Without her, nothing is kept.
+   */
+  private logFloorDialogue(lines: readonly string[]) {
+    const floor = this.mariaGuide?.currentFloor();
+    if (floor === undefined) return;
+    this.floorDialogues.set(floor, [
+      ...(this.floorDialogues.get(floor) ?? []),
+      ...lines,
+    ]);
+  }
+
+  /** The lines said so far on the floor of a repair terminal. */
+  private floorHistory(instanceId: string): string[] {
+    const floor = this.floorContents.find(
+      (content) => content.terminal === instanceId,
+    )?.floor;
+    return floor === undefined ? [] : (this.floorDialogues.get(floor) ?? []);
+  }
+
+  /**
    * Freezes the player and the world, then hands the terminal to React.
    * The store write is what the panel reads; the EventBus event mirrors it.
    */
@@ -1701,9 +1732,12 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.setVelocity(0, 0);
     this.physics.pause();
 
-    useGameUIStore
-      .getState()
-      .openRepair({ instanceId, kind, content: this.repairContent });
+    useGameUIStore.getState().openRepair({
+      instanceId,
+      kind,
+      content: this.repairContent,
+      history: this.floorHistory(instanceId),
+    });
     EventBus.emit("repair:open", { instanceId, kind });
 
     // Reopening the terminal does not start the repair again.

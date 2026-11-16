@@ -149,6 +149,11 @@ export class MariaGuideSystem {
     this.npc.appear();
   }
 
+  /** The floor Maria is on, where what is said now belongs. */
+  currentFloor(): number | undefined {
+    return this.floor()?.puzzle.floor;
+  }
+
   private floor(): GuideFloor | undefined {
     return this.floors[this.current];
   }

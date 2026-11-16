@@ -26,6 +26,7 @@ import {
 import { createPortal } from "react-dom";
 
 import type { PromptContent } from "@/shared/repairs/content";
+import { AiMessage } from "@/ui/terminal/TerminalParts";
 
 import {
   RepairButton,
@@ -46,6 +47,7 @@ import type { RepairPanelProps } from "./types";
 import { useRepairProgress } from "./useRepairProgress";
 
 type PromptBlock = PromptContent["blocks"][number];
+type PromptCategory = PromptContent["categories"][number];
 type Placement = Record<string, string | undefined>;
 type Dir = "up" | "down" | "left" | "right";
 type Mode = "pick" | "place";
@@ -112,6 +114,38 @@ function findNext(
     }
   }
   return best;
+}
+
+/** Fills each {name} of a template with its value. */
+function fillTemplate(template: string, values: Record<string, string>) {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in values ? (values[name] as string) : match,
+  );
+}
+
+/**
+ * What Sof-IA says about a block in the wrong field: why a distractor is
+ * an inadequate request, or what the field asks for instead.
+ */
+function warningFor(
+  prompt: PromptContent,
+  block: PromptBlock,
+  zone: PromptCategory,
+): string {
+  if (block.why !== undefined) {
+    return fillTemplate(prompt.warnings.distractor, {
+      text: block.text,
+      why: block.why,
+      zone: zone.label,
+    });
+  }
+  const own = prompt.categories.find((c) => c.id === block.category);
+  return fillTemplate(prompt.warnings.wrongZone, {
+    text: block.text,
+    describes: own?.describes ?? "",
+    zoneDescribes: zone.describes,
+    zone: zone.label,
+  });
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -306,6 +340,9 @@ export function PromptRepair({
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string[]>([]);
+  // Counts the wrong validations, so each one brings the warnings in view.
+  const [wrongChecks, setWrongChecks] = useState(0);
+  const warningsRef = useRef<HTMLDivElement>(null);
   // Keyboard: "pick" walks the blocks; "place" walks the zones holding one.
   const [mode, setMode] = useState<Mode>("pick");
   const [cursor, setCursor] = useState<string | null>(null);
@@ -325,7 +362,6 @@ export function PromptRepair({
     .map((id) => blocks.find((b) => b.id === id))
     .filter((b): b is PromptBlock => b !== undefined);
   const pool = poolOrder.filter((b) => !placement[b.id]);
-  const allPlaced = pool.length === 0;
   const activeBlock = blocks.find((b) => b.id === activeId);
 
   const setPlacement = (update: (p: Placement) => Placement) =>
@@ -336,6 +372,10 @@ export function PromptRepair({
   const openZones = categories
     .map((c) => c.id)
     .filter((id) => zoneCount(id) < zoneCapacity);
+  // Half the blocks are distractors, so the pool never empties: the prompt
+  // goes out once every field is full.
+  const zonesFull = openZones.length === 0;
+  const unmark = (id: string) => setWrong((w) => w.filter((x) => x !== id));
 
   // "pick" targets: pool, then placed blocks, then the button once enabled.
   const pickTargets = [
@@ -345,7 +385,7 @@ export function PromptRepair({
         .filter((b) => placement[b.id] === c.id && !locked.includes(b.id))
         .map((b) => b.id),
     ),
-    ...(allPlaced ? [VALIDATE_ID] : []),
+    ...(zonesFull ? [VALIDATE_ID] : []),
   ];
   // Derived cursors: if the target is gone (moved by mouse), fall back.
   const pickCursor =
@@ -375,6 +415,16 @@ export function PromptRepair({
     }
   }, [keyboardTarget]);
 
+  // The warnings sit below the fields, out of view on a small screen.
+  useEffect(() => {
+    if (wrongChecks > 0) {
+      warningsRef.current?.scrollIntoView?.({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [wrongChecks]);
+
   // Mouse click or drag takes the keyboard cursor along.
   function pickWithMouse(id: string) {
     setCursor(id);
@@ -387,7 +437,8 @@ export function PromptRepair({
   }
 
   function check() {
-    const misplaced = blocks
+    const placed = blocks.filter((b) => placement[b.id]);
+    const misplaced = placed
       .filter((b) => placement[b.id] !== b.category)
       .map((b) => b.id);
     onAttempt({
@@ -398,9 +449,10 @@ export function PromptRepair({
       onSolved();
     } else {
       setWrong(misplaced);
+      setWrongChecks((n) => n + 1);
       setProgress((prev) => ({
         ...prev,
-        locked: blocks
+        locked: placed
           .filter((b) => !misplaced.includes(b.id))
           .map((b) => b.id),
       }));
@@ -413,10 +465,17 @@ export function PromptRepair({
       const idx = pool.findIndex((b) => b.id === held);
       const rest = pool.filter((b) => b.id !== held);
       const target = placeCursor;
+      // The last open field fills up: the prompt is ready to send.
+      const fillsLast =
+        openZones.every((zone) => zone === target) &&
+        zoneCount(target) + 1 >= zoneCapacity;
       setPlacement((p) => ({ ...p, [held]: target }));
       setZoneCursor(target);
-      setWrong([]);
-      setCursor(rest[Math.min(idx, rest.length - 1)]?.id ?? VALIDATE_ID);
+      setCursor(
+        fillsLast
+          ? VALIDATE_ID
+          : (rest[Math.min(idx, rest.length - 1)]?.id ?? VALIDATE_ID),
+      );
       cancelPlace();
       return;
     }
@@ -425,8 +484,8 @@ export function PromptRepair({
       check();
     } else if (placement[pickCursor]) {
       setPlacement((p) => ({ ...p, [pickCursor]: undefined }));
-      setWrong([]);
-    } else {
+      unmark(pickCursor);
+    } else if (openZones.length > 0) {
       setCursor(pickCursor);
       setHeld(pickCursor);
       setMode("place");
@@ -463,9 +522,10 @@ export function PromptRepair({
   });
 
   function onDragStart(e: DragStartEvent) {
-    setActiveId(String(e.active.id));
-    setCursor(String(e.active.id));
-    setWrong([]);
+    const id = String(e.active.id);
+    setActiveId(id);
+    setCursor(id);
+    unmark(id);
     cancelPlace();
   }
 
@@ -482,6 +542,13 @@ export function PromptRepair({
   }
 
   const placing = mode === "place";
+
+  // One warning per wrong block still in a field, in the order of the fields.
+  const warnings = categories.flatMap((cat) =>
+    blocks
+      .filter((b) => placement[b.id] === cat.id && wrong.includes(b.id))
+      .map((b) => ({ id: b.id, text: warningFor(prompt, b, cat) })),
+  );
 
   return (
     <RepairStage
@@ -663,6 +730,30 @@ export function PromptRepair({
               );
             })}
           </Box>
+
+          {warnings.length > 0 && (
+            <Box ref={warningsRef} data-testid="prompt-warnings">
+              <AiMessage label={content.frame.speakers.aiLabel} wide>
+                {warnings.map(({ id, text }) => (
+                  <Box
+                    key={id}
+                    component="p"
+                    sx={{
+                      px: 2,
+                      py: 1.25,
+                      borderRadius: REPAIR_RADIUS.lg,
+                      border: `1px solid ${rc("warning", 0.45)}`,
+                      bgcolor: rc("warning", 0.08),
+                      fontSize: "0.875rem",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {text}
+                  </Box>
+                ))}
+              </AiMessage>
+            </Box>
+          )}
         </Box>
 
         {/* Portal: the modal animates with transform, which would offset a fixed overlay. */}
@@ -695,7 +786,7 @@ export function PromptRepair({
         <Box
           ref={register(VALIDATE_ID)}
           onPointerDownCapture={
-            allPlaced ? () => pickWithMouse(VALIDATE_ID) : undefined
+            zonesFull ? () => pickWithMouse(VALIDATE_ID) : undefined
           }
           sx={{
             borderRadius: REPAIR_RADIUS.md,
@@ -708,9 +799,9 @@ export function PromptRepair({
           }}
         >
           <RepairButton
-            disabled={!allPlaced}
+            disabled={!zonesFull}
             onClick={check}
-            title={allPlaced ? undefined : prompt.validateDisabledHint}
+            title={zonesFull ? undefined : prompt.validateDisabledHint}
           >
             {prompt.validateLabel}
           </RepairButton>

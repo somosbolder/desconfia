@@ -6,14 +6,15 @@ import ExpandMore from "@mui/icons-material/ExpandMore";
 import { Box, IconButton } from "@mui/material";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
-import type { AiChatBundle } from "@/shared/aiChat/content";
 import {
   speakerInitials,
   splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
 import type { RepairSources } from "@/shared/repairs/content";
+import type { TerminalFrame, TerminalHelp } from "@/shared/terminal/content";
+import { useGameUIStore } from "@/ui/state/game-ui-store";
 
-import { PersonBadge } from "./TerminalParts";
+import { PersonBadge, SofiaAvatar } from "./TerminalParts";
 import {
   TERMINAL_BORDER,
   TERMINAL_FONTS,
@@ -23,34 +24,65 @@ import {
 
 export type TerminalPanelKind = "history" | "sources" | "progress" | "help";
 
-/** The panel a sidebar entry opens, over the conversation. */
+/** What the sidebar panels of a terminal show. */
+export interface TerminalPanelContent {
+  frame: TerminalFrame;
+  /** Lines of the Histórico, written as "Speaker: text", oldest first. */
+  history: readonly string[];
+  sources: RepairSources;
+  help: TerminalHelp;
+}
+
+/** The panel a sidebar entry opens, over the terminal. */
 export function TerminalPanel({
   kind,
   content,
   onClose,
 }: {
   kind: TerminalPanelKind;
-  content: AiChatBundle;
+  content: TerminalPanelContent;
   onClose: () => void;
 }) {
-  const { chat, sources } = content;
-  const { title, description } = chat.panels[kind];
-  // The investigation progress has no content yet: its description says so.
-  const body = {
-    history: <BriefingRecord content={content} />,
-    sources: <SourceList sources={sources} note={chat.panels.sources.note} />,
-    progress: null,
-    help: <HelpList items={chat.panels.help.items} />,
+  const { frame, history, sources, help } = content;
+  const { panels } = frame;
+  const panel = {
+    history: {
+      title: panels.history.title,
+      description: panels.history.description,
+      body:
+        history.length > 0 ? (
+          <SpeakerLog lines={history} frame={frame} />
+        ) : (
+          <EmptyNote>{panels.history.empty}</EmptyNote>
+        ),
+    },
+    sources: {
+      title: panels.sources.title,
+      description: panels.sources.description,
+      body: <SourceList sources={sources} note={panels.sources.note} />,
+    },
+    progress: {
+      title: panels.progress.title,
+      description: panels.progress.description,
+      body: <MissionProgressList empty={panels.progress.empty} />,
+    },
+    help: {
+      title: panels.help.title,
+      description: help.description,
+      body: <HelpList items={help.items} />,
+    },
   }[kind];
 
   return (
     <PanelFrame
-      title={title}
-      description={description}
-      closeLabel={chat.panels.close}
+      title={panel.title}
+      description={panel.description}
+      closeLabel={panels.close}
+      // The latest lines are the ones the player comes back for.
+      scrollToEnd={kind === "history"}
       onClose={onClose}
     >
-      {body}
+      {panel.body}
     </PanelFrame>
   );
 }
@@ -59,12 +91,14 @@ function PanelFrame({
   title,
   description,
   closeLabel,
+  scrollToEnd = false,
   onClose,
   children,
 }: {
   title: string;
   description: string;
   closeLabel: string;
+  scrollToEnd?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -72,8 +106,11 @@ function PanelFrame({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    panelRef.current?.focus();
-  }, []);
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.focus();
+    if (scrollToEnd) panel.scrollTop = panel.scrollHeight;
+  }, [scrollToEnd]);
 
   return (
     <Box
@@ -153,23 +190,40 @@ function PanelFrame({
   );
 }
 
-/** Rodrigo's briefing, as heard in the office, to read again. */
-function BriefingRecord({ content }: { content: AiChatBundle }) {
-  const { speakers, briefing } = content.chat;
+/**
+ * Lines said in the game, to read again. Sof-IA shows her avatar, and a
+ * person without art the initials of their name.
+ */
+function SpeakerLog({
+  lines,
+  frame,
+}: {
+  lines: readonly string[];
+  frame: TerminalFrame;
+}) {
+  const { speakers } = frame;
 
   return (
     <Box
       component="ol"
       sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1 }}
     >
-      {briefing.map((line) => {
+      {lines.map((line, index) => {
         const { speaker, text } = splitSpeakerLine(line);
-        const name = speaker ?? "";
+        const name = speaker ?? speakers.ai;
         const isPlayer = name === speakers.player;
+        const isAi = name === speakers.ai;
+        const label = isPlayer
+          ? speakers.playerLabel
+          : isAi
+            ? speakers.aiLabel
+            : name;
         return (
           <Box
             component="li"
-            key={line}
+            // A floor can repeat a line, so its place keys it.
+            // biome-ignore lint/suspicious/noArrayIndexKey: the log only grows
+            key={index}
             sx={{
               display: "flex",
               gap: 1.5,
@@ -178,7 +232,14 @@ function BriefingRecord({ content }: { content: AiChatBundle }) {
               border: `1px solid ${TERMINAL_BORDER}`,
             }}
           >
-            <PersonBadge initials={speakerInitials(name)} isPlayer={isPlayer} />
+            {isAi ? (
+              <SofiaAvatar />
+            ) : (
+              <PersonBadge
+                initials={speakerInitials(name)}
+                isPlayer={isPlayer}
+              />
+            )}
             <Box>
               <Box
                 component="p"
@@ -186,14 +247,110 @@ function BriefingRecord({ content }: { content: AiChatBundle }) {
                   m: 0,
                   fontSize: "0.75rem",
                   fontWeight: 600,
-                  color: isPlayer ? tc("foreground") : tc("warning"),
+                  color: isPlayer
+                    ? tc("foreground")
+                    : isAi
+                      ? tc("electric")
+                      : tc("warning"),
                 }}
               >
-                {isPlayer ? speakers.playerLabel : name}
+                {label}
               </Box>
               <Box component="p" sx={{ mt: 0.5, mb: 0, fontSize: "0.875rem" }}>
                 {text}
               </Box>
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
+function EmptyNote({ children }: { children: string }) {
+  return (
+    <Box
+      component="p"
+      sx={{
+        m: 0,
+        p: 1.5,
+        borderRadius: TERMINAL_RADIUS.lg,
+        border: `1px dashed ${TERMINAL_BORDER}`,
+        fontSize: "0.875rem",
+        color: tc("mutedForeground"),
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+/** The level's missions and steps, as the game's side panel lists them. */
+function MissionProgressList({ empty }: { empty: string }) {
+  const missions = useGameUIStore((s) => s.missions);
+
+  if (missions.length === 0) return <EmptyNote>{empty}</EmptyNote>;
+
+  return (
+    <Box
+      component="ol"
+      sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1 }}
+    >
+      {missions.map((mission) => {
+        const done =
+          mission.steps.length > 0 && mission.steps.every((s) => s.done);
+        return (
+          <Box
+            component="li"
+            key={mission.missionId}
+            sx={{
+              p: 1.5,
+              borderRadius: TERMINAL_RADIUS.lg,
+              border: `1px solid ${done ? tc("success", 0.4) : TERMINAL_BORDER}`,
+            }}
+          >
+            <Box
+              component="p"
+              sx={{ m: 0, fontSize: "0.875rem", fontWeight: 600 }}
+            >
+              {mission.title}
+            </Box>
+            <Box
+              component="ul"
+              sx={{
+                listStyle: "none",
+                mt: 1,
+                mb: 0,
+                p: 0,
+                display: "grid",
+                gap: 0.5,
+                fontSize: "0.875rem",
+              }}
+            >
+              {mission.steps.map((step) => (
+                <Box
+                  component="li"
+                  key={step.infoKey ?? step.text}
+                  data-done={step.done}
+                  sx={{
+                    display: "flex",
+                    gap: 1,
+                    color: step.done ? tc("foreground") : tc("mutedForeground"),
+                  }}
+                >
+                  <Box
+                    component="span"
+                    aria-hidden
+                    sx={{
+                      fontFamily: TERMINAL_FONTS.mono,
+                      color: step.done ? tc("success") : tc("mutedForeground"),
+                    }}
+                  >
+                    {step.done ? "✓" : "○"}
+                  </Box>
+                  {step.text}
+                </Box>
+              ))}
             </Box>
           </Box>
         );

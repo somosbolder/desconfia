@@ -59,7 +59,8 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
 
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). Não há confirmação de e-mail nem recuperação de senha
-- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente
+- O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
+- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um slug repetido responde 409
 - O front guarda o token do back no cookie de sessão do NextAuth. O token vale pelo tempo de `JWT_EXPIRATION`, 8 horas por padrão. Depois disso, a instituição entra de novo
 - Antes do primeiro login, rode `make db-migrate`
 

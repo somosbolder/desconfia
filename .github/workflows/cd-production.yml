@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-and-push:
     runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
+    timeout-minutes: 12
     permissions:
       contents: read
       packages: write
@@ -65,7 +66,7 @@ jobs:
           # Layer cache in GHCR, one tag per environment because the build args
           # differ. The prune and deps stages only rerun when package-lock.json changes.
           cache-from: type=registry,ref=${{ env.FRONT_IMAGE }}:buildcache-production
-          cache-to: type=registry,ref=${{ env.FRONT_IMAGE }}:buildcache-production,mode=max,image-manifest=true,oci-mediatypes=true
+          cache-to: type=registry,ref=${{ env.FRONT_IMAGE }}:buildcache-production,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
           tags: |
             ${{ env.FRONT_IMAGE }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.FRONT_IMAGE }}:main

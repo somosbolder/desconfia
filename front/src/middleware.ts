@@ -8,8 +8,9 @@ const TERMS_ACCEPT_PATH = `${INSTITUTION_ROUTE_PREFIX}/termos`;
 
 /**
  * Auth gate of the institutional dashboard, ported from the gameplate. Only
- * `/institution` routes go through it. The game, `/login` and `/register`
- * stay outside the matcher, so a player never needs a session. The gameplate
+ * `/institution` routes go through it. The game, `/login`, `/register`,
+ * `/forgot-password` and `/reset-password` stay outside the matcher, so a
+ * player never needs a session and a locked-out institution can reset. The gameplate
  * middleware also set the anonymous player and first-touch cookies; that
  * part belongs to #272.
  */

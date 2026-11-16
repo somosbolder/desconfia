@@ -13,6 +13,7 @@ import { AppModule } from "../../../src/app.module";
 import { DatabaseModule } from "../../../src/core/database/database.module";
 import { CurrentInstitutionSlug } from "../../../src/modules/auth/decorators/current-institution-slug.decorator";
 import { Roles } from "../../../src/modules/auth/decorators/roles.decorator";
+import { MagicLinkToken } from "../../../src/modules/auth/entities/magic-link-token.entity";
 import { RefreshToken } from "../../../src/modules/auth/entities/refresh-token.entity";
 import { JwtTokenType } from "../../../src/modules/auth/enums/jwt-token-type.enum";
 import { ConsentType } from "../../../src/modules/consent/enums/consent-type.enum";
@@ -132,6 +133,8 @@ describe("Institution tenancy (e2e)", () => {
       .overrideProvider(getRepositoryToken(UserConsent))
       .useValue(consentRepository)
       .overrideProvider(getRepositoryToken(RefreshToken))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(MagicLinkToken))
       .useValue({})
       .compile();
 

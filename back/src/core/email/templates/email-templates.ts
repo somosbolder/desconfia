@@ -1,0 +1,74 @@
+export interface EmailTemplate {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+function escapeHtml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/**
+ * Plain layout with inline styles, since many e-mail clients drop `<style>`.
+ * The gameplate's branded layout pulled a logo from the front; this one has
+ * no images, so it reads the same with remote images blocked.
+ */
+function layout(title: string, body: string): string {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:24px;background-color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border-radius:8px;">
+    <tr>
+      <td style="padding:24px 24px 0;">
+        <p style="margin:0;font-size:20px;font-weight:700;">DesconfIA</p>
+        <p style="margin:4px 0 0;font-size:16px;color:#555555;">${escapeHtml(title)}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;font-size:16px;line-height:1.5;">
+        ${body}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export const emailTemplates = {
+  passwordReset(resetUrl: string, expiresInMinutes: number): EmailTemplate {
+    const safeUrl = escapeHtml(resetUrl);
+    return {
+      subject: "Redefinição de senha do DesconfIA",
+      html: layout(
+        "Redefinição de senha",
+        `<p style="margin:0 0 16px;">Olá!</p>
+        <p style="margin:0 0 16px;">Recebemos um pedido para redefinir a senha da conta da sua instituição no DesconfIA. Para criar uma nova senha, use o botão abaixo.</p>
+        <p style="margin:24px 0;text-align:center;">
+          <a href="${safeUrl}" style="display:inline-block;padding:12px 28px;background-color:#1a1a1a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Criar nova senha</a>
+        </p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${safeUrl}" style="color:#1a1a1a;word-break:break-all;">${safeUrl}</a></p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">O link vale por ${expiresInMinutes} minutos e só pode ser usado uma vez. Se você não pediu a redefinição, ignore este e-mail: a senha atual continua valendo.</p>`,
+      ),
+      text: [
+        "Olá!",
+        "",
+        "Recebemos um pedido para redefinir a senha da conta da sua instituição no DesconfIA.",
+        "Para criar uma nova senha, abra este endereço:",
+        resetUrl,
+        "",
+        `O link vale por ${expiresInMinutes} minutos e só pode ser usado uma vez.`,
+        "Se você não pediu a redefinição, ignore este e-mail: a senha atual continua valendo.",
+      ].join("\n"),
+    };
+  },
+};

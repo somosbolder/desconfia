@@ -58,7 +58,8 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 
 A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
 
-- `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). Não há confirmação de e-mail
+- `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
+- O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. Trocar a senha pelo reset também confirma o e-mail
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Trocar a senha encerra as sessões da conta no próximo refresh. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
@@ -73,15 +74,16 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 | `JWT_ISSUER` | back | Emissor do token, `desconfia` |
 | `AUTH_SECRET` | front | Criptografa o cookie de sessão do NextAuth. Troque fora do desenvolvimento |
 | `BACKEND_INTERNAL_URL` | front | Endereço do back para o servidor do Next.js. No Compose, `http://back:3001` |
-| `FRONTEND_URL` | back | Endereço do front. O link do e-mail de reset aponta para ele |
+| `FRONTEND_URL` | back | Endereço do front. Os links dos e-mails de confirmação e de reset apontam para ele |
 | `SMTP_HOST`, `SMTP_PORT` | back | Servidor de e-mail. Vazio usa o serviço falso, que só escreve no log. A porta 587 usa STARTTLS e a 465, TLS direto |
 | `SMTP_USER`, `SMTP_PASSWORD` | back | Login no SMTP. Os dois juntos, ou nenhum |
 | `EMAIL_FROM` | back | Remetente dos e-mails |
 | `PASSWORD_RESET_EXPIRATION_MINUTES` | back | Validade do link de reset, 30 minutos por padrão |
+| `EMAIL_VERIFICATION_EXPIRATION_MINUTES` | back | Validade do link de confirmação de e-mail, 24 horas por padrão |
 
 As rotas do back ficam em http://localhost/api/v1/docs:
 
-- `POST /api/v1/auth/password/register`, `login`, `refresh`, `logout`, `reset/request` e `reset/confirm` são públicas
+- `POST /api/v1/auth/password/register`, `login`, `refresh`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas
 - `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
 
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.

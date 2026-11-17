@@ -100,7 +100,7 @@ Token de uso único enviado por e-mail para confirmar o e-mail ou redefinir a se
 |---|---|---|---|
 | `id` | uuid, PK | Identificador do token | Banco |
 | `token` | varchar | Hash do token enviado por e-mail | Back |
-| `type` | enum `magic_link`, `verification`, `password_reset` | Finalidade. A v1 usa só `password_reset`, no reset de senha da instituição | Back |
+| `type` | enum `magic_link`, `verification`, `password_reset` | Finalidade. A v1 usa `verification`, na confirmação de e-mail do cadastro, e `password_reset`, no reset de senha da instituição | Back |
 | `userId` | uuid, FK para `user` | Conta dona do token | Back |
 | `expiresAt` | timestamp | Fim da validade | Back |
 | `usedAt` | timestamp, nulo | Momento do uso | Back |

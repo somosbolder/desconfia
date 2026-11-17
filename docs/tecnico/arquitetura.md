@@ -26,7 +26,7 @@ O código entra no `bolder42/desconfia` como cópia de `8376df17`, em um único 
 desconfia/
 ├── front/                    # workspace Next.js
 │   ├── src/
-│   │   ├── app/              # rotas do App Router, incluindo /login, /register, /forgot-password, /reset-password e /institution
+│   │   ├── app/              # rotas do App Router, incluindo /login, /register, /verify-email, /forgot-password, /reset-password e /institution
 │   │   ├── game/             # Phaser: cenas, sistemas, mecânicas, objetos
 │   │   ├── ui/               # overlays React: HUD e painéis
 │   │   ├── components/       # componentes React compartilhados
@@ -36,7 +36,7 @@ desconfia/
 │   └── AGENTS.md
 ├── back/                     # workspace NestJS: API em /api/v1 e migrations do Postgres
 │   ├── src/core/             # config, banco, logger, e-mail, health e guard global de JWT
-│   ├── src/modules/          # users, auth e consent: conta, login e reset de senha da instituição
+│   ├── src/modules/          # users, auth e consent: conta, login, confirmação de e-mail e reset de senha da instituição
 │   ├── src/shared/           # constantes espelhadas no front, como a versão dos termos
 │   ├── test/
 │   └── AGENTS.md

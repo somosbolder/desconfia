@@ -4,6 +4,7 @@ import { Alert, Box, Button, Link, TextField, Typography } from "@mui/material";
 import NextLink from "next/link";
 import { type FormEvent, useState } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
 import {
   PASSWORD_MAX_LENGTH,
@@ -179,6 +180,7 @@ export default function RegisterPage() {
         >
           Cadastrar
         </Button>
+        <GoogleSignInButton label="Cadastrar com Google" />
       </Box>
       <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
         A instituição já tem conta?{" "}

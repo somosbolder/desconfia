@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import RegisterPage from "./page";
 
+jest.mock("next-auth/react", () => ({
+  getProviders: jest.fn().mockResolvedValue(null),
+  signIn: jest.fn(),
+}));
+
 const fetchMock = jest.fn();
 
 beforeEach(() => {

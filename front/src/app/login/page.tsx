@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { type FormEvent, Suspense, useState } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 import { safeRedirectTarget } from "@/lib/auth/safeRedirect";
 import { hardNavigate } from "@/lib/hardNavigate";
@@ -21,8 +22,18 @@ function signInErrorMessage(code: string | undefined): string {
   return INVALID_CREDENTIALS_ERROR;
 }
 
+/** Errors NextAuth sends back to this page in ?error= after a Google login. */
+function googleError(code: string | null): string | null {
+  if (!code) return null;
+  if (code === "email_in_use") {
+    return "Este e-mail já é usado por outro tipo de conta e não pode entrar no painel.";
+  }
+  return "Não foi possível entrar com o Google. Tente novamente.";
+}
+
 function LoginForm() {
   const searchParams = useSearchParams();
+  const redirectError = googleError(searchParams.get("error"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -101,6 +112,14 @@ function LoginForm() {
         <Button type="submit" variant="contained" disabled={isSubmitting}>
           Entrar
         </Button>
+      </Box>
+      <Box sx={{ mt: 2, display: "flex", flexDirection: "column", gap: 2 }}>
+        {redirectError && !error ? (
+          <Alert severity="error">{redirectError}</Alert>
+        ) : null}
+        <GoogleSignInButton
+          redirectTo={safeRedirectTarget(searchParams.get("redirect"))}
+        />
       </Box>
       {unverifiedEmail ? (
         <Box sx={{ mt: 2, display: "flex", flexDirection: "column", gap: 2 }}>

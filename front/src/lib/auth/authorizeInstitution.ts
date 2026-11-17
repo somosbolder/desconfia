@@ -1,20 +1,10 @@
 import { CredentialsSignin } from "next-auth";
 import type { BackendSessionUser } from "@/auth.config";
+import {
+  backendFields,
+  type PasswordLoginResponse,
+} from "@/lib/auth/backendSession";
 import { backendUrl } from "@/lib/institution/backendUrl";
-
-interface PasswordLoginResponse {
-  accessToken: string;
-  accessTokenExpiresAt: string;
-  refreshToken: string;
-  user: {
-    id: string;
-    email: string;
-    role: BackendSessionUser["backendRole"];
-    institutionSlug: string | null;
-    institutionName: string | null;
-    termsAccepted: boolean;
-  };
-}
 
 export type AuthorizedInstitution = BackendSessionUser & {
   id: string;
@@ -98,13 +88,6 @@ export async function authorizeInstitution(
     id: data.user.id,
     email: data.user.email,
     name: data.user.institutionName,
-    backendId: data.user.id,
-    backendRole: data.user.role,
-    institutionSlug: data.user.institutionSlug,
-    institutionName: data.user.institutionName,
-    termsAccepted: data.user.termsAccepted,
-    accessToken: data.accessToken,
-    accessTokenExpiresAt: data.accessTokenExpiresAt,
-    refreshToken: data.refreshToken,
+    ...backendFields(data),
   };
 }

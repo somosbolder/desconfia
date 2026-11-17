@@ -194,7 +194,7 @@ Caminhos relativos ao gameplate. O commit é o que criou a peça na `develop`.
 | Usuário e papel institution | `back/src/modules/users` | `f57f3acc`, `9f19b089` | Reusar | Nenhum. Uma conta por instituição atende a v1 |
 | Login com senha, confirmação de e-mail e reset | `back/src/modules/auth`, password-auth | `c7d758d8`, `dfbd6e74`, `fed38b53` | Reusar | Precisa de SMTP em homologação e produção |
 | Onboarding, termos e upsert | `auth/controllers/oauth-upsert.controller.ts`, `modules/consent` | `dc94e1c4`, `b3c5d98b` | Reusar | Texto dos termos do DesconfIA |
-| NextAuth e middleware | `front/src/auth.ts`, `front/src/middleware.ts` | `31cac538` | Reusar | Login com Google fica desligado na v1, porque o épico o deixa fora do MVP e ele exige credenciais do Google |
+| NextAuth e middleware | `front/src/auth.ts`, `front/src/middleware.ts` | `31cac538` | Reusar | Login com Google entrou na v1 pela #341, aprovado na daily de 17/11. O back confere o ID token do Google em vez do token compartilhado do upsert |
 | Telas de login, cadastro, confirmação e reset | `front/src/app/login`, `register`, `confirm-verification`, `reset-institution-password` | `5fe592ba`, `21de8109`, `ca28e2c4` | Reusar | Copy do DesconfIA |
 | Links de convite | `back/src/modules/campaign-links`, `front/src/app/institution/links` | `a5ae1dbf`, `ff7b02fa` | Adaptar | Renomear, conforme a seção Link de convite e grupo. O back passa a recusar atribuição de link apagado |
 | Id anônimo do jogador | `front/src/lib/edital/anonymousPlayer.ts` | `5890f13c` | Reusar | Nenhum |
@@ -247,7 +247,7 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 | Ordem | Épico do jogador antes do institucional | Sem conta de jogador. O institucional vem primeiro |
 | Instituição | `User` com role institution | Igual |
 | Atribuição | UTM first-touch no PostHog | Mesmas regras, guardadas em cookie e resolvidas no back |
-| Login da instituição | E-mail e senha, Google fora | Igual |
+| Login da instituição | E-mail e senha, Google fora | E-mail e senha, e Google desde a #341 |
 | Reset de senha | Incluído | Incluído, junto com a confirmação de e-mail |
 | Esforço | Mais 1,5 a 2 sprints depois do épico do jogador | Precisa ser refeito, como o épico já registra |
 

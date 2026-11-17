@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { type FormEvent, Suspense, useState } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
+import { ResendVerification } from "@/components/auth/ResendVerification";
 import { safeRedirectTarget } from "@/lib/auth/safeRedirect";
 import { hardNavigate } from "@/lib/hardNavigate";
 
@@ -15,10 +16,13 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the password was right but the e-mail is not confirmed yet.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverifiedEmail(null);
     setIsSubmitting(true);
     try {
       const result = await signIn("credentials", {
@@ -26,6 +30,10 @@ function LoginForm() {
         password,
         redirect: false,
       });
+      if (result?.code === "email_not_verified") {
+        setUnverifiedEmail(email);
+        return;
+      }
       if (!result || result.error) {
         setError("E-mail ou senha inválidos.");
         return;
@@ -78,6 +86,15 @@ function LoginForm() {
           Entrar
         </Button>
       </Box>
+      {unverifiedEmail ? (
+        <Box sx={{ mt: 2, display: "flex", flexDirection: "column", gap: 2 }}>
+          <Alert severity="warning">
+            Confirme o e-mail antes de entrar. Enviamos o link para{" "}
+            {unverifiedEmail} no cadastro.
+          </Alert>
+          <ResendVerification email={unverifiedEmail} />
+        </Box>
+      ) : null}
       <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
         A instituição ainda não tem conta?{" "}
         <Link component={NextLink} href="/register">

@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig, type BackendSessionUser } from "./auth.config";
 import { backendUrl } from "./lib/institution/backendUrl";
@@ -18,6 +18,14 @@ interface PasswordLoginResponse {
 }
 
 /**
+ * Right password, but the e-mail is not confirmed yet. NextAuth hands `code`
+ * to the client's signIn result, so the login page can offer a new link.
+ */
+class EmailNotVerified extends CredentialsSignin {
+  code = "email_not_verified";
+}
+
+/**
  * Full NextAuth config, ported from the gameplate with the Credentials
  * provider only. Google login is out of scope for #271, so there is no
  * Google provider and no OAuth upsert callback.
@@ -31,6 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      * institution's identity in the body, and the jwt callback keeps them in
      * the encrypted session cookie. A non-institution account or a wrong
      * password gets a generic 401 from the back, which becomes `null` here.
+     * An unconfirmed e-mail gets a 403, which becomes EmailNotVerified.
      */
     Credentials({
       credentials: {
@@ -44,14 +53,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
+        let response: Response;
         try {
-          const response = await fetch(backendUrl("/auth/password/login"), {
+          response = await fetch(backendUrl("/auth/password/login"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password }),
           });
-          if (!response.ok) return null;
+        } catch (err) {
+          console.error("[auth] password login request failed:", err);
+          return null;
+        }
+        if (response.status === 403) {
+          const detail = (await response.json().catch(() => null)) as {
+            code?: string;
+          } | null;
+          if (detail?.code === "email_not_verified") {
+            throw new EmailNotVerified();
+          }
+          return null;
+        }
+        if (!response.ok) return null;
 
+        try {
           const data = (await response.json()) as PasswordLoginResponse;
           const user: BackendSessionUser & {
             id: string;
@@ -72,7 +96,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           };
           return user;
         } catch (err) {
-          console.error("[auth] password login request failed:", err);
+          console.error("[auth] password login response unreadable:", err);
           return null;
         }
       },

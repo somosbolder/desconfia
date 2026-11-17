@@ -2,7 +2,6 @@
 
 import { Alert, Box, Button, Link, TextField, Typography } from "@mui/material";
 import NextLink from "next/link";
-import { signIn } from "next-auth/react";
 import { type FormEvent, useState } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
 import { TermsAcceptance } from "@/components/auth/TermsAcceptance";
@@ -11,10 +10,8 @@ import {
   PASSWORD_MIN_LENGTH,
 } from "@/lib/auth/passwordPolicy";
 import { INSTITUTION_TERMS_VERSION } from "@/lib/consent/institutionTerms";
-import { hardNavigate } from "@/lib/hardNavigate";
 
 const INSTITUTION_NAME_MAX_LENGTH = 100;
-const DASHBOARD_PATH = "/institution";
 
 const REGISTER_ERROR =
   "Não foi possível concluir o cadastro. Confira os dados e tente novamente.";
@@ -22,14 +19,13 @@ const STALE_TERMS_ERROR =
   "Os Termos de Uso foram atualizados. Recarregue a página para ver a versão atual.";
 const TOO_MANY_ERROR =
   "Muitas tentativas com este e-mail. Aguarde um pouco e tente de novo.";
-const LOGIN_AFTER_REGISTER_ERROR =
-  "Não foi possível entrar com estes dados. Se o e-mail já tem cadastro, entre pelo login.";
 
 /**
- * Institution registration: name, e-mail, password and the terms. There is
- * no e-mail confirmation in #271, so a successful registration logs the
- * institution in right away and opens the dashboard. The slug is derived
- * from the name by the back, so this form never asks for it.
+ * Institution registration: name, e-mail, password and the terms. The back
+ * mails a confirmation link, and login waits for it, so a successful
+ * registration ends on "check your e-mail". The answer is the same when the
+ * e-mail already has an account. The slug is derived from the name by the
+ * back, so this form never asks for it.
  */
 export default function RegisterPage() {
   const [institutionName, setInstitutionName] = useState("");
@@ -39,6 +35,7 @@ export default function RegisterPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const passwordTooShort =
     password.length > 0 && password.length < PASSWORD_MIN_LENGTH;
@@ -87,21 +84,28 @@ export default function RegisterPage() {
         return;
       }
 
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-      if (!result || result.error) {
-        setError(LOGIN_AFTER_REGISTER_ERROR);
-        return;
-      }
-      hardNavigate(DASHBOARD_PATH);
+      setSentTo(email);
     } catch {
       setError(REGISTER_ERROR);
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (sentTo) {
+    return (
+      <AuthPageShell title="Confira seu e-mail">
+        <Alert severity="success">
+          Enviamos um link de confirmação para {sentTo}. Abra o link para entrar
+          no painel. Confira também a caixa de spam.
+        </Alert>
+        <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
+          <Link component={NextLink} href="/login">
+            Ir para o login
+          </Link>
+        </Typography>
+      </AuthPageShell>
+    );
   }
 
   return (

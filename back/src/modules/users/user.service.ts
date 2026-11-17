@@ -56,6 +56,10 @@ export class UserService {
     await this.userRepository.update({ id: userId }, { passwordHash });
   }
 
+  async markEmailVerified(userId: string): Promise<void> {
+    await this.userRepository.update({ id: userId }, { isEmailVerified: true });
+  }
+
   async findById(id: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { id } });
   }

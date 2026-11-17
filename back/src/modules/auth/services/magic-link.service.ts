@@ -9,7 +9,7 @@ import type { MagicLinkTokenType } from "../enums/magic-link-token-type.enum";
 /**
  * Single-use, expiring tokens sent by e-mail, ported from the gameplate.
  * Only the SHA-256 of a token is stored, so a database dump does not hand
- * out working links. DesconfIA uses it for the password reset only (#271).
+ * out working links. DesconfIA uses it for the e-mail confirmation and the password reset (#271).
  *
  * Changed from the gameplate: consuming a token is a conditional update, so
  * two requests racing with the same link cannot both succeed, and a new

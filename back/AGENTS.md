@@ -6,7 +6,7 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 
 - `src/core/`: config, database, logger, health and the global JWT guard. Modules from the epic go in `src/modules/<name>/`
 - `src/modules/users`, `auth` and `consent`: institution account, password login and reset, JWT and terms acceptance, from #271
-- `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the reset link
+- `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the confirmation and reset links
 - `src/core/database/migrations/`: versioned migrations. `synchronize` stays off, so every schema change is a migration
 - The migrations up to `1780000000014` are the gameplate ones at `e6a9165c`, copied byte for byte. Never edit them. Biome skips them in `biome.json`. A schema change is a new migration with a later timestamp, listed in `V1_MIGRATIONS` in `test/core/database/migration-files.ts`
 - `test/`: Jest specs, mirroring `src/`

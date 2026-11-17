@@ -48,6 +48,7 @@ describe("configSchema", () => {
     expect(config.SMTP_HOST).toBeUndefined();
     expect(config.SMTP_PORT).toBe(587);
     expect(config.PASSWORD_RESET_EXPIRATION_MINUTES).toBe(30);
+    expect(config.EMAIL_VERIFICATION_EXPIRATION_MINUTES).toBe(1440);
   });
 
   it("rejects an SMTP user without a password", () => {

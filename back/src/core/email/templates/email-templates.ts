@@ -44,7 +44,45 @@ function layout(title: string, body: string): string {
 </html>`;
 }
 
+/** "24 horas" reads better than "1440 minutos" in the e-mail. */
+function formatDuration(minutes: number): string {
+  if (minutes % 60 !== 0) return `${minutes} minutos`;
+  const hours = minutes / 60;
+  return hours === 1 ? "1 hora" : `${hours} horas`;
+}
+
 export const emailTemplates = {
+  emailVerification(
+    verifyUrl: string,
+    expiresInMinutes: number,
+  ): EmailTemplate {
+    const safeUrl = escapeHtml(verifyUrl);
+    const duration = formatDuration(expiresInMinutes);
+    return {
+      subject: "Confirme o e-mail da sua conta no DesconfIA",
+      html: layout(
+        "Confirmação de e-mail",
+        `<p style="margin:0 0 16px;">Olá!</p>
+        <p style="margin:0 0 16px;">A conta da sua instituição no DesconfIA foi criada. Para entrar no painel, confirme este e-mail pelo botão abaixo.</p>
+        <p style="margin:24px 0;text-align:center;">
+          <a href="${safeUrl}" style="display:inline-block;padding:12px 28px;background-color:#1a1a1a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Confirmar e-mail</a>
+        </p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${safeUrl}" style="color:#1a1a1a;word-break:break-all;">${safeUrl}</a></p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">O link vale por ${duration} e só pode ser usado uma vez. Se você não criou esta conta, ignore este e-mail.</p>`,
+      ),
+      text: [
+        "Olá!",
+        "",
+        "A conta da sua instituição no DesconfIA foi criada.",
+        "Para entrar no painel, confirme este e-mail abrindo este endereço:",
+        verifyUrl,
+        "",
+        `O link vale por ${duration} e só pode ser usado uma vez.`,
+        "Se você não criou esta conta, ignore este e-mail.",
+      ].join("\n"),
+    };
+  },
+
   passwordReset(resetUrl: string, expiresInMinutes: number): EmailTemplate {
     const safeUrl = escapeHtml(resetUrl);
     return {

@@ -9,6 +9,7 @@ import { InstitutionAccountController } from "./controllers/institution-account.
 import { PasswordAuthController } from "./controllers/password-auth.controller";
 import { MagicLinkToken } from "./entities/magic-link-token.entity";
 import { RefreshToken } from "./entities/refresh-token.entity";
+import { EmailVerificationService } from "./services/email-verification.service";
 import { InstitutionAccountService } from "./services/institution-account.service";
 import { InstitutionSlugService } from "./services/institution-slug.service";
 import { MagicLinkService } from "./services/magic-link.service";
@@ -34,6 +35,7 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     PasswordService,
     PasswordAuthService,
     PasswordResetService,
+    EmailVerificationService,
     MagicLinkService,
     InstitutionSlugService,
     InstitutionAccountService,

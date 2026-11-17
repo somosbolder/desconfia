@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -14,18 +15,21 @@ import {
   AuthSessionResponseDto,
   AuthTokensDto,
 } from "../dto/auth-session-response.dto";
+import { EmailVerificationConfirmDto } from "../dto/email-verification-confirm.dto";
+import { EmailVerificationRequestDto } from "../dto/email-verification-request.dto";
 import { PasswordLoginDto } from "../dto/password-login.dto";
 import { PasswordRegisterDto } from "../dto/password-register.dto";
 import { PasswordResetConfirmDto } from "../dto/password-reset-confirm.dto";
 import { PasswordResetRequestDto } from "../dto/password-reset-request.dto";
 import { RefreshTokenDto } from "../dto/refresh-token.dto";
+import { EmailVerificationService } from "../services/email-verification.service";
 import { PasswordAuthService } from "../services/password-auth.service";
 import { PasswordResetService } from "../services/password-reset.service";
 
 /**
  * Password credential surface for institution accounts, ported from the
- * gameplate, with the password reset. E-mail confirmation is out of scope
- * for #271, so its endpoints are not here. Refresh and logout take
+ * gameplate, with the e-mail confirmation and the password reset. Refresh
+ * and logout take
  * the refresh token in the body, because the caller is the front's server
  * code and not a browser holding a cookie.
  */
@@ -35,6 +39,7 @@ export class PasswordAuthController {
   constructor(
     private readonly passwordAuthService: PasswordAuthService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
   @Public()
@@ -68,6 +73,16 @@ export class PasswordAuthController {
   @ApiBody({ type: PasswordLoginDto })
   @ApiOkResponse({ type: AuthSessionResponseDto })
   @ApiUnauthorizedResponse({ description: "Invalid email or password" })
+  @ApiForbiddenResponse({
+    description: "Right password, but the e-mail is not confirmed yet",
+    schema: {
+      example: {
+        statusCode: 403,
+        code: "email_not_verified",
+        message: "E-mail not verified",
+      },
+    },
+  })
   @ApiTooManyRequestsResponse({ description: "Too many requests" })
   async login(@Body() dto: PasswordLoginDto): Promise<AuthSessionResponseDto> {
     return this.passwordAuthService.login(dto);
@@ -126,5 +141,40 @@ export class PasswordAuthController {
     @Body() dto: PasswordResetConfirmDto,
   ): Promise<{ message: string }> {
     return this.passwordResetService.confirm(dto.token, dto.newPassword);
+  }
+
+  @Public()
+  @ThrottleByEmail(3, 3600000)
+  @Post("verify-email/request")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Send a new e-mail confirmation link" })
+  @ApiBody({ type: EmailVerificationRequestDto })
+  @ApiOkResponse({
+    description:
+      "Same body whether or not the e-mail has an account waiting confirmation",
+    schema: { example: { message: "Verification e-mail requested" } },
+  })
+  @ApiBadRequestResponse({ description: "Invalid e-mail" })
+  @ApiTooManyRequestsResponse({ description: "Too many requests" })
+  async requestEmailVerification(
+    @Body() dto: EmailVerificationRequestDto,
+  ): Promise<{ message: string }> {
+    return this.emailVerificationService.request(dto.email);
+  }
+
+  @Public()
+  @Post("verify-email/confirm")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Confirm the e-mail with the link token" })
+  @ApiBody({ type: EmailVerificationConfirmDto })
+  @ApiOkResponse({ schema: { example: { message: "E-mail verified" } } })
+  @ApiBadRequestResponse({ description: "Invalid input" })
+  @ApiUnauthorizedResponse({
+    description: "Invalid or expired verification link",
+  })
+  async confirmEmailVerification(
+    @Body() dto: EmailVerificationConfirmDto,
+  ): Promise<{ message: string }> {
+    return this.emailVerificationService.confirm(dto.token);
   }
 }

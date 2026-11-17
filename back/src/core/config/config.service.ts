@@ -28,7 +28,7 @@ export const configSchema = z
     LOG_LEVEL: z
       .enum(["trace", "debug", "info", "warn", "error", "fatal"])
       .default("debug"),
-    // SMTP for the password reset e-mail. Without SMTP_HOST the back uses the
+    // SMTP for the e-mail confirmation and password reset e-mails. Without SMTP_HOST the back uses the
     // mock e-mail service, which only logs (and, in development, logs the link).
     SMTP_HOST: optionalString,
     SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -43,6 +43,14 @@ export const configSchema = z
       .int()
       .positive()
       .default(30),
+    // Lifetime of the e-mail confirmation link sent at registration, in
+    // minutes. Longer than the reset link: the institution may open the
+    // e-mail only the next day.
+    EMAIL_VERIFICATION_EXPIRATION_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(1440),
   })
   // A user without a password (or the reverse) is a half-done setup that
   // would only fail at the first e-mail. Refuse it at boot instead.
@@ -79,6 +87,8 @@ export class ConfigService {
       EMAIL_FROM: process.env.EMAIL_FROM,
       PASSWORD_RESET_EXPIRATION_MINUTES:
         process.env.PASSWORD_RESET_EXPIRATION_MINUTES,
+      EMAIL_VERIFICATION_EXPIRATION_MINUTES:
+        process.env.EMAIL_VERIFICATION_EXPIRATION_MINUTES,
     });
   }
 
@@ -126,5 +136,8 @@ export class ConfigService {
   }
   get passwordResetExpirationMinutes() {
     return this.config.PASSWORD_RESET_EXPIRATION_MINUTES;
+  }
+  get emailVerificationExpirationMinutes() {
+    return this.config.EMAIL_VERIFICATION_EXPIRATION_MINUTES;
   }
 }

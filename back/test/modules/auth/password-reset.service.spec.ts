@@ -1,10 +1,9 @@
 import { UnauthorizedException } from "@nestjs/common";
 import type { PinoLogger } from "nestjs-pino";
-import { FindOperator } from "typeorm";
 import type { ConfigService } from "../../../src/core/config/config.service";
 import type { IEmailService } from "../../../src/core/email/interfaces/email-service.interface";
-import type { MagicLinkToken } from "../../../src/modules/auth/entities/magic-link-token.entity";
 import { MagicLinkTokenType } from "../../../src/modules/auth/enums/magic-link-token-type.enum";
+import type { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
 import { MagicLinkService } from "../../../src/modules/auth/services/magic-link.service";
 import { PasswordService } from "../../../src/modules/auth/services/password.service";
@@ -14,59 +13,10 @@ import type { TokenService } from "../../../src/modules/auth/services/token.serv
 import { Role } from "../../../src/modules/users/enums/role.enum";
 import type { User } from "../../../src/modules/users/user.entity";
 import type { UserService } from "../../../src/modules/users/user.service";
+import { inMemoryTokenRepository } from "./in-memory-token-repository";
 
 const OLD_PASSWORD = "Senha-Antiga-Empresa-1";
 const NEW_PASSWORD = "Senha-Nova-Empresa-2";
-
-/**
- * Just enough of a TypeORM repository for MagicLinkService: equality,
- * `user: { id }`, IsNull() and MoreThan() in the update criteria. The
- * conditional update is what makes a token single-use, so the fake has to
- * honour it rather than always report a hit.
- */
-function inMemoryTokenRepository(resolveUser: (id: string) => User) {
-  const rows: MagicLinkToken[] = [];
-
-  function matches(row: MagicLinkToken, criteria: Record<string, unknown>) {
-    return Object.entries(criteria).every(([key, expected]) => {
-      const actual = (row as unknown as Record<string, unknown>)[key];
-      if (key === "user") {
-        return row.user.id === (expected as { id: string }).id;
-      }
-      if (expected instanceof FindOperator) {
-        if (expected.type === "isNull") return actual === null;
-        if (expected.type === "moreThan") {
-          return (actual as Date) > (expected.value as Date);
-        }
-        throw new Error(`Unsupported operator ${expected.type}`);
-      }
-      return actual === expected;
-    });
-  }
-
-  return {
-    rows,
-    create: (data: Partial<MagicLinkToken>) =>
-      ({ usedAt: null, ...data }) as MagicLinkToken,
-    save: async (row: MagicLinkToken) => {
-      rows.push({ ...row, id: `token-${rows.length + 1}` });
-      return row;
-    },
-    // Loads the user, as `relations: ["user"]` does.
-    findOne: async ({ where }: { where: Record<string, unknown> }) => {
-      const row = rows.find((candidate) => matches(candidate, where));
-      return row ? { ...row, user: resolveUser(row.user.id) } : null;
-    },
-    update: async (
-      criteria: Record<string, unknown>,
-      patch: Partial<MagicLinkToken>,
-    ) => {
-      const hits = rows.filter((row) => matches(row, criteria));
-      for (const row of hits) Object.assign(row, patch);
-      return { affected: hits.length };
-    },
-  };
-}
 
 function setup(userOverrides: Partial<User> = {}) {
   const passwordService = new PasswordService();
@@ -78,7 +28,7 @@ function setup(userOverrides: Partial<User> = {}) {
     institutionName: "Empresa Exemplo",
     passwordHash: null,
     isActive: true,
-    isEmailVerified: false,
+    isEmailVerified: true,
     ...userOverrides,
   } as User;
 
@@ -91,6 +41,9 @@ function setup(userOverrides: Partial<User> = {}) {
     ),
     setPasswordHash: jest.fn(async (_id: string, hash: string) => {
       account.passwordHash = hash;
+    }),
+    markEmailVerified: jest.fn(async () => {
+      account.isEmailVerified = true;
     }),
     updateLastLoginAt: jest.fn(),
   } as unknown as jest.Mocked<UserService>;
@@ -105,6 +58,7 @@ function setup(userOverrides: Partial<User> = {}) {
   } as unknown as jest.Mocked<TokenService>;
 
   const emailService: jest.Mocked<IEmailService> = {
+    sendEmailVerificationEmail: jest.fn().mockResolvedValue(undefined),
     sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
   };
 
@@ -139,6 +93,7 @@ function setup(userOverrides: Partial<User> = {}) {
     tokenService,
     { hasCurrentConsent: jest.fn().mockResolvedValue(true) } as never,
     {} as InstitutionSlugService,
+    {} as EmailVerificationService,
   );
 
   /** The raw token, read back from the link the e-mail would carry. */
@@ -269,6 +224,18 @@ describe("PasswordResetService", () => {
       await resetService.confirm(lastLinkToken(), NEW_PASSWORD);
 
       expect(tokenService.revokeAllUserTokens).toHaveBeenCalledWith("user-1");
+    });
+
+    it("confirms the e-mail of an account that had not confirmed it", async () => {
+      const { resetService, userService, account, lastLinkToken } = setup({
+        isEmailVerified: false,
+      });
+
+      await resetService.request("contato@empresa.exemplo");
+      await resetService.confirm(lastLinkToken(), NEW_PASSWORD);
+
+      expect(userService.markEmailVerified).toHaveBeenCalledWith("user-1");
+      expect(account.isEmailVerified).toBe(true);
     });
 
     it("refuses a link that was already used", async () => {

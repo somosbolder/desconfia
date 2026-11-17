@@ -29,6 +29,8 @@ export const RESET_PASSWORD_PATH = "/reset-password";
  *   with the old password, possibly by whoever had it, ends at its next
  *   refresh. Access tokens already issued still run until they expire,
  *   since the back keeps no list of them per account.
+ * - Confirming also confirms the e-mail: whoever opened the link reads that
+ *   inbox, which is what the confirmation link proves too.
  * - No PostHog events.
  */
 @Injectable()
@@ -95,6 +97,9 @@ export class PasswordResetService {
 
     const passwordHash = await this.passwordService.hash(newPassword);
     await this.userService.setPasswordHash(token.user.id, passwordHash);
+    if (!token.user.isEmailVerified) {
+      await this.userService.markEmailVerified(token.user.id);
+    }
     await this.tokenService.revokeAllUserTokens(token.user.id);
 
     this.logger.info({ userId: token.user.id }, "Password reset completed");

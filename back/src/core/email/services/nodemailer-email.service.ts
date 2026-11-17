@@ -43,6 +43,25 @@ export class NodemailerEmailService implements IEmailService, OnModuleInit {
     }
   }
 
+  async sendEmailVerificationEmail(
+    email: string,
+    verifyUrl: string,
+    expiresInMinutes: number,
+  ): Promise<void> {
+    const template = emailTemplates.emailVerification(
+      verifyUrl,
+      expiresInMinutes,
+    );
+    const info = await this.transporter.sendMail({
+      from: this.config.emailFrom,
+      to: email,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+    this.logger.log(`E-mail confirmation sent: ${info.messageId}`);
+  }
+
   async sendPasswordResetEmail(
     email: string,
     resetUrl: string,

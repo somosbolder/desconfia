@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -17,6 +18,7 @@ import type {
 } from "../dto/auth-session-response.dto";
 import type { PasswordLoginDto } from "../dto/password-login.dto";
 import type { PasswordRegisterDto } from "../dto/password-register.dto";
+import { EmailVerificationService } from "./email-verification.service";
 import { InstitutionSlugService } from "./institution-slug.service";
 import { PasswordService } from "./password.service";
 import { TokenService } from "./token.service";
@@ -26,10 +28,10 @@ import { TokenService } from "./token.service";
  * gameplate's PasswordAuthService (#747 there).
  *
  * What changed for DesconfIA (#271):
- * - No e-mail confirmation: the account can log in right after registering,
- *   so there is no magic-link token, no e-mail module and no welcome mail.
- *   `isEmailVerified` stays false, which is the truth, and login no longer
- *   checks it.
+ * - Registration mails a confirmation link, and login refuses the account
+ *   with a 403 `email_not_verified` until the link is opened. The 403 only
+ *   comes after the right password, so it reveals nothing to a stranger.
+ *   No welcome mail.
  * - The slug is derived from the institution name on the server. The client
  *   never sends it.
  * - Login returns the back's own access and refresh tokens in the body. The
@@ -51,6 +53,7 @@ export class PasswordAuthService {
     private readonly tokenService: TokenService,
     private readonly consentService: ConsentService,
     private readonly institutionSlugService: InstitutionSlugService,
+    private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
   async register(dto: PasswordRegisterDto): Promise<{ message: string }> {
@@ -67,6 +70,9 @@ export class PasswordAuthService {
         { userId: existing.id },
         "Password registration attempted for existing email",
       );
+      // Someone who registered and lost the e-mail gets a fresh link. It goes
+      // only to the address itself, and a confirmed account gets nothing.
+      await this.emailVerificationService.sendTo(existing);
       return { message: "Registration received" };
     }
 
@@ -97,6 +103,7 @@ export class PasswordAuthService {
       { userId: user.id },
       "Institution password account created",
     );
+    await this.emailVerificationService.sendTo(user);
     return { message: "Registration received" };
   }
 
@@ -125,6 +132,18 @@ export class PasswordAuthService {
     if (!valid) {
       this.logger.warn({ userId: user.id }, "Password login: wrong password");
       throw genericError();
+    }
+
+    if (!user.isEmailVerified) {
+      this.logger.warn(
+        { userId: user.id },
+        "Password login: e-mail not verified",
+      );
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: "email_not_verified",
+        message: "E-mail not verified",
+      });
     }
 
     const tokens = await this.issueTokens(user);

@@ -3,6 +3,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { PasswordAuthController } from "../../../src/modules/auth/controllers/password-auth.controller";
 import { EmailThrottlerGuard } from "../../../src/modules/auth/guards/email-throttler.guard";
+import { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import { PasswordAuthService } from "../../../src/modules/auth/services/password-auth.service";
 import { PasswordResetService } from "../../../src/modules/auth/services/password-reset.service";
 
@@ -46,6 +47,7 @@ describe("PasswordAuthController — login rate limiting (e2e)", () => {
       providers: [
         { provide: PasswordAuthService, useValue: mockPasswordAuthService },
         { provide: PasswordResetService, useValue: mockPasswordResetService },
+        { provide: EmailVerificationService, useValue: {} },
         EmailThrottlerGuard,
       ],
     }).compile();

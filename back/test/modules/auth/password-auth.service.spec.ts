@@ -1,5 +1,10 @@
-import { BadRequestException, UnauthorizedException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import type { PinoLogger } from "nestjs-pino";
+import type { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
 import type { PasswordService } from "../../../src/modules/auth/services/password.service";
 import { PasswordAuthService } from "../../../src/modules/auth/services/password-auth.service";
@@ -45,6 +50,10 @@ function buildService() {
     uniqueSlugFor: jest.fn().mockResolvedValue("empresa-centro"),
   } as unknown as jest.Mocked<InstitutionSlugService>;
 
+  const emailVerificationService = {
+    sendTo: jest.fn().mockResolvedValue(undefined),
+  } as unknown as jest.Mocked<EmailVerificationService>;
+
   const logger = {
     info: jest.fn(),
     warn: jest.fn(),
@@ -58,6 +67,7 @@ function buildService() {
     tokenService,
     consentService,
     institutionSlugService,
+    emailVerificationService,
   );
 
   return {
@@ -67,6 +77,7 @@ function buildService() {
     tokenService,
     consentService,
     institutionSlugService,
+    emailVerificationService,
   };
 }
 
@@ -87,7 +98,7 @@ function institutionUser(overrides: Partial<User> = {}): User {
     institutionName: "Empresa Centro",
     passwordHash: "hashed",
     isActive: true,
-    isEmailVerified: false,
+    isEmailVerified: true,
     ...overrides,
   } as User;
 }
@@ -112,7 +123,18 @@ describe("PasswordAuthService", () => {
           institutionSlug: "empresa-centro",
           passwordHash: "hashed",
           isActive: true,
+          isEmailVerified: false,
         }),
+      );
+    });
+
+    it("mails the e-mail confirmation link to the new account", async () => {
+      const { service, emailVerificationService } = buildService();
+
+      await service.register(registerDto);
+
+      expect(emailVerificationService.sendTo).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-1", email: registerDto.email }),
       );
     });
 
@@ -147,6 +169,16 @@ describe("PasswordAuthService", () => {
       expect(userService.create).not.toHaveBeenCalled();
       expect(consentService.record).not.toHaveBeenCalled();
     });
+
+    it("sends a new confirmation link when the existing account is not confirmed", async () => {
+      const { service, userService, emailVerificationService } = buildService();
+      const existing = institutionUser({ isEmailVerified: false });
+      userService.findByEmail.mockResolvedValue(existing);
+
+      await service.register(registerDto);
+
+      expect(emailVerificationService.sendTo).toHaveBeenCalledWith(existing);
+    });
   });
 
   describe("login", () => {
@@ -179,16 +211,35 @@ describe("PasswordAuthService", () => {
       expect(userService.updateLastLoginAt).toHaveBeenCalledWith("user-1");
     });
 
-    it("lets an account with an unconfirmed email log in", async () => {
-      const { service, userService, passwordService } = buildService();
+    it("refuses an account with an unconfirmed email with a 403 after the right password", async () => {
+      const { service, userService, passwordService, tokenService } =
+        buildService();
       userService.findByEmailWithPasswordHash.mockResolvedValue(
         institutionUser({ isEmailVerified: false }),
       );
       passwordService.verify.mockResolvedValue(true);
 
+      const attempt = service.login({
+        email: "contato@empresa.exemplo",
+        password: "x",
+      });
+      await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(attempt).rejects.toMatchObject({
+        response: { code: "email_not_verified" },
+      });
+      expect(tokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("answers a wrong password with the generic 401 even when the email is unconfirmed", async () => {
+      const { service, userService, passwordService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser({ isEmailVerified: false }),
+      );
+      passwordService.verify.mockResolvedValue(false);
+
       await expect(
-        service.login({ email: "contato@empresa.exemplo", password: "x" }),
-      ).resolves.toHaveProperty("accessToken");
+        service.login({ email: "contato@empresa.exemplo", password: "nope" }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it.each([

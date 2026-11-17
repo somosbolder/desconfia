@@ -171,10 +171,18 @@ export class PasswordAuthService {
       });
     }
 
+    const session = await this.sessionFor(user);
+    this.logger.info({ userId: user.id }, "User logged in via password");
+    return session;
+  }
+
+  /**
+   * Tokens and profile for an account that already proved who it is, by
+   * password here or by Google in GoogleAuthService.
+   */
+  async sessionFor(user: User): Promise<AuthSessionResponseDto> {
     const tokens = await this.issueTokens(user);
     await this.userService.updateLastLoginAt(user.id);
-    this.logger.info({ userId: user.id }, "User logged in via password");
-
     return {
       redirectTo: "/institution",
       ...tokens,

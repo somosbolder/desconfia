@@ -47,7 +47,7 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
 }) => {
   // One level load, Sof-IA's farewell and the office load.
   test.slow();
-  const resultTitle = page.getByRole("heading", { name: "Pontuação Final" });
+  const resultTitle = page.getByRole("heading", { name: "Fase concluída" });
   const objectives = page.getByText("Objetivos da fase:");
 
   await page.goto(`/game?andar=${AFTER_LAST_FLOOR}`);

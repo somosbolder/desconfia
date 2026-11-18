@@ -92,6 +92,17 @@ O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As
 
 O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.
 
+### Eventos do jogo
+
+O jogo grava cada evento no back com `POST /api/v1/events`, sem login. O contrato e os cookies que o back lê estão na seção Ingestão de eventos do [esquema do dashboard](docs/tecnico/esquema-dashboard-institucional.md#ingestão-de-eventos).
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `EVENTS_RATE_LIMIT_PER_IP` | `120` | Eventos por IP em cada janela. Acima disso, o back responde 429 |
+| `EVENTS_RATE_LIMIT_PER_SESSION` | `60` | Eventos por `sessionId` em cada janela |
+| `EVENTS_RATE_LIMIT_WINDOW_MS` | `60000` | Tamanho da janela, em milissegundos |
+| `TRUST_PROXY` | `loopback,linklocal,uniquelocal` | Proxies em que o back confia para ler o IP do cliente no `X-Forwarded-For`. Sem isso, todo jogador teria o IP do nginx e dividiria um limite só |
+
 ## Testes no navegador
 
 A suíte em `front/e2e` abre o jogo num Chromium sem janela, com o Playwright. Ela roda só na máquina de quem desenvolve. O CI não roda essa suíte.

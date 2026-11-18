@@ -7,8 +7,8 @@ import {
   terminalHelpSchema,
 } from "../terminal/content";
 
-// The office before a level: Rodrigo's briefing, then the Sof-IA terminal
-// the computer opens. The lines and Sof-IA's draft live in
+// The office around a level: Rodrigo's briefing, the Sof-IA terminal the
+// computer opens, and Rodrigo's call once Marli is back from the level. The lines and Sof-IA's draft live in
 // public/assets/data/levels/<level>/chat.json. The draft repeats the
 // verification segments, as the archive verifies this same answer. The
 // terminal reads the frame and the sources the repairs read, set in
@@ -25,6 +25,11 @@ export const aiChatContentSchema = z.object({
    * The "Histórico da missão" panel lists the same lines.
    */
   briefing: z.array(speakerLineSchema).min(1),
+  /**
+   * Rodrigo calls again once Marli is back from the level with the report
+   * done, once per run.
+   */
+  debriefing: z.array(speakerLineSchema).min(1),
   /** Name of the terminal: its label for screen readers, and the header. */
   terminal: z.object({ label: z.string(), subtitle: z.string() }),
   help: terminalHelpSchema,

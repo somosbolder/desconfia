@@ -47,6 +47,8 @@ front/src/
 ├── lib/                    # Utilities and business logic
 │   ├── persistence/        # Guest persistence in localStorage
 │   ├── posthog/            # PostHog ready context, interview participant
+│   ├── gameEventsApi.ts    # Game event queue sent to POST /api/v1/events
+│   ├── gameSession.ts      # Game session id in sessionStorage
 │   ├── badgeCatalog.ts     # Badge catalog, bundled with the front
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
@@ -110,8 +112,12 @@ front/src/
 
 ### Analytics
 
-- DesconfIA has no back end. Game events go straight from the browser to PostHog.
-- Send game events through `analytics` in `game/systems/AnalyticsSystem.ts`, the only place that calls `posthog.capture`. The tracking plan is in `docs/produto/primeira-fase.md`, section Instrumentação.
+- Send game events through `analytics` in `game/systems/AnalyticsSystem.ts`, the only place that sends them. The tracking plan is in `docs/produto/primeira-fase.md`, section Instrumentação.
+- Each game event goes to the DesconfIA API at `POST /api/v1/events`, which feeds the institution dashboard, and to PostHog, which stays for technical diagnosis. nginx forwards `/api/v1/` to the back, so play through nginx, not on the Next port, to see events reach the API. The body follows the contract in that section: `eventId`, `sessionId`, `type`, `schemaVersion`, `contentVersion`, `timestamp` and `metadata`.
+- `lib/gameEventsApi.ts` queues each event in localStorage before the first try. A retry sends the same `eventId`, and the back ignores one it already has. 4xx drops the event, except 429. 5xx, 429 and network errors retry with backoff. The queue flushes on load, on `online` and with `sendBeacon` on `pagehide`.
+- `lib/gameSession.ts` keeps the `sessionId` in sessionStorage. The phase start and completion, `step: "level"`, go out once per session.
+- The API takes `clue_id`, `decision` and `rating` only as lowercase ASCII ids. `AnalyticsSystem` converts them before sending. Bump `CONTENT_VERSION` there when the phase content changes in a way the dashboard must tell apart.
+- `src/proxy.ts`, the Next 16 name for middleware, sets the `gp_distinct_id` cookie: the anonymous player id the back stores with each event.
 - Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.
 - Leave to PostHog what it records on its own: sessions, page views, clicks on the React panels (`autocapture`), errors and web vitals.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
@@ -146,6 +152,7 @@ front/src/
 2. Add the event to `GameEventType` and its properties type to `front/src/game/types/AnalyticsTypes.ts`. Name it `object_action`, in snake_case with a present-tense verb
 3. Add a function for it to `analytics` in `front/src/game/systems/AnalyticsSystem.ts`
 4. Add it to the tracking plan in `docs/produto/primeira-fase.md`
+5. The API refuses an unknown `type` or metadata key, so the back's event schema must take it before the front sends it
 
 ## Implementing from Figma (MCP)
 

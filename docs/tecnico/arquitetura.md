@@ -30,7 +30,7 @@ desconfia/
 │   │   ├── game/             # Phaser: cenas, sistemas, mecânicas, objetos
 │   │   ├── ui/               # overlays React: HUD e painéis
 │   │   ├── components/       # componentes React compartilhados
-│   │   ├── lib/              # persistência do convidado, PostHog e áudio
+│   │   ├── lib/              # persistência do convidado, PostHog, envio de eventos e áudio
 │   │   └── shared/           # tipos e utilitários do front
 │   ├── public/assets/        # arte, som, mapas e dados por fase
 │   └── AGENTS.md
@@ -57,7 +57,7 @@ desconfia/
 - **Phaser e React conversam só pelo EventBus tipado.** O jogo fica em `front/src/game` e não importa componentes React. Os overlays em `front/src/ui` não mexem em cenas. Um painel novo (resposta de IA, pistas, feedback) escuta e emite eventos.
 - **Conteúdo fica fora do código.** Falas de NPC, colecionáveis, abertura em quadrinhos e configuração de fase ficam em `front/public/assets/data/levels/<fase>/` como JSON. Trocar o conteúdo de uma fase não deve exigir mudar uma cena.
 - **O painel da instituição é isolado por instituição.** O front guarda o token do back só no cookie de sessão criptografado do NextAuth e o envia como Bearer. O back lê a instituição do token, nunca de um slug enviado pelo cliente. O `InstitutionScopeGuard` recusa com 403 um pedido que cite o slug de outra instituição. O `middleware.ts` protege só `/institution`, então o jogo segue sem login.
-- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo vão direto ao PostHog pelo `analytics` de `front/src/game/systems/AnalyticsSystem.ts`. A lista está em [Instrumentação](../produto/primeira-fase.md#instrumentação). O jogo ainda não chama a API própria.
+- **O gameplay roda no cliente.** Progresso, pontuação e badges do convidado ficam no localStorage. Os eventos do jogo saem do `analytics` de `front/src/game/systems/AnalyticsSystem.ts` para a API do DesconfIA, em `POST /api/v1/events`, e para o PostHog. A fila de reenvio fica em `front/src/lib/gameEventsApi.ts`. A lista está em [Instrumentação](../produto/primeira-fase.md#instrumentação).
 
 ## Runner do CI
 

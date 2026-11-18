@@ -135,6 +135,9 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
 
+/** Registry flag: Rodrigo's call after the report already played in this run. */
+const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
+
 /**
  * How long Marli's phone rings before she reaches for it, in ms. It keeps
  * ringing while she takes it out, until it is at her ear.
@@ -976,21 +979,26 @@ export class Game extends Scene implements GameDataAccessor {
     this.applyDevStartFloor();
     this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
-    this.scheduleBriefing();
+    this.scheduleRodrigoCall();
   }
 
   /**
-   * Rodrigo briefs Marli once per run, as soon as the office shows: when
-   * the loading screen goes away, or once the circle opens after a level.
-   * He calls her phone, so she talks to him where she stands. The game
-   * registry outlives scene restarts, so coming back from the archive does
-   * not play it again, and skipping it with ESC counts as heard. Rodrigo has
-   * no place in the map, so his lines show at the top.
+   * Rodrigo calls Marli as soon as the office shows: when the loading
+   * screen goes away, or once the circle opens after a level. He briefs her
+   * the first time, and calls about the report once she is back from the
+   * level the computer opens. Each call plays once per run. The game
+   * registry outlives scene restarts, and skipping a call with ESC counts as
+   * heard. A return never plays the briefing. Rodrigo has no place in the
+   * map, so his lines show at the top.
    */
-  private scheduleBriefing() {
-    const lines = this.aiChat?.chat.briefing;
-    if (!lines || this.registry.get(BRIEFING_PLAYED_KEY)) return;
-    this.registry.set(BRIEFING_PLAYED_KEY, true);
+  private scheduleRodrigoCall() {
+    const chat = this.aiChat?.chat;
+    if (!chat) return;
+    const { lines, playedKey } = this.returnSpot
+      ? { lines: chat.debriefing, playedKey: DEBRIEFING_PLAYED_KEY }
+      : { lines: chat.briefing, playedKey: BRIEFING_PLAYED_KEY };
+    if (this.registry.get(playedKey)) return;
+    this.registry.set(playedKey, true);
 
     // Keys reach the game behind the loading screen, so Marli waits for the
     // call from the start.

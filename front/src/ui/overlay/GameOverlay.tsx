@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import { EventBus } from "@/shared/events/event-bus";
+import { BackpackHost } from "@/ui/backpack/BackpackHost";
 import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
+import { BackpackPanel } from "@/ui/hud/BackpackPanel";
 import { MissionClockPanel } from "@/ui/hud/MissionClockPanel";
 import { ScorePanel } from "@/ui/hud/ScorePanel";
 import { Sidebar } from "@/ui/hud/Sidebar";
@@ -45,6 +47,7 @@ function OverlayContent() {
   const levelTransitionOpen = useGameUIStore((s) => s.levelTransition !== null);
   const levelResultOpen = useGameUIStore((s) => s.levelResult !== null);
   const gameOver = useGameUIStore((s) => s.gameOver);
+  const backpackOpen = useGameUIStore((s) => s.backpackOpen);
   const toggleSidebar = useGameUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
   const addToast = useGameUIStore((s) => s.addToast);
@@ -111,7 +114,8 @@ function OverlayContent() {
           repairOpen ||
           levelTransitionOpen ||
           levelResultOpen ||
-          gameOver;
+          gameOver ||
+          backpackOpen;
         if (gameStarted && (badgeGalleryOpen || !panelOpen)) {
           setBadgeGalleryOpen(!badgeGalleryOpen);
         }
@@ -128,6 +132,7 @@ function OverlayContent() {
     levelTransitionOpen,
     levelResultOpen,
     gameOver,
+    backpackOpen,
     toggleSidebar,
     setSidebarOpen,
     setBadgeGalleryOpen,
@@ -169,6 +174,7 @@ function OverlayContent() {
     <>
       <ScorePanel />
       <MissionClockPanel />
+      <BackpackPanel />
       <Sidebar />
       <ToastNotification />
       <DialoguePanel onComplete={emitComplete} onDismiss={emitDismiss} />
@@ -177,6 +183,7 @@ function OverlayContent() {
       )}
       <BadgeGalleryPanel />
       <RepairHost />
+      <BackpackHost />
       <LevelTransitionHost />
       <LevelResultHost />
       <GameOverHost />

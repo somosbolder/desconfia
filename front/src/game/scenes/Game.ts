@@ -25,10 +25,12 @@ import {
   loadLevelAudio,
 } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
+import { Actions } from "../constants/KeyBindings";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
 import { SceneNames } from "../constants/SceneNames";
 import { ScoringEvents } from "../constants/ScoringEvents";
+import { parseContextBlocks } from "../data/ContextBlockContent";
 import { takeDevStartFloor } from "../data/devStart";
 import {
   type FloorContent,
@@ -75,6 +77,7 @@ import { ScoreManager } from "../objects/ScoreManager";
 import { analytics } from "../systems/AnalyticsSystem";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
+import { ContextBlockSystem } from "../systems/ContextBlockSystem";
 import {
   type FloorPuzzleHooks,
   FloorPuzzleSystem,
@@ -82,6 +85,7 @@ import {
 import { unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
+import { offKeyDown, onKeyDown } from "../systems/InputManager";
 import {
   findNearbyLevelTransition,
   LEVEL_TRANSITION_RANGE,
@@ -201,6 +205,9 @@ export class Game extends Scene implements GameDataAccessor {
   private floorDialogues: Map<number, string[]> = new Map();
   /** Lights placed in Tiled, or null when the level has no map. */
   private mapLights: MapLightSet | null = null;
+  /** The level's context blocks and Marli's backpack, or null without them. */
+  private contextBlocks: ContextBlockSystem | null = null;
+  private isBackpackOpen: boolean = false;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
@@ -273,6 +280,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.floorPuzzles = [];
     this.mariaGuide = null;
     this.floorDialogues.clear();
+    this.contextBlocks = null;
+    this.isBackpackOpen = false;
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
@@ -379,6 +388,12 @@ export class Game extends Scene implements GameDataAccessor {
     (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
       this.load.json(`${this.levelId}__floor_${index}`, path);
     });
+    if (this.levelDef.data.contextBlocks) {
+      this.load.json(
+        `${this.levelId}__context_blocks`,
+        this.levelDef.data.contextBlocks,
+      );
+    }
   }
 
   /**
@@ -711,6 +726,7 @@ export class Game extends Scene implements GameDataAccessor {
       // After the entities: Maria is the map's NPC, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
       this.lockPortalsUntilRepair();
+      this.createContextBlocks(mapData);
 
       this.hintKeySystem = new HintKeySystem(this);
 
@@ -828,6 +844,7 @@ export class Game extends Scene implements GameDataAccessor {
           .filter((p) => getRepairKind(p.id))
           .map((p) => this.repairHintTarget(p)),
         ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
+        ...(this.contextBlocks?.hintTargets() ?? []),
         ...this.levelTransitions.map((spot) => ({
           x: spot.x,
           y: spot.top,
@@ -950,6 +967,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupLevelResultEvents();
     this.setupBadgeGalleryEvents();
     this.setupMissionClock();
+    this.setupBackpackEvents();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
@@ -1415,6 +1433,7 @@ export class Game extends Scene implements GameDataAccessor {
         floorInteraction();
         return;
       }
+      if (this.collectNearbyContextBlock()) return;
       const nearby = this.findNearbyRepair();
       if (nearby) this.openRepair(nearby.placeholder.instanceId, nearby.kind);
     });
@@ -1460,6 +1479,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
       for (const puzzle of this.floorPuzzles) puzzle.destroy();
+      this.contextBlocks?.destroy();
       this.mariaGuide?.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
@@ -1642,6 +1662,94 @@ export class Game extends Scene implements GameDataAccessor {
         },
       });
     }
+  }
+
+  /**
+   * Places the level's context blocks. Invalid content leaves the level
+   * without them, and the HUD without the backpack.
+   */
+  private createContextBlocks(mapData: MapData) {
+    useGameUIStore.getState().setBackpack(null);
+    if (!this.levelDef.data.contextBlocks) return;
+
+    const result = parseContextBlocks(
+      this.cache.json.get(`${this.levelId}__context_blocks`),
+    );
+    if (!result.ok) {
+      console.error("[Game] Invalid context blocks:", result.errors);
+      return;
+    }
+    this.contextBlocks = new ContextBlockSystem(
+      this,
+      result.content,
+      this.mapScale,
+      {
+        walls: mapData.colliders,
+        floors: [...mapData.colliders, ...mapData.oneWayColliders],
+      },
+      (weight) => this.player.setCarriedWeight(weight),
+    );
+  }
+
+  private collectNearbyContextBlock(): boolean {
+    if (!this.contextBlocks) return false;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    return this.contextBlocks.collectNearby(this.player.x, footY);
+  }
+
+  /**
+   * Q opens the backpack with Marli on the ground and free to move. It
+   * freezes her and the world like a terminal, and React shows it. The
+   * store write is what the panel reads; the EventBus event mirrors it.
+   * The open panel takes Q, ENTER and SPACE, and Phaser skips a key whose
+   * default was prevented, so the game never sees them.
+   */
+  private openBackpack = () => {
+    if (!this.contextBlocks || this.isBackpackOpen) return;
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (
+      !body.blocked.down ||
+      this.player.isInDialogue ||
+      this.player.isHeld ||
+      this.player.isApproaching ||
+      this.player.isRiding ||
+      this.player.isClimbingStairs
+    ) {
+      return;
+    }
+
+    this.isBackpackOpen = true;
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+    useGameUIStore.getState().openBackpack();
+    EventBus.emit("backpack:open", undefined);
+  };
+
+  private setupBackpackEvents() {
+    onKeyDown(this, Actions.OPEN_BACKPACK, this.openBackpack);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      offKeyDown(this, Actions.OPEN_BACKPACK, this.openBackpack);
+    });
+
+    this.onEventBus("backpack:drop", ({ blockId }) => {
+      if (!this.isBackpackOpen) return;
+      const body = this.player.body as Phaser.Physics.Arcade.Body;
+      this.contextBlocks?.drop(
+        blockId,
+        this.player.x,
+        body.bottom,
+        this.player.flipX ? -1 : 1,
+      );
+    });
+
+    this.onEventBus("backpack:close", () => {
+      if (!this.isBackpackOpen) return;
+      this.isBackpackOpen = false;
+      this.physics.resume();
+      this.checkDialogState();
+    });
   }
 
   /** Active missions already handed out, in the level's order. */
@@ -2104,6 +2212,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.pendingLevelId = null;
       ui.closeLevelTransition();
     }
+    if (this.isBackpackOpen) {
+      this.isBackpackOpen = false;
+      ui.closeBackpack();
+    }
     if (ui.badgeGalleryOpen) ui.setBadgeGalleryOpen(false);
     if (useDialogueStore.getState().dialogueOpen) {
       useDialogueStore.getState().closeDialogue();
@@ -2119,6 +2231,7 @@ export class Game extends Scene implements GameDataAccessor {
       !this.activeRepair &&
       !this.isLevelTransitionOpen &&
       !this.isBadgeGalleryOpen &&
+      !this.isBackpackOpen &&
       this.levelEnding === "none" &&
       this.gameOver === "none"
     ) {
@@ -2269,14 +2382,22 @@ export class Game extends Scene implements GameDataAccessor {
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||
         this.isBadgeGalleryOpen ||
+        this.isBackpackOpen ||
         this.levelEnding !== "none" ||
         this.gameOver !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
+      const body = this.player.body as Phaser.Physics.Arcade.Body;
+
+      this.contextBlocks?.update(
+        this.player.x,
+        body.bottom,
+        isPanelOpen || this.player.isInDialogue,
+      );
 
       this.hintKeySystem.update(
         this.player.x,
         this.player.y,
-        this.player.body as Phaser.Physics.Arcade.Body,
+        body,
         isPanelOpen,
         this.player.isGrabbing,
         this.player.isCarrying,

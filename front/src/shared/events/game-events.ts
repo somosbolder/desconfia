@@ -123,6 +123,24 @@ export interface LevelTransitionEventData {
   targetLevelId: string;
 }
 
+/** A context block as the backpack shows it. */
+export interface BackpackBlock {
+  id: string;
+  title: string;
+  date: string;
+  theme: string;
+  weight: number;
+  snippets: string[];
+  source?: string;
+}
+
+/** What Marli carries, and the weight she carries without losing her jump. */
+export interface BackpackState {
+  blocks: BackpackBlock[];
+  weight: number;
+  capacity: number;
+}
+
 /** One rubric dimension of the result panel, in points out of its weight. */
 export interface RubricResult {
   name: string;
@@ -206,4 +224,9 @@ export interface GameEventMap {
   "mission-clock:changed": MissionClockData | null;
   "game-over:open": undefined;
   "game-over:retry": undefined;
+  "backpack:changed": BackpackState;
+  "backpack:open": undefined;
+  "backpack:close": undefined;
+  /** The player dropped this block from the open backpack. */
+  "backpack:drop": { blockId: string };
 }

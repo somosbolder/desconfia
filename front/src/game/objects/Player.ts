@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { AudioManager } from "../audio";
 import { Actions } from "../constants/KeyBindings";
+import { type LoadEffect, loadEffect } from "../systems/contextBackpack";
 import { getKeys } from "../systems/InputManager";
 import type { IPlayerState } from "../types/EntityTypes";
 import {
@@ -50,6 +51,8 @@ export class Player
   private footstepSound: Phaser.Sound.BaseSound | null = null;
   /** The walk up to someone that `approach` started, or null. */
   private approachWalk: ApproachWalk | null = null;
+  /** How the backpack's weight slows her walk and shortens her jump. */
+  private load: LoadEffect = loadEffect(0);
 
   // Coyote Time Variables
   private coyoteTime = 200;
@@ -179,6 +182,11 @@ export class Player
 
   setCarryableRegistry(items: CarryableItem[]) {
     this.carryableRegistry = items;
+  }
+
+  /** The weight of the context blocks she carries. */
+  setCarriedWeight(weight: number) {
+    this.load = loadEffect(weight);
   }
 
   public setPortalExitIdleAnim(animKey: string) {
@@ -662,7 +670,7 @@ export class Player
     ) {
       // Apply jump velocity
       this.hasJumped = true;
-      this.setVelocityY(PLAYER_MOVEMENT.JUMP_VELOCITY_Y);
+      this.setVelocityY(this.load.jumpVelocityY);
       AudioManager.playSfx("sfx.player.jump", 0.4);
 
       const jumpAnim = this.isCarrying
@@ -804,7 +812,7 @@ export class Player
 
   private getMovementAcceleration(): number {
     if (this.isGrabbing) return PLAYER_MOVEMENT.PUSH_ACCELERATION;
-    return PLAYER_MOVEMENT.WALK_ACCELERATION;
+    return PLAYER_MOVEMENT.WALK_ACCELERATION * this.load.speed;
   }
 
   private isMovementRestricted(

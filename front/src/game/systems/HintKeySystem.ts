@@ -1,8 +1,15 @@
 import type * as Phaser from "phaser";
 
+const HINT_TEXTURE = "interactive_hint_key";
 const HINT_GAP = 35;
 const HINT_DEPTH = 15;
 const HINT_SCALE = 0.5;
+
+/** How far above its target's top the hint key reaches, in world px. */
+export function hintKeyRise(scene: Phaser.Scene): number {
+  const height = scene.textures.getFrame(HINT_TEXTURE)?.height ?? 0;
+  return HINT_GAP + (height * HINT_SCALE) / 2;
+}
 
 export interface HintTarget {
   x: number;
@@ -89,7 +96,7 @@ export class HintKeySystem {
   private show(worldX: number, worldY: number) {
     if (!this.sprite) {
       this.sprite = this.scene.add
-        .sprite(0, 0, "interactive_hint_key")
+        .sprite(0, 0, HINT_TEXTURE)
         .setDepth(HINT_DEPTH)
         .setScale(HINT_SCALE);
     }

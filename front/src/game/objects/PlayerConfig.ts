@@ -211,6 +211,27 @@ export const PLAYER_MOVEMENT = {
 } as const;
 
 // ------------------------------------------------------------
+// BACKPACK LOAD
+// ------------------------------------------------------------
+export const BACKPACK_LOAD = {
+  /** Weight Marli carries without losing her full jump. */
+  CAPACITY: 1,
+
+  /**
+   * Walk speed and jump height by weight carried, as a share of the
+   * unloaded ones. A weight past the last entry uses the last. Starting
+   * values of the Fase 2 proposal: the full jump climbs about 2 tiles, the
+   * one with 2 blocks about 1.2 and the one with 3 about 0.7.
+   */
+  BY_WEIGHT: [
+    { speed: 1, jumpHeight: 1 },
+    { speed: 0.9, jumpHeight: 1 },
+    { speed: 0.75, jumpHeight: 0.6 },
+    { speed: 0.6, jumpHeight: 0.35 },
+  ],
+} as const;
+
+// ------------------------------------------------------------
 // DAMAGE / KNOCKBACK
 // ------------------------------------------------------------
 export const PLAYER_DAMAGE = {

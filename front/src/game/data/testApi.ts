@@ -24,7 +24,9 @@ export interface DesconfiaTestApi {
   missionClockMs(): number | null;
   /**
    * Takes time off the level's clock the way a frame does, so alerts and
-   * Game Over follow. Does nothing while the clock is held.
+   * Game Over follow. A lost window focus does not hold it, so it works
+   * from the DevTools console. Does nothing while the clock is held for
+   * any other reason.
    */
   skipMissionClock(ms: number): void;
 }

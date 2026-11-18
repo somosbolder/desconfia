@@ -8,6 +8,13 @@ export const LEVEL_TRANSITION_TYPE = "LevelTransition";
 export const LEVEL_TRANSITION_RANGE = 130;
 
 /**
+ * How far left of a spot's center the player comes back from the level it
+ * leads to, in world px. Within LEVEL_TRANSITION_RANGE, so E opens it again
+ * right away.
+ */
+export const RETURN_OFFSET_X = 80;
+
+/**
  * A rectangle in the tilemap, already scaled to world px, that opens the
  * transition to `targetLevelId`. The player interacts from its base.
  */

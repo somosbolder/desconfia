@@ -43,8 +43,10 @@ front/src/
 │   └── error.tsx           # Error boundaries
 ├── components/             # React components
 │   ├── PhaserGame.tsx      # Phaser bootstrap component
+│   ├── dashboard/          # Institutional dashboard cards, filters and states
 │   └── ...
 ├── lib/                    # Utilities and business logic
+│   ├── dashboard/          # Dashboard metrics types, BFF client, formatting and hooks
 │   ├── persistence/        # Guest persistence in localStorage
 │   ├── posthog/            # PostHog ready context, interview participant
 │   ├── gameEventsApi.ts    # Game event queue sent to POST /api/v1/events
@@ -109,6 +111,15 @@ front/src/
 - `src/institutionGate.ts` gates only `/institution`. `src/proxy.ts` calls it for those routes, so the game routes never need a session. Next 16 builds with only one `proxy.ts`, so do not add a `middleware.ts`.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
+
+### Institutional Dashboard
+
+- The summary at `/institution` reads only `GET /api/v1/dashboard/metrics`, through the BFF route `app/api/institution/dashboard/metrics`. No card reads PostHog.
+- The BFF forwards the session's token and the `from`, `to`, `group` and `phase` filters. It drops any other query key, so the browser never picks the institution.
+- `lib/dashboard/types.ts` mirrors the back's response. Change it only together with the back's contract.
+- When `sample.insufficient` is true, show "amostra insuficiente" instead of the numbers. Group options come from the response's `groups`.
+- Each indicator carries one line explaining its calculation, from `INDICATOR_HELP` in `lib/dashboard/indicators.ts`.
+- Tests and copy use corporate examples, such as teams and departments. "Turma" is "grupo" here.
 
 ### Analytics
 

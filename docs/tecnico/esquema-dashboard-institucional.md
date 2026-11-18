@@ -58,7 +58,7 @@ flowchart TD
   J --> K[Nest valida consentimento,<br/>resolve o link de convite e grava]
   K --> L[(game_event)]
   L --> M[Nest calcula métricas<br/>filtradas por institutionSlug]
-  M --> N[BFF /api/edital/*<br/>slug sai da sessão]
+  M --> N[BFF /api/institution/dashboard/metrics<br/>repassa o token da sessão]
   N --> O[Dashboard /institution]
 ```
 
@@ -67,7 +67,7 @@ flowchart TD
 3. **Jogo.** No primeiro acesso, o middleware grava o id anônimo e a origem do jogador. A origem só é gravada uma vez e nunca muda.
 4. **Evento.** O jogo envia cada evento ao back com um `eventId` gerado no cliente. Se o envio falha, o evento entra numa fila local e é reenviado.
 5. **Banco.** O back confere se o par instituição e grupo existe em `invite_link` e grava o evento com a atribuição. Um `eventId` repetido é ignorado.
-6. **Dashboard.** O BFF pega o slug da sessão autenticada e pede as métricas ao Nest. O cliente nunca escolhe o slug.
+6. **Dashboard.** O BFF repassa ao Nest o token da sessão autenticada e os filtros de período e grupo. O Nest tira a instituição do token. O cliente nunca escolhe o slug.
 
 ## Esquema da v1
 
@@ -205,10 +205,10 @@ Caminhos relativos ao gameplate. O commit é o que criou a peça na `develop`.
 | Ingestão | `back/src/modules/game` | `257d1b73` | Adaptar | Ignorar `eventId` repetido, resolver o link de convite, tirar o fallback de id aleatório |
 | `game_event` | `back/src/modules/analytics/game-event.entity.ts` | `257d1b73` | Adaptar | Ver a seção Mudanças em `game_event` |
 | Métricas no Nest | `back/src/modules/dashboard`, `analytics.service.ts` | `998d111f` | Adaptar | O módulo e a rota ficam. As consultas são novas, filtradas por `institutionSlug`, porque as atuais não têm tenant e adivinham a fase pelo texto do metadata |
-| BFF do dash | `front/src/lib/edital/server`, `front/src/app/api/edital` | `467f5d34`, `9b408da4` | Reusar | `resolveScope`, período, cache e contratos de resposta ficam |
+| BFF do dash | `front/src/lib/edital/server`, `front/src/app/api/edital` | `467f5d34`, `9b408da4` | Adaptar | Virou uma rota só, `front/src/app/api/institution/dashboard/metrics`, que repassa o token e os filtros ao Nest. O escopo sai do token no back, então `resolveScope`, `routeGuard` e o cache não vieram. O período é calculado no navegador, em `lib/dashboard/useFilterBarProps.ts` |
 | Consultas HogQL | `lib/edital/server/hogql.ts`, `queries.ts` | `a086a5ca` | Substituir | Viram chamadas ao Nest. O dashboard não lê o PostHog |
-| Layout e componentes do dash | `front/src/app/institution`, `front/src/components/dashboard` | `b6286344` | Reusar | Visual azul mantido. Cards remapeados para o contrato do épico |
-| Funil, relatório e CSV | `app/institution/funnel`, `report`, `CsvExportButton.tsx` | `0ae6fbaa`, `a9269e10` | Reusar na v2 | Fora da v1 por escopo, não por risco |
+| Layout e componentes do dash | `front/src/app/institution`, `front/src/components/dashboard` | `b6286344` | Reusar | Tema e marca do DesconfIA. Cards remapeados para o contrato do épico. `TurmaSelect` virou `GroupSelect`, com as opções vindas da resposta das métricas |
+| Funil, relatório e CSV | `app/institution/funnel`, `report`, `CsvExportButton.tsx` | `0ae6fbaa`, `a9269e10` | Reusar na v2 | O funil da v1 é uma seção do resumo em `/institution`. A página própria, o relatório e o CSV ficam fora da v1 por escopo, não por risco |
 | Progressão, score, badges, colecionáveis | `back/src/modules/progression`, `scoring`, `badges` | `bc48ea0b` | Fora | A v1 não tem conta de jogador |
 | Admin | `back/src/modules/admin` | `26608a25` | Fora | Sem uso na v1 |
 | Módulo PostHog do back | `back/src/modules/posthog` | `bf688c62` | Fora | O dashboard não usa o PostHog |

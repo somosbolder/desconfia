@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AudioManager as AudioManagerType } from "../game/audio";
 import { LayoutConfig } from "../game/constants/LayoutConfig";
 import { AudioAccessibilityService } from "../lib/audio";
+import { initGameEventQueue } from "../lib/gameEventsApi";
 import { getOrCreateGuestSessionId } from "../lib/guestSession";
 import {
   usePostHogDistinctId,
@@ -46,6 +47,11 @@ export default function PhaserGame() {
     null,
   );
   const gameLoadFailedSentRef = useRef(false);
+
+  // Sends the game events an earlier visit left in the queue.
+  useEffect(() => {
+    initGameEventQueue();
+  }, []);
 
   // The Game scene holds what the player must watch, like the office
   // briefing, until the loading screen is gone.

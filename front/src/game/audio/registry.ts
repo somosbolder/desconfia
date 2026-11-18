@@ -67,6 +67,10 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
       key: "music.level_office.main",
       path: "sound/music/office-ambience.mp3",
     },
+    // Marli's phone, which rings when Rodrigo calls her in the office.
+    sfx: [
+      { key: "sfx.phone.ring", path: "sound/sfx/phone.ring.mp3", loop: true },
+    ],
   },
   level_01: {
     levelId: "level_01",

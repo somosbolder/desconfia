@@ -30,6 +30,14 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Fonte: https://pixabay.com/pt/music/ambiente-suspense-sci-fi-underscore-music-loop-300215/
 - Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
 
+### Telephone Electronic SFX
+
+- Arquivo: `assets/sound/sfx/phone.ring.mp3`
+- Uso: toque do celular da Marli quando o Rodrigo liga, no escritório
+- Crédito: `Telephone Electronic SFX por Sdanezis`
+- Fonte: https://pixabay.com/sound-effects/film-special-effects-telephone-electronic-sfx-317343/
+- Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
+
 ## Assets herdados do gameplate
 
 Os arquivos desta seção vieram do `Labs-de-Games/gameplate`, commit `8376df17`. A licença MIT do gameplate cobre só o código-fonte. Os termos de cada asset estão no [`ASSETS-LICENSE.md`](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/ASSETS-LICENSE.md) do gameplate. A origem de cada arquivo está na [matriz de assets](https://github.com/Labs-de-Games/guardiao-da-cultura/blob/develop/docs/en/notes/oss/asset-matrix.md) do gameplate.

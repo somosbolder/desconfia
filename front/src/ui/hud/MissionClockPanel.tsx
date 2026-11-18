@@ -3,6 +3,7 @@
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import { Box } from "@mui/material";
 
+import { LayoutConfig } from "@/game/constants/LayoutConfig";
 import { formatClock } from "@/game/systems/missionClock";
 import {
   labelXs,
@@ -62,6 +63,7 @@ export function MissionClockPanel() {
         component="span"
         sx={{
           ...labelXs,
+          fontFamily: LayoutConfig.FONTS.BODY,
           display: "flex",
           alignItems: "center",
           gap: 1,
@@ -85,7 +87,7 @@ export function MissionClockPanel() {
         role="timer"
         aria-label={`Tempo restante: ${time}`}
         sx={{
-          fontFamily: REPAIR_FONTS.mono,
+          fontFamily: LayoutConfig.FONTS.BODY,
           fontSize: "2rem",
           fontWeight: 600,
           lineHeight: 1,

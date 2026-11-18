@@ -117,6 +117,7 @@ front/src/
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
 - Session replay records the game canvas at 15 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
+- `before_send` runs `stripUrlTokens` from `lib/posthog/stripUrlTokens.ts` on every event, replay included. It drops the `token` query parameter of the `/verify-email` and `/reset-password` links from every URL, so the single-use secret never reaches PostHog.
 - `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
 - `progression_complete` carries `duration_ms`. For a floor puzzle it counts from the first talk with Maria or the first try, and for a repair from the first time the terminal opens.
 

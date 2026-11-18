@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { env } from "../lib/env";
 import { PostHogReadyProvider } from "../lib/posthog/PostHogReadyContext";
 import { identifyParticipant } from "../lib/posthog/participant";
+import { stripUrlTokens } from "../lib/posthog/stripUrlTokens";
 import { PostHogStub } from "../lib/posthogStub";
 
 interface PostHogClientState {
@@ -49,6 +50,9 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
             canvasQuality: "0.4",
           },
         },
+        // The e-mail confirmation and password reset links carry a
+        // single-use token in the URL. It never goes to PostHog.
+        before_send: stripUrlTokens,
         opt_in_site_apps: environment === "production",
         __add_tracing_headers: [],
         loaded: (ph) => {

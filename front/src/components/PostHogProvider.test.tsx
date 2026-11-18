@@ -4,6 +4,7 @@ import {
   usePostHogDistinctId,
   usePostHogReady,
 } from "../lib/posthog/PostHogReadyContext";
+import { stripUrlTokens } from "../lib/posthog/stripUrlTokens";
 import { PostHogProvider } from "./PostHogProvider";
 
 afterEach(cleanup);
@@ -81,6 +82,13 @@ describe("PostHogProvider", () => {
     expect(screen.getByText("ready:ph-distinct-id")).toBeTruthy();
     expect(mockInit).toHaveBeenCalledTimes(1);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("strips the link token from every event before it is sent", async () => {
+    await renderProvider();
+
+    const config = mockInit.mock.calls[0][1] as { before_send?: unknown };
+    expect(config.before_send).toBe(stripUrlTokens);
   });
 
   it("starts with the stub and no distinct id when no key is set", async () => {

@@ -91,6 +91,7 @@ import {
   LEVEL_TRANSITION_RANGE,
   type LevelTransitionSpot,
   parseLevelTransitions,
+  RETURN_OFFSET_X,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
 import {
@@ -227,6 +228,10 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
+  /** The level whose result sent Marli here, or null. */
+  private returnFromLevelId: string | null = null;
+  /** The spot that leads to that level, where Marli comes back. */
+  private returnSpot: LevelTransitionSpot | null = null;
   private mapBadges: MapBadgeSpot[] = [];
   /** Countdown of a timed level, or null when the level has none. */
   private missionClock: MissionClock | null = null;
@@ -260,7 +265,7 @@ export class Game extends Scene implements GameDataAccessor {
     return this.contentData.collectibles;
   }
 
-  init(data?: { levelId: string; irisOpen?: boolean }) {
+  init(data?: { levelId: string; irisOpen?: boolean; returnFrom?: string }) {
     this.levelId = data?.levelId || START_LEVEL_ID;
     this.levelDef = LEVEL_REGISTRY[this.levelId];
 
@@ -294,6 +299,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.isBadgeGalleryOpen = false;
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
+    this.returnFromLevelId = data?.returnFrom ?? null;
+    this.returnSpot = null;
     this.mapBadges = [];
     // A retry starts the clock over, at its full duration.
     this.missionClock = this.levelDef.clock
@@ -1402,6 +1409,16 @@ export class Game extends Scene implements GameDataAccessor {
       }
     }
 
+    // Back from a level's result, Marli stands by the spot that led there,
+    // on the spawn's floor.
+    this.returnSpot =
+      this.levelTransitions.find(
+        (spot) => spot.targetLevelId === this.returnFromLevelId,
+      ) ?? null;
+    if (this.returnSpot) {
+      spawnX = this.returnSpot.x - RETURN_OFFSET_X;
+    }
+
     this.player = new Player(this, spawnX, spawnY, PLAYER_SPAWN.TEXTURE);
     this.player.setDepth(20);
     if (this.stairsLayer) {
@@ -1984,11 +2001,14 @@ export class Game extends Scene implements GameDataAccessor {
     });
   }
 
-  /** Closes the circle over the paused world, then loads the level. */
-  private travelTo(levelId: string) {
+  /**
+   * Closes the circle over the paused world, then loads the level.
+   * `returnFrom` is the level whose result sends Marli back.
+   */
+  private travelTo(levelId: string, returnFrom?: string) {
     AudioManager.fadeOutMusic(LEVEL_TRANSITION_IRIS_MS);
     new IrisTransition(this, this.player).close(LEVEL_TRANSITION_IRIS_MS, () =>
-      this.scene.restart({ levelId, irisOpen: true }),
+      this.scene.restart({ levelId, irisOpen: true, returnFrom }),
     );
   }
 
@@ -2045,7 +2065,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.onEventBus("level-result:confirm", () => {
       if (this.levelEnding !== "result") return;
       this.levelEnding = "leaving";
-      this.travelTo(START_LEVEL_ID);
+      this.travelTo(START_LEVEL_ID, this.levelId);
     });
   }
 

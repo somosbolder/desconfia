@@ -11,6 +11,7 @@ import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { AppModule } from "../../../src/app.module";
 import { DatabaseModule } from "../../../src/core/database/database.module";
+import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
 import { CurrentInstitutionSlug } from "../../../src/modules/auth/decorators/current-institution-slug.decorator";
 import { Roles } from "../../../src/modules/auth/decorators/roles.decorator";
 import { MagicLinkToken } from "../../../src/modules/auth/entities/magic-link-token.entity";
@@ -18,6 +19,7 @@ import { RefreshToken } from "../../../src/modules/auth/entities/refresh-token.e
 import { JwtTokenType } from "../../../src/modules/auth/enums/jwt-token-type.enum";
 import { ConsentType } from "../../../src/modules/consent/enums/consent-type.enum";
 import { UserConsent } from "../../../src/modules/consent/user-consent.entity";
+import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
 import { Role } from "../../../src/modules/users/enums/role.enum";
 import { User } from "../../../src/modules/users/user.entity";
 import { INSTITUTION_TERMS_VERSION } from "../../../src/shared/consent/institution-terms";
@@ -135,6 +137,10 @@ describe("Institution tenancy (e2e)", () => {
       .overrideProvider(getRepositoryToken(RefreshToken))
       .useValue({})
       .overrideProvider(getRepositoryToken(MagicLinkToken))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(GameEvent))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(InviteLink))
       .useValue({})
       .compile();
 

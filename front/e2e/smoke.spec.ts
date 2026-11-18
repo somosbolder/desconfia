@@ -1,7 +1,11 @@
 import {
+  advanceDialogue,
   expect,
   expectCanvasNotBlank,
   hudHeading,
+  levelContent,
+  lineText,
+  pressE,
   skipBriefing,
   test,
   waitForGameReady,
@@ -12,6 +16,11 @@ const SHORTCUT_FLOORS = [2, 3, 4];
 
 /** `?andar=5` counts all four floors as done and opens Sof-IA's farewell. */
 const AFTER_LAST_FLOOR = 5;
+
+interface ChatContent {
+  debriefing: string[];
+  terminal: { label: string };
+}
 
 test("the office boots and draws the level", async ({ page }) => {
   await page.goto("/game");
@@ -45,8 +54,9 @@ for (const floor of SHORTCUT_FLOORS) {
 test("?andar=5 ends the level with full marks and returns to the office", async ({
   page,
 }) => {
-  // One level load, Sof-IA's farewell and the office load.
+  // One level load, Sof-IA's farewell, the office load and Rodrigo's call.
   test.slow();
+  const chat = await levelContent<ChatContent>(page, "chat.json");
   const resultTitle = page.getByRole("heading", { name: "Fase concluída" });
   const objectives = page.getByText("Objetivos da fase:");
 
@@ -73,6 +83,25 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await expect(objectives).toBeHidden();
   await waitForGameReady(page);
   await expectCanvasNotBlank(page);
+
+  // Rodrigo calls about the report. SPACE plays every line, then closes.
+  const firstLine = page.getByText(lineText(chat.debriefing[0]), {
+    exact: true,
+  });
+  await expect(firstLine).toBeVisible({ timeout: 15_000 });
+  const lastLine = page.getByText(lineText(chat.debriefing.at(-1) ?? ""), {
+    exact: true,
+  });
+  await advanceDialogue(page, lastLine);
+  await page.keyboard.press("Space");
+  await expect(lastLine).toBeHidden();
+
+  // Marli came back by the computer, so E opens it once she hangs up.
+  const terminal = page.getByRole("dialog", { name: chat.terminal.label });
+  await expect(async () => {
+    await pressE(page);
+    await expect(terminal).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test.describe("HUD keys", () => {

@@ -38,6 +38,8 @@ import { TokenService } from "./token.service";
  * - Login returns the back's own access and refresh tokens in the body. The
  *   caller is the front's NextAuth server code, which keeps them in its
  *   encrypted session cookie and sends the access token as a Bearer header.
+ *   There is no refresh route: the session ends when the access token
+ *   expires, and the refresh token only serves logout, which revokes it.
  * - No PostHog events.
  *
  * One row per email. Registration for an email that already has an account
@@ -178,17 +180,6 @@ export class PasswordAuthService {
       redirectTo: "/institution",
       ...tokens,
       user: await this.profileOf(user),
-    };
-  }
-
-  /** Single-use: the old refresh token is revoked and replaced. */
-  async refresh(rawRefreshToken: string): Promise<AuthTokensDto> {
-    const { accessToken, refreshToken } =
-      await this.tokenService.rotateRefreshToken(rawRefreshToken);
-    return {
-      accessToken,
-      accessTokenExpiresAt: this.tokenService.accessTokenExpiresAt(accessToken),
-      refreshToken,
     };
   }
 

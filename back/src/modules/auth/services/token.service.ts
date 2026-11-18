@@ -104,56 +104,6 @@ export class TokenService {
     return payload;
   }
 
-  async rotateRefreshToken(
-    rawToken: string,
-    userAgent?: string,
-    ipAddress?: string,
-  ): Promise<{ accessToken: string; refreshToken: string; jti: string }> {
-    const hashedToken = this.hashToken(rawToken);
-    const token = await this.refreshTokenRepository.findOne({
-      where: { token: hashedToken },
-      relations: ["user"],
-    });
-
-    if (!token) {
-      this.logger.warn("Invalid refresh token rotation attempt");
-      throw new UnauthorizedException("Invalid refresh token");
-    }
-
-    if (token.revokedAt) {
-      this.logger.error({ userId: token.user.id }, "Token reuse detected");
-      await this.revokeAllUserTokens(token.user.id);
-      throw new UnauthorizedException("Token reuse detected");
-    }
-
-    if (token.expiresAt < new Date()) {
-      this.logger.warn({ userId: token.user.id }, "Refresh token expired");
-      throw new UnauthorizedException("Refresh token expired");
-    }
-
-    // The gameplate also refused unverified accounts here. DesconfIA has no
-    // e-mail confirmation yet (#271 leaves it out of scope), so an active
-    // account is enough.
-    if (!token.user.isActive) {
-      this.logger.warn({ userId: token.user.id }, "User account is inactive");
-      throw new UnauthorizedException("User account is inactive");
-    }
-
-    const newRawToken = await this.generateRefreshToken(
-      token.user.id,
-      userAgent,
-      ipAddress,
-    );
-    const newHashedToken = this.hashToken(newRawToken);
-    token.revokedAt = new Date();
-    token.replacedByToken = newHashedToken;
-    await this.refreshTokenRepository.save(token);
-
-    const { token: accessToken, jti } = this.generateAccessToken(token.user);
-    this.logger.info({ userId: token.user.id }, "Token rotated successfully");
-    return { accessToken, refreshToken: newRawToken, jti };
-  }
-
   async revokeRefreshToken(rawToken: string): Promise<void> {
     const hashedToken = this.hashToken(rawToken);
     await this.refreshTokenRepository.update(

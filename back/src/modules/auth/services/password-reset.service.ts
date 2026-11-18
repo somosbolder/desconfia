@@ -25,10 +25,10 @@ export const RESET_PASSWORD_PATH = "/reset-password";
  *   do not depend on whether the account exists or the SMTP server is slow
  *   or down, so the endpoint cannot be used to find out which addresses have
  *   an account.
- * - Confirming revokes every refresh token of the account. A session opened
- *   with the old password, possibly by whoever had it, ends at its next
- *   refresh. Access tokens already issued still run until they expire,
- *   since the back keeps no list of them per account.
+ * - Confirming revokes every refresh token of the account. Access tokens
+ *   already issued still run until they expire, since the back keeps no
+ *   list of them per account and has no refresh route. A session opened
+ *   with the old password lasts until then.
  * - Confirming also confirms the e-mail: whoever opened the link reads that
  *   inbox, which is what the confirmation link proves too.
  * - No PostHog events.

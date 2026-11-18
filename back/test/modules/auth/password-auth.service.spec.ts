@@ -42,7 +42,6 @@ function buildService() {
       .mockReturnValue({ token: "access-token", jti: "jti" }),
     generateRefreshToken: jest.fn().mockResolvedValue("refresh-token"),
     accessTokenExpiresAt: jest.fn().mockReturnValue("2026-11-11T20:00:00.000Z"),
-    rotateRefreshToken: jest.fn(),
     revokeRefreshToken: jest.fn(),
   } as unknown as jest.Mocked<TokenService>;
 
@@ -347,25 +346,7 @@ describe("PasswordAuthService", () => {
     });
   });
 
-  describe("refresh and logout", () => {
-    it("rotates the refresh token", async () => {
-      const { service, tokenService } = buildService();
-      tokenService.rotateRefreshToken.mockResolvedValue({
-        accessToken: "new-access",
-        refreshToken: "new-refresh",
-        jti: "jti-2",
-      });
-
-      await expect(service.refresh("old-refresh")).resolves.toEqual({
-        accessToken: "new-access",
-        accessTokenExpiresAt: "2026-11-11T20:00:00.000Z",
-        refreshToken: "new-refresh",
-      });
-      expect(tokenService.rotateRefreshToken).toHaveBeenCalledWith(
-        "old-refresh",
-      );
-    });
-
+  describe("logout", () => {
     it("revokes the refresh token on logout", async () => {
       const { service, tokenService } = buildService();
 

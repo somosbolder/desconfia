@@ -32,7 +32,7 @@ export class AuthTokensDto {
   accessTokenExpiresAt!: string;
 
   @ApiProperty({
-    description: "Single-use token for POST /auth/password/refresh",
+    description: "Token for POST /auth/password/logout, which revokes it",
   })
   refreshToken!: string;
 }

@@ -113,7 +113,7 @@ Retenção proposta: 30 dias depois de `expiresAt`. Nenhuma rotina apaga tokens 
 
 ### refresh_token
 
-Token que renova a sessão de login da instituição.
+Token emitido no login da instituição. O logout o revoga. O back não tem rota de refresh, então a sessão termina quando o token de acesso expira.
 
 | Coluna | Tipo | Significado | Origem |
 |---|---|---|---|
@@ -122,7 +122,7 @@ Token que renova a sessão de login da instituição.
 | `userId` | uuid, FK para `user` | Conta dona do token | Back |
 | `expiresAt` | timestamp | Fim da validade | Back |
 | `revokedAt` | timestamp, nulo | Momento da revogação | Back |
-| `replacedByToken` | varchar, nulo | Hash do token que substituiu este na rotação | Back |
+| `replacedByToken` | varchar, nulo | Hash do token que substituiu este na rotação. Fica nulo, porque não há rotação | Back |
 | `createdAt` | timestamp | Emissão | Banco |
 | `userAgent` | varchar, nulo | Navegador da sessão | Back |
 | `ipAddress` | varchar, nulo | IP da sessão | Back |

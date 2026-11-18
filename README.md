@@ -61,7 +61,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
 - Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. A exceção é a conta nunca confirmada criada há mais de 24 horas: o back apaga essa conta e faz o cadastro novo
 - O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. Trocar a senha pelo reset também confirma o e-mail
-- "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Trocar a senha encerra as sessões da conta no próximo refresh. A resposta é a mesma para um e-mail sem conta
+- "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
 - O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um slug repetido responde 409
@@ -84,7 +84,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 
 As rotas do back ficam em http://localhost/api/v1/docs:
 
-- `POST /api/v1/auth/password/register`, `login`, `refresh`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas
+- `POST /api/v1/auth/password/register`, `login`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas
 - `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
 
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.

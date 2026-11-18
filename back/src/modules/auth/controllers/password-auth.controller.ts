@@ -12,10 +12,7 @@ import {
 } from "@nestjs/swagger";
 import { Public } from "../decorators/public.decorator";
 import { ThrottleByEmail } from "../decorators/throttle-by-email.decorator";
-import {
-  AuthSessionResponseDto,
-  AuthTokensDto,
-} from "../dto/auth-session-response.dto";
+import { AuthSessionResponseDto } from "../dto/auth-session-response.dto";
 import { EmailVerificationConfirmDto } from "../dto/email-verification-confirm.dto";
 import { EmailVerificationRequestDto } from "../dto/email-verification-request.dto";
 import { PasswordLoginDto } from "../dto/password-login.dto";
@@ -28,11 +25,10 @@ import { PasswordAuthService } from "../services/password-auth.service";
 import { PasswordResetService } from "../services/password-reset.service";
 
 /**
- * Password credential surface for institution accounts, ported from the
- * gameplate, with the e-mail confirmation and the password reset. Refresh
- * and logout take
- * the refresh token in the body, because the caller is the front's server
- * code and not a browser holding a cookie.
+ * Password routes for institution accounts, ported from the gameplate, with
+ * the e-mail confirmation and the password reset. There is no refresh route.
+ * Logout takes the refresh token in the body, because the caller is the
+ * front's server code and not a browser holding a cookie.
  */
 @ApiTags("Authentication")
 @Controller("auth/password")
@@ -98,19 +94,6 @@ export class PasswordAuthController {
   @ApiTooManyRequestsResponse({ description: "Too many requests" })
   async login(@Body() dto: PasswordLoginDto): Promise<AuthSessionResponseDto> {
     return this.passwordAuthService.login(dto);
-  }
-
-  @Public()
-  @Post("refresh")
-  @HttpCode(200)
-  @ApiOperation({ summary: "Trade a refresh token for a new token pair" })
-  @ApiBody({ type: RefreshTokenDto })
-  @ApiOkResponse({ type: AuthTokensDto })
-  @ApiUnauthorizedResponse({
-    description: "Unknown, expired or already used refresh token",
-  })
-  async refresh(@Body() dto: RefreshTokenDto): Promise<AuthTokensDto> {
-    return this.passwordAuthService.refresh(dto.refreshToken);
   }
 
   @Public()

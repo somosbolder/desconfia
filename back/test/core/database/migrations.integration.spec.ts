@@ -9,9 +9,15 @@ import {
 
 // Runs the migrations against a real, disposable Postgres. CI has no
 // Postgres, so this suite only runs when TEST_DATABASE_URL is set. The
-// database is wiped at the start and at the end. Never point it at a
-// database with data you want to keep.
+// database is wiped at the start and at the end, so the suite refuses any
+// database whose name does not end in _test. A TEST_DATABASE_URL copied from
+// DATABASE_URL fails here instead of wiping the dev or staging database.
 const databaseUrl = process.env.TEST_DATABASE_URL;
+if (databaseUrl && !new URL(databaseUrl).pathname.endsWith("_test")) {
+  throw new Error(
+    "TEST_DATABASE_URL must point to a database whose name ends in _test",
+  );
+}
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
 
 const PROGRESSION_TABLES = [

@@ -186,7 +186,7 @@ Controle interno do TypeORM. Guarda as migrations já aplicadas. Não tem dado p
 ## Testes
 
 - `back/test/core/database/schema.spec.ts` roda no CI, sem banco. Confere a ordem dos arquivos de migration e as entidades.
-- `back/test/core/database/migrations.integration.spec.ts` roda só com `TEST_DATABASE_URL`. Aplica as 30 migrations num Postgres descartável e confere que as entidades não geram diferença. Testa a idempotência por `eventId`, o filtro por `institutionSlug` e o vínculo dos links com a conta. Por fim desfaz as quatro migrations da v1, confere que o esquema volta ao do gameplate e aplica de novo. O teste apaga todo o banco apontado.
+- `back/test/core/database/migrations.integration.spec.ts` roda só com `TEST_DATABASE_URL`. Aplica as 30 migrations num Postgres descartável e confere que as entidades não geram diferença. Testa a idempotência por `eventId`, o filtro por `institutionSlug` e o vínculo dos links com a conta. Por fim desfaz as quatro migrations da v1, confere que o esquema volta ao do gameplate e aplica de novo. O teste apaga todo o banco apontado e recusa um banco cujo nome não termine em `_test`.
 
 ## Decisões em aberto
 

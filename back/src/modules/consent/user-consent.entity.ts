@@ -11,12 +11,11 @@ import { User } from "../users/user.entity";
 import { ConsentType } from "./enums/consent-type.enum";
 
 /**
- * One row per act of consent (issue #338: "Consentimentos são registrados no
- * banco com timestamp").
+ * One row per act of consent, recorded in the database with its timestamp.
  *
  * Append-only on purpose. Re-accepting a revised text inserts another row
  * instead of updating the old one, so the table answers "what did this account
- * agree to, and when" for every version it ever saw — which is the whole point
+ * agree to, and when" for every version it ever saw. That is the whole point
  * of keeping it in Postgres rather than in a column that the next acceptance
  * would overwrite.
  *
@@ -39,9 +38,9 @@ export class UserConsent {
   userId!: string;
 
   /**
-   * CASCADE so deleting an account takes its consent history with it —
-   * required by #338's "right to be forgotten", and the reason this is a real
-   * foreign key rather than a loose id column.
+   * CASCADE so deleting an account takes its consent history with it, as the
+   * right to be forgotten requires. That is why this is a real foreign key
+   * rather than a loose id column.
    */
   @ManyToOne(() => User, { onDelete: "CASCADE" })
   @JoinColumn({
@@ -67,8 +66,8 @@ export class UserConsent {
   /**
    * Set when consent is withdrawn; `null` while it stands.
    *
-   * Nothing writes this yet — revocation and account deletion are their own
-   * slice of #338. The column exists now because adding it later would mean a
+   * Nothing writes this yet. Revocation and account deletion are a later
+   * task. The column exists now because adding it later would mean a
    * second migration over a table whose whole purpose is to be an unbroken
    * record.
    */

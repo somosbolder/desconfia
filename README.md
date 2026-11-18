@@ -60,7 +60,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
 - Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. A exceção é a conta nunca confirmada criada há mais de 24 horas: o back apaga essa conta e faz o cadastro novo
-- O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. Trocar a senha pelo reset também confirma o e-mail
+- O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. O `/login` também avisa quando o back recusa por excesso de tentativas e quando o back está fora do ar, em vez de dizer que a senha está errada. Trocar a senha pelo reset também confirma o e-mail
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo

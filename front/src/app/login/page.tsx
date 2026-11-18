@@ -10,6 +10,17 @@ import { ResendVerification } from "@/components/auth/ResendVerification";
 import { safeRedirectTarget } from "@/lib/auth/safeRedirect";
 import { hardNavigate } from "@/lib/hardNavigate";
 
+const INVALID_CREDENTIALS_ERROR = "E-mail ou senha inválidos.";
+const UNAVAILABLE_ERROR = "Serviço indisponível, tente de novo em instantes.";
+const TOO_MANY_ERROR = "Muitas tentativas, aguarde alguns minutos.";
+
+/** The `code` a CredentialsSignin from auth.ts carries, as a message. */
+function signInErrorMessage(code: string | undefined): string {
+  if (code === "unavailable") return UNAVAILABLE_ERROR;
+  if (code === "too_many_requests") return TOO_MANY_ERROR;
+  return INVALID_CREDENTIALS_ERROR;
+}
+
 function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -35,7 +46,7 @@ function LoginForm() {
         return;
       }
       if (!result || result.error) {
-        setError("E-mail ou senha inválidos.");
+        setError(signInErrorMessage(result?.code));
         return;
       }
       // Full navigation so the middleware reads the new session cookie.

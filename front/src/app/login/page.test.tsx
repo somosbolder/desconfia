@@ -78,4 +78,21 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Confirme o e-mail/)).toBeNull();
   });
+
+  it.each([
+    ["unavailable", "Serviço indisponível, tente de novo em instantes."],
+    ["too_many_requests", "Muitas tentativas, aguarde alguns minutos."],
+  ])("shows its own message for the %s code", async (code, message) => {
+    signInMock.mockResolvedValue({
+      ok: false,
+      error: "CredentialsSignin",
+      code,
+    });
+    render(<LoginPage />);
+
+    submit();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText("E-mail ou senha inválidos.")).toBeNull();
+  });
 });

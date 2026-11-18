@@ -5,10 +5,12 @@ import {
   HttpStatus,
   Post,
   Req,
+  UseGuards,
 } from "@nestjs/common";
 import type { Request } from "express";
 import { Public } from "../auth/decorators/public.decorator";
 import { EventsService } from "./events.service";
+import { EventsThrottlerGuard } from "./events-throttler.guard";
 import {
   type GameEventBody,
   gameEventBodySchema,
@@ -32,6 +34,7 @@ export class EventsController {
    */
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(EventsThrottlerGuard)
   async receive(
     @Body(new ZodBodyPipe(gameEventBodySchema)) body: GameEventBody,
     @Req() request: Request,

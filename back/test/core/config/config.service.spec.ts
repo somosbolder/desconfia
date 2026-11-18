@@ -1,4 +1,7 @@
-import { configSchema } from "../../../src/core/config/config.service";
+import {
+  ConfigService,
+  configSchema,
+} from "../../../src/core/config/config.service";
 
 describe("configSchema", () => {
   it("applies development defaults", () => {
@@ -60,5 +63,46 @@ describe("configSchema", () => {
         SMTP_USER: "contato@empresa.exemplo",
       }),
     ).toThrow();
+  });
+
+  it("defaults the events rate limit and the trusted proxies", () => {
+    const config = configSchema.parse({
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      JWT_SECRET: "secret",
+    });
+
+    expect(config.EVENTS_RATE_LIMIT_PER_IP).toBe(120);
+    expect(config.EVENTS_RATE_LIMIT_PER_SESSION).toBe(60);
+    expect(config.EVENTS_RATE_LIMIT_WINDOW_MS).toBe(60000);
+    expect(config.TRUST_PROXY).toBe("loopback,linklocal,uniquelocal");
+  });
+
+  it("rejects a rate limit that is not a positive integer", () => {
+    expect(() =>
+      configSchema.parse({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+        JWT_SECRET: "secret",
+        EVENTS_RATE_LIMIT_PER_IP: "0",
+      }),
+    ).toThrow();
+  });
+});
+
+describe("ConfigService.trustProxy", () => {
+  const previous = process.env.TRUST_PROXY;
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = previous;
+  });
+
+  it("reads a hop count as a number", () => {
+    process.env.TRUST_PROXY = "2";
+    expect(new ConfigService().trustProxy).toBe(2);
+  });
+
+  it("keeps a list of ranges as a string", () => {
+    process.env.TRUST_PROXY = "loopback, 10.0.0.0/8";
+    expect(new ConfigService().trustProxy).toBe("loopback, 10.0.0.0/8");
   });
 });

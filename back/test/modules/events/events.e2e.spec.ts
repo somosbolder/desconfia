@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createTestApp, type TestApp } from "../../test-app";
 import { DISTINCT_ID, SESSION_ID, validEvents } from "./fixtures";
 
@@ -23,7 +24,11 @@ describe("POST /api/v1/events", () => {
   let ctx: TestApp;
 
   beforeAll(async () => {
-    ctx = await createTestApp();
+    // High limits, so the contract tests never hit the rate limit.
+    ctx = await createTestApp({
+      EVENTS_RATE_LIMIT_PER_IP: "10000",
+      EVENTS_RATE_LIMIT_PER_SESSION: "10000",
+    });
     ctx.inviteLinks.add("empresa-a", "equipe-1");
   });
 
@@ -176,5 +181,63 @@ describe("POST /api/v1/events", () => {
         groupSlug: null,
       });
     });
+  });
+});
+
+describe("POST /api/v1/events rate limit", () => {
+  function event(sessionId: string) {
+    return { ...validEvents.clue_open(), sessionId };
+  }
+
+  it("answers 429 past the limit of one session", async () => {
+    const ctx = await createTestApp({
+      EVENTS_RATE_LIMIT_PER_IP: "100",
+      EVENTS_RATE_LIMIT_PER_SESSION: "3",
+    });
+    try {
+      const sessionId = randomUUID();
+      const statuses: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        statuses.push((await send(ctx.url, event(sessionId))).status);
+      }
+      expect(statuses).toEqual([202, 202, 202, 429]);
+      // Another session from the same IP still gets through.
+      expect((await send(ctx.url, event(randomUUID()))).status).toBe(202);
+      expect(ctx.gameEvents.rows.size).toBe(4);
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
+  it("answers 429 past the limit of one IP, across sessions", async () => {
+    const ctx = await createTestApp({
+      EVENTS_RATE_LIMIT_PER_IP: "3",
+      EVENTS_RATE_LIMIT_PER_SESSION: "100",
+    });
+    try {
+      const statuses: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        statuses.push((await send(ctx.url, event(randomUUID()))).status);
+      }
+      expect(statuses).toEqual([202, 202, 202, 429]);
+    } finally {
+      await ctx.app.close();
+    }
+  });
+
+  it("counts invalid bodies against the IP limit", async () => {
+    const ctx = await createTestApp({
+      EVENTS_RATE_LIMIT_PER_IP: "2",
+      EVENTS_RATE_LIMIT_PER_SESSION: "100",
+    });
+    try {
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        statuses.push((await send(ctx.url, { junk: true })).status);
+      }
+      expect(statuses).toEqual([400, 400, 429]);
+    } finally {
+      await ctx.app.close();
+    }
   });
 });

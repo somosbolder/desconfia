@@ -25,6 +25,9 @@ import { UsersModule } from "./modules/users/users.module";
     HealthModule,
     ScheduleModule.forRoot(),
     EventsModule,
+    // Storage for the rate limits. Only routes with a throttler guard are
+    // limited: the auth e-mail routes, and POST /events, which sets its own
+    // limits in EventsThrottlerGuard.
     ThrottlerModule.forRoot({
       throttlers: [
         {

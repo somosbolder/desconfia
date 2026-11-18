@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -39,11 +40,24 @@ import { TokenService } from "./token.service";
  *   encrypted session cookie and sends the access token as a Bearer header.
  * - No PostHog events.
  *
- * Account-linking policy kept from the gameplate: one row per email.
- * Registration for an email that already exists is refused with the same
- * response as a successful one, so the endpoint cannot be used to find out
- * which addresses have an account.
+ * One row per email. Registration for an email that already has an account
+ * is refused with a 409 `email_unavailable`, and nothing is written or
+ * mailed. The one exception is an account that was never confirmed and is
+ * older than `STALE_UNVERIFIED_ACCOUNT_MS`: it is deleted and the
+ * registration goes on, so an address typed by mistake does not stay
+ * locked. The back has no scheduler, so this is the only place that purges
+ * those accounts.
  */
+/** Age after which an account that was never confirmed can be replaced. */
+export const STALE_UNVERIFIED_ACCOUNT_MS = 24 * 60 * 60 * 1000;
+
+function isStaleUnverified(user: User, now: Date): boolean {
+  return (
+    !user.isEmailVerified &&
+    now.getTime() - user.createdAt.getTime() > STALE_UNVERIFIED_ACCOUNT_MS
+  );
+}
+
 @Injectable()
 export class PasswordAuthService {
   constructor(
@@ -57,23 +71,33 @@ export class PasswordAuthService {
   ) {}
 
   async register(dto: PasswordRegisterDto): Promise<{ message: string }> {
-    // Checked before the duplicate-email short-circuit below: a stale form is
-    // the one failure the client must be able to tell apart (it has to reload
-    // to get the current text), so it must not hide behind the generic reply.
+    // Checked before the duplicate-email check below: a stale form has to
+    // reload to get the current text, whatever happens to the e-mail.
     if (!isCurrentTermsVersion(dto.termsVersion)) {
       throw new BadRequestException("Outdated terms version");
     }
 
     const existing = await this.userService.findByEmail(dto.email);
     if (existing) {
-      this.logger.warn(
+      if (!isStaleUnverified(existing, new Date())) {
+        this.logger.warn(
+          { userId: existing.id },
+          "Password registration refused: e-mail already has an account",
+        );
+        throw new ConflictException({
+          statusCode: 409,
+          code: "email_unavailable",
+          message: "E-mail unavailable",
+        });
+      }
+      // Deleted before the new account is created, so its slug is free again.
+      // If the creation below fails, the old account stays gone: it was
+      // eligible for the purge anyway.
+      await this.userService.delete(existing.id);
+      this.logger.info(
         { userId: existing.id },
-        "Password registration attempted for existing email",
+        "Stale unverified account purged on new registration",
       );
-      // Someone who registered and lost the e-mail gets a fresh link. It goes
-      // only to the address itself, and a confirmed account gets nothing.
-      await this.emailVerificationService.sendTo(existing);
-      return { message: "Registration received" };
     }
 
     const passwordHash = await this.passwordService.hash(dto.password);

@@ -44,4 +44,21 @@ describe("RegisterPage", () => {
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("says the e-mail cannot be used when it already has an account", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: "email_unavailable" }),
+    });
+    render(<RegisterPage />);
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(
+        "Não foi possível concluir o cadastro com este e-mail.",
+      ),
+    ).toBeInTheDocument();
+  });
 });

@@ -93,6 +93,15 @@ export class UserService {
     return saved;
   }
 
+  /**
+   * Deletes the account. The foreign keys cascade to its consent records,
+   * refresh tokens, magic link tokens and invite links.
+   */
+  async delete(userId: string): Promise<void> {
+    await this.userRepository.delete({ id: userId });
+    this.logger.info({ userId }, "User deleted");
+  }
+
   async updateLastLoginAt(
     userId: string,
     lastLoginAt = new Date(),

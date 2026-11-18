@@ -17,15 +17,18 @@ const REGISTER_ERROR =
   "Não foi possível concluir o cadastro. Confira os dados e tente novamente.";
 const STALE_TERMS_ERROR =
   "Os Termos de Uso foram atualizados. Recarregue a página para ver a versão atual.";
+const EMAIL_UNAVAILABLE_ERROR =
+  "Não foi possível concluir o cadastro com este e-mail.";
 const TOO_MANY_ERROR =
   "Muitas tentativas com este e-mail. Aguarde um pouco e tente de novo.";
 
 /**
  * Institution registration: name, e-mail, password and the terms. The back
  * mails a confirmation link, and login waits for it, so a successful
- * registration ends on "check your e-mail". The answer is the same when the
- * e-mail already has an account. The slug is derived from the name by the
- * back, so this form never asks for it.
+ * registration ends on "check your e-mail". An e-mail that already has an
+ * account gets an error that does not say whether the account is confirmed.
+ * The slug is derived from the name by the back, so this form never asks
+ * for it.
  */
 export default function RegisterPage() {
   const [institutionName, setInstitutionName] = useState("");
@@ -79,7 +82,9 @@ export default function RegisterPage() {
             ? TOO_MANY_ERROR
             : detail?.error === "outdated_terms"
               ? STALE_TERMS_ERROR
-              : REGISTER_ERROR,
+              : detail?.error === "email_unavailable"
+                ? EMAIL_UNAVAILABLE_ERROR
+                : REGISTER_ERROR,
         );
         return;
       }

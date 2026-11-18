@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -7,7 +8,10 @@ import type { PinoLogger } from "nestjs-pino";
 import type { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
 import type { PasswordService } from "../../../src/modules/auth/services/password.service";
-import { PasswordAuthService } from "../../../src/modules/auth/services/password-auth.service";
+import {
+  PasswordAuthService,
+  STALE_UNVERIFIED_ACCOUNT_MS,
+} from "../../../src/modules/auth/services/password-auth.service";
 import type { TokenService } from "../../../src/modules/auth/services/token.service";
 import type { ConsentService } from "../../../src/modules/consent/consent.service";
 import { ConsentType } from "../../../src/modules/consent/enums/consent-type.enum";
@@ -24,6 +28,7 @@ function buildService() {
       Promise.resolve({ id: "user-1", ...data } as User),
     ),
     updateLastLoginAt: jest.fn(),
+    delete: jest.fn().mockResolvedValue(undefined),
   } as unknown as jest.Mocked<UserService>;
 
   const passwordService = {
@@ -99,6 +104,7 @@ function institutionUser(overrides: Partial<User> = {}): User {
     passwordHash: "hashed",
     isActive: true,
     isEmailVerified: true,
+    createdAt: new Date(),
     ...overrides,
   } as User;
 }
@@ -159,25 +165,75 @@ describe("PasswordAuthService", () => {
       expect(userService.findByEmail).not.toHaveBeenCalled();
     });
 
-    it("answers an existing email exactly like a new one, without creating", async () => {
-      const { service, userService, consentService } = buildService();
-      userService.findByEmail.mockResolvedValue(institutionUser());
+    it("refuses an e-mail with a confirmed account without writing or mailing", async () => {
+      const { service, userService, consentService, emailVerificationService } =
+        buildService();
+      userService.findByEmail.mockResolvedValue(
+        institutionUser({ createdAt: new Date("2020-01-01") }),
+      );
+
+      const attempt = service.register(registerDto);
+      await expect(attempt).rejects.toBeInstanceOf(ConflictException);
+      await expect(attempt).rejects.toMatchObject({
+        response: { code: "email_unavailable" },
+      });
+      expect(userService.delete).not.toHaveBeenCalled();
+      expect(userService.create).not.toHaveBeenCalled();
+      expect(consentService.record).not.toHaveBeenCalled();
+      expect(emailVerificationService.sendTo).not.toHaveBeenCalled();
+    });
+
+    it("refuses an e-mail with an unconfirmed account younger than 24 hours", async () => {
+      const { service, userService, emailVerificationService } = buildService();
+      userService.findByEmail.mockResolvedValue(
+        institutionUser({
+          isEmailVerified: false,
+          createdAt: new Date(
+            Date.now() - STALE_UNVERIFIED_ACCOUNT_MS + 60_000,
+          ),
+        }),
+      );
+
+      await expect(service.register(registerDto)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(userService.delete).not.toHaveBeenCalled();
+      expect(userService.create).not.toHaveBeenCalled();
+      expect(emailVerificationService.sendTo).not.toHaveBeenCalled();
+    });
+
+    it("replaces an unconfirmed account older than 24 hours with the new one", async () => {
+      const {
+        service,
+        userService,
+        institutionSlugService,
+        emailVerificationService,
+      } = buildService();
+      userService.findByEmail.mockResolvedValue(
+        institutionUser({
+          id: "stale-user",
+          isEmailVerified: false,
+          createdAt: new Date(
+            Date.now() - STALE_UNVERIFIED_ACCOUNT_MS - 60_000,
+          ),
+        }),
+      );
 
       await expect(service.register(registerDto)).resolves.toEqual({
         message: "Registration received",
       });
-      expect(userService.create).not.toHaveBeenCalled();
-      expect(consentService.record).not.toHaveBeenCalled();
-    });
 
-    it("sends a new confirmation link when the existing account is not confirmed", async () => {
-      const { service, userService, emailVerificationService } = buildService();
-      const existing = institutionUser({ isEmailVerified: false });
-      userService.findByEmail.mockResolvedValue(existing);
-
-      await service.register(registerDto);
-
-      expect(emailVerificationService.sendTo).toHaveBeenCalledWith(existing);
+      expect(userService.delete).toHaveBeenCalledWith("stale-user");
+      // The slug is picked after the delete, so the old account's slug is free.
+      expect(userService.delete.mock.invocationCallOrder[0]).toBeLessThan(
+        institutionSlugService.uniqueSlugFor.mock.invocationCallOrder[0],
+      );
+      expect(userService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ email: registerDto.email }),
+      );
+      expect(emailVerificationService.sendTo).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-1" }),
+      );
     });
   });
 

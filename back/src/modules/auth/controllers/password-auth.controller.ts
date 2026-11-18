@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
@@ -52,10 +53,21 @@ export class PasswordAuthController {
   @ApiBody({ type: PasswordRegisterDto })
   @ApiOkResponse({
     description:
-      "Same body whether the account was created or the email was already in use",
+      "Account created, or a stale unconfirmed account with this e-mail replaced",
     schema: { example: { message: "Registration received" } },
   })
   @ApiBadRequestResponse({ description: "Invalid input or outdated terms" })
+  @ApiConflictResponse({
+    description:
+      "The e-mail already has a confirmed account, or one created less than 24 hours ago",
+    schema: {
+      example: {
+        statusCode: 409,
+        code: "email_unavailable",
+        message: "E-mail unavailable",
+      },
+    },
+  })
   @ApiTooManyRequestsResponse({ description: "Too many requests" })
   async register(
     @Body() dto: PasswordRegisterDto,

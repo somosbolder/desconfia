@@ -53,3 +53,14 @@ describe("UserService slug conflicts", () => {
     await expect(service.create({})).rejects.toBe(error);
   });
 });
+
+describe("UserService.delete", () => {
+  it("deletes the account by id", async () => {
+    const remove = jest.fn().mockResolvedValue({ affected: 1 });
+    const service = serviceWith({ delete: remove });
+
+    await service.delete("user-1");
+
+    expect(remove).toHaveBeenCalledWith({ id: "user-1" });
+  });
+});

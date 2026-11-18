@@ -53,6 +53,28 @@ describe("POST /api/institution/register", () => {
     expect(await response.json()).toEqual({ error: "outdated_terms" });
   });
 
+  it("tells an e-mail that already has an account apart", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ statusCode: 409, code: "email_unavailable" }),
+        { status: 409 },
+      ),
+    );
+
+    const response = await POST(request(form));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "email_unavailable" });
+  });
+
+  it("answers a slug conflict as a generic failure", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ statusCode: 409 }), { status: 409 }),
+    );
+
+    expect((await POST(request(form))).status).toBe(502);
+  });
+
   it("passes a rate limit through", async () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 429 }));
 

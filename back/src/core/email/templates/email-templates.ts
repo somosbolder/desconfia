@@ -68,7 +68,7 @@ export const emailTemplates = {
           <a href="${safeUrl}" style="display:inline-block;padding:12px 28px;background-color:#1a1a1a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Confirmar e-mail</a>
         </p>
         <p style="margin:0 0 16px;font-size:14px;color:#555555;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${safeUrl}" style="color:#1a1a1a;word-break:break-all;">${safeUrl}</a></p>
-        <p style="margin:0 0 16px;font-size:14px;color:#555555;">O link vale por ${duration} e só pode ser usado uma vez. Se você não criou esta conta, ignore este e-mail.</p>`,
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">O link vale por ${duration} e só pode ser usado uma vez. Se você não pediu este cadastro, ignore este e-mail.</p>`,
       ),
       text: [
         "Olá!",
@@ -78,7 +78,7 @@ export const emailTemplates = {
         verifyUrl,
         "",
         `O link vale por ${duration} e só pode ser usado uma vez.`,
-        "Se você não criou esta conta, ignore este e-mail.",
+        "Se você não pediu este cadastro, ignore este e-mail.",
       ].join("\n"),
     };
   },

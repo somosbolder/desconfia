@@ -75,7 +75,7 @@ Conta de quem acessa o dashboard. Na v1, cada instituição tem uma conta, com `
 | `createdAt` | timestamp | Criação da conta | Banco |
 | `updatedAt` | timestamp | Última alteração da conta | Banco |
 
-Retenção proposta: enquanto a conta existir. Um pedido de exclusão apaga a linha em até 30 dias.
+Retenção proposta: enquanto a conta existir. Um pedido de exclusão apaga a linha em até 30 dias. Uma conta que nunca confirmou o e-mail some quando um cadastro novo usa o mesmo e-mail mais de 24 horas depois da criação dela.
 
 ### user_consent
 

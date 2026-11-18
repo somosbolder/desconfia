@@ -5,6 +5,7 @@
 //  control the Player object must be defined here.
 // ============================================================
 
+import type { SfxKey } from "../audio/types";
 import { LayoutConfig } from "../constants/LayoutConfig";
 
 // ------------------------------------------------------------
@@ -95,6 +96,18 @@ export const PLAYER_ASSETS = {
     frameWidth: 48,
     frameHeight: 44,
   },
+  ANSWER_PHONE_SPRITESHEET: {
+    key: "player_answer_phone",
+    path: "player/animations/marli_answer_phone.png",
+    frameWidth: 68,
+    frameHeight: 68,
+  },
+  PHONE_IDLE_SPRITESHEET: {
+    key: "player_phone_idle",
+    path: "player/animations/marli_answer_phone_idle.png",
+    frameWidth: 68,
+    frameHeight: 68,
+  },
   SOUNDS: {},
 } as const;
 
@@ -157,6 +170,13 @@ export const PLAYER_PHYSICS = {
    * its 46px canvas, so there is none to remove.
    */
   IDLE_FOOT_PADDING: 0,
+
+  /**
+   * Transparent padding below the character's feet in the phone call
+   * frames. marli_answer_phone.png and marli_answer_phone_idle.png draw her
+   * 46px tall on a 68px canvas, with 11 empty rows above and below her.
+   */
+  PHONE_FOOT_PADDING: 11,
 
   /**
    * Shifts the sprite 1px lower relative to the foot-anchored hitbox so the
@@ -351,8 +371,39 @@ export const PLAYER_ANIMS = {
     repeat: -1,
   },
 
+  /**
+   * Phone call. She takes the phone out of her pocket up to her ear, and
+   * the same frames backwards put it away. The first frame matches her
+   * idle and the last one the loop she keeps while she talks.
+   */
+  ANSWER_PHONE: {
+    key: "answer_phone",
+    spritesheet: PLAYER_ASSETS.ANSWER_PHONE_SPRITESHEET.key,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    frameRate: 10,
+    repeat: 0,
+  },
+  PHONE_IDLE: {
+    key: "phone_idle",
+    spritesheet: PLAYER_ASSETS.PHONE_IDLE_SPRITESHEET.key,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    frameRate: 8,
+    repeat: -1,
+  },
+
   /** Initial animation on player creation */
   INITIAL_ANIM: "idle",
+} as const;
+
+// ------------------------------------------------------------
+// PHONE CALL
+// ------------------------------------------------------------
+export const PLAYER_PHONE = {
+  /** Her ringtone, which loops until she answers. */
+  RING_SOUND: "sfx.phone.ring" satisfies SfxKey,
+
+  /** Volume of the ringtone, as a share of the SFX volume. */
+  RING_VOLUME: 0.15,
 } as const;
 
 // ------------------------------------------------------------

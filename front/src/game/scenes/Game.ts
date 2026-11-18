@@ -134,6 +134,12 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
 
+/**
+ * How long Marli's phone rings before she reaches for it, in ms. It keeps
+ * ringing while she takes it out, until it is at her ear.
+ */
+const PHONE_RING_MS = 1500;
+
 /** Light every object gets when its level sets no `ambientColor`. */
 const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
@@ -969,38 +975,59 @@ export class Game extends Scene implements GameDataAccessor {
   /**
    * Rodrigo briefs Marli once per run, as soon as the office shows: when
    * the loading screen goes away, or once the circle opens after a level.
-   * The game registry outlives scene restarts, so coming back from the
-   * archive does not play it again, and skipping it with ESC counts as
-   * heard. Rodrigo has no place in the map, so his lines show at the top.
+   * He calls her phone, so she talks to him where she stands. The game
+   * registry outlives scene restarts, so coming back from the archive does
+   * not play it again, and skipping it with ESC counts as heard. Rodrigo has
+   * no place in the map, so his lines show at the top.
    */
   private scheduleBriefing() {
     const lines = this.aiChat?.chat.briefing;
     if (!lines || this.registry.get(BRIEFING_PLAYED_KEY)) return;
     this.registry.set(BRIEFING_PLAYED_KEY, true);
 
-    // Keys reach the game behind the loading screen. A player who got to
-    // the computer first already has the terminal open, so the briefing
-    // stays out of its way and counts as heard.
-    const play = () => {
-      if (this.pendingLevelId) return;
-      this.events.emit(
-        GameEvents.SHOW_DIALOGUE_REQUEST,
-        lines,
-        undefined,
-        null,
-      );
-    };
+    // Keys reach the game behind the loading screen, so Marli waits for the
+    // call from the start.
+    this.player.isHeld = true;
 
     if (this.irisOpenOnCreate) {
-      this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, play);
+      this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
+        this.callMarli(lines),
+      );
       return;
     }
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
       if (!waiting) return;
       waiting = false;
-      play();
+      this.callMarli(lines);
     });
+  }
+
+  /**
+   * Marli's phone rings until she answers it. Rodrigo's lines play while
+   * she keeps it at her ear, and she hangs up once they end or ESC skips
+   * them. She moves again after she puts the phone away.
+   */
+  private callMarli(lines: string[]) {
+    this.player.ringPhone();
+    this.time.delayedCall(PHONE_RING_MS, () =>
+      this.player.answerPhone(() => {
+        // Only the end of this talk hangs up. The listener comes off with
+        // the scene.
+        let talking = true;
+        this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
+          if (!talking) return;
+          talking = false;
+          this.player.hangUpPhone();
+        });
+        this.events.emit(
+          GameEvents.SHOW_DIALOGUE_REQUEST,
+          lines,
+          undefined,
+          null,
+        );
+      }),
+    );
   }
 
   /**
@@ -1048,6 +1075,10 @@ export class Game extends Scene implements GameDataAccessor {
     }
     if (this.player.isInDialogue) {
       return Promise.reject(new Error("A dialogue is open"));
+    }
+    // Her keys stay off until she hangs up, so E would do nothing there.
+    if (this.player.isOnPhone) {
+      return Promise.reject(new Error("Marli is on the phone"));
     }
     let target: TestTarget;
     try {
@@ -2050,7 +2081,9 @@ export class Game extends Scene implements GameDataAccessor {
       new IrisTransition(this, this.player).open(
         LEVEL_TRANSITION_IRIS_MS,
         () => {
-          this.player.isHeld = false;
+          // Only the hold for Sof-IA ends here. Rodrigo's call in the
+          // office holds Marli until she hangs up.
+          if (guide) this.player.isHeld = false;
         },
       );
     }

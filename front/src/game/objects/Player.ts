@@ -14,6 +14,7 @@ import {
   PLAYER_ANIMS,
   PLAYER_ASSETS,
   PLAYER_MOVEMENT,
+  PLAYER_PHONE,
   PLAYER_PHYSICS,
 } from "./PlayerConfig";
 
@@ -30,8 +31,8 @@ export class Player
   isRiding: boolean = false;
   /**
    * Holds her still with her keys and interactions off, as when a level
-   * opens and Sof-IA is about to talk. Gravity still works, so she lands.
-   * A walk from `approach` ends the hold.
+   * opens and Sof-IA is about to talk, or while she is on the phone.
+   * Gravity still works, so she lands. A walk from `approach` ends the hold.
    */
   isHeld: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
@@ -50,6 +51,8 @@ export class Player
   private footstepSound: Phaser.Sound.BaseSound | null = null;
   /** The walk up to someone that `approach` started, or null. */
   private approachWalk: ApproachWalk | null = null;
+  /** Her phone call from the first ring to the hang-up, or null. */
+  private phoneCall: PhoneCall | null = null;
 
   // Coyote Time Variables
   private coyoteTime = 200;
@@ -86,7 +89,10 @@ export class Player
         ? PLAYER_PHYSICS.CARRY_JUMP_FOOT_PADDING
         : this.texture.key === PLAYER_ASSETS.IDLE_SPRITESHEET.key
           ? PLAYER_PHYSICS.IDLE_FOOT_PADDING
-          : 0;
+          : this.texture.key === PLAYER_ASSETS.ANSWER_PHONE_SPRITESHEET.key ||
+              this.texture.key === PLAYER_ASSETS.PHONE_IDLE_SPRITESHEET.key
+            ? PLAYER_PHYSICS.PHONE_FOOT_PADDING
+            : 0;
     const offsetY =
       this.frame.height -
       hitbox.HEIGHT -
@@ -167,6 +173,8 @@ export class Player
           this.footstepSound.destroy();
           this.footstepSound = null;
         }
+        this.stopRingtone();
+        this.phoneCall = null;
       },
       this,
     );
@@ -219,6 +227,54 @@ export class Player
       dir: 0,
       elapsed: 0,
     };
+  }
+
+  /** She is on the phone, from the first ring until she hangs up. */
+  get isOnPhone(): boolean {
+    return this.phoneCall !== null;
+  }
+
+  /**
+   * Her phone rings in a loop until she answers it. The call holds her
+   * from the first ring until she hangs up.
+   */
+  ringPhone() {
+    if (this.phoneCall) return;
+    this.isHeld = true;
+    this.phoneCall = { step: "ringing", ring: this.playRingtone() };
+  }
+
+  /**
+   * She takes the phone out of her pocket up to her ear. Once it is there,
+   * the ringing stops, she keeps it at her ear and `onAnswered` runs.
+   */
+  answerPhone(onAnswered: () => void) {
+    const call = this.phoneCall;
+    if (call?.step !== "ringing") return;
+    call.step = "answering";
+    this.playPhoneAnim(false, () => {
+      if (this.phoneCall !== call) return;
+      call.step = "talking";
+      this.stopRingtone();
+      this.playAnim(PLAYER_ANIMS.PHONE_IDLE.key);
+      onAnswered();
+    });
+  }
+
+  /**
+   * She puts the phone back in her pocket, the answer played backwards.
+   * Then the call lets her go.
+   */
+  hangUpPhone() {
+    const call = this.phoneCall;
+    if (call?.step !== "talking") return;
+    call.step = "hangingUp";
+    this.playPhoneAnim(true, () => {
+      if (this.phoneCall !== call) return;
+      this.phoneCall = null;
+      this.isHeld = false;
+      this.playAnim(PLAYER_ANIMS.IDLE.key);
+    });
   }
 
   public getNearbyCarryableItem(): CarryableItem | null {
@@ -392,7 +448,10 @@ export class Player
     if (this.isHeld) {
       this.stopMovementSounds();
       body.setVelocityX(0);
-      this.playAnim(PLAYER_ANIMS.IDLE.key);
+      // Once she reaches for her phone, the call plays her animations.
+      if (!this.phoneCall || this.phoneCall.step === "ringing") {
+        this.playAnim(PLAYER_ANIMS.IDLE.key);
+      }
       return;
     }
 
@@ -883,6 +942,44 @@ export class Player
     this.footstepSound.play();
   }
 
+  /** Starts her ringtone in a loop. Null when the sound did not load. */
+  private playRingtone(): Phaser.Sound.BaseSound | null {
+    if (!this.scene.cache.audio.has(PLAYER_PHONE.RING_SOUND)) return null;
+    const settings = AudioManager.getSettings();
+    const ring = this.scene.sound.add(PLAYER_PHONE.RING_SOUND, {
+      loop: true,
+      volume: PLAYER_PHONE.RING_VOLUME * settings.sfxVolume,
+      mute: settings.muted,
+    });
+    ring.play();
+    return ring;
+  }
+
+  private stopRingtone() {
+    const ring = this.phoneCall?.ring;
+    if (!ring) return;
+    ring.stop();
+    ring.destroy();
+    if (this.phoneCall) this.phoneCall.ring = null;
+  }
+
+  /**
+   * Plays the answer animation once, forwards or backwards, then runs
+   * `done`. The phone sheets are taller than her idle one, so the hitbox
+   * follows the new frame size.
+   */
+  private playPhoneAnim(reverse: boolean, done: () => void) {
+    const key = PLAYER_ANIMS.ANSWER_PHONE.key;
+    const changed = this.anims.currentAnim?.key !== key;
+    if (reverse) {
+      this.anims.playReverse(key);
+    } else {
+      this.anims.play(key);
+    }
+    if (changed) this.setPhysicsBodyForVisualScale(this.scaleX);
+    this.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + key, done);
+  }
+
   /**
    * One frame of the walk from `approach`. The drag stays off while she
    * walks, so each physics step moves her by her velocity exactly.
@@ -955,6 +1052,13 @@ interface ApproachWalk {
   dir: number;
   /** Game time the walk has taken so far, in ms. */
   elapsed: number;
+}
+
+/** A phone call from `Player.ringPhone`. */
+interface PhoneCall {
+  step: "ringing" | "answering" | "talking" | "hangingUp";
+  /** The ringtone while it loops, or null. */
+  ring: Phaser.Sound.BaseSound | null;
 }
 
 type PlayerKeys = {

@@ -164,7 +164,8 @@ async function waitForTestApi(page: Page) {
 
 /**
  * Puts Marli next to the Tiled object with this name, on the ground. A talk
- * that just closed can hold her for a few frames, so the call is retried.
+ * that just closed can hold her for a few frames, and Rodrigo's call holds
+ * her until she puts the phone away, so the placement is retried.
  */
 export async function placeMarli(page: Page, objectName: string) {
   await waitForTestApi(page);
@@ -235,7 +236,8 @@ export function lineText(line: string): string {
 
 /**
  * Waits for Rodrigo's briefing, which opens the office once per run, and
- * skips it with ESC. While it plays, the dialogue holds the office keys.
+ * skips it with ESC. It plays as a call on Marli's phone, after the ringing,
+ * and the dialogue holds the office keys while it plays.
  */
 export async function skipBriefing(page: Page) {
   const { briefing } = await levelContent<{ briefing: string[] }>(

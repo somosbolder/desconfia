@@ -1,5 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 import NextAuth from "next-auth";
+import type { JWT } from "next-auth/jwt";
+import { backendUrl } from "./lib/institution/backendUrl";
 
 /** Fields the Credentials provider in auth.ts returns from the back's login. */
 export interface BackendSessionUser {
@@ -13,11 +15,40 @@ export interface BackendSessionUser {
   refreshToken: string;
 }
 
-/** What a page may change in the session through `update()`. */
-interface SessionUpdate {
-  institutionSlug?: string;
-  institutionName?: string;
-  termsAccepted?: boolean;
+/** The part of the back's `GET /auth/institution/me` the session keeps. */
+interface InstitutionProfile {
+  institutionSlug: string | null;
+  institutionName: string | null;
+  termsAccepted: boolean;
+}
+
+/**
+ * Reads the institution's profile from the back with the access token kept
+ * in the session. Null when there is no token or the call fails.
+ */
+async function fetchInstitutionProfile(
+  accessToken: string | undefined,
+): Promise<InstitutionProfile | null> {
+  if (!accessToken) return null;
+  try {
+    const response = await fetch(backendUrl("/auth/institution/me"), {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as InstitutionProfile;
+  } catch (err) {
+    console.error("[auth] institution profile request failed:", err);
+    return null;
+  }
+}
+
+async function applyBackendProfile(token: JWT): Promise<void> {
+  const profile = await fetchInstitutionProfile(token.accessToken);
+  if (!profile) return;
+  token.institutionSlug = profile.institutionSlug ?? null;
+  token.institutionName = profile.institutionName ?? null;
+  token.termsAccepted = profile.termsAccepted === true;
 }
 
 /**
@@ -39,7 +70,7 @@ export const authConfig = {
     strategy: "jwt",
   },
   callbacks: {
-    jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         const backend = user as typeof user & Partial<BackendSessionUser>;
         token.userId = backend.backendId;
@@ -52,19 +83,13 @@ export const authConfig = {
         token.refreshToken = backend.refreshToken;
       }
 
-      // Sent by the onboarding and terms pages after the back recorded the
-      // change, so the session reflects it without a new login. termsAccepted
-      // only ever goes to true here: retiring an acceptance is the back's
-      // call, at the next login.
-      if (trigger === "update" && session) {
-        const update = session as SessionUpdate;
-        if (update.institutionSlug) {
-          token.institutionSlug = update.institutionSlug;
-        }
-        if (update.institutionName) {
-          token.institutionName = update.institutionName;
-        }
-        if (update.termsAccepted === true) token.termsAccepted = true;
+      // The onboarding and terms pages call update() after the back recorded
+      // the change. Whatever the browser sends with it is ignored: the slug,
+      // the name and the acceptance come from the back, so a client cannot
+      // open a gate the back has not opened. If the back cannot be read, the
+      // session stays as it was.
+      if (trigger === "update") {
+        await applyBackendProfile(token);
       }
 
       // The session cannot outlive the back's access token: every call to

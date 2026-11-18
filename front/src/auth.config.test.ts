@@ -14,18 +14,29 @@ import { authConfig } from "./auth.config";
 
 type JwtParams = Parameters<typeof authConfig.callbacks.jwt>[0];
 
-function runJwt(params: Partial<JwtParams>): JWT | null {
+function runJwt(params: Partial<JwtParams>): Promise<JWT | null> {
   return authConfig.callbacks.jwt({
     token: {},
     ...params,
-  } as JwtParams) as JWT | null;
+  } as JwtParams) as Promise<JWT | null>;
+}
+
+const fetchMock = jest.fn();
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+
+function backProfile(profile: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(profile), { status: 200 });
 }
 
 const inOneHour = () => new Date(Date.now() + 3_600_000).toISOString();
 
 describe("auth.config jwt callback", () => {
-  it("keeps the back's identity and tokens on sign-in", () => {
-    const token = runJwt({
+  it("keeps the back's identity and tokens on sign-in", async () => {
+    const token = await runJwt({
       user: {
         id: "user-1",
         backendId: "user-1",
@@ -50,8 +61,8 @@ describe("auth.config jwt callback", () => {
     });
   });
 
-  it("ends the session once the back's access token has expired", () => {
-    const token = runJwt({
+  it("ends the session once the back's access token has expired", async () => {
+    const token = await runJwt({
       token: {
         role: "institution",
         accessToken: "access",
@@ -62,31 +73,91 @@ describe("auth.config jwt callback", () => {
     expect(token).toBeNull();
   });
 
-  it("applies the slug and the acceptance sent by update()", () => {
-    const token = runJwt({
+  it("reads the slug and the acceptance from the back on update()", async () => {
+    fetchMock.mockResolvedValue(
+      backProfile({
+        institutionSlug: "empresa-a",
+        institutionName: "Empresa A",
+        termsAccepted: true,
+      }),
+    );
+
+    const token = await runJwt({
       token: {
         institutionSlug: null,
         termsAccepted: false,
+        accessToken: "access",
         accessTokenExpiresAt: inOneHour(),
       },
       trigger: "update",
-      session: { institutionSlug: "empresa-a", termsAccepted: true },
+      session: {},
     });
 
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/v1\/auth\/institution\/me$/);
+    expect(new Headers(init.headers).get("Authorization")).toBe(
+      "Bearer access",
+    );
     expect(token).toMatchObject({
       institutionSlug: "empresa-a",
+      institutionName: "Empresa A",
       termsAccepted: true,
     });
   });
 
-  it("never lets update() withdraw a recorded acceptance", () => {
-    const token = runJwt({
-      token: { termsAccepted: true, accessTokenExpiresAt: inOneHour() },
+  it("does not let update() open the terms gate the back keeps closed", async () => {
+    fetchMock.mockResolvedValue(
+      backProfile({
+        institutionSlug: "empresa-a",
+        institutionName: "Empresa A",
+        termsAccepted: false,
+      }),
+    );
+
+    const token = await runJwt({
+      token: {
+        institutionSlug: "empresa-a",
+        termsAccepted: false,
+        accessToken: "access",
+        accessTokenExpiresAt: inOneHour(),
+      },
       trigger: "update",
-      session: { termsAccepted: false },
+      session: { termsAccepted: true, institutionSlug: "empresa-b" },
     });
 
-    expect(token?.termsAccepted).toBe(true);
+    expect(token).toMatchObject({
+      institutionSlug: "empresa-a",
+      termsAccepted: false,
+    });
+  });
+
+  it("keeps the session as it was when the back cannot be read", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
+
+    const token = await runJwt({
+      token: {
+        institutionSlug: "empresa-a",
+        termsAccepted: false,
+        accessToken: "access",
+        accessTokenExpiresAt: inOneHour(),
+      },
+      trigger: "update",
+      session: { termsAccepted: true },
+    });
+
+    expect(token).toMatchObject({
+      institutionSlug: "empresa-a",
+      termsAccepted: false,
+    });
+  });
+
+  it("does not call the back outside update()", async () => {
+    await runJwt({
+      token: { accessToken: "access", accessTokenExpiresAt: inOneHour() },
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

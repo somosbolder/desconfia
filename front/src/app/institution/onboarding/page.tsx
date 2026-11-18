@@ -46,13 +46,10 @@ export default function InstitutionOnboardingPage() {
         setError(SUBMIT_ERROR);
         return;
       }
-      const data = (await response.json()) as {
-        institutionSlug: string;
-        institutionName: string;
-      };
-      // The slug and the acceptance travel together: the middleware gates
-      // on both, and a session with only one would bounce to the other form.
-      await update({ ...data, termsAccepted: true }).catch(() => undefined);
+      // The session reads the new slug and the acceptance from the back.
+      // update() needs an argument to make NextAuth rerun the jwt callback,
+      // and the callback ignores what the argument carries.
+      await update({}).catch(() => undefined);
       hardNavigate(DASHBOARD_PATH);
     } catch {
       setError(SUBMIT_ERROR);

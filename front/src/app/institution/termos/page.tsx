@@ -47,7 +47,10 @@ export default function InstitutionTermsPage() {
         setError(response.status === 400 ? STALE_VERSION_ERROR : SUBMIT_ERROR);
         return;
       }
-      await update({ termsAccepted: true }).catch(() => undefined);
+      // The session reads the acceptance from the back. update() needs an
+      // argument to make NextAuth rerun the jwt callback, and the callback
+      // ignores what the argument carries.
+      await update({}).catch(() => undefined);
       hardNavigate(DASHBOARD_PATH);
     } catch {
       setError(SUBMIT_ERROR);

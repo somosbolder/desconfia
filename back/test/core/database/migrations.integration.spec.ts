@@ -217,9 +217,9 @@ describeWithDatabase("migrations against Postgres", () => {
       await expect(
         dataSource.query(
           `INSERT INTO "game_event"
-            ("eventId", "sessionId", "type", "schemaVersion",
+            ("eventId", "userId", "sessionId", "type", "schemaVersion",
              "contentVersion", "timestamp")
-           VALUES ($1, 's', 't', 1, 'v', now())`,
+           VALUES ($1, 'p', 's', 't', 1, 'v', now())`,
           [eventId],
         ),
       ).rejects.toThrow(/UQ_game_event_event_id/);
@@ -229,6 +229,18 @@ describeWithDatabase("migrations against Postgres", () => {
       expect(await insertEvent({ type: "supervision.submitted" })).toHaveLength(
         1,
       );
+    });
+
+    it("rejects an event without a player", async () => {
+      await expect(
+        dataSource.query(
+          `INSERT INTO "game_event"
+            ("eventId", "sessionId", "type", "schemaVersion",
+             "contentVersion", "timestamp")
+           VALUES ($1, 'session-1', 'phase.started', 1, '2026.11.0', now())`,
+          [randomUUID()],
+        ),
+      ).rejects.toThrow(/userId/);
     });
   });
 

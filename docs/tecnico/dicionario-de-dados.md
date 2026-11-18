@@ -151,7 +151,7 @@ Um evento de jogo enviado pelo cliente. É a única fonte das métricas do dashb
 |---|---|---|---|
 | `id` | uuid, PK | Identificador interno da linha | Banco |
 | `eventId` | uuid, unique | Identificador do evento gerado no cliente. Um reenvio com o mesmo valor é ignorado | Cliente |
-| `userId` | varchar, nulo | Id anônimo do jogador, lido do cookie `gp_distinct_id` | Cliente |
+| `userId` | varchar | Id anônimo do jogador, lido do cookie `gp_distinct_id`. Obrigatório: um evento sem jogador contaria como sessão, mas nunca como jogador | Cliente |
 | `sessionId` | varchar | Sessão de jogo. Base da contagem de sessões | Cliente |
 | `type` | varchar | Nome do evento. Um tipo novo não exige migration | Cliente |
 | `schemaVersion` | integer | Versão do contrato do evento | Cliente |

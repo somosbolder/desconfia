@@ -41,9 +41,12 @@ export class GameEvent {
   @Column({ type: "uuid" })
   eventId!: string;
 
-  /** Anonymous player id from the `gp_distinct_id` cookie. */
-  @Column({ type: "varchar", nullable: true })
-  userId?: string;
+  /**
+   * Anonymous player id from the `gp_distinct_id` cookie. Required: an event
+   * without a player would count as a session but never as a player.
+   */
+  @Column({ type: "varchar" })
+  userId!: string;
 
   @Column({ type: "varchar" })
   sessionId!: string;

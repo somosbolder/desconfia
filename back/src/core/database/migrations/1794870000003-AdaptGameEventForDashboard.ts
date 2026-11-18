@@ -29,6 +29,8 @@ const GAMEPLATE_EVENT_TYPES = [
  * in docs/tecnico/esquema-dashboard-institucional.md.
  *
  * - eventId: client-generated uuid, unique, so a resent event is stored once
+ * - userId: becomes NOT NULL. It is the anonymous player id from the
+ *   gp_distinct_id cookie, and an event without a player cannot be counted
  * - sessionId: the game session, counted by the dashboard
  * - schemaVersion and contentVersion: version of the event contract and of
  *   the game content the player saw
@@ -51,6 +53,9 @@ export class AdaptGameEventForDashboard1794870000003
   name = "AdaptGameEventForDashboard1794870000003";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `ALTER TABLE "game_event" ALTER COLUMN "userId" SET NOT NULL`,
+    );
     await queryRunner.query(
       `ALTER TABLE "game_event" ADD "eventId" uuid NOT NULL`,
     );
@@ -113,5 +118,8 @@ export class AdaptGameEventForDashboard1794870000003
       `ALTER TABLE "game_event" DROP CONSTRAINT "UQ_game_event_event_id"`,
     );
     await queryRunner.query(`ALTER TABLE "game_event" DROP COLUMN "eventId"`);
+    await queryRunner.query(
+      `ALTER TABLE "game_event" ALTER COLUMN "userId" DROP NOT NULL`,
+    );
   }
 }

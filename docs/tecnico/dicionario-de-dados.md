@@ -146,7 +146,7 @@ Retenção proposta: até a instituição apagar o link. A chave estrangeira apa
 
 ### game_event
 
-Um evento de jogo enviado pelo cliente. É a única fonte das métricas do dashboard.
+Um evento de jogo enviado pelo cliente. É a única fonte das métricas do dashboard. O cálculo está em [indicadores-do-dashboard.md](./indicadores-do-dashboard.md).
 
 | Coluna | Tipo | Significado | Origem |
 |---|---|---|---|

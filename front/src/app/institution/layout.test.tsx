@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import type { Session } from "next-auth";
 
 const mockAuth = jest.fn();
+jest.mock("next/navigation", () => ({ usePathname: () => "/institution" }));
 jest.mock("@/auth", () => ({ auth: () => mockAuth() }));
 jest.mock("next-auth/react", () => {
   const { createContext, useContext } = jest.requireActual("react");

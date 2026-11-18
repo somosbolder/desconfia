@@ -1,48 +1,26 @@
-"use client";
-
-import { Box, Button, Toolbar, Typography } from "@mui/material";
-import { SessionProvider, signOut, useSession } from "next-auth/react";
+import { Box } from "@mui/material";
+import { SessionProvider } from "next-auth/react";
 import type { ReactNode } from "react";
+import { auth } from "@/auth";
 import InstitutionGuard from "@/components/auth/InstitutionGuard";
-
-function InstitutionHeader() {
-  const { data: session } = useSession();
-
-  return (
-    <Toolbar
-      component="header"
-      sx={{ gap: 2, borderBottom: 1, borderColor: "divider" }}
-    >
-      <Typography variant="h6" component="p" sx={{ flexGrow: 1 }}>
-        DesconfIA · Painel da instituição
-      </Typography>
-      {session?.user?.institutionName ? (
-        <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          {session.user.institutionName}
-        </Typography>
-      ) : null}
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={() => signOut({ callbackUrl: "/login" })}
-      >
-        Sair
-      </Button>
-    </Toolbar>
-  );
-}
+import InstitutionHeader from "@/components/institution/InstitutionHeader";
 
 /**
- * Shell of every /institution route. The root layout pins `body` to the
- * viewport for the Phaser canvas, so this layout owns its scroll container.
+ * Shell of every /institution route. It reads the session on the server and
+ * hands it to SessionProvider, so the guard and the header render with it
+ * at once instead of waiting for `/api/auth/session`. The root layout pins
+ * `body` to the viewport for the Phaser canvas, so this layout owns its
+ * scroll container.
  */
-export default function InstitutionLayout({
+export default async function InstitutionLayout({
   children,
 }: {
   children: ReactNode;
 }) {
+  const session = await auth();
+
   return (
-    <SessionProvider>
+    <SessionProvider session={session}>
       <Box
         sx={{
           position: "fixed",

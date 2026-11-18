@@ -26,7 +26,7 @@ import { TokenService } from "./token.service";
 
 /**
  * Password credential surface for institution accounts, ported from the
- * gameplate's PasswordAuthService (#747 there).
+ * gameplate's PasswordAuthService.
  *
  * What changed for DesconfIA (#271):
  * - Registration mails a confirmation link, and login refuses the account

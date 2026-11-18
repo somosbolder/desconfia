@@ -40,9 +40,9 @@ export class UserService {
   }
 
   /**
-   * `passwordHash` is `select: false` on the entity — excluded from
-   * `findByEmail` above by design. This explicit `addSelect` is the only
-   * path that should ever pull it into memory (#747 password login).
+   * `passwordHash` is `select: false` on the entity, so `findByEmail` above
+   * leaves it out by design. This explicit `addSelect` is the only path that
+   * should ever pull it into memory, for the password login.
    */
   async findByEmailWithPasswordHash(email: string): Promise<User | null> {
     return this.userRepository

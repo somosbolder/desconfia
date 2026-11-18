@@ -18,7 +18,7 @@ export const RESET_PASSWORD_PATH = "/reset-password";
 
 /**
  * Password reset for institution accounts, ported from the gameplate's
- * PasswordAuthService (#747 there) into its own service.
+ * PasswordAuthService into its own service.
  *
  * What changed for DesconfIA (#271):
  * - The e-mail goes out without being awaited. Answer time and status then

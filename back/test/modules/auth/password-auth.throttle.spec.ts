@@ -8,8 +8,8 @@ import { PasswordAuthService } from "../../../src/modules/auth/services/password
 import { PasswordResetService } from "../../../src/modules/auth/services/password-reset.service";
 
 /**
- * Real integration test for issue #747's acceptance criterion "Tentativas
- * de login são limitadas por taxa e a limitação é testada" — not just a
+ * Real integration test for the rule "Tentativas de login são limitadas
+ * por taxa e a limitação é testada". Not just a
  * unit test asserting the decorator is present, an actual HTTP round
  * trip proving the 6th rapid attempt for the same email gets a 429.
  *

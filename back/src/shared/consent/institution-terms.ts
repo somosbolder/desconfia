@@ -1,5 +1,5 @@
 /**
- * Terms of Use an institution must accept before it can register (issue #338).
+ * Terms of Use an institution must accept before it can register.
  *
  * A different consent from the player's analytics banner in
  * `./analytics-consent.ts`, and deliberately so: that one is an *optional*

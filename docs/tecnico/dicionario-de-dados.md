@@ -51,8 +51,9 @@ erDiagram
 - `user_consent`, `refresh_token` e `magic_link_token` têm chave estrangeira para `user`. Apagar a conta apaga essas linhas.
 - `invite_link.institutionSlug` tem chave estrangeira para `user.institutionSlug`, que é unique. Apagar a conta apaga os links da instituição.
 - Trocar o slug de uma conta que tem links é bloqueado. Assim, links e eventos antigos nunca divergem no slug.
-- `game_event` guarda `institutionSlug` e `groupSlug` copiados do link, sem chave estrangeira. O back confere o par em `invite_link` antes de gravar. O dashboard filtra por instituição sem join, e o histórico continua atribuído depois que o link ou a conta são apagados.
+- `game_event` guarda `institutionSlug` e `groupSlug` copiados do link, sem chave estrangeira. O back confere o par em `invite_link` antes de gravar. O dashboard filtra por instituição sem join, e o histórico continua atribuído depois que um link é apagado.
 - Um check obriga `institutionSlug` e `groupSlug` a serem os dois nulos ou os dois preenchidos.
+- Apagar a conta tem que apagar os eventos da instituição na mesma transação. Sem chave estrangeira, o banco não faz isso sozinho, e o slug liberado pode ir para outra conta, que passaria a ver os eventos antigos. A v1 não tem exclusão de conta. A task que criar a exclusão aplica esta regra.
 
 ## Tabelas
 

@@ -345,6 +345,9 @@ describeWithDatabase("migrations against Postgres", () => {
       ).rejects.toThrow(/FK_invite_link_institution_slug/);
     });
 
+    // The database alone keeps the events. Account deletion does not exist in
+    // the v1, and the task that adds it must delete them in the same
+    // transaction, as docs/tecnico/dicionario-de-dados.md says.
     it("deletes the links with the account and keeps the events", async () => {
       await createLink("empresa-a", "equipe-1");
       await createLink("empresa-b", "equipe-1");

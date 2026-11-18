@@ -1057,7 +1057,7 @@ export class Game extends Scene implements GameDataAccessor {
       challengeAnswer: (floor) => this.puzzleForTest(floor).answerForDev(),
       solveChallenge: (floor) => this.solveChallengeForTest(floor),
       missionClockMs: () => this.missionClock?.remainingMs ?? null,
-      skipMissionClock: (ms) => this.advanceMissionClock(ms),
+      skipMissionClock: (ms) => this.advanceMissionClock(ms, true),
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -2025,20 +2025,23 @@ export class Game extends Scene implements GameDataAccessor {
    * Runs during exploration, dialogues and repairs. It holds before the
    * player gets control, while the window has no focus and during a
    * tutorial that blocks movement. It stops for good once the level is
-   * complete or the time is out.
+   * complete or the time is out. The test hook passes
+   * `ignoreWindowFocus`, because the DevTools console takes the focus.
    */
-  private missionClockRunning(): boolean {
+  private missionClockRunning(ignoreWindowFocus = false): boolean {
     return (
       this.clockStarted &&
-      !this.isWindowBlurred &&
+      (ignoreWindowFocus || !this.isWindowBlurred) &&
       !this.isTutorialBlocking &&
       !this.levelCompleted &&
       this.gameOver === "none"
     );
   }
 
-  private advanceMissionClock(delta: number) {
-    if (!this.missionClock || !this.missionClockRunning()) return;
+  private advanceMissionClock(delta: number, ignoreWindowFocus = false) {
+    if (!this.missionClock || !this.missionClockRunning(ignoreWindowFocus)) {
+      return;
+    }
     for (const event of this.missionClock.advance(delta)) {
       if (event.type === "alert") {
         this.raiseClockAlert(event.remainingMs);

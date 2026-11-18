@@ -22,4 +22,16 @@ describe("LEVEL_AUDIO_MANIFESTS", () => {
       ),
     ).toBe(true);
   });
+
+  it.each(
+    Object.entries(LEVEL_AUDIO_MANIFESTS),
+  )("%s points its sound effects to files in public/assets", (_id, manifest) => {
+    const paths = (manifest.sfx ?? []).flatMap((sfx) =>
+      "paths" in sfx ? sfx.paths : [sfx.path],
+    );
+    const missing = paths.filter(
+      (path) => !existsSync(join(__dirname, "../../../public/assets", path)),
+    );
+    expect(missing).toEqual([]);
+  });
 });

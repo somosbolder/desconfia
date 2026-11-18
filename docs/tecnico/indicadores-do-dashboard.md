@@ -32,8 +32,8 @@ O escopo são os eventos da instituição no período, no grupo e na fase pedido
 
 | Campo | Definição |
 |---|---|
-| `sample.players` e `summary.uniquePlayers` | `userId` distintos no escopo. Evento sem `userId` não conta como jogador |
-| `sample.sessions` e `summary.sessions` | `sessionId` distintos no escopo, inclusive de eventos sem `userId` |
+| `sample.players` e `summary.uniquePlayers` | `userId` distintos no escopo. Todo evento tem `userId`, porque a ingestão recusa evento sem o cookie do jogador |
+| `sample.sessions` e `summary.sessions` | `sessionId` distintos no escopo |
 | `lastEventAt` | Maior `timestamp` do escopo, ou `null` |
 | `groups` | Grupos com eventos no período e na fase, com os jogadores de cada um. Ignora o filtro de grupo, para a lista não encolher ao grupo escolhido |
 

@@ -17,8 +17,14 @@ import {
 // denominator. Runs only when TEST_DATABASE_URL is set, like the migrations
 // spec. It creates its own database next to that one, named
 // <database>_dashboard, so the two specs can run in parallel, and drops it
-// at the end.
+// at the end. Like the migrations spec, it refuses a TEST_DATABASE_URL whose
+// database name does not end in _test.
 const databaseUrl = process.env.TEST_DATABASE_URL;
+if (databaseUrl && !new URL(databaseUrl).pathname.endsWith("_test")) {
+  throw new Error(
+    "TEST_DATABASE_URL must point to a database whose name ends in _test",
+  );
+}
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
 
 const NOW = new Date("2026-11-18T15:00:00Z");
@@ -27,7 +33,7 @@ const NOVEMBER = { from: "2026-11-01", to: "2026-11-30" };
 type Metadata = Record<string, unknown>;
 
 interface Fixture {
-  user: string | null;
+  user: string;
   type: string;
   metadata: Metadata;
   session?: string;
@@ -253,13 +259,6 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       await attempt("p7", "prompt", 1, false, { group: "equipe-2" });
       await attempt("p7", "prompt", 2, true, { group: "equipe-2" });
 
-      // An event without the player cookie: a session, not a player.
-      await event({
-        user: null,
-        type: "progression_start",
-        metadata: { level_id: "level_01", step: "level" },
-      });
-
       for (let i = 1; i <= 12; i++) {
         const other = { institution: "empresa-b", group: "equipe-1" };
         await start(`p${i}`, "level", other);
@@ -289,12 +288,12 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         // p1 to p6. The event without a player adds a session only.
         expect(result.sample).toEqual({
           players: 6,
-          sessions: 8,
+          sessions: 7,
           insufficient: true,
           minimum: 10,
         });
         expect(result.summary.uniquePlayers).toBe(6);
-        expect(result.summary.sessions).toBe(8);
+        expect(result.summary.sessions).toBe(7);
         expect(result.generatedAt).toBe(NOW.toISOString());
       });
 

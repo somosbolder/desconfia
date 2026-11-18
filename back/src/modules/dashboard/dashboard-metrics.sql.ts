@@ -80,8 +80,7 @@ const PER_PLAYER_CTE = `
                         AND jsonb_typeof("metadata"->'duration_ms') = 'number'))[1]
            )::float8 AS "durationMs"
       FROM scoped
-     WHERE "userId" IS NOT NULL
-       AND "type" IN ('progression_start', 'progression_attempt',
+     WHERE "type" IN ('progression_start', 'progression_attempt',
                       'progression_complete')
        AND "metadata"->>'step' IN (${STEPS})
      GROUP BY 1, 2, 3

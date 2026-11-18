@@ -23,9 +23,10 @@ import { PasswordAuthService } from "./password-auth.service";
  * - The answer is the same session as the password login, with the back's
  *   own access and refresh tokens.
  *
- * Kept from the gameplate: one row per e-mail. A password account with the
- * same e-mail is the same account, and an e-mail that belongs to a player is
- * refused instead of being promoted to institution.
+ * Kept from the gameplate: one row per e-mail. A confirmed password account
+ * with the same e-mail is the same account, and an e-mail that belongs to a
+ * player is refused instead of being promoted to institution. Unlike the
+ * gameplate, an unconfirmed account is never adopted: it is replaced.
  */
 @Injectable()
 export class GoogleAuthService {
@@ -64,13 +65,20 @@ export class GoogleAuthService {
         this.logger.warn({ userId: existing.id }, "Google login: inactive");
         throw new UnauthorizedException("Invalid Google token");
       }
-      // Google checked the inbox, which is what our confirmation link does.
-      if (!existing.isEmailVerified) {
-        await this.userService.markEmailVerified(existing.id);
-        existing.isEmailVerified = true;
+      if (existing.isEmailVerified) {
+        this.logger.info({ userId: existing.id }, "User logged in via Google");
+        return this.passwordAuthService.sessionFor(existing);
       }
-      this.logger.info({ userId: existing.id }, "User logged in via Google");
-      return this.passwordAuthService.sessionFor(existing);
+      // Google proves the e-mail belongs to this person, but not that the
+      // password of an unconfirmed account does: anyone could have signed up
+      // with this e-mail and be waiting for the owner to adopt the account.
+      // So the unconfirmed account is deleted, its rows go with it through
+      // the foreign keys, and a fresh one is created below.
+      await this.userService.delete(existing.id);
+      this.logger.info(
+        { userId: existing.id },
+        "Unconfirmed account replaced on Google login",
+      );
     }
 
     // No name or slug yet: the middleware sends the account to onboarding,

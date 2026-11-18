@@ -432,11 +432,12 @@ describeWithDatabase("migrations against Postgres", () => {
       ]);
     });
 
-    it("leaves an unknown pair and a missing player null", async () => {
+    it("leaves an unknown pair null", async () => {
       await createLink("empresa-a", "equipe-1");
       const body = gameEventBodySchema.parse(validEvents.clue_open());
+      const userId = randomUUID();
       await service.ingest(body, {
-        userId: null,
+        userId,
         invite: { institutionSlug: "empresa-a", groupSlug: "equipe-9" },
       });
       const [row] = await dataSource.query(
@@ -445,7 +446,7 @@ describeWithDatabase("migrations against Postgres", () => {
         [body.eventId],
       );
       expect(row).toEqual({
-        userId: null,
+        userId,
         institutionSlug: null,
         groupSlug: null,
       });

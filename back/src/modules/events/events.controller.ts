@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   HttpCode,
@@ -30,7 +31,9 @@ export class EventsController {
 
   /**
    * One event per request. A resent `eventId` also answers 202, so the
-   * client's retry queue can drop it.
+   * client's retry queue can drop it. Without a valid `gp_distinct_id`
+   * cookie the event answers 400: an event without a player would count as
+   * a session but never as a player.
    */
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
@@ -39,7 +42,15 @@ export class EventsController {
     @Body(new ZodBodyPipe(gameEventBodySchema)) body: GameEventBody,
     @Req() request: Request,
   ): Promise<{ accepted: true }> {
-    await this.events.ingest(body, readPlayerCookies(request));
+    const { userId, invite } = readPlayerCookies(request);
+    if (!userId) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: "missing_player",
+        message: "Missing or invalid gp_distinct_id cookie",
+      });
+    }
+    await this.events.ingest(body, { userId, invite });
     return { accepted: true };
   }
 }

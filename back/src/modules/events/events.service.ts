@@ -30,8 +30,14 @@ export class EventsService {
     private readonly inviteLinks: Repository<InviteLink>,
   ) {}
 
-  /** Returns false when the `eventId` was already stored. */
-  async ingest(body: GameEventBody, cookies: PlayerCookies): Promise<boolean> {
+  /**
+   * Returns false when the `eventId` was already stored. The controller has
+   * already refused an event without a player.
+   */
+  async ingest(
+    body: GameEventBody,
+    cookies: PlayerCookies & { userId: string },
+  ): Promise<boolean> {
     const attribution = await this.resolveAttribution(cookies.invite);
     const inserted: unknown[] = await this.gameEvents.query(
       `INSERT INTO "game_event"

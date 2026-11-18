@@ -5,16 +5,24 @@ import { DISTINCT_ID, SESSION_ID, validEvents } from "./fixtures";
 const INVITE_COOKIES =
   "gp_invite_institution=empresa-a; gp_invite_group=equipe-1";
 
+const PLAYER_COOKIE = `gp_distinct_id=${DISTINCT_ID}`;
+
+/**
+ * Sends the player cookie unless `cookie` is null, plus any extra cookies.
+ * The parser keeps the first value of a repeated cookie.
+ */
 async function send(
   url: string,
   body: unknown,
-  cookie?: string,
+  cookie: string | null = "",
 ): Promise<Response> {
+  const header =
+    cookie === null ? null : [PLAYER_COOKIE, cookie].filter(Boolean).join("; ");
   return fetch(`${url}/api/v1/events`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      ...(cookie ? { cookie } : {}),
+      ...(header ? { cookie: header } : {}),
     },
     body: JSON.stringify(body),
   });
@@ -135,10 +143,26 @@ describe("POST /api/v1/events", () => {
   });
 
   describe("player id", () => {
-    it("stores a null userId without the cookie, never a random one", async () => {
+    it("answers 400 without the cookie and stores nothing", async () => {
       const body = validEvents.clue_open();
-      expect((await send(ctx.url, body)).status).toBe(202);
-      expect(ctx.gameEvents.rows.get(body.eventId)?.userId).toBeNull();
+      const response = await send(ctx.url, body, null);
+      expect(response.status).toBe(400);
+      expect((await response.json()).code).toBe("missing_player");
+      expect(ctx.gameEvents.rows.size).toBe(0);
+    });
+
+    it("answers 400 when the cookie is not a uuid", async () => {
+      const body = validEvents.clue_open();
+      const response = await fetch(`${ctx.url}/api/v1/events`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: "gp_distinct_id=abc",
+        },
+        body: JSON.stringify(body),
+      });
+      expect(response.status).toBe(400);
+      expect(ctx.gameEvents.rows.size).toBe(0);
     });
   });
 

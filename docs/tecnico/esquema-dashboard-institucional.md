@@ -233,7 +233,7 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 - O corpo tem `eventId` e `sessionId` em uuid v4, `type`, `schemaVersion` igual a 1, `contentVersion`, `timestamp` em ISO 8601 e `metadata`.
 - O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision` e `rating` são ids no formato `^[a-z0-9_-]{1,64}$`.
 - O evento novo e o repetido respondem `202 { "accepted": true }`. O back grava com `ON CONFLICT ("eventId") DO NOTHING`.
-- `userId` vem do cookie `gp_distinct_id`. Sem o cookie, ou com um valor que não é uuid, o evento é gravado com `userId` nulo.
+- `userId` vem do cookie `gp_distinct_id`. Sem o cookie, ou com um valor que não é uuid, o back responde `400` e não grava o evento.
 - `institutionSlug` e `groupSlug` vêm dos cookies `gp_invite_institution` e `gp_invite_group`. O par só vale se existir em `invite_link`. Senão, os dois ficam nulos. O corpo nunca traz instituição nem grupo.
 - O limite de taxa conta por IP e por `sessionId`. O padrão é 120 eventos por minuto por IP e 60 por sessão. Acima disso, a resposta é 429. As variáveis estão no [README](../../README.md#eventos-do-jogo).
 - O back ainda não confere o consentimento de analytics. O gate de consentimento entra com o aviso de privacidade, e até lá todo evento válido é gravado.

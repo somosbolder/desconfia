@@ -8,7 +8,8 @@
 - A rota exige o token de acesso de uma conta de instituição com onboarding concluído. A instituição sai do token, nunca da query. Sem token, `401`. Conta que não é de instituição ou sem `institutionSlug`, `403`.
 - Todo número de pessoas conta jogadores únicos, pelo `userId`. Tentativas e eventos nunca entram no lugar de pessoas.
 - Taxas são frações de 0 a 1. Quando o denominador é zero, a taxa é `null`.
-- Grupo ou escopo com menos de 10 jogadores vem com `insufficient: true`. Os números continuam na resposta, e o front decide o que mostrar.
+- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges` e `funnel` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
+- Num escopo com 10 jogadores ou mais, uma fase ou um desafio com menos de 10 jogadores que começaram vem com `insufficient: true`. A linha mantém `started` e leva `null` em todos os outros números.
 - O código fica em `back/src/modules/dashboard`. O SQL está em `dashboard-metrics.sql.ts`.
 
 ## Filtros
@@ -23,7 +24,7 @@ Todos opcionais. Filtro com formato inválido ou desconhecido responde `400`.
 | `phase` | `level_id`, como `level_01` | Todas as fases |
 
 - Os dias vão de meia-noite a meia-noite no horário de Brasília. Um evento às 23h de 31/10 em Brasília, que é 02h de 01/11 em UTC, fica fora de um filtro que começa em 01/11.
-- O período usa `timestamp`, a hora do cliente quando o evento disparou.
+- O período usa `timestamp`, a hora do cliente quando o evento disparou. A ingestão só aceita um `timestamp` entre 7 dias atrás e 5 minutos à frente do relógio do servidor, então o cliente não consegue jogar um evento para fora da janela em que ele de fato chegou. A hora do cliente fica no período porque um evento que esperou na fila do front, sem rede, pertence ao dia em que a pessoa jogou, não ao dia em que chegou.
 - `from` depois de `to`, ou uma data que não existe, como `2026-02-30`, responde `400`.
 
 ## Escopo
@@ -34,7 +35,7 @@ O escopo são os eventos da instituição no período, no grupo e na fase pedido
 |---|---|
 | `sample.players` e `summary.uniquePlayers` | `userId` distintos no escopo. Todo evento tem `userId`, porque a ingestão recusa evento sem o cookie do jogador |
 | `sample.sessions` e `summary.sessions` | `sessionId` distintos no escopo |
-| `lastEventAt` | Maior `timestamp` do escopo, ou `null` |
+| `lastEventAt` | Maior `createdAt` do escopo, a hora em que o back recebeu o último evento, ou `null`. É a data da última atualização que a #274 pede |
 | `groups` | Grupos com eventos no período e na fase, com os jogadores de cada um. Ignora o filtro de grupo, para a lista não encolher ao grupo escolhido |
 
 ## Desafios e fases
@@ -108,6 +109,8 @@ Ordem fixa: início da fase, os quatro desafios e a conclusão da fase. A fase �
 2. **Replay.** Um jogador que joga a fase de novo soma as tentativas das duas partidas, e pode aparecer com retry sem ter errado.
    - Manter a soma, que é o que o épico chama de tentativas.
    - Contar só a partida mais recente de cada jogador.
-3. **Fonte do tempo.** O épico pede não usar só a hora do cliente. O período e as durações usam a hora do cliente.
-   - Manter, porque a ingestão grava `createdAt` e a diferença pode ser medida depois.
-   - Filtrar o período por `createdAt`, a hora do servidor.
+
+## Decisões tomadas
+
+- **Fonte do tempo.** O épico pede não usar só a hora do cliente. A ingestão confere o `timestamp` contra o relógio do servidor, a data da última atualização vem do `createdAt` do servidor, e o período e as durações seguem com a hora do cliente, já limitada pela ingestão. Decisão de 19/11/2026.
+- **Amostra pequena.** Abaixo de 10 jogadores o back não manda os números, em vez de só marcar `insufficient`. Decisão de 19/11/2026.

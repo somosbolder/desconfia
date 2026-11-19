@@ -36,7 +36,7 @@ export class EventsService {
    */
   async ingest(
     body: GameEventBody,
-    cookies: PlayerCookies & { userId: string },
+    cookies: Pick<PlayerCookies, "invite"> & { userId: string },
   ): Promise<boolean> {
     const attribution = await this.resolveAttribution(cookies.invite);
     const inserted: unknown[] = await this.gameEvents.query(

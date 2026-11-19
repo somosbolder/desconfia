@@ -110,6 +110,7 @@ services:
       - EVENTS_RATE_LIMIT_PER_SESSION=${EVENTS_RATE_LIMIT_PER_SESSION:-60}
       - EVENTS_RATE_LIMIT_WINDOW_MS=${EVENTS_RATE_LIMIT_WINDOW_MS:-60000}
       - TRUST_PROXY=${TRUST_PROXY:-loopback,linklocal,uniquelocal}
+      - INVITE_COOKIE_SECRET=${INVITE_COOKIE_SECRET:-change-me-in-development-at-least-32-chars}
     healthcheck:
       test:
         [

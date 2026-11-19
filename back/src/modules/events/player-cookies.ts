@@ -1,26 +1,36 @@
 import type { Request } from "express";
+import {
+  INVITE_COOKIE,
+  type InvitePair,
+  verifyInviteCookie,
+} from "./invite-cookie";
 
-/** Anonymous player id, a uuid v4 the Next middleware writes. */
+/** Anonymous player id, a uuid v4 the Next proxy writes after consent. */
 export const DISTINCT_ID_COOKIE = "gp_distinct_id";
-/** Institution slug of the first invite link the player opened. */
-export const INVITE_INSTITUTION_COOKIE = "gp_invite_institution";
-/** Group slug of the first invite link the player opened. */
-export const INVITE_GROUP_COOKIE = "gp_invite_group";
+/**
+ * Consent of the cookie banner, `vanilla-cookieconsent`, as URL-encoded
+ * JSON with a `categories` array. Same contract as
+ * `front/src/lib/consent/categories.ts`.
+ */
+export const CONSENT_COOKIE = "cc_cookie";
+/** Consent category that allows the dashboard measurement. */
+export const MEASUREMENT_CONSENT = "measurement";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Longer than any real slug. A longer value is not looked up. */
-const MAX_SLUG_LENGTH = 128;
 
 export type PlayerCookies = {
   /** null without the cookie or with a value that is not a uuid. */
   userId: string | null;
-  /** The raw invite pair, still to be checked against `invite_link`. */
-  invite: { institutionSlug: string; groupSlug: string } | null;
+  /** The signed invite pair, still to be checked against `invite_link`. */
+  invite: InvitePair | null;
+  /** True when the player accepted the dashboard measurement. */
+  measurementConsent: boolean;
 };
 
 /**
  * Reads the cookies the back needs from the Cookie header. The back has no
- * cookie-parser, and these three values are all it reads.
+ * cookie-parser, and these three values are all it reads. `parseCookieHeader`
+ * already decodes each value once.
  */
 export function parseCookieHeader(
   header: string | undefined,
@@ -45,21 +55,30 @@ export function parseCookieHeader(
   return cookies;
 }
 
-export function readPlayerCookies(request: Request): PlayerCookies {
+function hasMeasurementConsent(raw: string | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const { categories } = JSON.parse(raw) as { categories?: unknown };
+    return (
+      Array.isArray(categories) && categories.includes(MEASUREMENT_CONSENT)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function readPlayerCookies(
+  request: Request,
+  inviteSecret: string,
+): PlayerCookies {
   const cookies = parseCookieHeader(request.headers.cookie);
 
   const distinctId = cookies.get(DISTINCT_ID_COOKIE);
   const userId = distinctId && UUID.test(distinctId) ? distinctId : null;
 
-  const institutionSlug = cookies.get(INVITE_INSTITUTION_COOKIE);
-  const groupSlug = cookies.get(INVITE_GROUP_COOKIE);
-  const invite =
-    institutionSlug &&
-    groupSlug &&
-    institutionSlug.length <= MAX_SLUG_LENGTH &&
-    groupSlug.length <= MAX_SLUG_LENGTH
-      ? { institutionSlug, groupSlug }
-      : null;
-
-  return { userId, invite };
+  return {
+    userId,
+    invite: verifyInviteCookie(cookies.get(INVITE_COOKIE), inviteSecret),
+    measurementConsent: hasMeasurementConsent(cookies.get(CONSENT_COOKIE)),
+  };
 }

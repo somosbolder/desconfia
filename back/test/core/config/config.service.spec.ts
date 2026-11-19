@@ -3,11 +3,24 @@ import {
   configSchema,
 } from "../../../src/core/config/config.service";
 
+const INVITE_SECRET = "invite-cookie-secret-with-32-chars!";
+
 describe("configSchema", () => {
+  it("rejects an INVITE_COOKIE_SECRET shorter than 32 characters", () => {
+    expect(() =>
+      configSchema.parse({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+        JWT_SECRET: "secret",
+        INVITE_COOKIE_SECRET: "short",
+      }),
+    ).toThrow();
+  });
+
   it("applies development defaults", () => {
     const config = configSchema.parse({
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
       JWT_SECRET: "secret",
+      INVITE_COOKIE_SECRET: INVITE_SECRET,
     });
 
     expect(config.BACKEND_PORT).toBe(3001);
@@ -43,6 +56,7 @@ describe("configSchema", () => {
     const config = configSchema.parse({
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
       JWT_SECRET: "secret",
+      INVITE_COOKIE_SECRET: INVITE_SECRET,
       SMTP_HOST: "",
       SMTP_USER: "",
       SMTP_PASSWORD: "",
@@ -69,6 +83,7 @@ describe("configSchema", () => {
     const config = configSchema.parse({
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
       JWT_SECRET: "secret",
+      INVITE_COOKIE_SECRET: INVITE_SECRET,
     });
 
     expect(config.EVENTS_RATE_LIMIT_PER_IP).toBe(120);

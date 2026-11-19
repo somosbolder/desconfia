@@ -56,6 +56,9 @@ export const configSchema = z
     // limit becomes one global bucket. The default trusts the private and
     // loopback hops of the compose networks. A number counts hops instead.
     TRUST_PROXY: z.string().min(1).default("loopback,linklocal,uniquelocal"),
+    // Key of the HMAC that signs the gp_invite cookie. Without it a player
+    // could forge the cookie and send events to another institution.
+    INVITE_COOKIE_SECRET: z.string().min(32),
     // Rate limit of POST /events, per client IP and per game session, in
     // requests per window.
     EVENTS_RATE_LIMIT_PER_IP: z.coerce.number().int().positive().default(120),
@@ -108,6 +111,7 @@ export class ConfigService {
       EMAIL_VERIFICATION_EXPIRATION_MINUTES:
         process.env.EMAIL_VERIFICATION_EXPIRATION_MINUTES,
       TRUST_PROXY: process.env.TRUST_PROXY,
+      INVITE_COOKIE_SECRET: process.env.INVITE_COOKIE_SECRET,
       EVENTS_RATE_LIMIT_PER_IP: process.env.EVENTS_RATE_LIMIT_PER_IP,
       EVENTS_RATE_LIMIT_PER_SESSION: process.env.EVENTS_RATE_LIMIT_PER_SESSION,
       EVENTS_RATE_LIMIT_WINDOW_MS: process.env.EVENTS_RATE_LIMIT_WINDOW_MS,
@@ -166,6 +170,9 @@ export class ConfigService {
   get trustProxy(): number | string {
     const value = this.config.TRUST_PROXY;
     return /^\d+$/.test(value) ? Number(value) : value;
+  }
+  get inviteCookieSecret() {
+    return this.config.INVITE_COOKIE_SECRET;
   }
   get eventsRateLimit() {
     return {

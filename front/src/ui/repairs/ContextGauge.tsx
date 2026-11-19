@@ -7,10 +7,16 @@ import type { ReactNode } from "react";
 import { type ContextPuzzleContent, fillGauge } from "@/shared/repairs/context";
 
 import { piecesIn } from "./blocks/board";
-import { DropZone } from "./blocks/dnd";
-import { PieceChip } from "./blocks/PieceCard";
+import { DraggablePiece, DropZone } from "./blocks/dnd";
 import type { Board, BoardPiece } from "./blocks/useBlockBoard";
-import { labelXs, REPAIR_ANIMATIONS, REPAIR_RADIUS, rc } from "./repairTokens";
+import {
+  cursorOutline,
+  labelXs,
+  REPAIR_ANIMATIONS,
+  REPAIR_FONTS,
+  REPAIR_RADIUS,
+  rc,
+} from "./repairTokens";
 
 /** The target that holds every piece of the floor 1 puzzle. */
 export const TRAY = "tray";
@@ -22,7 +28,7 @@ export const POUR_SETTLE_MS = 450;
  * Width of one unit. The bars under the pieces and the gauge share it, so
  * the player can compare them by eye.
  */
-const UNIT = "14px";
+const UNIT = "18px";
 
 const GAUGE_HEIGHT = 28;
 
@@ -88,10 +94,7 @@ export function ContextGauge({
   });
 
   return (
-    <Box sx={{ display: "grid", gap: 1.25, overflow: "hidden" }}>
-      <Box component="p" sx={{ ...labelXs, m: 0 }}>
-        {puzzle.trayLabel}
-      </Box>
+    <Box sx={{ display: "grid", gap: 1, overflow: "hidden" }}>
       <DropZone
         id="area"
         label={puzzle.trayLabel}
@@ -102,122 +105,192 @@ export function ContextGauge({
           flexWrap: "wrap",
           alignItems: "flex-start",
           gap: 0.75,
-          minHeight: 52,
-          p: 1,
+          minHeight: 48,
+          p: 0.75,
           border: `1px dashed ${rc("border")}`,
         }}
       >
+        {placed.length === 0 && (
+          <Box
+            component="p"
+            sx={{ ...labelXs, m: 0, alignSelf: "center", px: 0.5 }}
+          >
+            {puzzle.trayLabel}
+          </Box>
+        )}
         {placed.map((id) => {
           const piece = board.pieces.get(id);
           if (!piece) return null;
           return (
-            <Box key={id} sx={{ maxWidth: 300 }}>
-              <PieceChip
-                piece={piece}
-                aid={renderAid(piece)}
-                aidPlacement="below"
-                draggable={!locked}
-                look={{
-                  cursor: board.cursor === `placed:${id}`,
-                  wrong: wrong.has(id),
-                }}
-                onClick={() => board.click(`placed:${id}`)}
-              />
-            </Box>
+            <TrayChip
+              key={id}
+              piece={piece}
+              aid={renderAid(piece)}
+              draggable={!locked}
+              cursor={board.cursor === `placed:${id}`}
+              wrong={wrong.has(id)}
+              onClick={() => board.click(`placed:${id}`)}
+            />
           );
         })}
       </DropZone>
 
-      <Box component="p" sx={{ ...labelXs, m: 0 }}>
-        {puzzle.gaugeLabel}
-      </Box>
-      <Box
-        data-testid="context-gauge"
-        data-fill={poured ? fill : "empty"}
-        data-total={poured ? total : 0}
-        sx={{
-          position: "relative",
-          width: `calc(${UNIT} * ${puzzle.capacity})`,
-          height: GAUGE_HEIGHT,
-          borderRadius: REPAIR_RADIUS.md,
-          border: `1px solid ${rc("primary", 0.6)}`,
-          bgcolor: rc("background", 0.7),
-          backgroundImage: ticks(rc("border")),
-          transition: "box-shadow 300ms",
-          ...(poured &&
-            fill === "exact" &&
-            !animated && {
-              borderColor: rc("success"),
-              boxShadow: `0 0 18px -4px ${rc("success")}`,
-            }),
-        }}
-      >
-        {poured &&
-          segments.map((segment) => (
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+        <Box
+          component="p"
+          sx={{ ...labelXs, m: 0, flexShrink: 0, fontSize: "0.625rem" }}
+        >
+          {puzzle.gaugeLabel}
+        </Box>
+        <Box
+          data-testid="context-gauge"
+          data-fill={poured ? fill : "empty"}
+          data-total={poured ? total : 0}
+          sx={{
+            position: "relative",
+            width: `calc(${UNIT} * ${puzzle.capacity})`,
+            height: GAUGE_HEIGHT,
+            borderRadius: REPAIR_RADIUS.md,
+            border: `1px solid ${rc("primary", 0.6)}`,
+            bgcolor: rc("background", 0.7),
+            backgroundImage: ticks(rc("border")),
+            transition: "box-shadow 300ms",
+            ...(poured &&
+              fill === "exact" &&
+              !animated && {
+                borderColor: rc("success"),
+                boxShadow: `0 0 18px -4px ${rc("success")}`,
+              }),
+          }}
+        >
+          {poured &&
+            segments.map((segment) => (
+              <Box
+                key={segment.id}
+                aria-hidden
+                sx={{
+                  position: "absolute",
+                  top: 2,
+                  bottom: 2,
+                  left: `calc(${UNIT} * ${segment.start})`,
+                  width: `calc(${UNIT} * ${segment.size})`,
+                  borderRight: `2px solid ${rc("background")}`,
+                  bgcolor:
+                    fill === "exact" && !animated
+                      ? rc("success", 0.8)
+                      : rc("primary", 0.8),
+                  transformOrigin: "left",
+                  ...(animated && {
+                    animation: `${pour} ${POUR_STEP_MS}ms ease-out ${segment.delay} both`,
+                  }),
+                  "@media (prefers-reduced-motion: reduce)": {
+                    animation: "none",
+                  },
+                }}
+              />
+            ))}
+          {poured && fill === "under" && (
             <Box
-              key={segment.id}
               aria-hidden
+              data-testid="context-gap"
               sx={{
                 position: "absolute",
                 top: 2,
                 bottom: 2,
-                left: `calc(${UNIT} * ${segment.start})`,
-                width: `calc(${UNIT} * ${segment.size})`,
-                borderRight: `2px solid ${rc("background")}`,
-                bgcolor:
-                  fill === "exact" && !animated
-                    ? rc("success", 0.8)
-                    : rc("primary", 0.8),
-                transformOrigin: "left",
-                ...(animated && {
-                  animation: `${pour} ${POUR_STEP_MS}ms ease-out ${segment.delay} both`,
-                }),
+                left: `calc(${UNIT} * ${total})`,
+                right: 2,
+                border: `1px dashed ${rc("warning")}`,
+                bgcolor: rc("warning", 0.15),
+                animation: animated
+                  ? `${appear} 200ms ease-out ${afterBars} both`
+                  : REPAIR_ANIMATIONS.pulse,
                 "@media (prefers-reduced-motion: reduce)": {
                   animation: "none",
                 },
               }}
             />
-          ))}
-        {poured && fill === "under" && (
-          <Box
-            aria-hidden
-            data-testid="context-gap"
-            sx={{
-              position: "absolute",
-              top: 2,
-              bottom: 2,
-              left: `calc(${UNIT} * ${total})`,
-              right: 2,
-              border: `1px dashed ${rc("warning")}`,
-              bgcolor: rc("warning", 0.15),
-              animation: animated
-                ? `${appear} 200ms ease-out ${afterBars} both`
-                : REPAIR_ANIMATIONS.pulse,
-              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-            }}
-          />
-        )}
-        {poured && fill === "over" && (
-          <Box
-            aria-hidden
-            data-testid="context-overflow"
-            sx={{
-              position: "absolute",
-              top: -4,
-              bottom: -4,
-              left: `calc(${UNIT} * ${puzzle.capacity})`,
-              width: `calc(${UNIT} * ${total - puzzle.capacity})`,
-              borderRadius: `0 ${REPAIR_RADIUS.md} ${REPAIR_RADIUS.md} 0`,
-              bgcolor: rc("destructive", 0.35),
-              backgroundImage: `repeating-linear-gradient(45deg, ${rc("destructive", 0.7)} 0 6px, transparent 6px 12px)`,
-              animation: animated
-                ? `${appear} 200ms ease-out ${afterBars} both`
-                : "none",
-              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-            }}
-          />
-        )}
+          )}
+          {poured && fill === "over" && (
+            <Box
+              aria-hidden
+              data-testid="context-overflow"
+              sx={{
+                position: "absolute",
+                top: -4,
+                bottom: -4,
+                left: `calc(${UNIT} * ${puzzle.capacity})`,
+                width: `calc(${UNIT} * ${total - puzzle.capacity})`,
+                borderRadius: `0 ${REPAIR_RADIUS.md} ${REPAIR_RADIUS.md} 0`,
+                bgcolor: rc("destructive", 0.35),
+                backgroundImage: `repeating-linear-gradient(45deg, ${rc("destructive", 0.7)} 0 6px, transparent 6px 12px)`,
+                animation: animated
+                  ? `${appear} 200ms ease-out ${afterBars} both`
+                  : "none",
+                "@media (prefers-reduced-motion: reduce)": {
+                  animation: "none",
+                },
+              }}
+            />
+          )}
+        </Box>
       </Box>
     </Box>
+  );
+}
+
+/**
+ * A piece in the tray: its name and its bar. Its text stays readable in
+ * the slot, so the tray holds several pieces on one line.
+ */
+function TrayChip({
+  piece,
+  aid,
+  draggable,
+  cursor,
+  wrong,
+  onClick,
+}: {
+  piece: BoardPiece;
+  aid: ReactNode;
+  draggable: boolean;
+  cursor: boolean;
+  wrong: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <DraggablePiece
+      pieceId={piece.id}
+      label={piece.label ? `${piece.label}: ${piece.text}` : piece.text}
+      draggable={draggable}
+      clickable={draggable}
+      onClick={onClick}
+      testId={`placed-${piece.id}`}
+      sx={{
+        display: "grid",
+        gap: 0.5,
+        px: 1,
+        py: 0.5,
+        border: `1px solid ${wrong ? rc("destructive") : rc("border")}`,
+        bgcolor: wrong ? rc("destructive", 0.12) : rc("card"),
+        ...(cursor && cursorOutline(2)),
+      }}
+    >
+      <Box
+        component="span"
+        title={piece.text}
+        sx={{
+          maxWidth: 220,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          fontFamily: REPAIR_FONTS.mono,
+          fontSize: "0.6875rem",
+          color: rc("foreground"),
+        }}
+      >
+        {piece.label ?? piece.text}
+      </Box>
+      {aid}
+    </DraggablePiece>
   );
 }

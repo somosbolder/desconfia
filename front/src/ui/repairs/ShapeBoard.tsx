@@ -28,7 +28,7 @@ import { HOVER, SHAPE_GLYPH, shapeBody, shapePart } from "./shapes";
 export const FIT_STEP_MS = 450;
 export const FIT_SETTLE_MS = 450;
 
-const SHAPE_PX = 104;
+const SHAPE_PX = 84;
 
 const slideIn = Object.fromEntries(
   (Object.keys(HOVER) as ShapeKind[]).map((shape) => [
@@ -129,9 +129,9 @@ export function ShapeBoard({
               data-piece={id ?? ""}
               sx={{
                 display: "grid",
-                justifyItems: "center",
-                alignContent: "start",
-                gap: 0.75,
+                gridTemplateColumns: `${SHAPE_PX}px minmax(0, 1fr)`,
+                alignItems: "center",
+                gap: 1,
                 p: 0.75,
                 borderRadius: REPAIR_RADIUS.md,
                 transition: "all 150ms",
@@ -204,18 +204,7 @@ export function ShapeBoard({
                   />
                 )}
               </Box>
-              <Box
-                component="p"
-                sx={{
-                  ...labelXs,
-                  m: 0,
-                  textAlign: "center",
-                  fontSize: "0.625rem",
-                }}
-              >
-                {SHAPE_GLYPH[target.shape]} {target.expression}
-              </Box>
-              <Box sx={{ width: "100%" }}>
+              <Box sx={{ minWidth: 0 }}>
                 {piece ? (
                   <PieceChip
                     piece={piece}
@@ -238,9 +227,18 @@ export function ShapeBoard({
                       border: `1px dashed ${rc("border")}`,
                       color: rc("mutedForeground"),
                       fontSize: "0.75rem",
-                      textAlign: "center",
                     }}
                   >
+                    <Box
+                      component="span"
+                      sx={{
+                        ...labelXs,
+                        display: "block",
+                        fontSize: "0.625rem",
+                      }}
+                    >
+                      {SHAPE_GLYPH[target.shape]} {target.expression}
+                    </Box>
                     {dropHint}
                   </Box>
                 )}

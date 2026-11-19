@@ -98,6 +98,7 @@ O jogo grava cada evento no back com `POST /api/v1/events`, sem login. O contrat
 
 | Variável | Padrão | Para quê |
 |---|---|---|
+| `INVITE_COOKIE_SECRET` | nenhum, obrigatória | Chave do HMAC do cookie `gp_invite`, com 32 caracteres ou mais. Gere uma por ambiente com `openssl rand -base64 48` |
 | `EVENTS_RATE_LIMIT_PER_IP` | `120` | Eventos por IP em cada janela. Acima disso, o back responde 429 |
 | `EVENTS_RATE_LIMIT_PER_SESSION` | `60` | Eventos por `sessionId` em cada janela |
 | `EVENTS_RATE_LIMIT_WINDOW_MS` | `60000` | Tamanho da janela, em milissegundos |

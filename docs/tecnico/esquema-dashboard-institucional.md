@@ -234,9 +234,10 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 - O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision` e `rating` são ids no formato `^[a-z0-9_-]{1,64}$`.
 - O evento novo e o repetido respondem `202 { "accepted": true }`. O back grava com `ON CONFLICT ("eventId") DO NOTHING`.
 - `userId` vem do cookie `gp_distinct_id`. Sem o cookie, ou com um valor que não é uuid, o back responde `400` e não grava o evento.
-- `institutionSlug` e `groupSlug` vêm dos cookies `gp_invite_institution` e `gp_invite_group`. O par só vale se existir em `invite_link`. Senão, os dois ficam nulos. O corpo nunca traz instituição nem grupo.
+- `institutionSlug` e `groupSlug` vêm do cookie `gp_invite`, que o back grava quando o jogador abre um link de convite, na [#272](https://github.com/bolder42/desconfia/issues/272). O valor leva o par e um HMAC-SHA256 dele, com a chave `INVITE_COOKIE_SECRET`, no formato `v1.<par em base64url>.<assinatura>`. O código fica em `back/src/modules/events/invite-cookie.ts`. Um cookie sem assinatura válida conta como ausente, então ninguém manda evento para o painel de outra instituição adivinhando os slugs. O par também só vale se existir em `invite_link`. Senão, os dois ficam nulos. O corpo nunca traz instituição nem grupo.
+- O `timestamp` do cliente só é aceito entre 7 dias atrás e 5 minutos à frente do relógio do servidor. Fora disso, `400 timestamp_out_of_range`. Sete dias é o tempo que a fila do front guarda um evento.
 - O limite de taxa conta por IP e por `sessionId`. O padrão é 120 eventos por minuto por IP e 60 por sessão. Acima disso, a resposta é 429. As variáveis estão no [README](../../README.md#eventos-do-jogo).
-- O back ainda não confere o consentimento de analytics. O gate de consentimento entra com o aviso de privacidade, e até lá todo evento válido é gravado.
+- Sem o aceite da categoria `measurement` no cookie `cc_cookie` do banner, o back responde `202 { "accepted": false }` e não grava. O front já segura esses eventos. Isso pega uma aba antiga ou um script.
 
 ## Divergências com a spike #235
 

@@ -1,0 +1,43 @@
+{
+  "blocks": [
+    {
+      "id": "andar1_b",
+      "x": 250,
+      "y": 896,
+      "title": "Prioridades de religamento",
+      "date": "03/2019",
+      "theme": "Serviços essenciais",
+      "weight": 1,
+      "snippets": [
+        "1º Centro comercial Norte",
+        "2º Hospital Central",
+        "3º Estação de água"
+      ],
+      "source": "Plano de religamento, edição de 2019"
+    },
+    {
+      "id": "andar1_c",
+      "x": 620,
+      "y": 896,
+      "title": "Campanha de clientes",
+      "date": "17/11, 22h05",
+      "theme": "Marketing",
+      "weight": 1
+    },
+    {
+      "id": "andar1_a",
+      "x": 720,
+      "y": 896,
+      "title": "Prioridades de religamento",
+      "date": "17/11, 21h40",
+      "theme": "Serviços essenciais",
+      "weight": 1,
+      "snippets": [
+        "Hospital Central",
+        "Estação de tratamento de água",
+        "Abrigo da Defesa Civil",
+        "Shopping Norte"
+      ]
+    }
+  ]
+}

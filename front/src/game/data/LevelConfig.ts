@@ -42,6 +42,8 @@ export interface LevelDefinition {
     floorPuzzles?: string[];
     /** Conversation with the AI that the level's computer opens. */
     aiChat?: AiChatPaths;
+    /** Context blocks and their lines, in the format of ContextBlockContent.ts. */
+    contextBlocks?: string;
   };
 }
 
@@ -150,7 +152,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   },
   // A copy of level_01 on the archive2 tilemap, the same map with the red
   // tileset. Its content starts as a copy of level_01's, and its missions
-  // have their own ids. No transition in the office leads to it yet.
+  // have their own ids. Floor 1 adds the context blocks Marli carries in
+  // her backpack. No transition in the office leads to it yet.
   level_02: {
     id: "level_02",
     levelNumber: 2,
@@ -183,6 +186,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         "data/levels/level_02/floors/floor_03.json",
         "data/levels/level_02/floors/floor_04.json",
       ],
+      contextBlocks: "data/levels/level_02/context_blocks.json",
     },
   },
 };

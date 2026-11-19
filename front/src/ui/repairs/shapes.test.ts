@@ -1,4 +1,4 @@
-import { shapeBody, shapePart } from "./shapes";
+import { partBox, shapeBody, shapePart } from "./shapes";
 
 describe("shape geometry", () => {
   it("cuts the top right corner of the square", () => {
@@ -24,5 +24,28 @@ describe("shape geometry", () => {
   it("grows a fragment with its cut, so a larger one runs over the shape", () => {
     expect(shapePart("square", 0.4)).toBe("M 57.2 14 H 86 V 42.8 H 57.2 Z");
     expect(shapePart("square", 0.5)).not.toBe(shapePart("square", 0.4));
+  });
+
+  it("boxes each fragment where it sits in its shape", () => {
+    expect(partBox("square", 0.5)).toEqual({
+      x: 50,
+      y: 14,
+      width: 36,
+      height: 36,
+    });
+    expect(partBox("triangle", 0.5)).toEqual({
+      x: 30,
+      y: 10,
+      width: 40,
+      height: 38,
+    });
+    // A quarter turn spans from the center to twelve and three o'clock.
+    const quarter = partBox("circle", 0.25);
+    expect(quarter.x).toBeCloseTo(50);
+    expect(quarter.y).toBeCloseTo(14);
+    expect(quarter.width).toBeCloseTo(36);
+    expect(quarter.height).toBeCloseTo(36);
+    // Past half a turn, the wedge reaches six o'clock.
+    expect(partBox("circle", 0.6).height).toBeCloseTo(72);
   });
 });

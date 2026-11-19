@@ -73,9 +73,21 @@ function renderAmbiguity(inserted: BackpackBlock[]) {
 }
 
 const shape = (kind: string) => screen.getByTestId(`shape-${kind}`);
+const spot = (kind: string) => screen.getByTestId(`spot-${kind}`);
 const button = () => screen.getByRole("button", { name: /CONFIRMA|CONCLUIR/ });
-const place = (id: string) =>
+const fragmentIn = (kind: string) =>
+  shape(kind).querySelector("[data-fragment]");
+
+/** Picks a piece in its slot, then clicks the spot. */
+function put(id: string, kind: string) {
   fireEvent.click(screen.getByTestId(`piece-${id}`));
+  const target = spot(kind);
+  const into =
+    within(target).queryByText(puzzle?.dropHint ?? "") ??
+    target.querySelector('[data-testid^="placed-"]');
+  if (!into) throw new Error(`no place to click in spot-${kind}`);
+  fireEvent.click(into);
+}
 
 describe("AmbiguityRepair", () => {
   beforeEach(() => {
@@ -107,37 +119,92 @@ describe("AmbiguityRepair", () => {
     expect(glyph).toHaveAttribute("data-cut", "0.36");
   });
 
-  it("lands a piece on its own shape, and gives back the one it replaces", () => {
+  it("gives each piece a color of its own", () => {
     renderAmbiguity([A, B]);
 
-    place("andar2_a.unidades");
-    expect(shape("square")).toHaveAttribute("data-piece", "andar2_a.unidades");
+    const colors = [...A.snippets, ...B.snippets].map((snippet) =>
+      screen
+        .getByTestId(`piece-${snippet.id}`)
+        .querySelector("[data-color]")
+        ?.getAttribute("data-color"),
+    );
+    expect(colors).toHaveLength(6);
+    expect(new Set(colors).size).toBe(6);
+  });
 
-    place("andar2_b.unidades");
-    expect(shape("square")).toHaveAttribute("data-piece", "andar2_b.unidades");
+  it("paints a closed shape in its piece's color, and leaves the others white", () => {
+    renderAmbiguity([A, B]);
+    put("andar2_a.unidades", "square");
+    put("andar2_b.alertas", "triangle");
+    put("andar2_a.entrega", "circle");
+    const colorOfPiece = (id: string) =>
+      screen
+        .getByTestId(`placed-${id}`)
+        .querySelector("[data-color]")
+        ?.getAttribute("data-color");
+    expect(shape("square")).toHaveAttribute("data-color", "");
+
+    fireEvent.click(button());
+    act(() => jest.advanceTimersByTime(10_000));
+
+    expect(shape("square")).toHaveAttribute(
+      "data-color",
+      colorOfPiece("andar2_a.unidades"),
+    );
+    expect(shape("circle")).toHaveAttribute(
+      "data-color",
+      colorOfPiece("andar2_a.entrega"),
+    );
+    expect(shape("triangle")).toHaveAttribute("data-color", "");
+  });
+
+  it("holds a clicked piece until the player picks a spot", () => {
+    renderAmbiguity([A, B]);
+
+    fireEvent.click(screen.getByTestId("piece-andar2_a.unidades"));
+    for (const kind of ["square", "triangle", "circle"]) {
+      expect(spot(kind)).toHaveAttribute("data-piece", "");
+    }
+
+    fireEvent.click(within(spot("circle")).getByText(puzzle?.dropHint ?? ""));
+    expect(spot("circle")).toHaveAttribute("data-piece", "andar2_a.unidades");
+    expect(spot("square")).toHaveAttribute("data-piece", "");
+  });
+
+  it("keeps the fragments out of the shapes until CONFIRMA", () => {
+    renderAmbiguity([A, B]);
+    put("andar2_a.unidades", "square");
+
+    expect(shape("square")).toHaveAttribute("data-fit", "open");
+    expect(fragmentIn("square")).toBeNull();
+  });
+
+  it("gives back the piece a spot held", () => {
+    renderAmbiguity([A, B]);
+
+    put("andar2_a.unidades", "square");
+    put("andar2_b.unidades", "square");
+    expect(spot("square")).toHaveAttribute("data-piece", "andar2_b.unidades");
     expect(screen.getByTestId("piece-andar2_a.unidades")).toHaveAccessibleName(
       `UNIDADES CRÍTICAS: ${A.snippets[0]?.text}`,
     );
   });
 
-  it("waits for the three shapes before CONFIRMA", () => {
+  it("waits for the three spots before CONFIRMA", () => {
     renderAmbiguity([A, B]);
-    place("andar2_a.unidades");
-    place("andar2_a.alertas");
+    put("andar2_a.unidades", "square");
+    put("andar2_a.alertas", "triangle");
     expect(button()).toBeDisabled();
 
-    place("andar2_a.entrega");
+    put("andar2_a.entrega", "circle");
     expect(button()).toBeEnabled();
   });
 
   it("closes every shape with the exact wording, and solves", () => {
     const { onAttempt, onSolved } = renderAmbiguity([A, B]);
-    // ENTER down the first column, the pieces of A.
-    fireEvent.keyDown(window, { key: "Enter" });
-    fireEvent.keyDown(window, { key: "s" });
-    fireEvent.keyDown(window, { key: "Enter" });
-    fireEvent.keyDown(window, { key: "s" });
-    fireEvent.keyDown(window, { key: "Enter" });
+    put("andar2_a.unidades", "square");
+    put("andar2_a.alertas", "triangle");
+    put("andar2_a.entrega", "circle");
 
     fireEvent.click(button());
     expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
@@ -145,6 +212,7 @@ describe("AmbiguityRepair", () => {
 
     for (const kind of ["square", "triangle", "circle"]) {
       expect(shape(kind)).toHaveAttribute("data-fit", "exact");
+      expect(fragmentIn(kind)).toHaveAttribute("data-fragment", kind);
     }
     expect(screen.getByTestId("verdict")).toHaveTextContent(
       `${puzzle?.success.title}.`,
@@ -155,9 +223,9 @@ describe("AmbiguityRepair", () => {
 
   it("leaves a vague wording's shape open, and Sof-IA says why", () => {
     const { onAttempt } = renderAmbiguity([A, B]);
-    place("andar2_a.unidades");
-    place("andar2_b.alertas");
-    place("andar2_a.entrega");
+    put("andar2_a.unidades", "square");
+    put("andar2_b.alertas", "triangle");
+    put("andar2_a.entrega", "circle");
 
     fireEvent.click(button());
     act(() => jest.advanceTimersByTime(10_000));
@@ -172,17 +240,45 @@ describe("AmbiguityRepair", () => {
     );
   });
 
-  it("takes a piece off its shape with ENTER on the shape", () => {
-    renderAmbiguity([A, B]);
-    place("andar2_a.unidades");
+  it("refuses a fragment on another expression's shape", () => {
+    const { onAttempt } = renderAmbiguity([A, B]);
+    put("andar2_a.unidades", "triangle");
+    put("andar2_a.alertas", "square");
+    put("andar2_a.entrega", "circle");
 
-    // From the slots, down to the shapes' row.
-    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "s" });
+    fireEvent.click(button());
+    act(() => jest.advanceTimersByTime(10_000));
+
+    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(shape("triangle")).toHaveAttribute("data-fit", "other");
+    expect(fragmentIn("triangle")).toHaveAttribute("data-fragment", "square");
+    expect(shape("square")).toHaveAttribute("data-fit", "other");
+    expect(shape("circle")).toHaveAttribute("data-fit", "exact");
+    expect(screen.getByTestId("verdict")).toHaveTextContent(
+      `UNIDADES CRÍTICAS: ${puzzle?.misplaced}`,
+    );
+  });
+
+  it("walks the spots with the keyboard while a piece is held", () => {
+    renderAmbiguity([A, B]);
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    fireEvent.keyDown(window, { key: "d" });
     fireEvent.keyDown(window, { key: "Enter" });
 
-    expect(shape("square")).toHaveAttribute("data-piece", "");
+    expect(spot("triangle")).toHaveAttribute("data-piece", "andar2_a.unidades");
+  });
+
+  it("takes a piece off its spot with ENTER on the spot", () => {
+    renderAmbiguity([A, B]);
+    put("andar2_a.unidades", "square");
+
+    // The click left the cursor on the spot.
+    fireEvent.keyDown(window, { key: "Enter" });
+
+    expect(spot("square")).toHaveAttribute("data-piece", "");
     expect(
-      within(shape("square")).getByText(puzzle?.dropHint ?? ""),
+      within(spot("square")).getByText(puzzle?.dropHint ?? ""),
     ).toBeInTheDocument();
   });
 });

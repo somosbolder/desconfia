@@ -53,6 +53,61 @@ function circleParts(cut: number) {
   };
 }
 
+/** A box in viewBox units. */
+export interface PartBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function boxAround(points: readonly (readonly [number, number])[]): PartBox {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+function squarePartBox(cut: number): PartBox {
+  const { x0, y0, side } = SQUARE;
+  const g = cut * side;
+  return { x: x0 + side - g, y: y0, width: g, height: g };
+}
+
+function trianglePartBox(cut: number): PartBox {
+  const { apexX, apexY, baseY, halfBase } = TRIANGLE;
+  const half = halfBase * cut;
+  return {
+    x: apexX - half,
+    y: apexY,
+    width: 2 * half,
+    height: cut * (baseY - apexY),
+  };
+}
+
+function circlePartBox(cut: number): PartBox {
+  const { cx, cy, r } = CIRCLE;
+  const at = (turn: number) => {
+    const angle = turn * 2 * Math.PI - Math.PI / 2;
+    return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)] as const;
+  };
+  // The wedge reaches three, six and nine o'clock once it passes them.
+  const passed = [0.25, 0.5, 0.75].filter((turn) => turn < cut).map(at);
+  return boxAround([[cx, cy], at(0), at(cut), ...passed]);
+}
+
+const PART_BOXES: Record<ShapeKind, (cut: number) => PartBox> = {
+  square: squarePartBox,
+  triangle: trianglePartBox,
+  circle: circlePartBox,
+};
+
+/** The box around the missing part, or a fragment of that size. */
+export function partBox(shape: ShapeKind, cut: number): PartBox {
+  return PART_BOXES[shape](cut);
+}
+
 const PARTS: Record<
   ShapeKind,
   (cut: number) => { body: string; part: string }

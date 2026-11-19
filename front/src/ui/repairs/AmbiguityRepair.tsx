@@ -2,23 +2,26 @@
 
 import { fitShapes, type ShapeKind } from "@/shared/repairs/ambiguity";
 import { BlockPuzzlePanel } from "./blocks/BlockPuzzlePanel";
-import { piecesIn } from "./blocks/board";
+import { piecesIn, targetOf } from "./blocks/board";
 import { blockContent, hasPiece } from "./blocks/content";
 import type { BoardPiece } from "./blocks/useBlockBoard";
 import { useBlockBoard } from "./blocks/useBlockBoard";
 import {
+  colorOf,
   FIT_SETTLE_MS,
   FIT_STEP_MS,
   FragmentGlyph,
+  fragmentSpan,
   ShapeBoard,
 } from "./ShapeBoard";
 import type { RepairPanelProps } from "./types";
 
 /**
  * Floor 2 of Fase 2. Each vague expression of Marli's request is a shape
- * with a missing part. Each snippet carries a fragment, which lands on the
- * shape it belongs to. CONFIRMA slides the fragments into their gaps, and
- * only the exact wording closes every shape.
+ * with a missing part. Each snippet carries a fragment. The player puts a
+ * snippet on any of the spots above the request, one per shape. CONFIRMA
+ * slides each fragment into the shape under its spot, and only the exact
+ * wording closes every shape.
  */
 export function AmbiguityRepair({
   instanceId,
@@ -34,11 +37,7 @@ export function AmbiguityRepair({
     instanceId,
     blocks,
     knows: (id) => hasPiece(puzzle.pieces, id),
-    targets: {
-      ids: order,
-      capacity: 1,
-      route: (id) => puzzle.pieces[id]?.shape ?? null,
-    },
+    targets: { ids: order, capacity: 1 },
     areaCells: () => order.map((shape) => `target:${shape}` as const),
     canConfirm: (placement) =>
       order.every((shape) => piecesIn(placement, shape).length === 1),
@@ -46,7 +45,7 @@ export function AmbiguityRepair({
       const pieceOn = (shape: ShapeKind) => piecesIn(placement, shape)[0];
       const { fits, clear } = fitShapes(puzzle.shapes, (shape) => {
         const id = pieceOn(shape);
-        return id === undefined ? undefined : puzzle.pieces[id]?.cut;
+        return id === undefined ? undefined : puzzle.pieces[id];
       });
       const wrong = order
         .filter((shape) => fits[shape] !== "exact")
@@ -64,7 +63,12 @@ export function AmbiguityRepair({
   const renderAid = (piece: BoardPiece) => {
     const fragment = puzzle.pieces[piece.id];
     return fragment ? (
-      <FragmentGlyph shape={fragment.shape} cut={fragment.cut} />
+      <FragmentGlyph
+        shape={fragment.shape}
+        cut={fragment.cut}
+        color={colorOf(puzzle, piece.id)}
+        span={fragmentSpan(puzzle, fragment.shape)}
+      />
     ) : null;
   };
 
@@ -80,7 +84,12 @@ export function AmbiguityRepair({
         <ShapeBoard puzzle={puzzle} board={board} dropHint={puzzle.dropHint} />
       }
       failure={puzzle.mismatch}
-      feedbackOf={(id) => puzzle.pieces[id]?.feedback}
+      feedbackOf={(id) => {
+        const piece = puzzle.pieces[id];
+        return piece && targetOf(board.placement, id) !== piece.shape
+          ? puzzle.misplaced
+          : piece?.feedback;
+      }}
     />
   );
 }

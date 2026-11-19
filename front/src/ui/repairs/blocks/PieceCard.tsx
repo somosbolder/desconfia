@@ -134,6 +134,7 @@ export function PieceCard({
   return (
     <DraggablePiece
       pieceId={piece.id}
+      origin="slot"
       label={placed ? `${name} (${placedLabel})` : name}
       draggable={draggable && !placed}
       clickable={piece.usable}
@@ -195,6 +196,7 @@ export function PieceChip({
   return (
     <DraggablePiece
       pieceId={piece.id}
+      origin="area"
       label={piece.label ? `${piece.label}: ${piece.text}` : piece.text}
       draggable={draggable}
       clickable={draggable}

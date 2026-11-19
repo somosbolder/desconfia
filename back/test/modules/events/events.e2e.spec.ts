@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
+import { signInviteCookie } from "../../../src/modules/events/invite-cookie";
 import { createTestApp, type TestApp } from "../../test-app";
 import { DISTINCT_ID, SESSION_ID, validEvents } from "./fixtures";
 
-const INVITE_COOKIES =
-  "gp_invite_institution=empresa-a; gp_invite_group=equipe-1";
+const SECRET = process.env.INVITE_COOKIE_SECRET as string;
 
-const PLAYER_COOKIE = `gp_distinct_id=${DISTINCT_ID}`;
+function inviteCookie(institutionSlug: string, groupSlug: string): string {
+  return `gp_invite=${signInviteCookie({ institutionSlug, groupSlug }, SECRET)}`;
+}
+
+const INVITE_COOKIES = inviteCookie("empresa-a", "equipe-1");
+
+const CONSENT_COOKIE = `cc_cookie=${encodeURIComponent(
+  JSON.stringify({ categories: ["necessary", "measurement"] }),
+)}`;
+
+const PLAYER_COOKIE = `${CONSENT_COOKIE}; gp_distinct_id=${DISTINCT_ID}`;
 
 /**
  * Sends the player cookie unless `cookie` is null, plus any extra cookies.
@@ -145,7 +155,11 @@ describe("POST /api/v1/events", () => {
   describe("player id", () => {
     it("answers 400 without the cookie and stores nothing", async () => {
       const body = validEvents.clue_open();
-      const response = await send(ctx.url, body, null);
+      const response = await fetch(`${ctx.url}/api/v1/events`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: CONSENT_COOKIE },
+        body: JSON.stringify(body),
+      });
       expect(response.status).toBe(400);
       expect((await response.json()).code).toBe("missing_player");
       expect(ctx.gameEvents.rows.size).toBe(0);
@@ -157,11 +171,57 @@ describe("POST /api/v1/events", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie: "gp_distinct_id=abc",
+          cookie: `${CONSENT_COOKIE}; gp_distinct_id=abc`,
         },
         body: JSON.stringify(body),
       });
       expect(response.status).toBe(400);
+      expect(ctx.gameEvents.rows.size).toBe(0);
+    });
+  });
+
+  describe("consent", () => {
+    it("stores nothing without the measurement consent", async () => {
+      const body = validEvents.clue_open();
+      const response = await send(ctx.url, body, null);
+      // No consent cookie and no player cookie: the consent check comes first.
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ accepted: false });
+      expect(ctx.gameEvents.rows.size).toBe(0);
+    });
+
+    it("stores nothing with only the diagnostics consent", async () => {
+      const body = validEvents.clue_open();
+      const diagnostics = `cc_cookie=${encodeURIComponent(
+        JSON.stringify({ categories: ["necessary", "analytics"] }),
+      )}`;
+      const response = await fetch(`${ctx.url}/api/v1/events`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${diagnostics}; gp_distinct_id=${DISTINCT_ID}`,
+        },
+        body: JSON.stringify(body),
+      });
+      expect(await response.json()).toEqual({ accepted: false });
+      expect(ctx.gameEvents.rows.size).toBe(0);
+    });
+  });
+
+  describe("timestamp", () => {
+    it.each([
+      ["ten minutes ahead", 10 * 60 * 1000],
+      ["eight days old", -8 * 24 * 60 * 60 * 1000],
+    ])("refuses a timestamp %s", async (_, offset) => {
+      const body = {
+        ...validEvents.clue_open(),
+        timestamp: new Date(Date.now() + offset).toISOString(),
+      };
+      const response = await send(ctx.url, body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        code: "timestamp_out_of_range",
+      });
       expect(ctx.gameEvents.rows.size).toBe(0);
     });
   });
@@ -177,16 +237,19 @@ describe("POST /api/v1/events", () => {
     });
 
     it.each([
+      ["an unknown group", inviteCookie("empresa-a", "equipe-9")],
+      ["an unknown institution", inviteCookie("empresa-x", "equipe-1")],
       [
-        "an unknown group",
-        "gp_invite_institution=empresa-a; gp_invite_group=equipe-9",
+        "a pair signed with another key",
+        `gp_invite=${signInviteCookie(
+          { institutionSlug: "empresa-a", groupSlug: "equipe-1" },
+          "another-secret-with-at-least-32-chars",
+        )}`,
       ],
       [
-        "an unknown institution",
-        "gp_invite_institution=empresa-x; gp_invite_group=equipe-1",
+        "the old plain cookies",
+        "gp_invite_institution=empresa-a; gp_invite_group=equipe-1",
       ],
-      ["only the institution cookie", "gp_invite_institution=empresa-a"],
-      ["only the group cookie", "gp_invite_group=equipe-1"],
     ])("leaves both null for %s", async (_, cookie) => {
       const body = validEvents.clue_open();
       expect((await send(ctx.url, body, cookie)).status).toBe(202);

@@ -13,7 +13,8 @@ function envelope() {
     sessionId: SESSION_ID,
     schemaVersion: 1,
     contentVersion: "fase1-2026.11",
-    timestamp: "2026-11-18T13:45:00.000Z",
+    // A minute ago: the back refuses a timestamp far from its own clock.
+    timestamp: new Date(Date.now() - 60_000).toISOString(),
   };
 }
 

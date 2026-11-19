@@ -33,7 +33,8 @@ export class InteractionComponent {
   public onInteract: (() => void) | null = null;
   private onInfoCollected: ((key: string) => void) | null = null;
 
-  private handleInteract: () => void;
+  /** The handler of each action key, to unbind them on destroy. */
+  private readonly keyHandlers = new Map<string, () => void>();
   private lastInteractionTime: number = 0;
   private readonly INTERACTION_COOLDOWN: number = 250;
   private actionKeys: string[];
@@ -72,38 +73,41 @@ export class InteractionComponent {
     //   .setOrigin(0.5);
     // this.promptContainer.add([promptBg, promptText]);
 
-    // Setup Key Listener
-    this.handleInteract = () => {
-      const player = this.playerRef as unknown as IPlayerState;
-      if (player?.isInDialogue || player?.isApproaching || player?.isHeld) {
-        return;
-      }
-
-      const now = Date.now();
-      if (now - this.lastInteractionTime < this.INTERACTION_COOLDOWN) return;
-
-      if (this.isPromptVisible) {
-        this.lastInteractionTime = now;
-
-        if (this.dialogueLines) {
-          if (this.onInteract) this.onInteract();
-        } else {
-          this.showDialog();
-          if (this.infoKey && this.onInfoCollected) {
-            this.onInfoCollected(this.infoKey);
-          }
-          if (this.onInteract) this.onInteract();
-        }
-      }
-    };
-
     for (const key of this.actionKeys) {
-      onKeyDown(scene, key, this.handleInteract);
+      const handler = () => this.handleInteract(key);
+      this.keyHandlers.set(key, handler);
+      onKeyDown(scene, key, handler);
     }
 
     parent.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.destroy();
     });
+  }
+
+  private handleInteract(action: string) {
+    const player = this.playerRef as unknown as IPlayerState;
+    if (player?.isInDialogue || player?.isApproaching || player?.isHeld) {
+      return;
+    }
+    // The player collects a context block on E first.
+    if (action === Actions.INTERACT && player?.hasContextBlockInReach) return;
+
+    const now = Date.now();
+    if (now - this.lastInteractionTime < this.INTERACTION_COOLDOWN) return;
+
+    if (this.isPromptVisible) {
+      this.lastInteractionTime = now;
+
+      if (this.dialogueLines) {
+        if (this.onInteract) this.onInteract();
+      } else {
+        this.showDialog();
+        if (this.infoKey && this.onInfoCollected) {
+          this.onInfoCollected(this.infoKey);
+        }
+        if (this.onInteract) this.onInteract();
+      }
+    }
   }
 
   setPlayerTracking(player: Phaser.Physics.Arcade.Sprite) {
@@ -148,9 +152,10 @@ export class InteractionComponent {
       this.scene.events.emit(GameEvents.INTERACTION_PROMPT_HIDDEN, this.parent);
     }
 
-    for (const key of this.actionKeys) {
-      offKeyDown(this.scene, key, this.handleInteract);
+    for (const [key, handler] of this.keyHandlers) {
+      offKeyDown(this.scene, key, handler);
     }
+    this.keyHandlers.clear();
     this.promptContainer.destroy();
   }
 }

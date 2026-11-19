@@ -24,6 +24,7 @@ export interface ToastEntry {
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import type {
+  BackpackState,
   LevelResult,
   MissionClockData,
 } from "@/shared/events/game-events";
@@ -98,6 +99,9 @@ export interface GameUIState {
   missionClock: MissionClockData | null;
   /** The clock ran out and the Game Over panel is showing. */
   gameOver: boolean;
+  /** What Marli carries, or null in a level without context blocks. */
+  backpack: BackpackState | null;
+  backpackOpen: boolean;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
@@ -147,6 +151,9 @@ export interface GameUIState {
   setMissionClock: (clock: MissionClockData | null) => void;
   openGameOver: () => void;
   closeGameOver: () => void;
+  setBackpack: (backpack: BackpackState | null) => void;
+  openBackpack: () => void;
+  closeBackpack: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -172,6 +179,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     repairProgress: {},
     missionClock: null,
     gameOver: false,
+    backpack: null,
+    backpackOpen: false,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -336,5 +345,13 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     setMissionClock: (clock) => set({ missionClock: clock }),
     openGameOver: () => set({ gameOver: true }),
     closeGameOver: () => set({ gameOver: false }),
+    // A level without a backpack has nothing to show open.
+    setBackpack: (backpack) =>
+      set((s) => ({
+        backpack,
+        backpackOpen: backpack !== null && s.backpackOpen,
+      })),
+    openBackpack: () => set({ backpackOpen: true }),
+    closeBackpack: () => set({ backpackOpen: false }),
   };
 });

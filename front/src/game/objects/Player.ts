@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { AudioManager } from "../audio";
 import { Actions } from "../constants/KeyBindings";
+import { type LoadEffect, loadEffect } from "../systems/contextBackpack";
 import { getKeys } from "../systems/InputManager";
 import type { IPlayerState } from "../types/EntityTypes";
 import {
@@ -16,6 +17,12 @@ import {
   PLAYER_MOVEMENT,
   PLAYER_PHYSICS,
 } from "./PlayerConfig";
+
+/** The context blocks E collects, measured from Marli's feet. */
+export interface ContextBlockReach {
+  isInReach(x: number, footY: number): boolean;
+  collectNearby(x: number, footY: number): boolean;
+}
 
 export class Player
   extends Phaser.Physics.Arcade.Sprite
@@ -39,6 +46,7 @@ export class Player
 
   private draggableRegistry: DraggableItem[] = [];
   private carryableRegistry: CarryableItem[] = [];
+  private contextBlocks: ContextBlockReach | null = null;
   private grabbedItem: DraggableItem | null = null;
   public carriedItem: CarryableItem | null = null;
   public isGrabbing: boolean = false;
@@ -50,6 +58,8 @@ export class Player
   private footstepSound: Phaser.Sound.BaseSound | null = null;
   /** The walk up to someone that `approach` started, or null. */
   private approachWalk: ApproachWalk | null = null;
+  /** How the backpack's weight slows her walk and shortens her jump. */
+  private load: LoadEffect = loadEffect(0);
 
   // Coyote Time Variables
   private coyoteTime = 200;
@@ -179,6 +189,26 @@ export class Player
 
   setCarryableRegistry(items: CarryableItem[]) {
     this.carryableRegistry = items;
+  }
+
+  setContextBlocks(blocks: ContextBlockReach | null) {
+    this.contextBlocks = blocks;
+  }
+
+  /**
+   * A context block lies within reach of E, with her hands free and on the
+   * ground. E then collects it before any lever, battery or NPC next to it.
+   */
+  get hasContextBlockInReach(): boolean {
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    if (!this.contextBlocks || !body?.blocked.down) return false;
+    if (this.isGrabbing || this.isCarrying) return false;
+    return this.contextBlocks.isInReach(this.x, body.bottom);
+  }
+
+  /** The weight of the context blocks she carries. */
+  setCarriedWeight(weight: number) {
+    this.load = loadEffect(weight);
   }
 
   public setPortalExitIdleAnim(animKey: string) {
@@ -532,9 +562,14 @@ export class Player
       } else {
         const isGrounded = body?.blocked.down;
 
-        // Priority 1: try to grab a nearby draggable sculpture (Grounded only)
+        // Priority 0: collect a context block in reach, over anything near it
         let handled = false;
-        if (isGrounded) {
+        if (this.contextBlocks && this.hasContextBlockInReach) {
+          handled = this.contextBlocks.collectNearby(this.x, body.bottom);
+        }
+
+        // Priority 1: try to grab a nearby draggable sculpture (Grounded only)
+        if (!handled && isGrounded) {
           handled = this.tryGrab();
         }
 
@@ -662,7 +697,7 @@ export class Player
     ) {
       // Apply jump velocity
       this.hasJumped = true;
-      this.setVelocityY(PLAYER_MOVEMENT.JUMP_VELOCITY_Y);
+      this.setVelocityY(this.load.jumpVelocityY);
       AudioManager.playSfx("sfx.player.jump", 0.4);
 
       const jumpAnim = this.isCarrying
@@ -804,7 +839,7 @@ export class Player
 
   private getMovementAcceleration(): number {
     if (this.isGrabbing) return PLAYER_MOVEMENT.PUSH_ACCELERATION;
-    return PLAYER_MOVEMENT.WALK_ACCELERATION;
+    return PLAYER_MOVEMENT.WALK_ACCELERATION * this.load.speed;
   }
 
   private isMovementRestricted(

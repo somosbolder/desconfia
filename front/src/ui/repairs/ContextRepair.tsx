@@ -8,6 +8,7 @@ import type { BoardPiece } from "./blocks/useBlockBoard";
 import { useBlockBoard } from "./blocks/useBlockBoard";
 import {
   ContextGauge,
+  colorOf,
   POUR_SETTLE_MS,
   POUR_STEP_MS,
   SizeBar,
@@ -63,7 +64,9 @@ export function ContextRepair({
     onSolved,
   });
 
-  const renderAid = (piece: BoardPiece) => <SizeBar units={units(piece.id)} />;
+  const renderAid = (piece: BoardPiece) => (
+    <SizeBar units={units(piece.id)} color={colorOf(puzzle, piece.id)} />
+  );
   const { fill } = fillGauge(
     piecesIn(board.placement, TRAY).map(units),
     puzzle.capacity,

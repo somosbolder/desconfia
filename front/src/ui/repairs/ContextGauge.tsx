@@ -12,6 +12,7 @@ import type { Board, BoardPiece } from "./blocks/useBlockBoard";
 import {
   cursorOutline,
   labelXs,
+  pieceColor,
   REPAIR_ANIMATIONS,
   REPAIR_FONTS,
   REPAIR_RADIUS,
@@ -42,23 +43,26 @@ const appear = keyframes`
   to { opacity: 1; }
 `;
 
-/** Faint marks every unit, so a bar reads as a count of units. */
-function ticks(color: string) {
-  return `repeating-linear-gradient(to right, transparent 0 calc(${UNIT} - 1px), ${color} calc(${UNIT} - 1px) ${UNIT})`;
+/**
+ * The color of a piece. Its place among the puzzle's pieces picks it, so
+ * each piece keeps one color wherever it shows.
+ */
+export function colorOf(puzzle: ContextPuzzleContent, id: string): string {
+  return pieceColor(Object.keys(puzzle.pieces).indexOf(id));
 }
 
 /** The aid of a piece: a bar as long as the room it takes in the window. */
-export function SizeBar({ units }: { units: number }) {
+export function SizeBar({ units, color }: { units: number; color: string }) {
   return (
     <Box
       aria-hidden
       data-units={units}
+      data-color={color}
       sx={{
         width: `calc(${UNIT} * ${units})`,
-        height: 6,
+        height: 10,
         borderRadius: "1px",
-        bgcolor: rc("primary", 0.75),
-        backgroundImage: ticks(rc("background", 0.6)),
+        bgcolor: color,
       }}
     />
   );
@@ -90,7 +94,13 @@ export function ContextGauge({
   const segments = placed.map((id, i) => {
     const start = offset;
     offset += units(id);
-    return { id, start, size: units(id), delay: `${i * POUR_STEP_MS}ms` };
+    return {
+      id,
+      start,
+      size: units(id),
+      color: colorOf(puzzle, id),
+      delay: `${i * POUR_STEP_MS}ms`,
+    };
   });
 
   return (
@@ -153,7 +163,6 @@ export function ContextGauge({
             borderRadius: REPAIR_RADIUS.md,
             border: `1px solid ${rc("primary", 0.6)}`,
             bgcolor: rc("background", 0.7),
-            backgroundImage: ticks(rc("border")),
             transition: "box-shadow 300ms",
             ...(poured &&
               fill === "exact" &&
@@ -168,6 +177,8 @@ export function ContextGauge({
               <Box
                 key={segment.id}
                 aria-hidden
+                data-testid={`context-segment-${segment.id}`}
+                data-color={segment.color}
                 sx={{
                   position: "absolute",
                   top: 2,
@@ -175,10 +186,7 @@ export function ContextGauge({
                   left: `calc(${UNIT} * ${segment.start})`,
                   width: `calc(${UNIT} * ${segment.size})`,
                   borderRight: `2px solid ${rc("background")}`,
-                  bgcolor:
-                    fill === "exact" && !animated
-                      ? rc("success", 0.8)
-                      : rc("primary", 0.8),
+                  bgcolor: segment.color,
                   transformOrigin: "left",
                   ...(animated && {
                     animation: `${pour} ${POUR_STEP_MS}ms ease-out ${segment.delay} both`,

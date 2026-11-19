@@ -117,6 +117,39 @@ describe("ContextRepair", () => {
     );
   });
 
+  it("gives each piece a color of its own", () => {
+    renderContext([A, B]);
+
+    const colors = Object.keys(puzzle?.pieces ?? {})
+      .filter((id) => !id.startsWith("andar1_c."))
+      .map((id) =>
+        screen
+          .getByTestId(`piece-${id}`)
+          .querySelector("[data-color]")
+          ?.getAttribute("data-color"),
+      );
+    expect(colors).toHaveLength(6);
+    expect(new Set(colors).size).toBe(6);
+  });
+
+  it("pours each piece into the gauge in the color of its bar", () => {
+    renderContext([A, B]);
+    placeAllOfA();
+    const bars = Array.from(tray().querySelectorAll("[data-units]"));
+
+    fireEvent.click(button());
+    pour();
+
+    const answer = ["log_12h14", "log_12h23", "alerta_hospitais"];
+    expect(
+      answer.map((id) =>
+        screen
+          .getByTestId(`context-segment-andar1_a.${id}`)
+          .getAttribute("data-color"),
+      ),
+    ).toEqual(bars.map((bar) => bar.getAttribute("data-color")));
+  });
+
   it("keeps the gauge empty until CONFIRMA", () => {
     renderContext([A, B]);
     placeAllOfA();

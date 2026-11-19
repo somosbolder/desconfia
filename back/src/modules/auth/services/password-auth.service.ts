@@ -47,8 +47,7 @@ import { TokenService } from "./token.service";
  * mailed. The one exception is an account that was never confirmed and is
  * older than `STALE_UNVERIFIED_ACCOUNT_MS`: it is deleted and the
  * registration goes on, so an address typed by mistake does not stay
- * locked. The back has no scheduler, so this is the only place that purges
- * those accounts.
+ * locked. `UnverifiedAccountPurgeService` deletes the rest every hour.
  */
 /** Age after which an account that was never confirmed can be replaced. */
 export const STALE_UNVERIFIED_ACCOUNT_MS = 24 * 60 * 60 * 1000;

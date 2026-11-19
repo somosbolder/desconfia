@@ -18,6 +18,7 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 - An institutional route reads the institution with `@CurrentInstitutionSlug()`, never from the request. `InstitutionScopeGuard` answers 403 to any `institutionSlug` that is not the caller's
 - Tests never touch a real database. Override `DatabaseModule` and the repositories, as `test/app.e2e.spec.ts` does. The one exception is `test/core/database/migrations.integration.spec.ts`: it runs only when `TEST_DATABASE_URL` is set, and it wipes that database, so point it at a throwaway one. The suite refuses a database whose name does not end in `_test`
 - Every entity goes into `entities` in `src/core/database/data-source.ts`. A schema change is an entity change plus a migration, and the integration spec fails if the two drift apart
+- Delete an account only through `UserService.delete`. It removes the institution's `game_event` rows in the same transaction, which no foreign key does
 - The tables, their columns and retention are in `docs/tecnico/dicionario-de-dados.md`. A schema change updates it in the same PR
 - The plan for what comes from the gameplate is in `docs/tecnico/esquema-dashboard-institucional.md`, from PR #320
 

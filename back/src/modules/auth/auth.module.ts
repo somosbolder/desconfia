@@ -17,6 +17,7 @@ import { PasswordService } from "./services/password.service";
 import { PasswordAuthService } from "./services/password-auth.service";
 import { PasswordResetService } from "./services/password-reset.service";
 import { TokenService } from "./services/token.service";
+import { UnverifiedAccountPurgeService } from "./services/unverified-account-purge.service";
 import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
 
 @Module({
@@ -39,6 +40,7 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     MagicLinkService,
     InstitutionSlugService,
     InstitutionAccountService,
+    UnverifiedAccountPurgeService,
   ],
   exports: [TokenService, PasswordService],
 })

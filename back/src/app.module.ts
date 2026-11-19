@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
+import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { ConfigModule } from "./core/config/config.module";
 import { DatabaseModule } from "./core/database/database.module";
@@ -21,6 +22,7 @@ import { UsersModule } from "./modules/users/users.module";
     ConsentModule,
     AuthModule,
     HealthModule,
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       throttlers: [
         {

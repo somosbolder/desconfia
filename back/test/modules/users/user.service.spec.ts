@@ -55,12 +55,59 @@ describe("UserService slug conflicts", () => {
 });
 
 describe("UserService.delete", () => {
-  it("deletes the account by id", async () => {
-    const remove = jest.fn().mockResolvedValue({ affected: 1 });
-    const service = serviceWith({ delete: remove });
+  function managerWith(found: Partial<User> | null) {
+    const manager = {
+      findOne: jest.fn().mockResolvedValue(found),
+      query: jest.fn().mockResolvedValue([[], 3]),
+      delete: jest.fn().mockResolvedValue({ affected: 1 }),
+    };
+    const repository = {
+      manager: {
+        transaction: jest.fn((work: (m: typeof manager) => unknown) =>
+          work(manager),
+        ),
+      },
+    } as unknown as Partial<Repository<User>>;
+    return { manager, service: serviceWith(repository) };
+  }
+
+  it("deletes the institution events and the account in one transaction", async () => {
+    const { manager, service } = managerWith({
+      id: "user-1",
+      institutionSlug: "empresa-a",
+    });
 
     await service.delete("user-1");
 
-    expect(remove).toHaveBeenCalledWith({ id: "user-1" });
+    expect(manager.query).toHaveBeenCalledWith(
+      'DELETE FROM "game_event" WHERE "institutionSlug" = $1',
+      ["empresa-a"],
+    );
+    expect(manager.delete).toHaveBeenCalledWith(expect.anything(), {
+      id: "user-1",
+    });
+    expect(manager.query.mock.invocationCallOrder[0]).toBeLessThan(
+      manager.delete.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("deletes an account without a slug and touches no event", async () => {
+    const { manager, service } = managerWith({
+      id: "user-1",
+      institutionSlug: null,
+    });
+
+    await service.delete("user-1");
+
+    expect(manager.query).not.toHaveBeenCalled();
+    expect(manager.delete).toHaveBeenCalled();
+  });
+
+  it("does nothing for an account that no longer exists", async () => {
+    const { manager, service } = managerWith(null);
+
+    await service.delete("user-1");
+
+    expect(manager.delete).not.toHaveBeenCalled();
   });
 });

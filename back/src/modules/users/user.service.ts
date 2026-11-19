@@ -1,7 +1,8 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { PinoLogger } from "nestjs-pino";
-import { QueryFailedError, type Repository } from "typeorm";
+import { LessThan, QueryFailedError, type Repository } from "typeorm";
+import { Role } from "./enums/role.enum";
 import { User } from "./user.entity";
 
 /** Unique constraint on `user.institutionSlug`, named in the migration. */
@@ -94,12 +95,49 @@ export class UserService {
   }
 
   /**
-   * Deletes the account. The foreign keys cascade to its consent records,
-   * refresh tokens, magic link tokens and invite links.
+   * Deletes the account and, in the same transaction, the game events of its
+   * institution. The foreign keys cascade to its consent records, refresh
+   * tokens, magic link tokens and invite links. `game_event` keeps only a
+   * copy of the slug, with no foreign key, so the database alone would keep
+   * the events, and a later account that got the freed slug would see them.
    */
   async delete(userId: string): Promise<void> {
-    await this.userRepository.delete({ id: userId });
-    this.logger.info({ userId }, "User deleted");
+    const deletedEvents = await this.userRepository.manager.transaction(
+      async (manager) => {
+        const user = await manager.findOne(User, {
+          where: { id: userId },
+          select: { id: true, institutionSlug: true },
+        });
+        if (!user) return 0;
+        let events = 0;
+        if (user.institutionSlug) {
+          const result: [unknown[], number] = await manager.query(
+            `DELETE FROM "game_event" WHERE "institutionSlug" = $1`,
+            [user.institutionSlug],
+          );
+          events = result[1] ?? 0;
+        }
+        await manager.delete(User, { id: userId });
+        return events;
+      },
+    );
+    this.logger.info({ userId, deletedEvents }, "User deleted");
+  }
+
+  /**
+   * Institution accounts that never confirmed the e-mail and were created
+   * before `createdBefore`. Such an account cannot log in, so it has no links
+   * and no events.
+   */
+  async findUnverifiedCreatedBefore(createdBefore: Date): Promise<User[]> {
+    return this.userRepository.find({
+      where: {
+        role: Role.Institution,
+        isEmailVerified: false,
+        createdAt: LessThan(createdBefore),
+      },
+      select: { id: true },
+    });
   }
 
   async updateLastLoginAt(

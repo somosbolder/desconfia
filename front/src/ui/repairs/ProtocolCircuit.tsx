@@ -11,9 +11,8 @@ import type {
 } from "@/shared/repairs/protocol";
 
 import { piecesIn } from "./blocks/board";
-import { DropZone } from "./blocks/dnd";
-import { PieceChip } from "./blocks/PieceCard";
-import type { Board } from "./blocks/useBlockBoard";
+import { DraggablePiece, DropZone } from "./blocks/dnd";
+import type { Board, BoardPiece } from "./blocks/useBlockBoard";
 import {
   cursorOutline,
   labelXs,
@@ -28,13 +27,15 @@ export const FLOW_STEP_MS = 500;
 export const FLOW_SETTLE_MS = 400;
 
 /** Height of the three lanes, in px and in the units of the lane drawings. */
-const LANES_PX = 84;
-const LANE_Y = [14, 42, 70] as const;
+const LANES_PX = 60;
+const LANE_Y = [10, 30, 50] as const;
+const VIEWBOX = `0 0 100 ${LANES_PX}`;
 const TOKEN_PX = 12;
 
+// The power reaches a step: its link lights up.
 const flow = keyframes`
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from { opacity: 0.2; }
+  to { opacity: 1; }
 `;
 
 const laneY = (lane: number) => LANE_Y[lane] ?? LANE_Y[0];
@@ -62,7 +63,7 @@ export function ConnectorGlyph({
     >
       <Box
         component="svg"
-        viewBox="0 0 100 84"
+        viewBox={VIEWBOX}
         preserveAspectRatio="none"
         aria-hidden
         sx={{ display: "block", width: 34, height: 26 }}
@@ -81,20 +82,27 @@ export function ConnectorGlyph({
           vectorEffect="non-scaling-stroke"
         />
       </Box>
-      <Box
-        component="span"
-        sx={{
-          px: 0.5,
-          borderRadius: REPAIR_RADIUS.sm,
-          border: `1px solid ${rc("border")}`,
-          fontFamily: REPAIR_FONTS.mono,
-          fontSize: "0.625rem",
-          whiteSpace: "nowrap",
-          color: rc("foreground"),
-        }}
-      >
-        {piece.tokens} {unit}
-      </Box>
+      <TokenChip tokens={piece.tokens} unit={unit} />
+    </Box>
+  );
+}
+
+/** What a piece costs, as in "3 tk". */
+function TokenChip({ tokens, unit }: { tokens: number; unit: string }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        px: 0.5,
+        borderRadius: REPAIR_RADIUS.sm,
+        border: `1px solid ${rc("border")}`,
+        fontFamily: REPAIR_FONTS.mono,
+        fontSize: "0.625rem",
+        whiteSpace: "nowrap",
+        color: rc("foreground"),
+      }}
+    >
+      {tokens} {unit}
     </Box>
   );
 }
@@ -150,7 +158,7 @@ export function ProtocolCircuit({
     <Box
       data-testid="protocol-circuit"
       data-outcome={checked ? run.outcome : "open"}
-      sx={{ position: "relative", display: "grid", gap: 1.25 }}
+      sx={{ position: "relative", display: "grid", gap: 0.75 }}
     >
       <TokenMeter
         label={puzzle.budgetLabel}
@@ -192,20 +200,13 @@ export function ProtocolCircuit({
               data-state={state}
               sx={{
                 display: "grid",
-                gridTemplateRows: `18px ${LANES_PX}px auto`,
+                gridTemplateRows: `${LANES_PX}px auto`,
+                // Neither the column nor its own track may grow to fit the
+                // chip's single line of text.
+                gridTemplateColumns: "minmax(0, 1fr)",
+                minWidth: 0,
               }}
             >
-              <Box
-                component="p"
-                sx={{
-                  ...labelXs,
-                  m: 0,
-                  textAlign: "center",
-                  fontSize: "0.625rem",
-                }}
-              >
-                {puzzle.stepLabel} {i + 1}
-              </Box>
               <DropZone
                 id={`target:${step}`}
                 label={`${puzzle.stepLabel} ${i + 1}`}
@@ -220,8 +221,22 @@ export function ProtocolCircuit({
                 }}
               >
                 <Box
+                  component="span"
+                  aria-hidden
+                  sx={{
+                    ...labelXs,
+                    position: "absolute",
+                    top: 2,
+                    left: 6,
+                    fontSize: "0.5625rem",
+                    pointerEvents: "none",
+                  }}
+                >
+                  {puzzle.stepLabel} {i + 1}
+                </Box>
+                <Box
                   component="svg"
-                  viewBox="0 0 100 84"
+                  viewBox={VIEWBOX}
                   preserveAspectRatio="none"
                   aria-hidden
                   onClick={() => board.click(`target:${step}`)}
@@ -243,8 +258,6 @@ export function ProtocolCircuit({
                       component="path"
                       d={linkPath(link.from, link.to)}
                       fill="none"
-                      pathLength={1}
-                      strokeDasharray={1}
                       vectorEffect="non-scaling-stroke"
                       stroke={animated ? rc("primary") : wire(state)}
                       strokeWidth={3}
@@ -275,20 +288,17 @@ export function ProtocolCircuit({
                   )}
                 </Box>
               </DropZone>
-              <Box sx={{ pt: 0.75, px: 0.25 }}>
+              <Box sx={{ pt: 0.5, px: 0.25 }}>
                 {piece && link ? (
-                  <PieceChip
+                  <SocketChip
                     piece={piece}
-                    aid={
-                      <ConnectorGlyph piece={link} unit={puzzle.tokenUnit} />
-                    }
-                    aidPlacement="below"
+                    tokens={link.tokens}
+                    unit={puzzle.tokenUnit}
                     draggable={!locked}
-                    look={{
-                      wrong:
-                        board.phase === "failed" &&
-                        (board.lastCheck?.wrong.includes(piece.id) ?? false),
-                    }}
+                    wrong={
+                      board.phase === "failed" &&
+                      (board.lastCheck?.wrong.includes(piece.id) ?? false)
+                    }
                     onClick={() => board.click(`target:${step}`)}
                   />
                 ) : null}
@@ -392,8 +402,7 @@ export function ProtocolCircuit({
 
 function LaneColumn({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateRows: `18px ${LANES_PX}px` }}>
-      <span />
+    <Box sx={{ display: "grid", gridTemplateRows: `${LANES_PX}px` }}>
       <Box sx={{ display: "grid", gridTemplateRows: "repeat(3, 1fr)" }}>
         {children}
       </Box>
@@ -501,5 +510,64 @@ function TokenMeter({
         {cost}/{budget} {unit}
       </Box>
     </Box>
+  );
+}
+
+/**
+ * A piece in a step: what it costs and the start of its text, on one line.
+ * Its whole text stays readable in the slot.
+ */
+function SocketChip({
+  piece,
+  tokens,
+  unit,
+  draggable,
+  wrong,
+  onClick,
+}: {
+  piece: BoardPiece;
+  tokens: number;
+  unit: string;
+  draggable: boolean;
+  wrong: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <DraggablePiece
+      pieceId={piece.id}
+      origin="area"
+      label={piece.label ? `${piece.label}: ${piece.text}` : piece.text}
+      draggable={draggable}
+      clickable={draggable}
+      onClick={onClick}
+      testId={`placed-${piece.id}`}
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 0.75,
+        minWidth: 0,
+        overflow: "hidden",
+        px: 0.75,
+        py: 0.5,
+        border: `1px solid ${wrong ? rc("destructive") : rc("border")}`,
+        bgcolor: wrong ? rc("destructive", 0.12) : rc("card"),
+      }}
+    >
+      <TokenChip tokens={tokens} unit={unit} />
+      <Box
+        component="span"
+        title={piece.text}
+        sx={{
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          fontSize: "0.75rem",
+          color: rc("foreground"),
+        }}
+      >
+        {piece.text}
+      </Box>
+    </DraggablePiece>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ConsentBanner } from "@/components/ConsentBanner";
 import PostHogPageView from "@/components/PostHogPageView";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { ThemeRegistry } from "@/components/ThemeRegistry";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ThemeRegistry>
             <ToastProvider>
               <PostHogPageView />
+              <ConsentBanner />
               {children}
             </ToastProvider>
           </ThemeRegistry>

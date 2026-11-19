@@ -8,7 +8,11 @@ import { config, DISTINCT_ID_COOKIE, proxy } from "./proxy";
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-function request(cookie?: string) {
+const CONSENTED = `cc_cookie=${encodeURIComponent(
+  JSON.stringify({ categories: ["necessary", "measurement"] }),
+)}`;
+
+function request(cookie: string | undefined = CONSENTED) {
   return new NextRequest("http://localhost/game", {
     headers: cookie ? { cookie } : {},
   });
@@ -32,9 +36,21 @@ describe("proxy", () => {
     expect(header).toMatch(/SameSite=lax/i);
   });
 
+  it("creates no id before the measurement consent", () => {
+    expect(proxy(request("")).cookies.get(DISTINCT_ID_COOKIE)).toBeUndefined();
+    const onlyDiagnostics = `cc_cookie=${encodeURIComponent(
+      JSON.stringify({ categories: ["necessary", "analytics"] }),
+    )}`;
+    expect(
+      proxy(request(onlyDiagnostics)).cookies.get(DISTINCT_ID_COOKIE),
+    ).toBeUndefined();
+  });
+
   it("keeps the id of a returning visitor", () => {
     const response = proxy(
-      request(`${DISTINCT_ID_COOKIE}=0b7c5f0e-2f4a-4c1e-9d3b-1a2b3c4d5e6f`),
+      request(
+        `${CONSENTED}; ${DISTINCT_ID_COOKIE}=0b7c5f0e-2f4a-4c1e-9d3b-1a2b3c4d5e6f`,
+      ),
     );
 
     expect(response.cookies.get(DISTINCT_ID_COOKIE)).toBeUndefined();

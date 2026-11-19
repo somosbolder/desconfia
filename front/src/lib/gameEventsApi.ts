@@ -7,7 +7,12 @@
  * event leaves the queue when the API accepts it or refuses it for good.
  * A retry sends the same body, with the same `eventId`, and the back ignores
  * an `eventId` it already has, so a retry never counts twice.
+ *
+ * Nothing is queued or sent without the dashboard measurement consent from
+ * the cookie banner. Withdrawing it empties the queue.
  */
+
+import { hasBrowserConsent, MEASUREMENT } from "./consent/categories";
 
 export type GameEventMetadata = Record<string, string | number | boolean>;
 
@@ -161,6 +166,7 @@ export async function flushGameEventQueue(): Promise<void> {
     return;
   }
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (!hasBrowserConsent(MEASUREMENT)) return;
 
   flushing = true;
   try {
@@ -192,6 +198,7 @@ export async function flushGameEventQueue(): Promise<void> {
  */
 function beaconQueue(): void {
   if (typeof navigator === "undefined" || !navigator.sendBeacon) return;
+  if (!hasBrowserConsent(MEASUREMENT)) return;
   for (const item of readQueue().slice(0, MAX_BEACONS)) {
     const blob = new Blob([JSON.stringify(item.body)], {
       type: "application/json",
@@ -216,9 +223,17 @@ export function initGameEventQueue(): void {
 /** Queues one event and tries to send it right away. */
 export function sendGameEvent(body: GameEventBody): void {
   if (typeof window === "undefined") return;
+  if (!hasBrowserConsent(MEASUREMENT)) return;
   initGameEventQueue();
   writeQueue([...readQueue(), { body, attempts: 0, nextAttemptAt: 0 }]);
   void flushGameEventQueue();
+}
+
+/** Drops every queued event, for when the consent is withdrawn. */
+export function clearGameEventQueue(): void {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  writeQueue([]);
 }
 
 /** Test helper: forgets the state held in memory. */

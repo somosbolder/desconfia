@@ -117,7 +117,8 @@ front/src/
 - `lib/gameEventsApi.ts` queues each event in localStorage before the first try. A retry sends the same `eventId`, and the back ignores one it already has. 4xx drops the event, except 429. 5xx, 429 and network errors retry with backoff. The queue flushes on load, on `online` and with `sendBeacon` on `pagehide`.
 - `lib/gameSession.ts` keeps the `sessionId` in sessionStorage. The phase start and completion, `step: "level"`, go out once per session.
 - The API takes `clue_id`, `decision` and `rating` only as lowercase ASCII ids. `AnalyticsSystem` converts them before sending. Bump `CONTENT_VERSION` there when the phase content changes in a way the dashboard must tell apart.
-- `src/proxy.ts`, the Next 16 name for middleware, sets the `gp_distinct_id` cookie: the anonymous player id the back stores with each event.
+- `src/proxy.ts`, the Next 16 name for middleware, sets the `gp_distinct_id` cookie, the anonymous player id the back stores with each event, only after the `measurement` consent. `POST /api/player` sets it right after the person accepts, and `DELETE /api/player` clears it.
+- `components/ConsentBanner.tsx` runs `vanilla-cookieconsent`. Check `hasBrowserConsent()` from `lib/consent/categories.ts` before storing or sending anything that is not needed to play: `measurement` gates the API events, `analytics` gates PostHog.
 - Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.
 - Leave to PostHog what it records on its own: sessions, page views, clicks on the React panels (`autocapture`), errors and web vitals.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.

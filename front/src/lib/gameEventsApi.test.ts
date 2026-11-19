@@ -1,4 +1,5 @@
 import {
+  clearGameEventQueue,
   flushGameEventQueue,
   GAME_EVENTS_ENDPOINT,
   GAME_EVENTS_QUEUE_KEY,
@@ -46,10 +47,19 @@ async function settle() {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
 }
 
+function setConsent(categories: string[] | null) {
+  // biome-ignore lint/suspicious/noDocumentCookie: test setup
+  document.cookie =
+    categories === null
+      ? "cc_cookie=; max-age=0; path=/"
+      : `cc_cookie=${encodeURIComponent(JSON.stringify({ categories }))}; path=/`;
+}
+
 describe("gameEventsApi", () => {
   let fetchMock: jest.Mock;
 
   beforeEach(() => {
+    setConsent(["necessary", "measurement"]);
     jest.useFakeTimers();
     window.localStorage.clear();
     resetGameEventQueueForTests();
@@ -59,6 +69,29 @@ describe("gameEventsApi", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it("neither queues nor sends without the measurement consent", async () => {
+    setConsent(["necessary", "analytics"]);
+    sendGameEvent(makeEvent());
+    await settle();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(queued()).toEqual([]);
+  });
+
+  it("keeps the queue but sends nothing once the consent is gone", async () => {
+    fetchMock.mockImplementation(() => response(503));
+    sendGameEvent(makeEvent());
+    await settle();
+    fetchMock.mockClear();
+    setConsent(null);
+
+    await flushGameEventQueue();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    clearGameEventQueue();
+    expect(queued()).toEqual([]);
   });
 
   it("posts the event as JSON to the API on the same origin", async () => {

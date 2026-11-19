@@ -1441,7 +1441,7 @@
                         {
                          "name":"id",
                          "type":"string",
-                         "value":"instrucao"
+                         "value":"contexto"
                         }, 
                         {
                          "name":"scale",
@@ -1485,7 +1485,7 @@
                         {
                          "name":"id",
                          "type":"string",
-                         "value":"evidencia"
+                         "value":"ambiguidade"
                         }, 
                         {
                          "name":"pushable",
@@ -1524,7 +1524,7 @@
                         {
                          "name":"id",
                          "type":"string",
-                         "value":"verificacao"
+                         "value":"protocolo"
                         }, 
                         {
                          "name":"scale",

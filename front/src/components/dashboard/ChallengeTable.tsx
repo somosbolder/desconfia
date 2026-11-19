@@ -85,38 +85,16 @@ export function ChallengeTable({ challenges }: ChallengeTableProps) {
                 <TableCell align="right">
                   {formatCount(challenge.started)}
                 </TableCell>
-                <TableCell align="right">
-                  {formatRate(challenge.completionRate)}
-                </TableCell>
-                <TableCell align="right">
-                  {formatRate(challenge.retryRate)}
-                  <Typography
-                    variant="caption"
-                    component="span"
-                    sx={{ display: "block", color: "text.secondary" }}
+                {challenge.insufficient ? (
+                  <TableCell
+                    colSpan={COLUMNS.length - 1}
+                    sx={{ color: "text.secondary" }}
                   >
-                    {formatCount(challenge.playersWithRetry)} pessoas
-                  </Typography>
-                </TableCell>
-                <TableCell align="right">
-                  {formatCount(challenge.totalRetries)}
-                </TableCell>
-                <TableCell align="right">
-                  {formatDecimal(challenge.avgAttempts)}
-                  <Typography
-                    variant="caption"
-                    component="span"
-                    sx={{ display: "block", color: "text.secondary" }}
-                  >
-                    mediana {formatDecimal(challenge.medianAttempts)}
-                  </Typography>
-                </TableCell>
-                <TableCell align="right">
-                  {formatRate(challenge.firstTryRate)}
-                </TableCell>
-                <TableCell align="right">
-                  {formatDuration(challenge.medianDurationMs)}
-                </TableCell>
+                    Menos de 10 pessoas começaram. Os números ficam ocultos.
+                  </TableCell>
+                ) : (
+                  <ChallengeCells challenge={challenge} />
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -140,5 +118,41 @@ export function ChallengeTable({ challenges }: ChallengeTableProps) {
         ))}
       </Box>
     </Box>
+  );
+}
+
+/** The numbers of a challenge with enough players to show them. */
+function ChallengeCells({ challenge }: { challenge: ChallengeMetrics }) {
+  return (
+    <>
+      <TableCell align="right">
+        {formatRate(challenge.completionRate)}
+      </TableCell>
+      <TableCell align="right">
+        {formatRate(challenge.retryRate)}
+        <Typography
+          variant="caption"
+          component="span"
+          sx={{ display: "block", color: "text.secondary" }}
+        >
+          {formatCount(challenge.playersWithRetry)} pessoas
+        </Typography>
+      </TableCell>
+      <TableCell align="right">{formatCount(challenge.totalRetries)}</TableCell>
+      <TableCell align="right">
+        {formatDecimal(challenge.avgAttempts)}
+        <Typography
+          variant="caption"
+          component="span"
+          sx={{ display: "block", color: "text.secondary" }}
+        >
+          mediana {formatDecimal(challenge.medianAttempts)}
+        </Typography>
+      </TableCell>
+      <TableCell align="right">{formatRate(challenge.firstTryRate)}</TableCell>
+      <TableCell align="right">
+        {formatDuration(challenge.medianDurationMs)}
+      </TableCell>
+    </>
   );
 }

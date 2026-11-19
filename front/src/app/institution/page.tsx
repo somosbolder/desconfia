@@ -118,6 +118,7 @@ function Indicators({ metrics }: { metrics: DashboardMetrics }) {
                 rate={phase.completionRate}
                 numerator={phase.completed}
                 denominator={phase.started}
+                insufficient={phase.insufficient}
                 description={INDICATOR_HELP.phaseCompletion}
               />
             </Grid>

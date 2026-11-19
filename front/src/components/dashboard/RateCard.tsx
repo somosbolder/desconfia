@@ -5,12 +5,14 @@ interface RateCardProps {
   title: string;
   /** Fraction from 0 to 1, or null when the denominator is 0. */
   rate: number | null;
-  numerator: number;
+  numerator: number | null;
   /** Omitted when the contract does not return it. */
   denominator?: number;
   /** Names what the numerator counts, like "pessoas". */
   unit?: string;
   description?: string;
+  /** Fewer people than the minimum sample: the back hid the numbers. */
+  insufficient?: boolean;
 }
 
 /**
@@ -25,7 +27,18 @@ export function RateCard({
   denominator,
   unit = "pessoas",
   description,
+  insufficient = false,
 }: RateCardProps) {
+  if (insufficient) {
+    return (
+      <KPICard
+        title={title}
+        value={NO_DATA}
+        subtitle="Menos de 10 pessoas neste recorte"
+        description={description}
+      />
+    );
+  }
   if (rate === null) {
     return (
       <KPICard

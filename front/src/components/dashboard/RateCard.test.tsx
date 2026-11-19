@@ -34,4 +34,20 @@ describe("RateCard", () => {
     expect(screen.queryByText("0%")).toBeNull();
     expect(screen.getByText("Linha do cálculo.")).toBeInTheDocument();
   });
+
+  it("says the sample is too small instead of showing numbers", () => {
+    render(
+      <RateCard
+        title="Conclusão"
+        rate={null}
+        numerator={null}
+        denominator={4}
+        insufficient
+      />,
+    );
+    expect(screen.getByText("Sem dados")).toBeInTheDocument();
+    expect(
+      screen.getByText("Menos de 10 pessoas neste recorte"),
+    ).toBeInTheDocument();
+  });
 });

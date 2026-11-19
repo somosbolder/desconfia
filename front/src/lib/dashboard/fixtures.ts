@@ -10,6 +10,7 @@ function challenge(
     step,
     phase: "level_01",
     started,
+    insufficient: false,
     completed: started - 2,
     completionRate: (started - 2) / started,
     playersWithRetry: 5,
@@ -45,6 +46,7 @@ export function buildMetrics(
       {
         phase: "level_01",
         started: 40,
+        insufficient: false,
         completed: 30,
         completionRate: 0.75,
         medianDurationMs: 1_260_000,

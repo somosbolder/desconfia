@@ -2,6 +2,8 @@
  * Response of `GET /api/v1/dashboard/metrics` on the back, fixed by the
  * dashboard contract shared by #274 and #277. Rates are fractions from 0 to
  * 1. The institution comes from the access token, never from the query.
+ * A row with `insufficient: true` has fewer than 10 players who started, and
+ * every number in it but `started` is null.
  */
 export type ChallengeId = "F1-INSTR" | "F1-EVID" | "F1-VERIF" | "F1-SUP";
 
@@ -15,7 +17,8 @@ export interface PhaseMetrics {
   /** `level_id`, like `level_01`. */
   phase: string;
   started: number;
-  completed: number;
+  insufficient: boolean;
+  completed: number | null;
   completionRate: number | null;
   medianDurationMs: number | null;
 }
@@ -25,11 +28,12 @@ export interface ChallengeMetrics {
   step: ChallengeStep;
   phase: string;
   started: number;
-  completed: number;
+  insufficient: boolean;
+  completed: number | null;
   completionRate: number | null;
-  playersWithRetry: number;
+  playersWithRetry: number | null;
   retryRate: number | null;
-  totalRetries: number;
+  totalRetries: number | null;
   avgAttempts: number | null;
   medianAttempts: number | null;
   firstTryRate: number | null;
@@ -64,12 +68,13 @@ export interface DashboardMetrics {
     players: number;
     sessions: number;
     insufficient: boolean;
-    minimum: 10;
+    minimum: number;
   };
   summary: {
     uniquePlayers: number;
     sessions: number;
-    playersWithRetry: number;
+    /** Null when the sample is insufficient. */
+    playersWithRetry: number | null;
     playersWithRetryRate: number | null;
   };
   phases: PhaseMetrics[];

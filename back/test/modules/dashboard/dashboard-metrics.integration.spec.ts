@@ -386,8 +386,10 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       it("builds the funnel in the fixed order", () => {
         expect(result.funnel).toEqual([
           { id: "level_01:start", label: "Início da Fase 1", players: 5 },
-          { id: "F1-INSTR", label: "Reparo de Instrução", players: 5 },
-          { id: "F1-EVID", label: "Reparo de Evidências", players: 1 },
+          // Each challenge counts who completed it: p1, p2 and p3 in prompt,
+          // nobody in grounding.
+          { id: "F1-INSTR", label: "Reparo de Instrução", players: 3 },
+          { id: "F1-EVID", label: "Reparo de Evidências", players: 0 },
           { id: "F1-VERIF", label: "Reparo de Verificação", players: 0 },
           { id: "F1-SUP", label: "Decisão de Supervisão", players: 0 },
           { id: "level_01:complete", label: "Conclusão da Fase 1", players: 3 },

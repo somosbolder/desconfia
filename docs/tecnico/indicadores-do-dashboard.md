@@ -98,19 +98,12 @@ Ordem fixa: início da fase, os quatro desafios e a conclusão da fase. A fase �
 | `id` | `players` |
 |---|---|
 | `level_01:start` | `started` da fase |
-| `F1-INSTR`, `F1-EVID`, `F1-VERIF`, `F1-SUP` | `started` de cada desafio |
+| `F1-INSTR`, `F1-EVID`, `F1-VERIF`, `F1-SUP` | `completed` de cada desafio |
 | `level_01:complete` | `completed` da fase |
-
-## Decisões em aberto
-
-1. **Funil de aprendizagem.** A definição está em aberto com a PO, pela #274. O funil atual conta quem começou cada etapa.
-   - Manter o início de cada desafio.
-   - Contar a conclusão de cada desafio.
-2. **Replay.** Um jogador que joga a fase de novo soma as tentativas das duas partidas, e pode aparecer com retry sem ter errado.
-   - Manter a soma, que é o que o épico chama de tentativas.
-   - Contar só a partida mais recente de cada jogador.
 
 ## Decisões tomadas
 
+- **Funil de aprendizagem.** Cada desafio conta quem o concluiu. A entrada do funil é quem iniciou a fase, e a saída, quem a concluiu. Decisão da PO de 19/11/2026.
+- **Tentativas.** Cada tentativa conta uma vez e pertence a uma pessoa. Uma pessoa pode ter várias tentativas, com resultados diferentes, inclusive ao jogar a fase de novo, e todas somam. Decisão da PO de 19/11/2026.
 - **Fonte do tempo.** O épico pede não usar só a hora do cliente. A ingestão confere o `timestamp` contra o relógio do servidor, a data da última atualização vem do `createdAt` do servidor, e o período e as durações seguem com a hora do cliente, já limitada pela ingestão. Decisão de 19/11/2026.
 - **Amostra pequena.** Abaixo de 10 jogadores o back não manda os números, em vez de só marcar `insufficient`. Decisão de 19/11/2026.

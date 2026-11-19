@@ -222,7 +222,8 @@ export class DashboardMetricsService {
       ...CHALLENGES.map(({ id, step, name }) => ({
         id,
         label: name,
-        players: stepOf(funnelPhase, step).started,
+        // Decided with the PO on 19/11: each challenge step counts who completed it.
+        players: stepOf(funnelPhase, step).completed,
       })),
       {
         id: `${funnelPhase}:complete`,

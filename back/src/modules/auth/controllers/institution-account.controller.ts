@@ -1,18 +1,30 @@
-import { Body, Controller, Get, HttpCode, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Post,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { Role } from "../../users/enums/role.enum";
 import type { User } from "../../users/user.entity";
 import { CurrentUser } from "../decorators/current-user.decorator";
 import { Roles } from "../decorators/roles.decorator";
 import { InstitutionProfileDto } from "../dto/auth-session-response.dto";
+import { DeleteAccountDto } from "../dto/delete-account.dto";
 import { InstitutionConsentDto } from "../dto/institution-consent.dto";
 import { InstitutionOnboardingDto } from "../dto/institution-onboarding.dto";
 import { InstitutionOnboardingResponseDto } from "../dto/institution-onboarding-response.dto";
@@ -74,5 +86,31 @@ export class InstitutionAccountController {
   ): Promise<{ termsAccepted: true }> {
     await this.institutionAccountService.acceptTerms(user, dto.termsVersion);
     return { termsAccepted: true };
+  }
+
+  @Delete("me")
+  @HttpCode(204)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
+  @ApiOperation({
+    summary: "Delete the account, its links and the events of its institution",
+  })
+  @ApiNoContentResponse({ description: "Account deleted" })
+  @ApiBadRequestResponse({
+    description: "Wrong password",
+    schema: {
+      example: {
+        statusCode: 400,
+        code: "invalid_password",
+        message: "Invalid password",
+      },
+    },
+  })
+  @ApiTooManyRequestsResponse({ description: "Too many requests" })
+  async deleteAccount(
+    @CurrentUser() user: User,
+    @Body() dto: DeleteAccountDto,
+  ): Promise<void> {
+    await this.institutionAccountService.deleteAccount(user, dto.password);
   }
 }

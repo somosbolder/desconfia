@@ -68,6 +68,11 @@ function LoginForm() {
         onSubmit={handleSubmit}
         sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
+        {searchParams.get("conta") === "excluida" ? (
+          <Alert severity="success">
+            A conta e os dados da instituição foram excluídos.
+          </Alert>
+        ) : null}
         <TextField
           type="email"
           label="E-mail"

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
+import { PinoLogger } from "nestjs-pino";
 import { isCurrentTermsVersion } from "../../../shared/consent/institution-terms";
 import { ConsentService } from "../../consent/consent.service";
 import { ConsentType } from "../../consent/enums/consent-type.enum";
@@ -6,6 +7,7 @@ import type { User } from "../../users/user.entity";
 import { UserService } from "../../users/user.service";
 import type { InstitutionOnboardingResponseDto } from "../dto/institution-onboarding-response.dto";
 import { InstitutionSlugService } from "./institution-slug.service";
+import { PasswordService } from "./password.service";
 
 /**
  * Onboarding and terms for an institution that is already logged in. Ported
@@ -16,9 +18,11 @@ import { InstitutionSlugService } from "./institution-slug.service";
 @Injectable()
 export class InstitutionAccountService {
   constructor(
+    private readonly logger: PinoLogger,
     private readonly userService: UserService,
     private readonly consentService: ConsentService,
     private readonly institutionSlugService: InstitutionSlugService,
+    private readonly passwordService: PasswordService,
   ) {}
 
   /**
@@ -56,6 +60,34 @@ export class InstitutionAccountService {
   async acceptTerms(user: User, termsVersion: string): Promise<void> {
     this.assertCurrentTerms(termsVersion);
     await this.recordTermsOnce(user.id, termsVersion);
+  }
+
+  /**
+   * Deletes the account after checking the password again, so a session
+   * left open on a shared computer cannot erase the institution. The account,
+   * its links, its consent records, its tokens and the events of its
+   * institution go in one transaction (`UserService.delete`).
+   */
+  async deleteAccount(user: User, password: string): Promise<void> {
+    const withHash = await this.userService.findByEmailWithPasswordHash(
+      user.email,
+    );
+    const matches =
+      withHash?.id === user.id && withHash.passwordHash
+        ? await this.passwordService.verify(withHash.passwordHash, password)
+        : false;
+    if (!matches) {
+      this.logger.warn(
+        { userId: user.id },
+        "Account deletion refused: wrong password",
+      );
+      throw new BadRequestException({
+        statusCode: 400,
+        code: "invalid_password",
+        message: "Invalid password",
+      });
+    }
+    await this.userService.delete(user.id);
   }
 
   private assertCurrentTerms(termsVersion: string): void {

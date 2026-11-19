@@ -20,6 +20,9 @@ export default function InstitutionHeader() {
           {session.user.institutionName}
         </Typography>
       ) : null}
+      <Button href="/institution/conta" size="small">
+        Conta
+      </Button>
       <Button
         variant="outlined"
         size="small"

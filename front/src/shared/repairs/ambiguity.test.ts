@@ -32,33 +32,44 @@ const blocks = parsedBlocks.content.blocks.filter((b) =>
 
 const gapOf = (shape: ShapeKind) =>
   puzzle.shapes.find((s) => s.shape === shape)?.cut ?? 0;
+const square = (cut: number) => ({ shape: "square", cut }) as const;
 
 describe("fitFragment", () => {
   it("closes the gap with a fragment of the same cut", () => {
-    expect(fitFragment(0.4, 0.4)).toBe("exact");
+    expect(fitFragment(square(0.4), square(0.4))).toBe("exact");
   });
 
   it("leaves the gap open with a smaller fragment", () => {
-    expect(fitFragment(0.4, 0.32)).toBe("small");
+    expect(fitFragment(square(0.4), square(0.32))).toBe("small");
   });
 
   it("runs over the shape with a larger fragment", () => {
-    expect(fitFragment(0.25, 0.3)).toBe("large");
+    expect(fitFragment(square(0.25), square(0.3))).toBe("large");
+  });
+
+  it("refuses a fragment of another shape, even of the same cut", () => {
+    expect(fitFragment(square(0.4), { shape: "circle", cut: 0.4 })).toBe(
+      "other",
+    );
   });
 
   it("says when no fragment is there", () => {
-    expect(fitFragment(0.4, undefined)).toBe("empty");
+    expect(fitFragment(square(0.4), undefined)).toBe("empty");
   });
 });
 
 describe("fitShapes", () => {
   it("makes the instruction clear only when every shape closes", () => {
-    const exact = fitShapes(puzzle.shapes, gapOf);
+    const exact = fitShapes(puzzle.shapes, (shape) => ({
+      shape,
+      cut: gapOf(shape),
+    }));
     expect(exact.clear).toBe(true);
 
-    const oneOff = fitShapes(puzzle.shapes, (shape) =>
-      shape === "circle" ? gapOf(shape) / 2 : gapOf(shape),
-    );
+    const oneOff = fitShapes(puzzle.shapes, (shape) => ({
+      shape,
+      cut: shape === "circle" ? gapOf(shape) / 2 : gapOf(shape),
+    }));
     expect(oneOff.clear).toBe(false);
     expect(oneOff.fits.circle).toBe("small");
     expect(oneOff.fits.square).toBe("exact");
@@ -97,7 +108,10 @@ describe("the incomplete shapes of level_02", () => {
       for (const snippet of block.snippets) {
         const piece = puzzle.pieces[snippet.id];
         if (!piece) throw new Error(`no entry for ${snippet.id}`);
-        const fit = fitFragment(gapOf(piece.shape), piece.cut);
+        const fit = fitFragment(
+          { shape: piece.shape, cut: gapOf(piece.shape) },
+          piece,
+        );
         if (block.id === puzzle.answer) expect(fit).toBe("exact");
         else expect(fit).not.toBe("exact");
       }

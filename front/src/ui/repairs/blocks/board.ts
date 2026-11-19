@@ -11,8 +11,8 @@ export interface BoardTargets {
   /** Pieces one target holds. `Infinity` makes it a tray. */
   capacity: number;
   /**
-   * Where a piece goes when the player does not choose: the tray, or the
-   * shape of its fragment. Without it, the player picks the target.
+   * Where a piece goes when the player does not choose, such as the tray.
+   * Without it, the player picks the target.
    */
   route?: (pieceId: string) => string | null;
 }

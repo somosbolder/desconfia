@@ -18,12 +18,13 @@ import { AiMessage } from "@/ui/terminal/TerminalParts";
 import {
   RepairButton,
   RepairControls,
-  RepairHeader,
   RepairStage,
+  RichText,
 } from "../primitives";
 import {
   cursorOutline,
   REPAIR_ANIMATIONS,
+  REPAIR_FONTS,
   REPAIR_RADIUS,
   rc,
 } from "../repairTokens";
@@ -104,10 +105,9 @@ export function BlockPuzzlePanel({
       onDragCancel={board.dnd.onDragCancel}
     >
       <RepairStage
-        gap={1.5}
+        gap={1}
         header={
-          <RepairHeader
-            terminal={content.terminal}
+          <CompactHeader
             title={content.title}
             instructions={content.instructions}
           />
@@ -119,7 +119,7 @@ export function BlockPuzzlePanel({
             flex: "1 1 auto",
             minHeight: 0,
             flexDirection: "column",
-            gap: 1.5,
+            gap: 1,
             overflowY: "auto",
             pr: 0.5,
             pb: 0.5,
@@ -194,11 +194,13 @@ export function BlockPuzzlePanel({
           sx={{
             display: "flex",
             flexShrink: 0,
-            flexDirection: "column",
+            flexWrap: "wrap",
             alignItems: "center",
-            gap: 1,
+            justifyContent: "center",
+            columnGap: 3,
+            rowGap: 1,
             borderTop: `1px solid ${rc("border")}`,
-            pt: 1.5,
+            pt: 1.25,
           }}
         >
           <Box
@@ -247,6 +249,53 @@ export function BlockPuzzlePanel({
         document.body,
       )}
     </DndContext>
+  );
+}
+
+/**
+ * The task on one line and the instruction under it. The shell's header
+ * already names the terminal, so the panel leaves room for the puzzle.
+ */
+function CompactHeader({
+  title,
+  instructions,
+}: {
+  title: string;
+  instructions: string;
+}) {
+  return (
+    <Box component="header">
+      <Box
+        component="h3"
+        sx={{
+          m: 0,
+          mb: 0.75,
+          fontFamily: REPAIR_FONTS.display,
+          fontSize: "0.9375rem",
+          fontWeight: 600,
+          color: rc("foreground", 0.85),
+        }}
+      >
+        {title}
+      </Box>
+      <Box
+        component="p"
+        data-testid="repair-instructions"
+        sx={{
+          m: 0,
+          borderLeft: `3px solid ${rc("primary")}`,
+          borderRadius: REPAIR_RADIUS.md,
+          bgcolor: rc("primary", 0.08),
+          px: 1.5,
+          py: 0.75,
+          fontSize: "0.9375rem",
+          lineHeight: 1.45,
+          color: rc("foreground"),
+        }}
+      >
+        <RichText text={instructions} />
+      </Box>
+    </Box>
   );
 }
 

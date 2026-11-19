@@ -101,7 +101,7 @@ const cardSx = {
   borderColor: rc("border"),
   bgcolor: rc("card"),
   px: 1.25,
-  py: 0.75,
+  py: 0.5,
   fontFamily: REPAIR_FONTS.sans,
   color: rc("foreground"),
   transition: "all 150ms",

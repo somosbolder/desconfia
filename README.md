@@ -59,12 +59,13 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
 
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
-- Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. A exceção é a conta nunca confirmada criada há mais de 24 horas: o back apaga essa conta e faz o cadastro novo
+- Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. Uma conta que não confirma o e-mail em 24 horas é apagada. O back roda essa limpeza a cada hora, e um cadastro novo com o mesmo e-mail também apaga a conta vencida na hora
 - O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. O `/login` também avisa quando o back recusa por excesso de tentativas e quando o back está fora do ar, em vez de dizer que a senha está errada. Trocar a senha pelo reset também confirma o e-mail
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
-- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um slug repetido responde 409
+- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um nome repetido ganha um sufixo no slug
+- Em `/institution/conta`, a instituição exclui a própria conta. O back pede a senha de novo e apaga a conta, os links de convite e todos os eventos da instituição numa transação só
 - O front guarda o token do back no cookie de sessão do NextAuth. O token vale pelo tempo de `JWT_EXPIRATION`, 8 horas por padrão. Depois disso, a instituição entra de novo
 - Antes do primeiro login, rode `make db-migrate`
 

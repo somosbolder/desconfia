@@ -53,7 +53,7 @@ erDiagram
 - Trocar o slug de uma conta que tem links é bloqueado. Assim, links e eventos antigos nunca divergem no slug.
 - `game_event` guarda `institutionSlug` e `groupSlug` copiados do link, sem chave estrangeira. O back confere o par em `invite_link` antes de gravar. O dashboard filtra por instituição sem join, e o histórico continua atribuído depois que um link é apagado.
 - Um check obriga `institutionSlug` e `groupSlug` a serem os dois nulos ou os dois preenchidos.
-- Apagar a conta tem que apagar os eventos da instituição na mesma transação. Sem chave estrangeira, o banco não faz isso sozinho, e o slug liberado pode ir para outra conta, que passaria a ver os eventos antigos. A v1 não tem exclusão de conta. A task que criar a exclusão aplica esta regra.
+- Apagar a conta apaga os eventos da instituição na mesma transação, em `UserService.delete`. Sem chave estrangeira, o banco não faz isso sozinho, e o slug liberado poderia ir para outra conta, que passaria a ver os eventos antigos. Todo caminho que apaga conta passa por esse método: a exclusão pela própria instituição em `/institution/conta` e a limpeza das contas não confirmadas.
 
 ## Tabelas
 
@@ -75,7 +75,7 @@ Conta de quem acessa o dashboard. Na v1, cada instituição tem uma conta, com `
 | `createdAt` | timestamp | Criação da conta | Banco |
 | `updatedAt` | timestamp | Última alteração da conta | Banco |
 
-Retenção proposta: enquanto a conta existir. Um pedido de exclusão apaga a linha em até 30 dias. Uma conta que nunca confirmou o e-mail some quando um cadastro novo usa o mesmo e-mail mais de 24 horas depois da criação dela.
+Retenção proposta: enquanto a conta existir. Um pedido de exclusão apaga a linha em até 30 dias. Uma conta que não confirma o e-mail em 24 horas é apagada pela limpeza que o back roda a cada hora.
 
 ### user_consent
 

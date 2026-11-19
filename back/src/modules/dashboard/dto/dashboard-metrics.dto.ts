@@ -36,7 +36,7 @@ export class DashboardSampleDto {
   insufficient!: boolean;
 
   @ApiProperty({ example: MINIMUM_SAMPLE })
-  minimum!: typeof MINIMUM_SAMPLE;
+  minimum!: number;
 }
 
 export class DashboardSummaryDto {
@@ -46,8 +46,13 @@ export class DashboardSummaryDto {
   @ApiProperty()
   sessions!: number;
 
-  @ApiProperty({ description: "Players with 2+ attempts in some challenge" })
-  playersWithRetry!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      "Players with 2+ attempts in some challenge. Null when the sample is insufficient",
+  })
+  playersWithRetry!: number | null;
 
   @ApiProperty({
     type: Number,
@@ -64,8 +69,13 @@ export class DashboardPhaseDto {
   @ApiProperty()
   started!: number;
 
-  @ApiProperty()
-  completed!: number;
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completed!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
   completionRate!: number | null;
@@ -87,20 +97,29 @@ export class DashboardChallengeDto {
   @ApiProperty()
   started!: number;
 
-  @ApiProperty()
-  completed!: number;
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completed!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
   completionRate!: number | null;
 
-  @ApiProperty()
-  playersWithRetry!: number;
+  @ApiProperty({ type: Number, nullable: true })
+  playersWithRetry!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
   retryRate!: number | null;
 
-  @ApiProperty({ description: "Sum of max(attempts - 1, 0) per player" })
-  totalRetries!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Sum of max(attempts - 1, 0) per player",
+  })
+  totalRetries!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
   avgAttempts!: number | null;

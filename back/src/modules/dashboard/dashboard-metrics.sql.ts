@@ -18,8 +18,8 @@ const STEPS = ["level", ...CHALLENGE_STEPS].map((s) => `'${s}'`).join(", ");
 /** Events of the institution in the period, phase and, optionally, group. */
 export function scopeCte(withGroup: boolean): string {
   return `scoped AS (
-    SELECT "userId", "sessionId", "type", "timestamp", "eventId", "groupSlug",
-           "metadata"
+    SELECT "userId", "sessionId", "type", "timestamp", "createdAt", "eventId",
+           "groupSlug", "metadata"
       FROM "game_event"
      WHERE "institutionSlug" = $1
        AND "timestamp" >= ($2::date)::timestamp AT TIME ZONE $4
@@ -34,7 +34,9 @@ export const SAMPLE_SQL = `
   WITH ${scopeCte(true)}
   SELECT count(DISTINCT "userId")::int AS "players",
          count(DISTINCT "sessionId")::int AS "sessions",
-         max("timestamp") AS "lastEventAt"
+         -- When the back last received an event, not the client clock.
+         -- "createdAt" has no time zone and the database writes it in UTC.
+         max("createdAt" AT TIME ZONE 'UTC') AS "lastEventAt"
     FROM scoped`;
 
 /**

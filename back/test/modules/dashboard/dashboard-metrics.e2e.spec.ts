@@ -186,7 +186,7 @@ describe("GET /dashboard/metrics (e2e)", () => {
     }
   });
 
-  it("answers an empty scope with zeros and nulls", async () => {
+  it("hides every number but the sample size in an insufficient scope", async () => {
     const response = await get("", institutionA);
 
     expect(response.status).toBe(200);
@@ -198,16 +198,16 @@ describe("GET /dashboard/metrics (e2e)", () => {
       insufficient: true,
       minimum: 10,
     });
-    expect(body.summary.playersWithRetryRate).toBeNull();
-    expect(body.challenges).toHaveLength(4);
-    expect(body.funnel.map((step) => step.id)).toEqual([
-      "level_01:start",
-      "F1-INSTR",
-      "F1-EVID",
-      "F1-VERIF",
-      "F1-SUP",
-      "level_01:complete",
-    ]);
+    // Below the minimum sample only the sample size leaves the back.
+    expect(body.summary).toEqual({
+      uniquePlayers: 0,
+      sessions: 0,
+      playersWithRetry: null,
+      playersWithRetryRate: null,
+    });
+    expect(body.phases).toEqual([]);
+    expect(body.challenges).toEqual([]);
+    expect(body.funnel).toEqual([]);
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { GameEvent } from "../analytics/game-event.entity";
@@ -83,12 +83,22 @@ function phaseNumber(phase: string): number {
  * from `game_event`. The contract of the response and of each denominator is
  * in docs/tecnico/indicadores-do-dashboard.md.
  */
+/** Overrides the minimum sample. Only the SQL integration spec sets it. */
+export const DASHBOARD_MINIMUM_SAMPLE = Symbol("DASHBOARD_MINIMUM_SAMPLE");
+
 @Injectable()
 export class DashboardMetricsService {
+  private readonly minimumSample: number;
+
   constructor(
     @InjectRepository(GameEvent)
     private readonly events: Repository<GameEvent>,
-  ) {}
+    @Optional()
+    @Inject(DASHBOARD_MINIMUM_SAMPLE)
+    minimumSample?: number,
+  ) {
+    this.minimumSample = minimumSample ?? MINIMUM_SAMPLE;
+  }
 
   async metrics(
     institutionSlug: string,
@@ -141,9 +151,20 @@ export class DashboardMetricsService {
 
     const phases: DashboardPhaseDto[] = phaseIds.map((phaseId) => {
       const row = stepOf(phaseId, "level");
+      if (row.started < this.minimumSample) {
+        return {
+          phase: phaseId,
+          started: row.started,
+          insufficient: true,
+          completed: null,
+          completionRate: null,
+          medianDurationMs: null,
+        };
+      }
       return {
         phase: phaseId,
         started: row.started,
+        insufficient: false,
         completed: row.completed,
         completionRate: rate(row.completed, row.started),
         medianDurationMs: roundMs(row.medianDurationMs),
@@ -153,11 +174,30 @@ export class DashboardMetricsService {
     const challenges: DashboardChallengeDto[] = phaseIds.flatMap((phaseId) =>
       CHALLENGES.map(({ id, step }) => {
         const row = stepOf(phaseId, step);
+        if (row.started < this.minimumSample) {
+          return {
+            id,
+            step,
+            phase: phaseId,
+            started: row.started,
+            insufficient: true,
+            completed: null,
+            completionRate: null,
+            playersWithRetry: null,
+            retryRate: null,
+            totalRetries: null,
+            avgAttempts: null,
+            medianAttempts: null,
+            firstTryRate: null,
+            medianDurationMs: null,
+          };
+        }
         return {
           id,
           step,
           phase: phaseId,
           started: row.started,
+          insufficient: false,
           completed: row.completed,
           completionRate: rate(row.completed, row.started),
           playersWithRetry: row.playersWithRetry,
@@ -191,6 +231,12 @@ export class DashboardMetricsService {
       },
     ];
 
+    // Below the minimum sample, the response keeps only how many players and
+    // sessions there are. Any rate, funnel or per-challenge number of fewer
+    // than 10 people could point at one person, and the epic asks to hide
+    // those segments, not only to flag them. The front never gets them.
+    const insufficient = sample.players < this.minimumSample;
+
     return {
       institutionSlug,
       filters: { from: period.from, to: period.to, group, phase },
@@ -201,25 +247,24 @@ export class DashboardMetricsService {
       sample: {
         players: sample.players,
         sessions: sample.sessions,
-        insufficient: sample.players < MINIMUM_SAMPLE,
-        minimum: MINIMUM_SAMPLE,
+        insufficient,
+        minimum: this.minimumSample,
       },
       summary: {
         uniquePlayers: sample.players,
         sessions: sample.sessions,
-        playersWithRetry: summary.playersWithRetry,
-        playersWithRetryRate: rate(
-          summary.playersWithRetry,
-          summary.startedChallenge,
-        ),
+        playersWithRetry: insufficient ? null : summary.playersWithRetry,
+        playersWithRetryRate: insufficient
+          ? null
+          : rate(summary.playersWithRetry, summary.startedChallenge),
       },
-      phases,
-      challenges,
-      funnel,
+      phases: insufficient ? [] : phases,
+      challenges: insufficient ? [] : challenges,
+      funnel: insufficient ? [] : funnel,
       groups: groups.map((row) => ({
         groupSlug: row.groupSlug,
         players: row.players,
-        insufficient: row.players < MINIMUM_SAMPLE,
+        insufficient: row.players < this.minimumSample,
       })),
     };
   }

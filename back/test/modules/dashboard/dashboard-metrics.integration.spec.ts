@@ -46,7 +46,11 @@ interface Fixture {
 describeWithDatabase("dashboard metrics against Postgres", () => {
   let admin: DataSource;
   let dataSource: DataSource;
+  // `service` has no minimum sample, so the fixtures below can pin every
+  // denominator with a handful of players. `strictService` has the real
+  // minimum of 10 and checks what the response hides.
   let service: DashboardMetricsService;
+  let strictService: DashboardMetricsService;
   let databaseName: string;
   let clock = 0;
 
@@ -71,8 +75,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       `INSERT INTO "game_event"
         ("eventId", "userId", "sessionId", "type", "schemaVersion",
          "contentVersion", "institutionSlug", "groupSlug", "metadata",
-         "timestamp")
-       VALUES ($1, $2, $3, $4, 1, 'fase1-2026.11', $5, $6, $7, $8)
+         "timestamp", "createdAt")
+       VALUES ($1, $2, $3, $4, 1, 'fase1-2026.11', $5, $6, $7, $8, $8)
        ON CONFLICT ("eventId") DO NOTHING`,
       [
         fixture.eventId ?? randomUUID(),
@@ -177,7 +181,13 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
     });
     await dataSource.initialize();
     await dataSource.runMigrations();
-    service = new DashboardMetricsService(dataSource.getRepository(GameEvent));
+    service = new DashboardMetricsService(
+      dataSource.getRepository(GameEvent),
+      0,
+    );
+    strictService = new DashboardMetricsService(
+      dataSource.getRepository(GameEvent),
+    );
   });
 
   afterAll(async () => {
@@ -289,8 +299,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         expect(result.sample).toEqual({
           players: 6,
           sessions: 7,
-          insufficient: true,
-          minimum: 10,
+          insufficient: false,
+          minimum: 0,
         });
         expect(result.summary.uniquePlayers).toBe(6);
         expect(result.summary.sessions).toBe(7);
@@ -310,6 +320,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           step: "prompt",
           phase: "level_01",
           started: 5,
+          insufficient: false,
           completed: 3,
           completionRate: 3 / 5,
           playersWithRetry: 2,
@@ -345,6 +356,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           step: "supervision",
           phase: "level_01",
           started: 0,
+          insufficient: false,
           completed: 0,
           completionRate: null,
           playersWithRetry: 0,
@@ -363,6 +375,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           {
             phase: "level_01",
             started: 5,
+            insufficient: false,
             completed: 3,
             completionRate: 3 / 5,
             medianDurationMs: 20000,
@@ -383,8 +396,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
 
       it("lists every group of the institution, ignoring the group filter", () => {
         expect(result.groups).toEqual([
-          { groupSlug: "equipe-1", players: 6, insufficient: true },
-          { groupSlug: "equipe-2", players: 1, insufficient: true },
+          { groupSlug: "equipe-1", players: 6, insufficient: false },
+          { groupSlug: "equipe-2", players: 1, insufficient: false },
         ]);
       });
     });
@@ -436,8 +449,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(result.sample).toEqual({
         players: 0,
         sessions: 0,
-        insufficient: true,
-        minimum: 10,
+        insufficient: false,
+        minimum: 0,
       });
       expect(result.lastEventAt).toBeNull();
       expect(result.groups).toEqual([]);
@@ -451,6 +464,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         {
           phase: "level_01",
           started: 0,
+          insufficient: false,
           completed: 0,
           completionRate: null,
           medianDurationMs: null,
@@ -563,9 +577,11 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         await start(`small-${i}`, "level", { group: "equipe-pequena" });
       }
 
-      const all = await metrics("empresa-a");
-      const big = await metrics("empresa-a", { group: "equipe-grande" });
-      const small = await metrics("empresa-a", { group: "equipe-pequena" });
+      const strict = (query: { group?: string } = {}) =>
+        strictService.metrics("empresa-a", { ...NOVEMBER, ...query }, NOW);
+      const all = await strict();
+      const big = await strict({ group: "equipe-grande" });
+      const small = await strict({ group: "equipe-pequena" });
 
       expect(all.groups).toEqual([
         { groupSlug: "equipe-grande", players: 10, insufficient: false },
@@ -573,8 +589,25 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       ]);
       expect(big.sample).toMatchObject({ players: 10, insufficient: false });
       expect(small.sample).toMatchObject({ players: 9, insufficient: true });
-      // The numbers stay in the response. The front decides what to show.
-      expect(small.phases[0].started).toBe(9);
+      // Below the minimum, only the sample size leaves the back.
+      expect(small.summary).toEqual({
+        uniquePlayers: 9,
+        sessions: 9,
+        playersWithRetry: null,
+        playersWithRetryRate: null,
+      });
+      expect(small.phases).toEqual([]);
+      expect(small.challenges).toEqual([]);
+      expect(small.funnel).toEqual([]);
+      // With 10 players the phase shows, but a challenge nobody started
+      // stays hidden: it has fewer than 10 players of its own.
+      expect(big.phases[0]).toMatchObject({ started: 10, insufficient: false });
+      expect(challenge(big, "prompt")).toMatchObject({
+        started: 0,
+        insufficient: true,
+        completed: null,
+        retryRate: null,
+      });
     });
   });
 });

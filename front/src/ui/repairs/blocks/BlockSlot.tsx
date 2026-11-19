@@ -62,7 +62,7 @@ export function BlockSlot({
       sx={{
         position: "relative",
         mt: `${TAB_PX}px`,
-        p: 1.25,
+        p: 1,
         borderRadius: `0 ${REPAIR_RADIUS.md} ${REPAIR_RADIUS.md} ${REPAIR_RADIUS.md}`,
         border: `1px solid ${rc("primary", 0.45)}`,
         bgcolor: rc("card", 0.6),
@@ -79,32 +79,43 @@ export function BlockSlot({
         },
       }}
     >
-      <Box component="header" sx={{ mb: 1 }}>
+      <Box component="header" sx={{ mb: 0.75 }}>
         <Box
-          component="h4"
           sx={{
-            m: 0,
-            fontFamily: REPAIR_FONTS.display,
-            fontSize: "0.875rem",
-            fontWeight: 700,
-            color: rc("primary"),
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            gap: 1,
           }}
         >
-          {block.title}
-        </Box>
-        <Box
-          component="p"
-          sx={{
-            ...labelXs,
-            m: 0,
-            fontSize: "0.625rem",
-            letterSpacing: "0.08em",
-          }}
-        >
-          {meta}
+          <Box
+            component="h4"
+            sx={{
+              m: 0,
+              minWidth: 0,
+              fontFamily: REPAIR_FONTS.display,
+              fontSize: "0.875rem",
+              fontWeight: 700,
+              color: rc("primary"),
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {block.title}
+          </Box>
+          <Box
+            component="p"
+            sx={{
+              ...labelXs,
+              m: 0,
+              flexShrink: 0,
+              fontSize: "0.625rem",
+              letterSpacing: "0.08em",
+            }}
+          >
+            {meta}
+          </Box>
         </Box>
         {!usable && (
           <Box
@@ -117,7 +128,7 @@ export function BlockSlot({
       </Box>
       <Box
         component="ul"
-        sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.75 }}
+        sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.5 }}
       >
         {pieces.map((piece) => (
           <li key={piece.id}>

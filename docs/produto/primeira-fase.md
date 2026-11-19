@@ -99,7 +99,21 @@ O evento entra numa fila no `localStorage` antes da primeira tentativa. A fila f
 
 O início e a conclusão da fase, com `step = level`, saem uma vez por sessão de jogo, para a API e para o PostHog.
 
-O proxy do Next, que até o Next 15 se chamava middleware, fica em `front/src/proxy.ts`. Ele grava o cookie `gp_distinct_id` na primeira página que a pessoa abre. É um uuid v4, `HttpOnly`, `SameSite=Lax`, com validade de 400 dias. O back usa esse id como jogador anônimo.
+O proxy do Next, que até o Next 15 se chamava middleware, fica em `front/src/proxy.ts`. Ele grava o cookie `gp_distinct_id` depois que a pessoa aceita a medição do treinamento no banner de cookies. É um uuid v4, `HttpOnly`, `SameSite=Lax`, com validade de 400 dias. O back usa esse id como jogador anônimo.
+
+### Consentimento
+
+O banner de cookies usa o `vanilla-cookieconsent` e aparece antes do jogo, em `front/src/components/ConsentBanner.tsx`. A escolha fica no cookie `cc_cookie` por 182 dias e pode mudar em `/privacidade`.
+
+| Categoria | Id | O que libera |
+|---|---|---|
+| Necessários | `necessary` | Progresso do jogo no navegador e a própria escolha. Sempre ligada |
+| Medição do treinamento | `measurement` | O cookie `gp_distinct_id` e o envio dos eventos à API |
+| Diagnóstico técnico | `analytics` | PostHog, com eventos, autocapture e replay |
+
+- Sem `measurement`, nenhum evento entra na fila nem vai à API, e o back descarta um evento que chegue sem esse aceite. Retirar o aceite esvazia a fila e apaga o `gp_distinct_id` por `DELETE /api/player`
+- Sem `analytics`, o PostHog inicia com a captura desligada e guarda o id só na memória
+- O texto de `/privacidade` ainda precisa da revisão da PO
 
 ### O que o PostHog registra sozinho
 

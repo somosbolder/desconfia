@@ -42,6 +42,32 @@ describe("parseContextBlocks", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("keeps each snippet's id, label and text", () => {
+    const snippet = { id: "A.log", label: "LOG.txt", text: "Falha às 12h14." };
+    const result = parseContextBlocks({
+      blocks: [{ ...BLOCK, snippets: [snippet] }],
+    });
+    expect(result.ok && result.content.blocks[0]?.snippets).toEqual([snippet]);
+  });
+
+  it("refuses a snippet that is only text", () => {
+    const result = parseContextBlocks({
+      blocks: [{ ...BLOCK, snippets: ["Falha às 12h14."] }],
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it("refuses two snippets with the same id, even in different blocks", () => {
+    const snippets = [{ id: "dup", text: "Um trecho." }];
+    const result = parseContextBlocks({
+      blocks: [
+        { ...BLOCK, snippets },
+        { ...BLOCK, id: "B", snippets },
+      ],
+    });
+    expect(result.ok).toBe(false);
+  });
+
   it("refuses a block without weight", () => {
     const { weight: _weight, ...noWeight } = BLOCK;
     const result = parseContextBlocks({

@@ -33,6 +33,17 @@ jest.mock("./GroundingRepair", () => ({
   },
 }));
 
+jest.mock("./ContextRepair", () => ({
+  // Lists the blocks it got, so the test sees what the host forwards.
+  ContextRepair: ({ blocks = [] }: RepairPanelProps) => (
+    <ul data-testid="inserted">
+      {blocks.map((b) => (
+        <li key={b.id}>{b.title}</li>
+      ))}
+    </ul>
+  ),
+}));
+
 const frame: TerminalFrame = {
   speakers: {
     player: "Marli",
@@ -261,6 +272,64 @@ describe("RepairHost", () => {
       kind: "prompt",
     });
     expect(useGameUIStore.getState().activeRepair).toBeNull();
+    emit.mockRestore();
+  });
+
+  it("hands the inserted blocks to a block terminal", () => {
+    const withContext = {
+      ...content,
+      context: {
+        terminal: "Terminal de Contexto",
+        title: "Encher a janela",
+        hint: "Encha a janela.",
+        help: { description: "Ajuda.", items: ["Um item."] },
+      },
+    } as unknown as RepairContentBundle;
+    useGameUIStore.getState().openRepair({
+      instanceId: "PH_1",
+      kind: "context",
+      content: withContext,
+      history: [],
+      blocks: [
+        {
+          id: "andar1_a",
+          title: "Registros do apagão",
+          date: "17/11, 12h25",
+          theme: "Operação da rede",
+          weight: 1,
+          snippets: [],
+        },
+      ],
+    });
+    render(<RepairHost />);
+
+    expect(
+      screen.getByRole("dialog", { name: "Terminal de Contexto" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("inserted")).toHaveTextContent(
+      "Registros do apagão",
+    );
+  });
+
+  it("closes a terminal whose text the level does not bring", () => {
+    const emit = jest.spyOn(EventBus, "emit");
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    useGameUIStore.getState().openRepair({
+      instanceId: "PH_2",
+      kind: "ambiguity",
+      content,
+      history: [],
+    });
+    render(<RepairHost />);
+
+    expect(emit).toHaveBeenCalledWith("repair:close", {
+      instanceId: "PH_2",
+      kind: "ambiguity",
+    });
+    expect(useGameUIStore.getState().activeRepair).toBeNull();
+    consoleError.mockRestore();
     emit.mockRestore();
   });
 

@@ -143,7 +143,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | Propriedade | Valores |
 |---|---|
 | `level_id` | `level_01` na Fase 1. O escritório não é etapa e não envia progressão |
-| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision` |
+| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision`. Os terminais da Fase 2 enviam `context`, `ambiguity` ou `protocol` |
 | `floor` | 1 a 4. Não existe quando `step` é `level` |
 | `attempt` | Número da tentativa naquela etapa, a partir de 1 |
 | `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |

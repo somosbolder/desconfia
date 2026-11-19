@@ -233,7 +233,7 @@ export class ContextBlockSystem {
         date: block.date,
         theme: block.theme,
         weight: block.weight,
-        snippets: [...block.snippets],
+        snippets: block.snippets.map((snippet) => ({ ...snippet })),
         ...(block.source !== undefined && { source: block.source }),
       })),
       weight: this.backpack.weight,

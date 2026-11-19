@@ -25,6 +25,7 @@ export interface ToastEntry {
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import type {
   AiTokensData,
+  BackpackBlock,
   BackpackState,
   LevelResult,
   MissionClockData,
@@ -38,6 +39,11 @@ export interface ActiveRepair {
   content: RepairContentBundle;
   /** Lines said on the terminal's floor so far, oldest first. */
   history: string[];
+  /**
+   * Context blocks inserted in the terminal when it opened. Only the Fase 2
+   * block terminals read them.
+   */
+  blocks?: readonly BackpackBlock[];
 }
 
 export interface LevelTransition {

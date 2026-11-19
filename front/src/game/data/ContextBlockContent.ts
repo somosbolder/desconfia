@@ -5,6 +5,14 @@ import { z } from "zod";
 // public/assets/data/levels/<level>/context_blocks.json; this file only
 // defines the shape.
 
+const snippetSchema = z.object({
+  /** Stable key, unique in the level, as `<blockId>.<slug>`. */
+  id: z.string().min(1),
+  /** Short name over the text, like a file name. */
+  label: z.string().min(1).optional(),
+  text: z.string().min(1),
+});
+
 const contextBlockSchema = z.object({
   id: z.string().min(1),
   /** Where the block rests, in Tiled pixels: its center and its bottom. */
@@ -15,8 +23,11 @@ const contextBlockSchema = z.object({
   date: z.string().min(1),
   theme: z.string().min(1),
   weight: z.number().int().positive(),
-  /** What the block says, read in the backpack before dropping it. */
-  snippets: z.array(z.string().min(1)).default([]),
+  /**
+   * What the block says, read in the backpack before dropping it. The
+   * repair terminals turn each snippet into a piece of their puzzle.
+   */
+  snippets: z.array(snippetSchema).default([]),
   /** Where the snippets come from, under them in the backpack. */
   source: z.string().min(1).optional(),
 });
@@ -27,7 +38,14 @@ export const contextBlocksSchema = z
   })
   .refine((c) => new Set(c.blocks.map((b) => b.id)).size === c.blocks.length, {
     message: "every block id must be unique",
-  });
+  })
+  .refine(
+    (c) => {
+      const ids = c.blocks.flatMap((b) => b.snippets.map((s) => s.id));
+      return new Set(ids).size === ids.length;
+    },
+    { message: "every snippet id must be unique in the level" },
+  );
 
 export type ContextBlocksContent = z.infer<typeof contextBlocksSchema>;
 export type ContextBlockData = ContextBlocksContent["blocks"][number];

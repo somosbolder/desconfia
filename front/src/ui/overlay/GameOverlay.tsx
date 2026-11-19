@@ -2,8 +2,10 @@
 
 import { useEffect } from "react";
 import { EventBus } from "@/shared/events/event-bus";
+import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
+import { MissionClockPanel } from "@/ui/hud/MissionClockPanel";
 import { ScorePanel } from "@/ui/hud/ScorePanel";
 import { Sidebar } from "@/ui/hud/Sidebar";
 import { IntroSequence } from "@/ui/intro/IntroSequence";
@@ -42,6 +44,7 @@ function OverlayContent() {
   const repairOpen = useGameUIStore((s) => s.activeRepair !== null);
   const levelTransitionOpen = useGameUIStore((s) => s.levelTransition !== null);
   const levelResultOpen = useGameUIStore((s) => s.levelResult !== null);
+  const gameOver = useGameUIStore((s) => s.gameOver);
   const toggleSidebar = useGameUIStore((s) => s.toggleSidebar);
   const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
   const addToast = useGameUIStore((s) => s.addToast);
@@ -104,7 +107,11 @@ function OverlayContent() {
       if (e.key === "b" || e.key === "B") {
         // B only closes the gallery while another panel holds the game.
         const panelOpen =
-          dialogueOpen || repairOpen || levelTransitionOpen || levelResultOpen;
+          dialogueOpen ||
+          repairOpen ||
+          levelTransitionOpen ||
+          levelResultOpen ||
+          gameOver;
         if (gameStarted && (badgeGalleryOpen || !panelOpen)) {
           setBadgeGalleryOpen(!badgeGalleryOpen);
         }
@@ -120,6 +127,7 @@ function OverlayContent() {
     repairOpen,
     levelTransitionOpen,
     levelResultOpen,
+    gameOver,
     toggleSidebar,
     setSidebarOpen,
     setBadgeGalleryOpen,
@@ -160,6 +168,7 @@ function OverlayContent() {
   return (
     <>
       <ScorePanel />
+      <MissionClockPanel />
       <Sidebar />
       <ToastNotification />
       <DialoguePanel onComplete={emitComplete} onDismiss={emitDismiss} />
@@ -170,6 +179,7 @@ function OverlayContent() {
       <RepairHost />
       <LevelTransitionHost />
       <LevelResultHost />
+      <GameOverHost />
     </>
   );
 }

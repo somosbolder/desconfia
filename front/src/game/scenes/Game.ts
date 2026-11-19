@@ -17,7 +17,7 @@ import {
   type RepairContentBundle,
   type RepairKind,
 } from "../../shared/repairs/content";
-import { useGameUIStore } from "../../ui/state/game-ui-store";
+import { useDialogueStore, useGameUIStore } from "../../ui/state/game-ui-store";
 import {
   AudioManager,
   getLevelAudioManifest,
@@ -97,6 +97,11 @@ import {
 } from "../systems/mapImages";
 import { MapLightSet, parseMapLights } from "../systems/mapLights";
 import { portalLocked } from "../systems/mariaGuide";
+import {
+  clockSeconds,
+  MissionClock,
+  minutesLeft,
+} from "../systems/missionClock";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
 import {
@@ -133,6 +138,9 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
+
+/** How long a critical-time alert stays on screen, in ms. */
+const CLOCK_ALERT_TOAST_MS = 5000;
 
 /** Light every object gets when its level sets no `ambientColor`. */
 const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
@@ -207,6 +215,21 @@ export class Game extends Scene implements GameDataAccessor {
   private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
   private mapBadges: MapBadgeSpot[] = [];
+  /** Countdown of a timed level, or null when the level has none. */
+  private missionClock: MissionClock | null = null;
+  /** The player got control, so the clock may run. */
+  private clockStarted: boolean = false;
+  /**
+   * The window lost focus. A hidden tab needs no flag: Phaser stops its
+   * loop then, and the clock with it.
+   */
+  private isWindowBlurred: boolean = false;
+  /** A tutorial that blocks movement is on screen, which holds the clock. */
+  private isTutorialBlocking: boolean = false;
+  /** What the HUD shows, so the store changes once per second. */
+  private shownClock: { seconds: number; critical: boolean } | null = null;
+  /** The clock ran out: the Game Over panel, then the retry. */
+  private gameOver: "none" | "shown" | "retrying" = "none";
 
   private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
@@ -257,6 +280,17 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
     this.mapBadges = [];
+    // A retry starts the clock over, at its full duration.
+    this.missionClock = this.levelDef.clock
+      ? new MissionClock(this.levelDef.clock)
+      : null;
+    this.clockStarted = false;
+    // A focus change during the restart reaches no listener, so the level
+    // starts as focused rather than risk a clock that never runs.
+    this.isWindowBlurred = false;
+    this.isTutorialBlocking = false;
+    this.shownClock = null;
+    this.gameOver = "none";
     this.unsubscribeFromEventBus();
     // No level starts under the gallery.
     if (useGameUIStore.getState().badgeGalleryOpen) {
@@ -915,12 +949,14 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupLevelTransitionEvents();
     this.setupLevelResultEvents();
     this.setupBadgeGalleryEvents();
+    this.setupMissionClock();
 
     this.onSceneEvent(
       GameEvents.TUTORIAL_SHOWN,
       (data: { tutorialId: string; blockMovement: boolean }) => {
         this.isDialogueOpen = data.blockMovement;
         this.tutorialSetDialogueOpen = data.blockMovement;
+        this.isTutorialBlocking = data.blockMovement;
         if (this.player) {
           this.player.isInDialogue = data.blockMovement;
           this.player.isTutorialActive = true;
@@ -934,6 +970,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.onSceneEvent(
       GameEvents.TUTORIAL_DISMISSED,
       (_data: { tutorialId: string }) => {
+        this.isTutorialBlocking = false;
         if (this.tutorialSetDialogueOpen) {
           this.isDialogueOpen = false;
           this.tutorialSetDialogueOpen = false;
@@ -1019,6 +1056,8 @@ export class Game extends Scene implements GameDataAccessor {
       placeMarli: (name) => this.placeMarliForTest(name, tiled),
       challengeAnswer: (floor) => this.puzzleForTest(floor).answerForDev(),
       solveChallenge: (floor) => this.solveChallengeForTest(floor),
+      missionClockMs: () => this.missionClock?.remainingMs ?? null,
+      skipMissionClock: (ms) => this.advanceMissionClock(ms, true),
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1945,13 +1984,143 @@ export class Game extends Scene implements GameDataAccessor {
     });
   }
 
+  /**
+   * The clock of a timed level. It starts when the player gets control:
+   * once the circle opens, or once the loading screen goes away when the
+   * level opens without it. A lost window focus holds it.
+   */
+  private setupMissionClock() {
+    this.publishMissionClock();
+    if (!this.missionClock) return;
+
+    if (!this.irisOpenOnCreate) {
+      this.onEventBus("loading:hidden", () => this.startMissionClock());
+    }
+
+    const onBlur = () => {
+      this.isWindowBlurred = true;
+    };
+    const onFocus = () => {
+      this.isWindowBlurred = false;
+    };
+    this.game.events.on(Phaser.Core.Events.BLUR, onBlur);
+    this.game.events.on(Phaser.Core.Events.FOCUS, onFocus);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.BLUR, onBlur);
+      this.game.events.off(Phaser.Core.Events.FOCUS, onFocus);
+    });
+
+    this.onEventBus("game-over:retry", () => {
+      if (this.gameOver !== "shown") return;
+      this.gameOver = "retrying";
+      this.travelTo(this.levelId);
+    });
+  }
+
+  private startMissionClock() {
+    this.clockStarted = true;
+  }
+
+  /**
+   * Runs during exploration, dialogues and repairs. It holds before the
+   * player gets control, while the window has no focus and during a
+   * tutorial that blocks movement. It stops for good once the level is
+   * complete or the time is out. The test hook passes
+   * `ignoreWindowFocus`, because the DevTools console takes the focus.
+   */
+  private missionClockRunning(ignoreWindowFocus = false): boolean {
+    return (
+      this.clockStarted &&
+      (ignoreWindowFocus || !this.isWindowBlurred) &&
+      !this.isTutorialBlocking &&
+      !this.levelCompleted &&
+      this.gameOver === "none"
+    );
+  }
+
+  private advanceMissionClock(delta: number, ignoreWindowFocus = false) {
+    if (!this.missionClock || !this.missionClockRunning(ignoreWindowFocus)) {
+      return;
+    }
+    for (const event of this.missionClock.advance(delta)) {
+      if (event.type === "alert") {
+        this.raiseClockAlert(event.remainingMs);
+      } else {
+        this.openGameOver();
+      }
+    }
+    this.publishMissionClock();
+  }
+
+  /** Writes the clock to the HUD when the second or the style changes. */
+  private publishMissionClock() {
+    const clock = this.missionClock;
+    const shown = clock
+      ? { seconds: clockSeconds(clock.remainingMs), critical: clock.critical }
+      : null;
+    if (
+      this.shownClock !== null &&
+      shown !== null &&
+      shown.seconds === this.shownClock.seconds &&
+      shown.critical === this.shownClock.critical
+    ) {
+      return;
+    }
+    this.shownClock = shown;
+    const data = clock
+      ? { remainingMs: clock.remainingMs, critical: clock.critical }
+      : null;
+    useGameUIStore.getState().setMissionClock(data);
+    EventBus.emit("mission-clock:changed", data);
+  }
+
+  private raiseClockAlert(remainingMs: number) {
+    const minutes = minutesLeft(remainingMs);
+    const unit = minutes === 1 ? "minuto" : "minutos";
+    EventBus.emit("ui:toast-show", {
+      message: `TEMPO CRÍTICO: restam ${minutes} ${unit}.`,
+      duration: CLOCK_ALERT_TOAST_MS,
+    });
+    AudioManager.playSfx("sfx.timer.alert");
+  }
+
+  /**
+   * Freezes the player and the world, closes whatever panel held them and
+   * hands the Game Over panel to React. Its only button retries the level.
+   */
+  private openGameOver() {
+    this.gameOver = "shown";
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    const ui = useGameUIStore.getState();
+    if (this.activeRepair) {
+      this.activeRepair = null;
+      ui.closeRepair();
+    }
+    if (this.isLevelTransitionOpen) {
+      this.isLevelTransitionOpen = false;
+      this.pendingLevelId = null;
+      ui.closeLevelTransition();
+    }
+    if (ui.badgeGalleryOpen) ui.setBadgeGalleryOpen(false);
+    if (useDialogueStore.getState().dialogueOpen) {
+      useDialogueStore.getState().closeDialogue();
+    }
+
+    ui.openGameOver();
+    EventBus.emit("game-over:open", undefined);
+  }
+
   private checkDialogState() {
     if (
       !this.isDialogueOpen &&
       !this.activeRepair &&
       !this.isLevelTransitionOpen &&
       !this.isBadgeGalleryOpen &&
-      this.levelEnding === "none"
+      this.levelEnding === "none" &&
+      this.gameOver === "none"
     ) {
       // A ride lets Marli go itself, once she steps out of the elevator.
       if (this.player && !this.player.isRiding) {
@@ -2051,6 +2220,8 @@ export class Game extends Scene implements GameDataAccessor {
         LEVEL_TRANSITION_IRIS_MS,
         () => {
           this.player.isHeld = false;
+          // The clock starts once the circle is open.
+          this.startMissionClock();
         },
       );
     }
@@ -2058,6 +2229,8 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   update(_time: number, delta: number) {
+    this.advanceMissionClock(delta);
+
     const NOMINAL_DT = 1000 / 60;
     const dtClamped = Math.min(delta, 50);
     const adjusted = 1 - (1 - 0.2) ** (dtClamped / NOMINAL_DT);
@@ -2096,7 +2269,8 @@ export class Game extends Scene implements GameDataAccessor {
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||
         this.isBadgeGalleryOpen ||
-        this.levelEnding !== "none";
+        this.levelEnding !== "none" ||
+        this.gameOver !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
 
       this.hintKeySystem.update(

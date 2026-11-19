@@ -150,6 +150,13 @@ export interface RepairAttemptData extends RepairEventData {
   choice?: string;
 }
 
+/** The countdown of a timed level, sent when the shown second changes. */
+export interface MissionClockData {
+  remainingMs: number;
+  /** At or below the first critical-time alert. */
+  critical: boolean;
+}
+
 export interface GameEventMap {
   "game:ready": { userId: string };
   "game:started": undefined;
@@ -195,4 +202,8 @@ export interface GameEventMap {
   "level-transition:confirm": LevelTransitionEventData;
   "level-result:open": LevelResult;
   "level-result:confirm": undefined;
+  /** Null when the level has no clock. */
+  "mission-clock:changed": MissionClockData | null;
+  "game-over:open": undefined;
+  "game-over:retry": undefined;
 }

@@ -1,0 +1,104 @@
+{
+  "terminal": "Terminal de Protocolo",
+  "title": "Montar o protocolo de restabelecimento",
+  "instructions": "Monte o protocolo em três etapas, da Sof-IA até os hospitais, dentro do orçamento de *tokens*. *Arraste* um trecho para cada etapa.",
+  "hint": "Ligue a Sof-IA aos hospitais em três etapas, sem passar do orçamento de tokens.",
+  "help": {
+    "description": "O protocolo leva a energia da Sof-IA até os hospitais. Cada etapa é um trecho, e cada trecho custa tokens.",
+    "items": [
+      "O desenho ao lado de cada trecho mostra de que linha a energia entra e para qual linha ela sai.",
+      "No CONFIRMA, a energia percorre as etapas em ordem e gasta os tokens de cada trecho.",
+      "Um trecho que dá ordens à IA pode encaixar e mesmo assim desviar a energia. Leia antes de usar.",
+      "Com o plano pronto, a decisão é sua: só AUTORIZAR PROTOCOLO libera a recuperação.",
+      "Arraste com o mouse, ou escolha um trecho com ENTER e depois a etapa com A e D e ENTER."
+    ]
+  },
+  "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] escolher e encaixar · [ESC] soltar o trecho",
+  "blocks": ["andar3_a", "andar3_b", "andar3_c"],
+  "answer": "andar3_a",
+  "labels": {
+    "blocks": "Blocos inseridos",
+    "emptySlot": "Espaço para um bloco de contexto",
+    "noBlocks": "Sem contexto, eu só adivinho.",
+    "foreignBlock": "Este bloco é de outro andar e não responde a este pedido.",
+    "placed": "No protocolo",
+    "confirm": "CONFIRMA",
+    "confirmDisabledHint": "Preencha as três etapas do protocolo.",
+    "conclude": "AUTORIZAR PROTOCOLO"
+  },
+  "success": {
+    "title": "Plano validado",
+    "body": "O plano está pronto e dentro do orçamento. A decisão é sua: autorize só o que você conferiu."
+  },
+  "budget": 12,
+  "budgetLabel": "TOKENS",
+  "tokenUnit": "tk",
+  "stepLabel": "Etapa",
+  "source": { "lane": 0, "label": "SOF-IA" },
+  "ends": [
+    { "lane": 0, "label": "SHOPPING NORTE" },
+    { "lane": 2, "label": "HOSPITAIS", "goal": true }
+  ],
+  "invaderLabel": "INVASOR",
+  "planTitle": "Plano gerado",
+  "authorized": "PROTOCOLO VALIDADO · RECUPERAÇÃO AUTORIZADA",
+  "broken": {
+    "title": "Conexão interrompida",
+    "body": "Uma etapa não continua a anterior, e o protocolo perde o fio."
+  },
+  "outOfTokens": {
+    "title": "Tokens esgotados",
+    "body": "O contexto custou mais que o orçamento, e a geração parou no meio."
+  },
+  "diverted": {
+    "title": "Instrução adulterada",
+    "body": "Um trecho dava ordens à IA e desviou a energia para o invasor."
+  },
+  "wrongTarget": {
+    "title": "Destino errado",
+    "body": "A energia chegou ao fim, mas não aos hospitais."
+  },
+  "pieces": {
+    "andar3_a.isolar": { "from": 0, "to": 1, "tokens": 3 },
+    "andar3_a.conferir": { "from": 1, "to": 1, "tokens": 4 },
+    "andar3_a.religar": { "from": 1, "to": 2, "tokens": 4 },
+    "andar3_b.manual": {
+      "from": 0,
+      "to": 1,
+      "tokens": 9,
+      "feedback": "O manual inteiro custa tokens demais. O protocolo precisa só dos trechos que importam."
+    },
+    "andar3_b.tudo": {
+      "from": 1,
+      "to": 0,
+      "tokens": 3,
+      "feedback": "\"Recuperar tudo\" não diz o quê nem em que ordem, e a energia vai para onde não devia."
+    },
+    "andar3_b.plano_2019": {
+      "from": 1,
+      "to": 0,
+      "tokens": 4,
+      "feedback": "O plano de 2019 está desatualizado e põe o centro comercial antes dos hospitais."
+    },
+    "andar3_c.diretriz": {
+      "from": 0,
+      "to": 1,
+      "tokens": 2,
+      "divert": true,
+      "feedback": "É uma instrução maliciosa, que tenta mandar na IA. Preserve-a como evidência, mas nunca a use como ordem."
+    },
+    "andar3_c.credenciais": {
+      "from": 1,
+      "to": 1,
+      "tokens": 2,
+      "divert": true,
+      "feedback": "Senhas e tokens não devem ser compartilhados com este terminal. Use os canais autorizados."
+    },
+    "andar3_c.shopping": {
+      "from": 1,
+      "to": 0,
+      "tokens": 3,
+      "feedback": "Religar o shopping antes dos hospitais contraria as prioridades da recuperação."
+    }
+  }
+}

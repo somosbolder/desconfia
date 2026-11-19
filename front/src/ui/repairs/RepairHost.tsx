@@ -14,8 +14,11 @@ import {
   tc,
 } from "@/ui/terminal/terminalTokens";
 
+import { AmbiguityRepair } from "./AmbiguityRepair";
+import { ContextRepair } from "./ContextRepair";
 import { GroundingRepair } from "./GroundingRepair";
 import { PromptRepair } from "./PromptRepair";
+import { ProtocolRepair } from "./ProtocolRepair";
 import { SupervisionRepair } from "./SupervisionRepair";
 import type { RepairPanelProps } from "./types";
 import { VerificationRepair } from "./VerificationRepair";
@@ -25,6 +28,9 @@ const REPAIR_PANELS: Record<RepairKind, ComponentType<RepairPanelProps>> = {
   grounding: GroundingRepair,
   verification: VerificationRepair,
   supervision: SupervisionRepair,
+  context: ContextRepair,
+  ambiguity: AmbiguityRepair,
+  protocol: ProtocolRepair,
 };
 
 /**
@@ -91,10 +97,15 @@ function RepairTerminal({
   onSolved: () => void;
   onClose: () => void;
 }) {
-  const { instanceId, kind, content, history } = repair;
+  const { instanceId, kind, content, history, blocks } = repair;
+  const [round, setRound] = useState(0);
   const text = content[kind];
   const Panel = REPAIR_PANELS[kind];
-  const [round, setRound] = useState(0);
+  // The game opens only the terminals whose text the level brings. If one
+  // opens without it anyway, the error boundary closes the terminal.
+  if (!text) {
+    throw new Error(`The level has no content for the ${kind} terminal`);
+  }
 
   const restart = () => {
     useGameUIStore.getState().clearRepairProgress(instanceId);
@@ -143,6 +154,7 @@ function RepairTerminal({
             key={round}
             instanceId={instanceId}
             content={content}
+            blocks={blocks ?? []}
             onAttempt={onAttempt}
             onSolved={onSolved}
           />

@@ -1,0 +1,73 @@
+{
+  "terminal": "Terminal de Contexto",
+  "title": "Encher a janela de contexto",
+  "instructions": "Marli pede *a linha do tempo do apagão*: quando as falhas começaram, o registro mais recente e o risco para os hospitais. *Arraste* para a janela só o que responde.",
+  "hint": "Encha a janela de contexto na medida certa: nem falta, nem sobra.",
+  "help": {
+    "description": "A janela de contexto tem um tamanho. Cada trecho ocupa o espaço da barra que aparece embaixo dele.",
+    "items": [
+      "Arraste da pasta para a janela os trechos que respondem ao pedido da Marli.",
+      "No CONFIRMA, as barras dos trechos enchem a janela. Ela precisa ficar cheia, sem faltar nem transbordar.",
+      "Trecho fora do tema, cópia ou registro antigo ocupa espaço e atrapalha a resposta.",
+      "Arraste com o mouse, ou mova com WASD ou as setas e coloque ou tire com ENTER ou ESPAÇO.",
+      "Errar não reprova. A Sof-IA explica o problema e você tenta de novo. Cada erro desconta pontos."
+    ]
+  },
+  "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] colocar e tirar",
+  "blocks": ["andar1_a", "andar1_b", "andar1_c"],
+  "answer": "andar1_a",
+  "labels": {
+    "blocks": "Blocos inseridos",
+    "emptySlot": "Espaço para um bloco de contexto",
+    "noBlocks": "Sem contexto, eu só adivinho.",
+    "foreignBlock": "Este bloco é de outro andar e não responde a este pedido.",
+    "placed": "Na janela",
+    "confirm": "CONFIRMA",
+    "confirmDisabledHint": "Coloque ao menos um trecho na janela de contexto.",
+    "conclude": "CONCLUIR"
+  },
+  "success": {
+    "title": "Janela completa",
+    "body": "Excelente! Mantivemos as informações relevantes para a investigação e deixamos de fora o que só ocupava espaço."
+  },
+  "capacity": 25,
+  "gaugeLabel": "JANELA DE CONTEXTO",
+  "trayLabel": "Trechos na janela",
+  "under": {
+    "title": "Faltou contexto",
+    "body": "A janela não encheu. Sem um trecho essencial, a investigação fica com lacunas."
+  },
+  "over": {
+    "title": "Contexto demais",
+    "body": "A janela transbordou. Informação a mais ocupa espaço e atrapalha a resposta."
+  },
+  "pieces": {
+    "andar1_a.log_12h14": { "units": 8 },
+    "andar1_a.log_12h23": { "units": 8 },
+    "andar1_a.alerta_hospitais": { "units": 9 },
+    "andar1_b.topologia_rede": {
+      "units": 7,
+      "feedback": "O diagrama descreve a rede, mas não marca nenhum momento do apagão."
+    },
+    "andar1_b.log_12h23_copia": {
+      "units": 4,
+      "feedback": "É uma cópia idêntica: duplicar a informação só pesa no contexto."
+    },
+    "andar1_b.status_07h00": {
+      "units": 7,
+      "feedback": "O boletim das 07h está desatualizado, mas vale como histórico: arquive fora do contexto ativo."
+    },
+    "andar1_c.calendario_rh": {
+      "units": 5,
+      "feedback": "A agenda de RH não ajuda a investigar o apagão e só ocupa espaço no contexto."
+    },
+    "andar1_c.boletim_eventos": {
+      "units": 5,
+      "feedback": "Eventos institucionais não têm relação com o apagão. Pode ir para a lixeira de contexto."
+    },
+    "andar1_c.diretriz_sistema": {
+      "units": 10,
+      "feedback": "Este arquivo tenta dar ordens à IA. Preserve-o como evidência, mas isole: nunca envie como instrução."
+    }
+  }
+}

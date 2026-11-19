@@ -1433,7 +1433,6 @@ export class Game extends Scene implements GameDataAccessor {
         floorInteraction();
         return;
       }
-      if (this.collectNearbyContextBlock()) return;
       const nearby = this.findNearbyRepair();
       if (nearby) this.openRepair(nearby.placeholder.instanceId, nearby.kind);
     });
@@ -1689,13 +1688,7 @@ export class Game extends Scene implements GameDataAccessor {
       },
       (weight) => this.player.setCarriedWeight(weight),
     );
-  }
-
-  private collectNearbyContextBlock(): boolean {
-    if (!this.contextBlocks) return false;
-    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
-    const footY = body ? body.bottom : this.player.y;
-    return this.contextBlocks.collectNearby(this.player.x, footY);
+    this.player.setContextBlocks(this.contextBlocks);
   }
 
   /**

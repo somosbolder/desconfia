@@ -10,6 +10,8 @@ export interface IPlayerState {
   readonly isApproaching: boolean;
   /** She is held still, as when a level opens, so her interactions wait. */
   isHeld: boolean;
+  /** E collects a context block in reach before any other interaction. */
+  readonly hasContextBlockInReach: boolean;
 }
 
 /**

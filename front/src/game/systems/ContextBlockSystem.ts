@@ -131,6 +131,11 @@ export class ContextBlockSystem {
     return this.backpack.weight;
   }
 
+  /** Whether a block lies within reach of E. */
+  isInReach(x: number, footY: number): boolean {
+    return this.nearestOnGround(x, footY, PICKUP_RANGE) !== null;
+  }
+
   /** E next to a block. Returns whether a block was collected. */
   collectNearby(x: number, footY: number): boolean {
     const nearest = this.nearestOnGround(x, footY, PICKUP_RANGE);
@@ -215,6 +220,7 @@ export class ContextBlockSystem {
         return sprite.visible;
       },
       interactionDistance: PICKUP_RANGE,
+      takesPriority: true,
     }));
   }
 

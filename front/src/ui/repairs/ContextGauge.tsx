@@ -268,6 +268,7 @@ function TrayChip({
   return (
     <DraggablePiece
       pieceId={piece.id}
+      origin="area"
       label={piece.label ? `${piece.label}: ${piece.text}` : piece.text}
       draggable={draggable}
       clickable={draggable}

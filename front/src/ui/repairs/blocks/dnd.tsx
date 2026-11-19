@@ -25,6 +25,7 @@ export const collision: CollisionDetection = (args) => {
  */
 export function DraggablePiece({
   pieceId,
+  origin,
   label,
   draggable,
   clickable,
@@ -34,6 +35,12 @@ export function DraggablePiece({
   children,
 }: {
   pieceId: string;
+  /**
+   * A piece shows in its slot and, once placed, in the area too. Each copy
+   * needs its own id: dnd-kit forgets an id when a copy that shares it
+   * unmounts, and the other copy could no longer start a drag.
+   */
+  origin: "slot" | "area";
   label: string;
   draggable: boolean;
   clickable: boolean;
@@ -43,7 +50,7 @@ export function DraggablePiece({
   children: ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `drag:${pieceId}`,
+    id: `drag:${origin}:${pieceId}`,
     data: { pieceId },
     disabled: !draggable,
   });
@@ -60,6 +67,10 @@ export function DraggablePiece({
       sx={[
         {
           touchAction: "none",
+          // The drag starts after a few pixels. Before that, a selectable
+          // text would turn the gesture into a selection or a text drag.
+          userSelect: "none",
+          WebkitUserSelect: "none",
           borderRadius: REPAIR_RADIUS.md,
           cursor: draggable ? "grab" : clickable ? "pointer" : "default",
           "&:active": { cursor: draggable ? "grabbing" : undefined },

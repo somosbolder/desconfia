@@ -21,11 +21,14 @@ export interface HintTarget {
   hintY?: number;
   /** Only answers while the player carries an item, like a battery socket. */
   whileCarrying?: boolean;
+  /** Takes E over any other target in reach, like a context block. */
+  takesPriority?: boolean;
 }
 
 /**
  * The active target closest to the player's feet and within its own reach.
- * While carrying, only the targets made for it answer.
+ * A target that takes priority beats any closer one. While carrying, only
+ * the targets made for it answer.
  */
 export function nearestHintTarget(
   targets: readonly HintTarget[],
@@ -43,7 +46,10 @@ export function nearestHintTarget(
       target.x - playerX,
       target.interactionY - playerFootY,
     );
-    if (dist < target.interactionDistance && dist < minDist) {
+    if (dist >= target.interactionDistance) continue;
+    const outranks = target.takesPriority && !closest?.takesPriority;
+    const outranked = !target.takesPriority && closest?.takesPriority;
+    if (outranks || (!outranked && dist < minDist)) {
       minDist = dist;
       closest = target;
     }

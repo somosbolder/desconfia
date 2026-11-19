@@ -36,6 +36,7 @@
     { "shape": "triangle", "cut": 0.45, "expression": "últimos alertas" },
     { "shape": "circle", "cut": 0.25, "expression": "para Rodrigo" }
   ],
+  "dropHint": "Arraste um trecho para esta forma",
   "mismatch": {
     "title": "Ainda há ambiguidade",
     "body": "Uma forma não fechou. Uma expressão vaga deixa a Sof-IA escolher a leitura."

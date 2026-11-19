@@ -8,6 +8,7 @@ export type SfxKey =
   | "sfx.player.land"
   | "sfx.puzzle.success"
   | "sfx.puzzle.failure"
+  | "sfx.timer.alert"
   | "sfx.badge.unlock"
   | "sfx.level.complete"
   | "sfx.star.earned"

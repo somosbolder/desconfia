@@ -1,4 +1,7 @@
 import posthog from "posthog-js";
+import { createId } from "@/lib/createId";
+import { type GameEventMetadata, sendGameEvent } from "@/lib/gameEventsApi";
+import { claimOncePerSession, getGameSessionId } from "@/lib/gameSession";
 import {
   type ClueOpen,
   GameEventType,
@@ -9,41 +12,107 @@ import {
 } from "../types/AnalyticsTypes";
 
 /**
- * The only place the game sends events to PostHog. PostHog stamps the
- * time, the session and the player, and records the session, page views,
- * clicks on the React panels and errors on its own.
+ * Version of the game content the events refer to. Change it when the
+ * content of a phase changes in a way the dashboard must tell apart.
+ */
+export const CONTENT_VERSION = "fase1-2026.11";
+
+/** Version of the event body the API takes. */
+const SCHEMA_VERSION = 1;
+
+/** Properties the API takes only as ids: `^[a-z0-9_-]{1,64}$`. */
+const ID_PROPERTIES = new Set(["clue_id", "decision", "rating"]);
+const MAX_DURATION_MS = 86_400_000;
+
+/**
+ * Turns a value into an id the API takes. The Tiled spot names are in
+ * upper case and the rating has accents, as in `HS_1_P` and `ótimo`.
+ */
+export function toEventId(value: string): string {
+  const id = value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_")
+    .slice(0, 64);
+  return id || "unknown";
+}
+
+function toMetadata(properties: Record<string, unknown>): GameEventMetadata {
+  const metadata: GameEventMetadata = {};
+  for (const [key, value] of Object.entries(properties)) {
+    if (value === undefined || value === null) continue;
+    if (ID_PROPERTIES.has(key)) {
+      metadata[key] = toEventId(String(value));
+    } else if (key === "duration_ms") {
+      // The API refuses a duration over a day, so a longer one goes without it.
+      const duration = Math.round(Number(value));
+      if (duration >= 0 && duration <= MAX_DURATION_MS) {
+        metadata[key] = duration;
+      }
+    } else if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      metadata[key] = value;
+    }
+  }
+  return metadata;
+}
+
+function track(type: GameEventType, properties: Record<string, unknown>) {
+  // PostHog stays for technical diagnosis, like replays and funnels.
+  posthog.capture(type, properties);
+  sendGameEvent({
+    eventId: createId(),
+    sessionId: getGameSessionId(),
+    type,
+    schemaVersion: SCHEMA_VERSION,
+    contentVersion: CONTENT_VERSION,
+    timestamp: new Date().toISOString(),
+    metadata: toMetadata(properties),
+  });
+}
+
+/** The start and the completion of a phase go out once per game session. */
+function firstInSession(type: GameEventType, where: ProgressionWhere) {
+  if (where.step !== "level") return true;
+  return claimOncePerSession(`${type}:${where.level_id}`);
+}
+
+/**
+ * The only place the game sends events. Each event goes to the DesconfIA
+ * API, which feeds the dashboard, and to PostHog, which records the session,
+ * page views, clicks on the React panels and errors on its own.
  *
  * Properties hold ids and counts, never what the player typed.
  */
 export const analytics = {
   /** A level, a floor puzzle or a repair starts. Send it once per step. */
   start(where: ProgressionWhere) {
-    posthog.capture(GameEventType.PROGRESSION_START, { ...where });
+    if (!firstInSession(GameEventType.PROGRESSION_START, where)) return;
+    track(GameEventType.PROGRESSION_START, { ...where });
   },
 
   /** One try at a puzzle or a repair. */
   attempt(where: ProgressionWhere, result: ProgressionAttempt) {
-    posthog.capture(GameEventType.PROGRESSION_ATTEMPT, {
-      ...where,
-      ...result,
-    });
+    track(GameEventType.PROGRESSION_ATTEMPT, { ...where, ...result });
   },
 
   /** A level, a floor puzzle or a repair is done. Send it once per step. */
   complete(where: ProgressionWhere, result: ProgressionComplete = {}) {
-    posthog.capture(GameEventType.PROGRESSION_COMPLETE, {
-      ...where,
-      ...result,
-    });
+    if (!firstInSession(GameEventType.PROGRESSION_COMPLETE, where)) return;
+    track(GameEventType.PROGRESSION_COMPLETE, { ...where, ...result });
   },
 
   /** A talk with Maria on a floor, which counts as asking for a clue. */
   clueOpen(properties: ClueOpen) {
-    posthog.capture(GameEventType.CLUE_OPEN, { ...properties });
+    track(GameEventType.CLUE_OPEN, { ...properties });
   },
 
   /** The player's decision in the supervision repair. */
   supervisionSubmit(properties: SupervisionSubmit) {
-    posthog.capture(GameEventType.SUPERVISION_SUBMIT, { ...properties });
+    track(GameEventType.SUPERVISION_SUBMIT, { ...properties });
   },
 };

@@ -35,7 +35,7 @@ front/src/
 │   ├── login/, register/   # Institution login and registration
 │   ├── verify-email/                      # Institution e-mail confirmation, public
 │   ├── forgot-password/, reset-password/  # Institution password reset, public
-│   ├── institution/        # Institutional dashboard, gated by middleware.ts
+│   ├── institution/        # Institutional dashboard, gated by institutionGate.ts
 │   ├── termos/             # Public Terms of Use of the dashboard
 │   ├── api/institution/    # Server-side proxies to the back, with the institution token
 │   ├── layout.tsx          # Root layout with providers
@@ -47,6 +47,8 @@ front/src/
 ├── lib/                    # Utilities and business logic
 │   ├── persistence/        # Guest persistence in localStorage
 │   ├── posthog/            # PostHog ready context, interview participant
+│   ├── gameEventsApi.ts    # Game event queue sent to POST /api/v1/events
+│   ├── gameSession.ts      # Game session id in sessionStorage
 │   ├── badgeCatalog.ts     # Badge catalog, bundled with the front
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
@@ -104,14 +106,19 @@ front/src/
 - Player identity: the game has guest play only. The guest id comes from `getOrCreateGuestSessionId()` in `lib/guestSession.ts`.
 - Institution identity: NextAuth v5 with the Credentials provider, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
 - After a page changes the institution on the back, it calls `update({})` from `useSession`. The jwt callback ignores the payload and reads the slug, the name and the terms acceptance from the back's `GET /auth/institution/me`. Never copy those fields from the browser into the session.
-- `src/middleware.ts` gates only `/institution`. The game routes stay out of its matcher.
+- `src/institutionGate.ts` gates only `/institution`. `src/proxy.ts` calls it for those routes, so the game routes never need a session. Next 16 builds with only one `proxy.ts`, so do not add a `middleware.ts`.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
 
 ### Analytics
 
-- DesconfIA has no back end. Game events go straight from the browser to PostHog.
-- Send game events through `analytics` in `game/systems/AnalyticsSystem.ts`, the only place that calls `posthog.capture`. The tracking plan is in `docs/produto/primeira-fase.md`, section Instrumentação.
+- Send game events through `analytics` in `game/systems/AnalyticsSystem.ts`, the only place that sends them. The tracking plan is in `docs/produto/primeira-fase.md`, section Instrumentação.
+- Each game event goes to the DesconfIA API at `POST /api/v1/events`, which feeds the institution dashboard, and to PostHog, which stays for technical diagnosis. nginx forwards `/api/v1/` to the back, so play through nginx, not on the Next port, to see events reach the API. The body follows the contract in that section: `eventId`, `sessionId`, `type`, `schemaVersion`, `contentVersion`, `timestamp` and `metadata`.
+- `lib/gameEventsApi.ts` queues each event in localStorage before the first try. A retry sends the same `eventId`, and the back ignores one it already has. 4xx drops the event, except 429. 5xx, 429 and network errors retry with backoff. The queue flushes on load, on `online` and with `sendBeacon` on `pagehide`.
+- `lib/gameSession.ts` keeps the `sessionId` in sessionStorage. The phase start and completion, `step: "level"`, go out once per session.
+- The API takes `clue_id`, `decision` and `rating` only as lowercase ASCII ids. `AnalyticsSystem` converts them before sending. Bump `CONTENT_VERSION` there when the phase content changes in a way the dashboard must tell apart.
+- `src/proxy.ts`, the Next 16 name for middleware, sets the `gp_distinct_id` cookie, the anonymous player id the back stores with each event, only after the `measurement` consent. `POST /api/player` sets it right after the person accepts, and `DELETE /api/player` clears it.
+- `components/ConsentBanner.tsx` runs `vanilla-cookieconsent`. Check `hasBrowserConsent()` from `lib/consent/categories.ts` before storing or sending anything that is not needed to play: `measurement` gates the API events, `analytics` gates PostHog.
 - Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.
 - Leave to PostHog what it records on its own: sessions, page views, clicks on the React panels (`autocapture`), errors and web vitals.
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
@@ -146,6 +153,7 @@ front/src/
 2. Add the event to `GameEventType` and its properties type to `front/src/game/types/AnalyticsTypes.ts`. Name it `object_action`, in snake_case with a present-tense verb
 3. Add a function for it to `analytics` in `front/src/game/systems/AnalyticsSystem.ts`
 4. Add it to the tracking plan in `docs/produto/primeira-fase.md`
+5. The API refuses an unknown `type` or metadata key, so the back's event schema must take it before the front sends it
 
 ## Implementing from Figma (MCP)
 

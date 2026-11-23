@@ -18,6 +18,9 @@ const TURBO_JSON = join(__dirname, "..", "..", "turbo.json");
 /** NextAuth reads this one itself, so the source may never name it. */
 const READ_BY_NEXT_AUTH = ["AUTH_SECRET"];
 
+/** `next dev` and `next build` set this one themselves. */
+const SET_BY_NEXT = new Set(["NODE_ENV"]);
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -36,7 +39,9 @@ function serverEnvNames(): string[] {
       /process\.env\.([A-Z0-9_]+)/g,
     )) {
       // Turbo passes NEXT_PUBLIC_* to Next.js tasks on its own.
-      if (!match[1].startsWith("NEXT_PUBLIC_")) names.add(match[1]);
+      if (!match[1].startsWith("NEXT_PUBLIC_") && !SET_BY_NEXT.has(match[1])) {
+        names.add(match[1]);
+      }
     }
   }
   return [...names].sort();

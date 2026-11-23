@@ -68,6 +68,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 - Para testar o Google, crie um cliente OAuth do tipo "Aplicativo da Web" no Google Cloud, com `http://localhost/api/auth/callback/google` como URI de redirecionamento autorizado
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
 - O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um nome repetido ganha um sufixo no slug
+- Em `/institution/links`, a instituição cria um link de convite por grupo, copia e apaga. O nome do grupo é livre, e o back deriva o slug dele. O link abre o jogo sem cadastro
 - Em `/institution/conta`, a instituição exclui a própria conta. O back pede a senha de novo e apaga a conta, os links de convite e todos os eventos da instituição numa transação só
 - O front guarda o token do back no cookie de sessão do NextAuth. O token vale pelo tempo de `JWT_EXPIRATION`, 8 horas por padrão. Depois disso, a instituição entra de novo
 - Antes do primeiro login, rode `make db-migrate`
@@ -92,6 +93,7 @@ As rotas do back ficam em http://localhost/api/v1/docs:
 
 - `POST /api/v1/auth/password/register`, `login`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas, assim como `POST /api/v1/auth/google/login`
 - `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
+- `GET`, `POST` e `DELETE /api/v1/invite-links` pedem o token da instituição. `POST /api/v1/invite-links/claim` é pública e grava o cookie `gp_invite` do jogador
 
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.
 

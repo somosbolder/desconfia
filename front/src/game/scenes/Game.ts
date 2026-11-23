@@ -91,6 +91,7 @@ import {
   LEVEL_TRANSITION_RANGE,
   type LevelTransitionSpot,
   parseLevelTransitions,
+  RETURN_OFFSET_X,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
 import {
@@ -143,8 +144,17 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
 
+/** Registry flag: Rodrigo's call after the report already played in this run. */
+const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
+
 /** How long a critical-time alert stays on screen, in ms. */
 const CLOCK_ALERT_TOAST_MS = 5000;
+
+/**
+ * How long Marli's phone rings before she reaches for it, in ms. It keeps
+ * ringing while she takes it out, until it is at her ear.
+ */
+const PHONE_RING_MS = 1500;
 
 /** Light every object gets when its level sets no `ambientColor`. */
 const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
@@ -221,6 +231,10 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
+  /** The level whose result sent Marli here, or null. */
+  private returnFromLevelId: string | null = null;
+  /** The spot that leads to that level, where Marli comes back. */
+  private returnSpot: LevelTransitionSpot | null = null;
   private mapBadges: MapBadgeSpot[] = [];
   /** Countdown of a timed level, or null when the level has none. */
   private missionClock: MissionClock | null = null;
@@ -254,7 +268,7 @@ export class Game extends Scene implements GameDataAccessor {
     return this.contentData.collectibles;
   }
 
-  init(data?: { levelId: string; irisOpen?: boolean }) {
+  init(data?: { levelId: string; irisOpen?: boolean; returnFrom?: string }) {
     this.levelId = data?.levelId || START_LEVEL_ID;
     this.levelDef = LEVEL_REGISTRY[this.levelId];
 
@@ -288,6 +302,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.isBadgeGalleryOpen = false;
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
+    this.returnFromLevelId = data?.returnFrom ?? null;
+    this.returnSpot = null;
     this.mapBadges = [];
     // A retry starts the clock over, at its full duration.
     this.missionClock = this.levelDef.clock
@@ -1018,44 +1034,70 @@ export class Game extends Scene implements GameDataAccessor {
     this.applyDevStartFloor();
     this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
-    this.scheduleBriefing();
+    this.scheduleRodrigoCall();
   }
 
   /**
-   * Rodrigo briefs Marli once per run, as soon as the office shows: when
-   * the loading screen goes away, or once the circle opens after a level.
-   * The game registry outlives scene restarts, so coming back from the
-   * archive does not play it again, and skipping it with ESC counts as
-   * heard. Rodrigo has no place in the map, so his lines show at the top.
+   * Rodrigo calls Marli as soon as the office shows: when the loading
+   * screen goes away, or once the circle opens after a level. He briefs her
+   * the first time, and calls about the report once she is back from the
+   * level the computer opens. Each call plays once per run. The game
+   * registry outlives scene restarts, and skipping a call with ESC counts as
+   * heard. A return never plays the briefing. Rodrigo has no place in the
+   * map, so his lines show at the top.
    */
-  private scheduleBriefing() {
-    const lines = this.aiChat?.chat.briefing;
-    if (!lines || this.registry.get(BRIEFING_PLAYED_KEY)) return;
-    this.registry.set(BRIEFING_PLAYED_KEY, true);
+  private scheduleRodrigoCall() {
+    const chat = this.aiChat?.chat;
+    if (!chat) return;
+    const { lines, playedKey } = this.returnSpot
+      ? { lines: chat.debriefing, playedKey: DEBRIEFING_PLAYED_KEY }
+      : { lines: chat.briefing, playedKey: BRIEFING_PLAYED_KEY };
+    if (this.registry.get(playedKey)) return;
+    this.registry.set(playedKey, true);
 
-    // Keys reach the game behind the loading screen. A player who got to
-    // the computer first already has the terminal open, so the briefing
-    // stays out of its way and counts as heard.
-    const play = () => {
-      if (this.pendingLevelId) return;
-      this.events.emit(
-        GameEvents.SHOW_DIALOGUE_REQUEST,
-        lines,
-        undefined,
-        null,
-      );
-    };
+    // Keys reach the game behind the loading screen, so Marli waits for the
+    // call from the start.
+    this.player.isHeld = true;
 
     if (this.irisOpenOnCreate) {
-      this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, play);
+      this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
+        this.callMarli(lines),
+      );
       return;
     }
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
       if (!waiting) return;
       waiting = false;
-      play();
+      this.callMarli(lines);
     });
+  }
+
+  /**
+   * Marli's phone rings until she answers it. Rodrigo's lines play while
+   * she keeps it at her ear, and she hangs up once they end or ESC skips
+   * them. She moves again after she puts the phone away.
+   */
+  private callMarli(lines: string[]) {
+    this.player.ringPhone();
+    this.time.delayedCall(PHONE_RING_MS, () =>
+      this.player.answerPhone(() => {
+        // Only the end of this talk hangs up. The listener comes off with
+        // the scene.
+        let talking = true;
+        this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
+          if (!talking) return;
+          talking = false;
+          this.player.hangUpPhone();
+        });
+        this.events.emit(
+          GameEvents.SHOW_DIALOGUE_REQUEST,
+          lines,
+          undefined,
+          null,
+        );
+      }),
+    );
   }
 
   /**
@@ -1105,6 +1147,10 @@ export class Game extends Scene implements GameDataAccessor {
     }
     if (this.player.isInDialogue) {
       return Promise.reject(new Error("A dialogue is open"));
+    }
+    // Her keys stay off until she hangs up, so E would do nothing there.
+    if (this.player.isOnPhone) {
+      return Promise.reject(new Error("Marli is on the phone"));
     }
     let target: TestTarget;
     try {
@@ -1369,6 +1415,16 @@ export class Game extends Scene implements GameDataAccessor {
         spawnX = (spawnPoint.x || 0) * this.mapScale;
         spawnY = (spawnPoint.y || 0) * this.mapScale;
       }
+    }
+
+    // Back from a level's result, Marli stands by the spot that led there,
+    // on the spawn's floor.
+    this.returnSpot =
+      this.levelTransitions.find(
+        (spot) => spot.targetLevelId === this.returnFromLevelId,
+      ) ?? null;
+    if (this.returnSpot) {
+      spawnX = this.returnSpot.x - RETURN_OFFSET_X;
     }
 
     this.player = new Player(this, spawnX, spawnY, PLAYER_SPAWN.TEXTURE);
@@ -1953,11 +2009,14 @@ export class Game extends Scene implements GameDataAccessor {
     });
   }
 
-  /** Closes the circle over the paused world, then loads the level. */
-  private travelTo(levelId: string) {
+  /**
+   * Closes the circle over the paused world, then loads the level.
+   * `returnFrom` is the level whose result sends Marli back.
+   */
+  private travelTo(levelId: string, returnFrom?: string) {
     AudioManager.fadeOutMusic(LEVEL_TRANSITION_IRIS_MS);
     new IrisTransition(this, this.player).close(LEVEL_TRANSITION_IRIS_MS, () =>
-      this.scene.restart({ levelId, irisOpen: true }),
+      this.scene.restart({ levelId, irisOpen: true, returnFrom }),
     );
   }
 
@@ -2014,7 +2073,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.onEventBus("level-result:confirm", () => {
       if (this.levelEnding !== "result") return;
       this.levelEnding = "leaving";
-      this.travelTo(START_LEVEL_ID);
+      this.travelTo(START_LEVEL_ID, this.levelId);
     });
   }
 
@@ -2325,7 +2384,9 @@ export class Game extends Scene implements GameDataAccessor {
       new IrisTransition(this, this.player).open(
         LEVEL_TRANSITION_IRIS_MS,
         () => {
-          this.player.isHeld = false;
+          // Only the hold for Sof-IA ends here. Rodrigo's call in the
+          // office holds Marli until she hangs up.
+          if (guide) this.player.isHeld = false;
           // The clock starts once the circle is open.
           this.startMissionClock();
         },

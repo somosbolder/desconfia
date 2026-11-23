@@ -29,11 +29,14 @@ describe("AI chat content", () => {
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it("each briefing line names its speaker and fits the dialogue bubble", () => {
+  it.each([
+    "briefing",
+    "debriefing",
+  ] as const)("each %s line names its speaker and fits the dialogue bubble", (key) => {
     const result = parseAiChat(loadLevelChat("office"));
     if (!result.ok) throw new Error(result.errors.join("\n"));
 
-    for (const line of result.content.chat.briefing) {
+    for (const line of result.content.chat[key]) {
       const { speaker, text } = splitSpeakerLine(line);
       expect(speaker).not.toBeNull();
       expect(text.length).toBeLessThanOrEqual(MAX_DIALOGUE_LENGTH);

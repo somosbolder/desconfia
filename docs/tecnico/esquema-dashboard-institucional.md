@@ -270,13 +270,11 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 
 1. **Link de convite.** O formato do Guardião fica, com parâmetros renomeados: `?institution=<slug>&group=<grupo>`. A proteção contra eventos falsos é validar o par instituição e grupo em `invite_link` e limitar a taxa no `/events`.
 2. **Aviso de privacidade.** O gate do Guardião fica como está. O jogo só começa depois da resposta, e sem aceite nenhum evento é gravado. O texto do DesconfIA precisa da aprovação da Ana.
+3. **SMTP.** Confirmação de e-mail e reset usam o Gmail com senha de app, pela conta `no-reply@somosbolder.com` do Google Workspace da Bolder. A configuração está em [Envio de e-mail](./stack.md#envio-de-e-mail).
 
 ## Decisões em aberto
 
-1. **SMTP.** Confirmação de e-mail e reset precisam de uma conta de envio em homologação e em produção.
-   - Gmail com senha de app, como a spike sugeriu. Sem custo.
-   - Provedor transacional. Mais entregável, com custo mensal.
-2. **PostHog no front.** A daily de 11/11 discutiu abandonar o PostHog. Este plano não depende disso.
+1. **PostHog no front.** A daily de 11/11 discutiu abandonar o PostHog. Este plano não depende disso.
    - Manter o PostHog só para diagnóstico interno.
    - Remover o PostHog numa task separada.
 

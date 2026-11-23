@@ -78,14 +78,14 @@ function phaseNumber(phase: string): number {
   return Number(phase.slice("level_".length));
 }
 
+/** Overrides the minimum sample. Only the SQL integration spec sets it. */
+export const DASHBOARD_MINIMUM_SAMPLE = Symbol("DASHBOARD_MINIMUM_SAMPLE");
+
 /**
  * The dashboard indicators of one institution (#274), computed in Postgres
  * from `game_event`. The contract of the response and of each denominator is
  * in docs/tecnico/indicadores-do-dashboard.md.
  */
-/** Overrides the minimum sample. Only the SQL integration spec sets it. */
-export const DASHBOARD_MINIMUM_SAMPLE = Symbol("DASHBOARD_MINIMUM_SAMPLE");
-
 @Injectable()
 export class DashboardMetricsService {
   private readonly minimumSample: number;

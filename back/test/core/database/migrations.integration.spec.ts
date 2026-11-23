@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { DataSource } from "typeorm";
 import { entities } from "../../../src/core/database/data-source";
+import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
+import { EventsService } from "../../../src/modules/events/events.service";
+import { gameEventBodySchema } from "../../../src/modules/events/game-event-body.schema";
+import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
+import { validEvents } from "../../modules/events/fixtures";
 import {
   GAMEPLATE_MIGRATIONS,
   migrationClasses,
@@ -385,6 +390,69 @@ describeWithDatabase("migrations against Postgres", () => {
   });
 
   // Last on purpose: it reverts the schema and migrates up again.
+  describe("ingestion through EventsService", () => {
+    let service: EventsService;
+
+    beforeEach(() => {
+      service = new EventsService(
+        dataSource.getRepository(GameEvent),
+        dataSource.getRepository(InviteLink),
+      );
+    });
+
+    it("stores the event once and attributes a known invite pair", async () => {
+      await createLink("empresa-a", "equipe-1");
+      const body = gameEventBodySchema.parse(validEvents.supervision_submit());
+      const cookies = {
+        userId: randomUUID(),
+        invite: { institutionSlug: "empresa-a", groupSlug: "equipe-1" },
+      };
+      expect(await service.ingest(body, cookies)).toBe(true);
+      expect(await service.ingest(body, cookies)).toBe(false);
+
+      const rows = await dataSource.query(
+        `SELECT "userId", "sessionId", "type", "schemaVersion",
+                "contentVersion", "institutionSlug", "groupSlug", "metadata",
+                "timestamp"
+           FROM "game_event" WHERE "eventId" = $1`,
+        [body.eventId],
+      );
+      expect(rows).toEqual([
+        {
+          userId: cookies.userId,
+          sessionId: body.sessionId,
+          type: "supervision_submit",
+          schemaVersion: 1,
+          contentVersion: body.contentVersion,
+          institutionSlug: "empresa-a",
+          groupSlug: "equipe-1",
+          metadata: body.metadata,
+          timestamp: new Date(body.timestamp),
+        },
+      ]);
+    });
+
+    it("leaves an unknown pair null", async () => {
+      await createLink("empresa-a", "equipe-1");
+      const body = gameEventBodySchema.parse(validEvents.clue_open());
+      const userId = randomUUID();
+      await service.ingest(body, {
+        userId,
+        invite: { institutionSlug: "empresa-a", groupSlug: "equipe-9" },
+      });
+      const [row] = await dataSource.query(
+        `SELECT "userId", "institutionSlug", "groupSlug" FROM "game_event"
+          WHERE "eventId" = $1`,
+        [body.eventId],
+      );
+      expect(row).toEqual({
+        userId,
+        institutionSlug: null,
+        groupSlug: null,
+      });
+    });
+  });
+
   describe("revert of the v1 migrations", () => {
     it("returns to the gameplate schema, keeps the rows and migrates up again", async () => {
       await createLink("empresa-a", "equipe-1");

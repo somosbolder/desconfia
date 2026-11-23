@@ -11,6 +11,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { InstitutionScopeGuard } from "./modules/auth/guards/institution-scope.guard";
 import { RolesGuard } from "./modules/auth/guards/roles.guard";
 import { ConsentModule } from "./modules/consent/consent.module";
+import { EventsModule } from "./modules/events/events.module";
 import { UsersModule } from "./modules/users/users.module";
 
 @Module({
@@ -23,6 +24,10 @@ import { UsersModule } from "./modules/users/users.module";
     AuthModule,
     HealthModule,
     ScheduleModule.forRoot(),
+    EventsModule,
+    // Storage for the rate limits. Only routes with a throttler guard are
+    // limited: the auth e-mail routes, and POST /events, which sets its own
+    // limits in EventsThrottlerGuard.
     ThrottlerModule.forRoot({
       throttlers: [
         {

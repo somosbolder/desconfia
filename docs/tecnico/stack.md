@@ -22,6 +22,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Frontend | Next.js (App Router) + React | 16.2 / 19.2 |
 | Backend | NestJS, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269) para o dashboard institucional | 11.1 |
 | Banco | PostgreSQL com TypeORM e migrations versionadas | 16 / 0.3 |
+| Limite de taxa do back | `@nestjs/throttler`, no `POST /api/v1/events` | 6.8 |
 | Engine do jogo | Phaser, encapsulado em `front/src/game` | 4.2.1 |
 | Estado de UI | Zustand | 5.0 |
 | Componentes e estilo | Material UI + Emotion | 9 / 11 |

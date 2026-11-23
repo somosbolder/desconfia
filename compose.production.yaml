@@ -1,8 +1,15 @@
 # Required environment variables for this stack:
 #   CLOUDFLARE_TUNNEL_TOKEN   - Cloudflare Tunnel token
+#   POSTGRES_PASSWORD         - Postgres password. Letters and digits only,
+#                               because it also goes into DATABASE_URL
 #
 # Optional environment variables:
 #   FRONTEND_PORT             - Frontend port (default: 3000)
+#   BACKEND_PORT              - Back end port (default: 3001)
+#   FRONTEND_URL              - Origin allowed by the back's CORS (default: https://desconf-ia.com)
+#   POSTGRES_USER             - Postgres user (default: desconfia)
+#   POSTGRES_DB               - Postgres database (default: desconfia)
+#   LOG_LEVEL                 - Back end log level (default: info)
 #   NGINX_PORT                - Host port for nginx, on 127.0.0.1 only (default: 84)
 #
 # You can set them in a .env file in the project root.
@@ -33,6 +40,7 @@ services:
         - NGINX_CONFIG=nginx.production.conf
     environment:
       - FRONTEND_PORT=${FRONTEND_PORT:-3000}
+      - BACKEND_PORT=${BACKEND_PORT:-3001}
     image: desconfia-nginx:latest
     # Bound to localhost: cloudflared reaches nginx over the frontend network,
     # and a public port would expose the site by IP, bypassing the tunnel.
@@ -52,11 +60,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+    # nginx does not wait for the back. The game stays up when the back or a
+    # migration fails, and nginx answers 502 on /api/v1/ until the back is up.
     depends_on:
       front:
         condition: service_healthy
     networks:
       - frontend
+      - backend
     deploy:
       resources:
         limits:
@@ -102,5 +113,82 @@ services:
           cpus: "0.25"
           memory: 256M
 
+  back:
+    image: ghcr.io/bolder42/desconfia-back:${IMAGE_TAG:-main}
+    pull_policy: always
+    restart: unless-stopped
+    # Pending migrations run on every start, before the API listens. If one
+    # fails, the container exits, the health check never passes and the
+    # deploy shows the error in the back's log.
+    command: ["sh", "-c", "npm run migration:run:prod && exec node dist/main.js"]
+    environment:
+      - NODE_ENV=production
+      - APP_ENV=production
+      - BACKEND_PORT=${BACKEND_PORT:-3001}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-desconfia}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-desconfia}
+      - FRONTEND_URL=${FRONTEND_URL:-https://desconf-ia.com}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:${BACKEND_PORT:-3001}/api/v1/health",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 256M
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-desconfia}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      - POSTGRES_DB=${POSTGRES_DB:-desconfia}
+    # No ports. Only the back reaches Postgres, over the backend network.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-desconfia} -d ${POSTGRES_DB:-desconfia}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.1"
+          memory: 256M
+
+volumes:
+  postgres_data:
+
 networks:
   frontend:
+  backend:

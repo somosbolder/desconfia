@@ -213,6 +213,10 @@ export class DashboardMetricsService {
 
     const n = phaseNumber(funnelPhase);
     const level = stepOf(funnelPhase, "level");
+    // A step that fewer than the minimum started hides who completed it, as
+    // `phases` and `challenges` do.
+    const completedOf = (row: StepRow): number | null =>
+      row.started < this.minimumSample ? null : row.completed;
     const funnel: DashboardFunnelStepDto[] = [
       {
         id: `${funnelPhase}:start`,
@@ -223,12 +227,12 @@ export class DashboardMetricsService {
         id,
         label: name,
         // Decided with the PO on 19/11: each challenge step counts who completed it.
-        players: stepOf(funnelPhase, step).completed,
+        players: completedOf(stepOf(funnelPhase, step)),
       })),
       {
         id: `${funnelPhase}:complete`,
         label: `Conclusão da Fase ${n}`,
-        players: level.completed,
+        players: completedOf(level),
       },
     ];
 

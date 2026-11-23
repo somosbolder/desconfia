@@ -141,8 +141,12 @@ export class DashboardFunnelStepDto {
   @ApiProperty({ example: "Início da Fase 1" })
   label!: string;
 
-  @ApiProperty()
-  players!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `null on a challenge or phase completion below ${MINIMUM_SAMPLE} players who started it`,
+  })
+  players!: number | null;
 }
 
 export class DashboardGroupDto {

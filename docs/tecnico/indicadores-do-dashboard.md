@@ -101,6 +101,8 @@ Ordem fixa: início da fase, os quatro desafios e a conclusão da fase. A fase �
 | `F1-INSTR`, `F1-EVID`, `F1-VERIF`, `F1-SUP` | `completed` de cada desafio |
 | `level_01:complete` | `completed` da fase |
 
+Um desafio ou uma fase com menos de 10 jogadores que começaram leva `null` em `players`, como em `phases` e `challenges`. O início da fase mostra sempre quantos começaram.
+
 ## Decisões tomadas
 
 - **Funil de aprendizagem.** Cada desafio conta quem o concluiu. A entrada do funil é quem iniciou a fase, e a saída, quem a concluiu. Decisão da PO de 19/11/2026.

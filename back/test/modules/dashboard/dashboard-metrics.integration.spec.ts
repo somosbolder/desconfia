@@ -612,5 +612,35 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         retryRate: null,
       });
     });
+
+    it("hides in the funnel who completed a step fewer than 10 started", async () => {
+      for (let i = 1; i <= 12; i++) {
+        await start(`player-${i}`, "level");
+      }
+      for (let i = 1; i <= 5; i++) {
+        await start(`player-${i}`, "supervision");
+      }
+      for (let i = 1; i <= 2; i++) {
+        await complete(`player-${i}`, "supervision");
+        await complete(`player-${i}`, "level");
+      }
+
+      const result = await strictService.metrics("empresa-a", NOVEMBER, NOW);
+
+      expect(result.sample).toMatchObject({ players: 12, insufficient: false });
+      expect(challenge(result, "supervision")).toMatchObject({
+        started: 5,
+        insufficient: true,
+        completed: null,
+      });
+      expect(result.funnel).toEqual([
+        { id: "level_01:start", label: "Início da Fase 1", players: 12 },
+        { id: "F1-INSTR", label: "Reparo de Instrução", players: null },
+        { id: "F1-EVID", label: "Reparo de Evidências", players: null },
+        { id: "F1-VERIF", label: "Reparo de Verificação", players: null },
+        { id: "F1-SUP", label: "Decisão de Supervisão", players: null },
+        { id: "level_01:complete", label: "Conclusão da Fase 1", players: 2 },
+      ]);
+    });
   });
 });

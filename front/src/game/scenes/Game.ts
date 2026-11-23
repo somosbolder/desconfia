@@ -15,6 +15,7 @@ import type {
 } from "../../shared/events/game-events";
 import { REPAIR_BLOCK_SLOTS } from "../../shared/repairs/blockPuzzle";
 import {
+  BLOCK_REPAIR_KINDS,
   parseRepairContent,
   type RepairContentBundle,
   type RepairKind,
@@ -1991,14 +1992,33 @@ export class Game extends Scene implements GameDataAccessor {
         this.scoreManager.recordFloorError(floorIndex),
       completeFloor: (floorIndex) =>
         this.scoreManager.completeFloor(floorIndex),
-      completeRepair: (floorIndex, wrongValidations) =>
-        this.scoreManager.completeRepair(floorIndex, wrongValidations),
+      completeRepair: (floorIndex, wrongValidations) => {
+        this.scoreManager.completeRepair(floorIndex, wrongValidations);
+        this.contextBlocks?.discard(this.floorBlockIds(floorIndex + 1));
+      },
       shake: () => this.effects.shake(),
       spendAiTokens: (amount, at) => {
         this.aiTokens?.spend(amount, at);
       },
       levelId: this.levelId,
     };
+  }
+
+  /**
+   * The context blocks of a floor, as its block terminal's JSON lists them.
+   * A floor whose terminal reads no blocks has none.
+   */
+  private floorBlockIds(floor: number): string[] {
+    const terminal = this.floorContents.find(
+      (content) => content.floor === floor,
+    )?.terminal;
+    const placeholder =
+      terminal && this.placeholderSystem.getPlaceholderByInstanceId(terminal);
+    if (!placeholder) return [];
+    const kind = BLOCK_REPAIR_KINDS.find(
+      (k) => k === getRepairKind(placeholder.id),
+    );
+    return (kind && this.repairContent?.[kind]?.blocks) ?? [];
   }
 
   /** A floor's battery stays on its floor: its puzzle refuses the portal. */

@@ -4,6 +4,8 @@
 #                               because it also goes into DATABASE_URL
 #   JWT_SECRET                - Signs the back's access tokens for institutions
 #   AUTH_SECRET               - Encrypts the NextAuth session cookie of the front
+#   INVITE_COOKIE_SECRET      - Signs the back's gp_invite cookie. At least 32
+#                               characters. Generate with: openssl rand -hex 32
 #
 # Optional environment variables:
 #   FRONTEND_PORT             - Frontend port (default: 3000)
@@ -143,6 +145,7 @@ services:
       - FRONTEND_URL=${FRONTEND_URL:-https://staging.desconf-ia.com}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - INVITE_COOKIE_SECRET=${INVITE_COOKIE_SECRET:?INVITE_COOKIE_SECRET is required}
       # Without SMTP_HOST the back uses the mock e-mail service, which sends nothing.
       - SMTP_HOST=${SMTP_HOST:-}
       - SMTP_PORT=${SMTP_PORT:-587}

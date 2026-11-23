@@ -116,6 +116,7 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | Sim | Nenhum | Senha do Postgres. Use só letras e números, porque ela entra também na `DATABASE_URL` do back. `openssl rand -hex 32` gera uma assim |
 | `JWT_SECRET` | Sim | Nenhum | Assina os tokens de acesso que o back emite para as instituições. `openssl rand -base64 32` gera um |
+| `INVITE_COOKIE_SECRET` | Sim | Nenhum | Assina o cookie `gp_invite` do back, que liga o jogador ao link de convite. Precisa de no mínimo 32 caracteres. `openssl rand -hex 32` gera um |
 | `AUTH_SECRET` | Sim | Nenhum | Criptografa o cookie de sessão do NextAuth no front. `openssl rand -base64 32` gera um |
 | `POSTGRES_USER` | Não | `desconfia` | Usuário do Postgres |
 | `POSTGRES_DB` | Não | `desconfia` | Banco do Postgres |

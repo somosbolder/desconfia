@@ -77,12 +77,15 @@ flowchart LR
     direction TB
     b1["F1-05A Andar 3 · bateria na tomada"]:::feito
     b2["F1-06 Terminal de Verificação<br/>4 trechos · difere"]:::difere
+    b2t["F1-06B Elevador pede 3 tokens<br/>Sof-IA explica"]:::feito
     b3["F1-06A Andar 4"]:::feito
     b4["F1-07 Terminal de Supervisão · REVISAR"]:::feito
     b5["F1-07A Retorno ao chat · relatório revisado<br/>difere · #290"]:::difere
     b1 -->|bateria certa| b2
-    b2 -->|4 trechos resolvidos · portal sobe| b3
-    b3 -->|fim da fala · terminal liga| b4
+    b2 -->|4 trechos e 3 tokens · portal sobe| b3
+    b2 -.->|menos de 3 tokens| b2t
+    b2t -->|3 tokens coletados · portal sobe| b3
+    b3 -->|fim da fala · Sof-IA gasta 3 tokens · terminal liga| b4
     b4 -->|Registrar decisão| b5
   end
 
@@ -99,12 +102,13 @@ flowchart LR
     f4 -.-> f5
   end
 
-  tok["Tokens no percurso<br/>pendente · #287 #288"]:::pendente
+  tok["Tokens no percurso<br/>coleta e regra do andar 4 · difere<br/>saldo entre fases · #288"]:::difere
 
   in -->|círculo abre no andar 1| A12
   A12 -->|conexões certas · portal sobe| A34
   A34 -->|Concluir| FIM
   tok -.- A12
+  tok -.- A34
 
   style A12 fill:#f8f9fa,stroke:#adb5bd
   style A34 fill:#f8f9fa,stroke:#adb5bd
@@ -129,8 +133,9 @@ flowchart LR
 | F1-04A | Andar 2: quiosque no carregador | Marli sobe pelo portal e ouve a Sof-IA | Quiosque solto perto do carregador certo | F1-05 | Feito |
 | F1-05 | Terminal de Evidência | E no terminal carregado | Quatro conexões certas. O portal para o andar 3 abre | F1-05A | Feito |
 | F1-05A | Andar 3: bateria na tomada | Marli sobe pelo portal e ouve a Sof-IA | Bateria certa na tomada | F1-06 | Feito |
-| F1-06 | Terminal de Verificação | E no terminal com bateria | Quatro trechos resolvidos. O portal para o andar 4 abre | F1-06A | Difere. O jogo tem 4 trechos, com 1 que confere, como decidido na daily de 11/11. O roteiro tem 3 |
-| F1-06A | Andar 4 | Marli sobe pelo portal | Fim das 4 falas. O terminal de Supervisão liga | F1-07 | Feito |
+| F1-06 | Terminal de Verificação | E no terminal com bateria | Quatro trechos resolvidos. O portal para o andar 4 abre e leva a Marli com 3 tokens coletados | F1-06A, ou F1-06B com menos de 3 tokens | Difere. O jogo tem 4 trechos, com 1 que confere, como decidido na daily de 11/11. O roteiro tem 3 |
+| F1-06B | Elevador pede tokens | Seta para cima ou E no elevador do andar 3 com menos de 3 tokens | A Sof-IA aparece ao lado do elevador e diz que gastou os tokens dela. A Marli junta 3 tokens nos andares 1 a 3 e volta | F1-06A | Feito |
+| F1-06A | Andar 4 | Marli sobe pelo portal | Fim das 5 falas. A Sof-IA gasta 3 tokens e o terminal de Supervisão liga | F1-07 | Feito |
 | F1-07 | Terminal de Supervisão | E no terminal | Decisão REVISAR registrada | F1-07A | Feito |
 | F1-07A | Retorno ao chat | Decisão REVISAR | Botão "Concluir" | F1-07B | Difere. As correções aparecem sobre o relatório inicial. O roteiro pede tela dividida e o relatório revisado F1-CONT-03. Revisão na #290 |
 | F1-07B | Despedida da Sof-IA | Terminal fechado com a fase concluída | Fim das 3 falas, ou ESC | F1-07C | Feito |
@@ -138,7 +143,7 @@ flowchart LR
 | F1-07D | Volta ao escritório | O círculo fecha no Arquivo Interno e abre no escritório | O briefing não toca de novo. O computador reabre o terminal em F1-02 | F1-08 | Feito |
 | F1-08 | Entrega ao Rodrigo e último alerta | Confirmar o relatório final, pela proposta do roteiro | Fim do diálogo e do alerta | TR-01 | Pendente, #286 e #291 |
 | TR-01 | Apagão e passagem à Fase 2 | Fim de F1-08 | Controle entregue em F2-00 | F2-00 | Pendente, #291. Detalhe no Mini-GDD da Fase 2 |
-| Tokens | Tokens no percurso | Contato com o token no mapa, pela seção 5.7 do roteiro | Saldo mostrado no fim da fase | Nenhuma | Pendente, #287 e #288 |
+| Tokens | Tokens no percurso | Contato com o token no mapa, pela seção 5.7 do roteiro | Saldo no HUD, abaixo das estrelas | Nenhuma | Difere. A coleta segue a seção 5.7, com dois tokens em cada um dos andares 1 a 3. O roteiro guarda os tokens para a Fase 2. No jogo, o elevador do andar 3 pede 3 tokens, e a Sof-IA gasta 3 no terminal de Supervisão. O saldo no fim da fase fica na #290, e a passagem à Fase 2 fica na #288 |
 
 ## Como gerar as imagens
 

@@ -4,11 +4,22 @@ describe("configSchema", () => {
   it("applies development defaults", () => {
     const config = configSchema.parse({
       DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      JWT_SECRET: "secret",
     });
 
     expect(config.BACKEND_PORT).toBe(3001);
     expect(config.APP_ENV).toBe("development");
     expect(config.FRONTEND_URL).toBe("http://localhost:3000");
+    expect(config.JWT_EXPIRATION).toBe("8h");
+    expect(config.JWT_ISSUER).toBe("desconfia");
+  });
+
+  it("rejects a missing JWT_SECRET", () => {
+    expect(() =>
+      configSchema.parse({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      }),
+    ).toThrow();
   });
 
   it("rejects a missing DATABASE_URL", () => {
@@ -19,7 +30,34 @@ describe("configSchema", () => {
     expect(() =>
       configSchema.parse({
         DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+        JWT_SECRET: "secret",
         APP_ENV: "homolog",
+      }),
+    ).toThrow();
+  });
+
+  it("leaves SMTP unset by default, so the mock e-mail service runs", () => {
+    const config = configSchema.parse({
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      JWT_SECRET: "secret",
+      SMTP_HOST: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
+    });
+
+    expect(config.SMTP_HOST).toBeUndefined();
+    expect(config.SMTP_PORT).toBe(587);
+    expect(config.PASSWORD_RESET_EXPIRATION_MINUTES).toBe(30);
+    expect(config.EMAIL_VERIFICATION_EXPIRATION_MINUTES).toBe(1440);
+  });
+
+  it("rejects an SMTP user without a password", () => {
+    expect(() =>
+      configSchema.parse({
+        DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+        JWT_SECRET: "secret",
+        SMTP_HOST: "smtp.empresa.exemplo",
+        SMTP_USER: "contato@empresa.exemplo",
       }),
     ).toThrow();
   });

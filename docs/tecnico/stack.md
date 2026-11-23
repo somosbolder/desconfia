@@ -26,7 +26,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Estado de UI | Zustand | 5.0 |
 | Componentes e estilo | Material UI + Emotion | 9 / 11 |
 | Formulários e validação | React Hook Form + Zod | 7 / 4 |
-| Autenticação | Nenhuma. O jogo só tem modo convidado, identificado por um id no localStorage do front | |
+| Autenticação | O jogo não tem login. O jogador é convidado, identificado por um id no localStorage do front. A instituição entra no painel com e-mail e senha, pela [#271](https://github.com/bolder42/desconfia/issues/271): NextAuth com Credentials no front, JWT do Nest com `@nestjs/jwt` e Passport no back e senha em hash argon2id. A confirmação de e-mail do cadastro e o reset de senha mandam um link de uso único por e-mail, por SMTP com nodemailer | next-auth 5.0.0-beta.32, nodemailer 8 |
 | Telemetria | PostHog (`posthog-js`) | |
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |

@@ -62,7 +62,7 @@ flowchart TD
   N --> O[Dashboard /institution]
 ```
 
-1. **Cadastro.** A instituição cria a conta com e-mail e senha, confirma o e-mail e preenche nome e slug. O aceite dos termos fica em `user_consent`.
+1. **Cadastro.** A instituição cria a conta com nome, e-mail e senha e confirma o e-mail. O back deriva o slug do nome. O aceite dos termos fica em `user_consent`.
 2. **Link de convite.** A instituição cria um link de convite por grupo. O link leva o slug da instituição e o slug do grupo.
 3. **Jogo.** No primeiro acesso, o middleware grava o id anônimo e a origem do jogador. A origem só é gravada uma vez e nunca muda.
 4. **Evento.** O jogo envia cada evento ao back com um `eventId` gerado no cliente. Se o envio falha, o evento entra numa fila local e é reenviado.

@@ -1,22 +1,67 @@
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
-export const configSchema = z.object({
-  BACKEND_PORT: z.coerce.number().default(3001),
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
-  // Deployment environment. Staging runs with NODE_ENV=production, so
-  // NODE_ENV alone cannot tell staging from production.
-  APP_ENV: z
-    .enum(["development", "staging", "production"])
-    .default("development"),
-  DATABASE_URL: z.string().url(),
-  FRONTEND_URL: z.string().url().default("http://localhost:3000"),
-  LOG_LEVEL: z
-    .enum(["trace", "debug", "info", "warn", "error", "fatal"])
-    .default("debug"),
-});
+/** Compose passes an unset variable as "", which means "not configured". */
+const optionalString = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().optional(),
+);
+
+export const configSchema = z
+  .object({
+    BACKEND_PORT: z.coerce.number().default(3001),
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    // Deployment environment. Staging runs with NODE_ENV=production, so
+    // NODE_ENV alone cannot tell staging from production.
+    APP_ENV: z
+      .enum(["development", "staging", "production"])
+      .default("development"),
+    DATABASE_URL: z.string().url(),
+    // Signs the access tokens the back issues to institution accounts.
+    JWT_SECRET: z.string().min(1),
+    // Lifetime of an access token, in the `ms` format: "15m", "8h".
+    JWT_EXPIRATION: z.string().default("8h"),
+    JWT_ISSUER: z.string().default("desconfia"),
+    FRONTEND_URL: z.string().url().default("http://localhost:3000"),
+    LOG_LEVEL: z
+      .enum(["trace", "debug", "info", "warn", "error", "fatal"])
+      .default("debug"),
+    // SMTP for the e-mail confirmation and password reset e-mails. Without SMTP_HOST the back uses the
+    // mock e-mail service, which only logs (and, in development, logs the link).
+    SMTP_HOST: optionalString,
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_USER: optionalString,
+    SMTP_PASSWORD: optionalString,
+    EMAIL_FROM: z
+      .string()
+      .default("DesconfIA <nao-responda@desconfia.exemplo>"),
+    // Lifetime of a password reset link, in minutes.
+    PASSWORD_RESET_EXPIRATION_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(30),
+    // Lifetime of the e-mail confirmation link sent at registration, in
+    // minutes. Longer than the reset link: the institution may open the
+    // e-mail only the next day.
+    EMAIL_VERIFICATION_EXPIRATION_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(1440),
+  })
+  // A user without a password (or the reverse) is a half-done setup that
+  // would only fail at the first e-mail. Refuse it at boot instead.
+  .refine(
+    (data) =>
+      (data.SMTP_USER === undefined) === (data.SMTP_PASSWORD === undefined),
+    {
+      message: "SMTP_USER and SMTP_PASSWORD must be set together",
+      path: ["SMTP_PASSWORD"],
+    },
+  );
 
 export type Config = z.infer<typeof configSchema>;
 
@@ -30,8 +75,20 @@ export class ConfigService {
       NODE_ENV: process.env.NODE_ENV,
       APP_ENV: process.env.APP_ENV,
       DATABASE_URL: process.env.DATABASE_URL,
+      JWT_SECRET: process.env.JWT_SECRET,
+      JWT_EXPIRATION: process.env.JWT_EXPIRATION,
+      JWT_ISSUER: process.env.JWT_ISSUER,
       FRONTEND_URL: process.env.FRONTEND_URL,
       LOG_LEVEL: process.env.LOG_LEVEL,
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_PORT: process.env.SMTP_PORT,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+      EMAIL_FROM: process.env.EMAIL_FROM,
+      PASSWORD_RESET_EXPIRATION_MINUTES:
+        process.env.PASSWORD_RESET_EXPIRATION_MINUTES,
+      EMAIL_VERIFICATION_EXPIRATION_MINUTES:
+        process.env.EMAIL_VERIFICATION_EXPIRATION_MINUTES,
     });
   }
 
@@ -47,10 +104,40 @@ export class ConfigService {
   get databaseUrl() {
     return this.config.DATABASE_URL;
   }
+  get jwtSecret() {
+    return this.config.JWT_SECRET;
+  }
+  get jwtExpiration() {
+    return this.config.JWT_EXPIRATION;
+  }
+  get jwtIssuer() {
+    return this.config.JWT_ISSUER;
+  }
   get frontendUrl() {
     return this.config.FRONTEND_URL;
   }
   get logLevel() {
     return this.config.LOG_LEVEL;
+  }
+  get smtpHost() {
+    return this.config.SMTP_HOST;
+  }
+  get smtpPort() {
+    return this.config.SMTP_PORT;
+  }
+  get smtpUser() {
+    return this.config.SMTP_USER;
+  }
+  get smtpPassword() {
+    return this.config.SMTP_PASSWORD;
+  }
+  get emailFrom() {
+    return this.config.EMAIL_FROM;
+  }
+  get passwordResetExpirationMinutes() {
+    return this.config.PASSWORD_RESET_EXPIRATION_MINUTES;
+  }
+  get emailVerificationExpirationMinutes() {
+    return this.config.EMAIL_VERIFICATION_EXPIRATION_MINUTES;
   }
 }

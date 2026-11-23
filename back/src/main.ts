@@ -32,6 +32,10 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle("DesconfIA API")
     .setVersion("1.0")
+    .addBearerAuth(
+      { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+      "access-token",
+    )
     .build();
   SwaggerModule.setup("api/v1/docs", app, () =>
     SwaggerModule.createDocument(app, swaggerConfig),

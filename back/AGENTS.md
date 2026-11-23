@@ -17,6 +17,11 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 - The tables, their columns and retention are in `docs/tecnico/dicionario-de-dados.md`. A schema change updates it in the same PR
 - The plan for what comes from the gameplate is in `docs/tecnico/esquema-dashboard-institucional.md`, from PR #320
 
+## Deploy
+
+- In staging and production the container runs `npm run migration:run:prod` before `node dist/main.js`, so every pending migration runs on deploy. A migration that fails stops the back from starting. Keep each migration safe to run against the data already in production
+- The image is `ghcr.io/bolder42/desconfia-back`, built by the CD workflows. The Compose files and the variables are in the README, section Deploy
+
 ## Commands
 
 - `make db-migrate`, `make db-migrate-create NAME=...`, `make db-migrate-revert`

@@ -1,0 +1,646 @@
+import { randomUUID } from "node:crypto";
+import { DataSource } from "typeorm";
+import { entities } from "../../../src/core/database/data-source";
+import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
+import { DashboardMetricsService } from "../../../src/modules/dashboard/dashboard-metrics.service";
+import type {
+  DashboardChallengeDto,
+  DashboardMetricsDto,
+} from "../../../src/modules/dashboard/dto/dashboard-metrics.dto";
+import {
+  GAMEPLATE_MIGRATIONS,
+  migrationClasses,
+  V1_MIGRATIONS,
+} from "../../core/database/migration-files";
+
+// The dashboard SQL against a real Postgres, with fixtures that pin every
+// denominator. Runs only when TEST_DATABASE_URL is set, like the migrations
+// spec. It creates its own database next to that one, named
+// <database>_dashboard, so the two specs can run in parallel, and drops it
+// at the end. Like the migrations spec, it refuses a TEST_DATABASE_URL whose
+// database name does not end in _test.
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (databaseUrl && !new URL(databaseUrl).pathname.endsWith("_test")) {
+  throw new Error(
+    "TEST_DATABASE_URL must point to a database whose name ends in _test",
+  );
+}
+const describeWithDatabase = databaseUrl ? describe : describe.skip;
+
+const NOW = new Date("2026-11-18T15:00:00Z");
+const NOVEMBER = { from: "2026-11-01", to: "2026-11-30" };
+
+type Metadata = Record<string, unknown>;
+
+interface Fixture {
+  user: string;
+  type: string;
+  metadata: Metadata;
+  session?: string;
+  at?: string;
+  institution?: string | null;
+  group?: string | null;
+  eventId?: string;
+}
+
+describeWithDatabase("dashboard metrics against Postgres", () => {
+  let admin: DataSource;
+  let dataSource: DataSource;
+  // `service` has no minimum sample, so the fixtures below can pin every
+  // denominator with a handful of players. `strictService` has the real
+  // minimum of 10 and checks what the response hides.
+  let service: DashboardMetricsService;
+  let strictService: DashboardMetricsService;
+  let databaseName: string;
+  let clock = 0;
+
+  /**
+   * Stores one event the way ingestion does. Each call is one second after
+   * the previous one, so attempts keep the order they were written in.
+   */
+  async function event(fixture: Fixture): Promise<void> {
+    clock += 1;
+    const at =
+      fixture.at ??
+      new Date(Date.UTC(2026, 10, 10, 12, 0, clock)).toISOString();
+    const institution =
+      fixture.institution === undefined ? "empresa-a" : fixture.institution;
+    const group =
+      fixture.group === undefined
+        ? institution === null
+          ? null
+          : "equipe-1"
+        : fixture.group;
+    await dataSource.query(
+      `INSERT INTO "game_event"
+        ("eventId", "userId", "sessionId", "type", "schemaVersion",
+         "contentVersion", "institutionSlug", "groupSlug", "metadata",
+         "timestamp", "createdAt")
+       VALUES ($1, $2, $3, $4, 1, 'fase1-2026.11', $5, $6, $7, $8::timestamptz, $8::timestamptz)
+       ON CONFLICT ("eventId") DO NOTHING`,
+      [
+        fixture.eventId ?? randomUUID(),
+        fixture.user,
+        fixture.session ?? `session-${fixture.user ?? "anon"}`,
+        fixture.type,
+        institution,
+        group,
+        JSON.stringify(fixture.metadata),
+        at,
+      ],
+    );
+  }
+
+  type Extra = Omit<Fixture, "user" | "type" | "metadata">;
+
+  const start = (user: string, step: string, extra: Extra = {}) =>
+    event({
+      user,
+      type: "progression_start",
+      metadata: {
+        level_id: "level_01",
+        step,
+        ...(step === "level" ? {} : { floor: 1 }),
+      },
+      ...extra,
+    });
+
+  const attempt = (
+    user: string,
+    step: string,
+    n: number,
+    isCorrect: boolean,
+    extra: Extra = {},
+  ) =>
+    event({
+      user,
+      type: "progression_attempt",
+      metadata: {
+        level_id: "level_01",
+        step,
+        floor: 1,
+        attempt: n,
+        is_correct: isCorrect,
+      },
+      ...extra,
+    });
+
+  const complete = (
+    user: string,
+    step: string,
+    durationMs?: number,
+    extra: Extra = {},
+  ) =>
+    event({
+      user,
+      type: "progression_complete",
+      metadata: {
+        level_id: "level_01",
+        step,
+        ...(step === "level" ? {} : { floor: 1 }),
+        ...(durationMs === undefined ? {} : { duration_ms: durationMs }),
+      },
+      ...extra,
+    });
+
+  function metrics(
+    institution: string,
+    query: { from?: string; to?: string; group?: string; phase?: string } = {},
+  ): Promise<DashboardMetricsDto> {
+    return service.metrics(institution, { ...NOVEMBER, ...query }, NOW);
+  }
+
+  function challenge(
+    result: DashboardMetricsDto,
+    step: string,
+    phase = "level_01",
+  ): DashboardChallengeDto {
+    const found = result.challenges.find(
+      (c) => c.step === step && c.phase === phase,
+    );
+    if (!found) throw new Error(`no challenge ${phase}/${step}`);
+    return found;
+  }
+
+  beforeAll(async () => {
+    const url = new URL(databaseUrl as string);
+    databaseName = `${url.pathname.slice(1)}_dashboard`;
+    admin = new DataSource({ type: "postgres", url: url.toString() });
+    await admin.initialize();
+    await admin.query(`DROP DATABASE IF EXISTS "${databaseName}"`);
+    await admin.query(`CREATE DATABASE "${databaseName}"`);
+
+    url.pathname = `/${databaseName}`;
+    dataSource = new DataSource({
+      type: "postgres",
+      url: url.toString(),
+      entities,
+      migrations: migrationClasses([...GAMEPLATE_MIGRATIONS, ...V1_MIGRATIONS]),
+      migrationsTableName: "migrations",
+      migrationsTransactionMode: "each",
+    });
+    await dataSource.initialize();
+    await dataSource.runMigrations();
+    service = new DashboardMetricsService(
+      dataSource.getRepository(GameEvent),
+      0,
+    );
+    strictService = new DashboardMetricsService(
+      dataSource.getRepository(GameEvent),
+    );
+  });
+
+  afterAll(async () => {
+    if (dataSource?.isInitialized) await dataSource.destroy();
+    if (admin?.isInitialized) {
+      await admin.query(`DROP DATABASE IF EXISTS "${databaseName}"`);
+      await admin.destroy();
+    }
+  });
+
+  beforeEach(async () => {
+    await dataSource.query(`TRUNCATE "game_event"`);
+    clock = 0;
+  });
+
+  describe("one institution with a known history", () => {
+    // Group equipe-1 of empresa-a, in November:
+    //
+    //   p1 starts the phase and the prompt repair, gets it right on the first
+    //      try and completes both. A resent attempt counts once
+    //   p2 needs three tries, across two sessions, and completes
+    //   p3 needs two tries and completes
+    //   p4 starts the prompt repair and never tries. Retries the grounding
+    //      repair once
+    //   p5 tries once, wrong, and leaves
+    //   p6 started everything in October. Its November attempts and
+    //      completions do not count, because it did not start in the period
+    //
+    // p1 also fails the floor puzzle three times. A puzzle is not a
+    // challenge, so it adds no retry. Group equipe-2 has p7, who retries the
+    // prompt repair. Empresa-b has twelve players who all retry, and none of
+    // them may show up in empresa-a's numbers.
+    beforeEach(async () => {
+      const resent = randomUUID();
+
+      for (const p of ["p1", "p2", "p3", "p4", "p5"]) {
+        await start(p, "level");
+        await start(p, "prompt");
+      }
+
+      await attempt("p1", "prompt", 1, true, { eventId: resent });
+      await attempt("p1", "prompt", 1, true, { eventId: resent });
+      await complete("p1", "prompt", 1000);
+      await attempt("p1", "puzzle", 1, false);
+      await attempt("p1", "puzzle", 2, false);
+      await attempt("p1", "puzzle", 3, true);
+
+      await attempt("p2", "prompt", 1, false);
+      await attempt("p2", "prompt", 2, false);
+      await attempt("p2", "prompt", 1, true, { session: "session-p2-b" });
+      await complete("p2", "prompt", 3000, { session: "session-p2-b" });
+
+      await attempt("p3", "prompt", 1, false);
+      await attempt("p3", "prompt", 2, true);
+      await complete("p3", "prompt", 2000);
+
+      await start("p4", "grounding");
+      await attempt("p4", "grounding", 1, false);
+      await attempt("p4", "grounding", 2, true);
+
+      await attempt("p5", "prompt", 1, false);
+
+      await complete("p1", "level", 10000);
+      await complete("p2", "level", 20000, { session: "session-p2-b" });
+      await complete("p3", "level", 40000);
+
+      const october = "2026-10-20T12:00:00Z";
+      await start("p6", "level", { at: october });
+      await start("p6", "prompt", { at: october });
+      await attempt("p6", "prompt", 1, false);
+      await attempt("p6", "prompt", 2, true);
+      await complete("p6", "prompt", 500);
+      await attempt("p6", "grounding", 1, false);
+      await attempt("p6", "grounding", 2, true);
+      await complete("p6", "level", 1000);
+
+      await start("p7", "level", { group: "equipe-2" });
+      await start("p7", "prompt", { group: "equipe-2" });
+      await attempt("p7", "prompt", 1, false, { group: "equipe-2" });
+      await attempt("p7", "prompt", 2, true, { group: "equipe-2" });
+
+      for (let i = 1; i <= 12; i++) {
+        const other = { institution: "empresa-b", group: "equipe-1" };
+        await start(`p${i}`, "level", other);
+        await start(`p${i}`, "prompt", other);
+        await attempt(`p${i}`, "prompt", 1, false, other);
+        await attempt(`p${i}`, "prompt", 2, true, other);
+      }
+      await start("x1", "prompt", { institution: null });
+      await attempt("x1", "prompt", 1, false, { institution: null });
+      await attempt("x1", "prompt", 2, false, { institution: null });
+    });
+
+    describe("filtered by group equipe-1", () => {
+      let result: DashboardMetricsDto;
+
+      beforeEach(async () => {
+        result = await metrics("empresa-a", { group: "equipe-1" });
+      });
+
+      it("counts unique players and sessions, with the sample flag", () => {
+        expect(result.institutionSlug).toBe("empresa-a");
+        expect(result.filters).toEqual({
+          ...NOVEMBER,
+          group: "equipe-1",
+          phase: null,
+        });
+        // p1 to p6. The event without a player adds a session only.
+        expect(result.sample).toEqual({
+          players: 6,
+          sessions: 7,
+          insufficient: false,
+          minimum: 0,
+        });
+        expect(result.summary.uniquePlayers).toBe(6);
+        expect(result.summary.sessions).toBe(7);
+        expect(result.generatedAt).toBe(NOW.toISOString());
+      });
+
+      it("rates retry over the players who started some challenge", () => {
+        // p2 and p3 in prompt, p4 in grounding, over p1 to p5. Not p1's
+        // puzzle, not p6, who started nothing in November.
+        expect(result.summary.playersWithRetry).toBe(3);
+        expect(result.summary.playersWithRetryRate).toBeCloseTo(3 / 5);
+      });
+
+      it("computes the prompt repair over unique players", () => {
+        expect(challenge(result, "prompt")).toEqual({
+          id: "F1-INSTR",
+          step: "prompt",
+          phase: "level_01",
+          started: 5,
+          insufficient: false,
+          completed: 3,
+          completionRate: 3 / 5,
+          playersWithRetry: 2,
+          retryRate: 2 / 5,
+          // p2 has 3 attempts and p3 has 2: (3 - 1) + (2 - 1).
+          totalRetries: 3,
+          // p1 1, p2 3, p3 2, p5 1. p4 never tried and is left out.
+          avgAttempts: 7 / 4,
+          medianAttempts: 1.5,
+          // Only p1 got the first attempt right, out of the 4 who tried.
+          firstTryRate: 1 / 4,
+          medianDurationMs: 2000,
+        });
+      });
+
+      it("computes a challenge that only one player retried", () => {
+        expect(challenge(result, "grounding")).toMatchObject({
+          id: "F1-EVID",
+          started: 1,
+          completed: 0,
+          completionRate: 0,
+          playersWithRetry: 1,
+          retryRate: 1,
+          totalRetries: 1,
+          firstTryRate: 0,
+          medianDurationMs: null,
+        });
+      });
+
+      it("answers null, never NaN, for a challenge nobody started", () => {
+        expect(challenge(result, "supervision")).toEqual({
+          id: "F1-SUP",
+          step: "supervision",
+          phase: "level_01",
+          started: 0,
+          insufficient: false,
+          completed: 0,
+          completionRate: null,
+          playersWithRetry: 0,
+          retryRate: null,
+          totalRetries: 0,
+          avgAttempts: null,
+          medianAttempts: null,
+          firstTryRate: null,
+          medianDurationMs: null,
+        });
+      });
+
+      it("computes phase completion over the players who started the phase", () => {
+        // p6 completed in November but started in October.
+        expect(result.phases).toEqual([
+          {
+            phase: "level_01",
+            started: 5,
+            insufficient: false,
+            completed: 3,
+            completionRate: 3 / 5,
+            medianDurationMs: 20000,
+          },
+        ]);
+      });
+
+      it("builds the funnel in the fixed order", () => {
+        expect(result.funnel).toEqual([
+          { id: "level_01:start", label: "Início da Fase 1", players: 5 },
+          // Each challenge counts who completed it: p1, p2 and p3 in prompt,
+          // nobody in grounding.
+          { id: "F1-INSTR", label: "Reparo de Instrução", players: 3 },
+          { id: "F1-EVID", label: "Reparo de Evidências", players: 0 },
+          { id: "F1-VERIF", label: "Reparo de Verificação", players: 0 },
+          { id: "F1-SUP", label: "Decisão de Supervisão", players: 0 },
+          { id: "level_01:complete", label: "Conclusão da Fase 1", players: 3 },
+        ]);
+      });
+
+      it("lists every group of the institution, ignoring the group filter", () => {
+        expect(result.groups).toEqual([
+          { groupSlug: "equipe-1", players: 6, insufficient: false },
+          { groupSlug: "equipe-2", players: 1, insufficient: false },
+        ]);
+      });
+    });
+
+    it("adds the other groups without a group filter", async () => {
+      const result = await metrics("empresa-a");
+
+      expect(result.sample.players).toBe(7);
+      expect(challenge(result, "prompt")).toMatchObject({
+        started: 6,
+        playersWithRetry: 3,
+        totalRetries: 4,
+      });
+      expect(result.summary.playersWithRetry).toBe(4);
+      expect(result.summary.playersWithRetryRate).toBeCloseTo(4 / 6);
+    });
+
+    it("counts only the group asked for", async () => {
+      const result = await metrics("empresa-a", { group: "equipe-2" });
+
+      expect(result.sample.players).toBe(1);
+      expect(challenge(result, "prompt")).toMatchObject({
+        started: 1,
+        playersWithRetry: 1,
+        retryRate: 1,
+      });
+    });
+
+    it("never counts another institution's events", async () => {
+      const a = await metrics("empresa-a");
+      const b = await metrics("empresa-b");
+
+      // Empresa-b reuses the ids p1 to p12, and all of them retried.
+      expect(a.sample.players).toBe(7);
+      expect(b.sample).toMatchObject({ players: 12, insufficient: false });
+      expect(challenge(b, "prompt")).toMatchObject({
+        started: 12,
+        playersWithRetry: 12,
+        totalRetries: 12,
+      });
+      expect(b.groups).toEqual([
+        { groupSlug: "equipe-1", players: 12, insufficient: false },
+      ]);
+    });
+
+    it("answers an unknown institution with an empty scope", async () => {
+      const result = await metrics("empresa-c");
+
+      expect(result.sample).toEqual({
+        players: 0,
+        sessions: 0,
+        insufficient: false,
+        minimum: 0,
+      });
+      expect(result.lastEventAt).toBeNull();
+      expect(result.groups).toEqual([]);
+      expect(result.summary).toEqual({
+        uniquePlayers: 0,
+        sessions: 0,
+        playersWithRetry: 0,
+        playersWithRetryRate: null,
+      });
+      expect(result.phases).toEqual([
+        {
+          phase: "level_01",
+          started: 0,
+          insufficient: false,
+          completed: 0,
+          completionRate: null,
+          medianDurationMs: null,
+        },
+      ]);
+      expect(result.challenges.map((c) => c.id)).toEqual([
+        "F1-INSTR",
+        "F1-EVID",
+        "F1-VERIF",
+        "F1-SUP",
+      ]);
+      expect(result.funnel.every((step) => step.players === 0)).toBe(true);
+      expect(JSON.stringify(result)).not.toMatch(/NaN|Infinity/);
+      for (const c of result.challenges) {
+        for (const value of Object.values(c)) {
+          if (typeof value === "number")
+            expect(Number.isFinite(value)).toBe(true);
+        }
+      }
+    });
+  });
+
+  describe("period", () => {
+    it("cuts the days at midnight in Brasília time and reports the last event", async () => {
+      // 2026-11-01 02:00 UTC is still October 31 in Brasília.
+      await start("early", "level", { at: "2026-11-01T02:00:00Z" });
+      // 2026-12-01 02:00 UTC is still November 30 in Brasília.
+      await start("late", "level", { at: "2026-12-01T02:00:00Z" });
+      await start("inside", "level", { at: "2026-11-15T12:00:00Z" });
+
+      const result = await metrics("empresa-a");
+
+      expect(result.sample.players).toBe(2);
+      expect(result.lastEventAt).toBe("2026-12-01T02:00:00.000Z");
+    });
+
+    it("leaves out events after the last day", async () => {
+      await start("inside", "level", { at: "2026-11-10T12:00:00Z" });
+      await start("after", "level", { at: "2026-11-20T12:00:00Z" });
+
+      const result = await metrics("empresa-a", { to: "2026-11-15" });
+
+      expect(result.sample.players).toBe(1);
+      expect(result.lastEventAt).toBe("2026-11-10T12:00:00.000Z");
+    });
+  });
+
+  describe("phase filter", () => {
+    beforeEach(async () => {
+      await start("p1", "level");
+      await event({
+        user: "p2",
+        type: "progression_start",
+        metadata: { level_id: "level_02", step: "level" },
+      });
+      await event({
+        user: "p2",
+        type: "progression_start",
+        metadata: { level_id: "level_02", step: "prompt", floor: 1 },
+      });
+    });
+
+    it("lists every phase with events when there is no phase filter", async () => {
+      const result = await metrics("empresa-a");
+
+      expect(result.phases.map((p) => p.phase)).toEqual([
+        "level_01",
+        "level_02",
+      ]);
+      expect(result.challenges).toHaveLength(8);
+      expect(result.funnel[0]).toEqual({
+        id: "level_01:start",
+        label: "Início da Fase 1",
+        players: 1,
+      });
+    });
+
+    it("keeps only the events of the phase asked for", async () => {
+      const result = await metrics("empresa-a", { phase: "level_02" });
+
+      expect(result.sample.players).toBe(1);
+      expect(result.phases).toEqual([
+        {
+          phase: "level_02",
+          started: 1,
+          completed: 0,
+          completionRate: 0,
+          medianDurationMs: null,
+          insufficient: false,
+        },
+      ]);
+      expect(challenge(result, "prompt", "level_02").started).toBe(1);
+      expect(result.funnel.map((step) => step.id)).toEqual([
+        "level_02:start",
+        "F1-INSTR",
+        "F1-EVID",
+        "F1-VERIF",
+        "F1-SUP",
+        "level_02:complete",
+      ]);
+      expect(result.funnel[0].label).toBe("Início da Fase 2");
+    });
+  });
+
+  describe("sample size", () => {
+    it("flags a group with fewer than 10 players and clears one with 10", async () => {
+      for (let i = 1; i <= 10; i++) {
+        await start(`big-${i}`, "level", { group: "equipe-grande" });
+      }
+      for (let i = 1; i <= 9; i++) {
+        await start(`small-${i}`, "level", { group: "equipe-pequena" });
+      }
+
+      const strict = (query: { group?: string } = {}) =>
+        strictService.metrics("empresa-a", { ...NOVEMBER, ...query }, NOW);
+      const all = await strict();
+      const big = await strict({ group: "equipe-grande" });
+      const small = await strict({ group: "equipe-pequena" });
+
+      expect(all.groups).toEqual([
+        { groupSlug: "equipe-grande", players: 10, insufficient: false },
+        { groupSlug: "equipe-pequena", players: 9, insufficient: true },
+      ]);
+      expect(big.sample).toMatchObject({ players: 10, insufficient: false });
+      expect(small.sample).toMatchObject({ players: 9, insufficient: true });
+      // Below the minimum, only the sample size leaves the back.
+      expect(small.summary).toEqual({
+        uniquePlayers: 9,
+        sessions: 9,
+        playersWithRetry: null,
+        playersWithRetryRate: null,
+      });
+      expect(small.phases).toEqual([]);
+      expect(small.challenges).toEqual([]);
+      expect(small.funnel).toEqual([]);
+      // With 10 players the phase shows, but a challenge nobody started
+      // stays hidden: it has fewer than 10 players of its own.
+      expect(big.phases[0]).toMatchObject({ started: 10, insufficient: false });
+      expect(challenge(big, "prompt")).toMatchObject({
+        started: 0,
+        insufficient: true,
+        completed: null,
+        retryRate: null,
+      });
+    });
+
+    it("hides in the funnel who completed a step fewer than 10 started", async () => {
+      for (let i = 1; i <= 12; i++) {
+        await start(`player-${i}`, "level");
+      }
+      for (let i = 1; i <= 5; i++) {
+        await start(`player-${i}`, "supervision");
+      }
+      for (let i = 1; i <= 2; i++) {
+        await complete(`player-${i}`, "supervision");
+        await complete(`player-${i}`, "level");
+      }
+
+      const result = await strictService.metrics("empresa-a", NOVEMBER, NOW);
+
+      expect(result.sample).toMatchObject({ players: 12, insufficient: false });
+      expect(challenge(result, "supervision")).toMatchObject({
+        started: 5,
+        insufficient: true,
+        completed: null,
+      });
+      expect(result.funnel).toEqual([
+        { id: "level_01:start", label: "Início da Fase 1", players: 12 },
+        { id: "F1-INSTR", label: "Reparo de Instrução", players: null },
+        { id: "F1-EVID", label: "Reparo de Evidências", players: null },
+        { id: "F1-VERIF", label: "Reparo de Verificação", players: null },
+        { id: "F1-SUP", label: "Decisão de Supervisão", players: null },
+        { id: "level_01:complete", label: "Conclusão da Fase 1", players: 2 },
+      ]);
+    });
+  });
+});

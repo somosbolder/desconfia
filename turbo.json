@@ -22,7 +22,12 @@
     "dev": {
       "persistent": true,
       "cache": false,
-      "passThroughEnv": ["RESPONSIVEVOICE_API_KEY", "BACKEND_INTERNAL_URL"]
+      "passThroughEnv": [
+        "RESPONSIVEVOICE_API_KEY",
+        "RESPONSIVEVOICE_API_URL",
+        "BACKEND_INTERNAL_URL",
+        "AUTH_SECRET"
+      ]
     }
   }
 }

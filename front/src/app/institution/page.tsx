@@ -38,12 +38,17 @@ import {
 function toFunnelSteps(funnel: FunnelStepMetrics[]): FunnelStep[] {
   const base = funnel[0]?.players ?? 0;
   return funnel.map((step, index) => {
-    const previous = index > 0 ? funnel[index - 1].players : 0;
+    const { players } = step;
+    // The back hides a step that fewer than 10 started.
+    if (players === null) {
+      return { label: step.label, value: 0, hidden: true };
+    }
+    const previous = index > 0 ? (funnel[index - 1].players ?? 0) : 0;
     return {
       label: step.label,
-      value: base > 0 ? step.players / base : 0,
-      count: step.players,
-      stepConversion: previous > 0 ? step.players / previous : undefined,
+      value: base > 0 ? players / base : 0,
+      count: players,
+      stepConversion: previous > 0 ? players / previous : undefined,
     };
   });
 }

@@ -45,7 +45,8 @@ export interface FunnelStepMetrics {
   id: string;
   /** Portuguese label, like "Início da Fase 1". */
   label: string;
-  players: number;
+  /** null on a challenge or phase completion that fewer than 10 started. */
+  players: number | null;
 }
 
 export interface GroupOption {

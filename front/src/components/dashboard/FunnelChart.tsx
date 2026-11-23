@@ -8,6 +8,8 @@ export interface FunnelStep {
   count?: number;
   /** This step's count over the previous step's. */
   stepConversion?: number;
+  /** Fewer than 10 people started this step, so the back hid its count. */
+  hidden?: boolean;
 }
 
 interface FunnelChartProps {
@@ -39,6 +41,22 @@ export function FunnelChart({
     >
       {steps.map((step, index) => {
         const isHighlight = index === highlightIndex;
+        if (step.hidden) {
+          return (
+            <Box component="li" key={step.label} sx={{ listStyle: "none" }}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: "text.primary" }}
+              >
+                <StepNumber index={index} />
+                {step.label}
+              </Typography>
+              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                Menos de 10 pessoas começaram. O número fica oculto.
+              </Typography>
+            </Box>
+          );
+        }
         return (
           <Box component="li" key={step.label} sx={{ listStyle: "none" }}>
             <Box
@@ -53,17 +71,7 @@ export function FunnelChart({
                 variant="body2"
                 sx={{ fontWeight: 700, color: "text.primary" }}
               >
-                <Typography
-                  component="span"
-                  variant="caption"
-                  sx={{
-                    display: "inline-block",
-                    width: 24,
-                    color: "text.secondary",
-                  }}
-                >
-                  {String(index + 1).padStart(2, "0")}
-                </Typography>
+                <StepNumber index={index} />
                 {step.label}
                 {typeof step.count === "number" ? (
                   <Typography
@@ -115,5 +123,17 @@ export function FunnelChart({
         );
       })}
     </Box>
+  );
+}
+
+function StepNumber({ index }: { index: number }) {
+  return (
+    <Typography
+      component="span"
+      variant="caption"
+      sx={{ display: "inline-block", width: 24, color: "text.secondary" }}
+    >
+      {String(index + 1).padStart(2, "0")}
+    </Typography>
   );
 }

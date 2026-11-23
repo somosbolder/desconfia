@@ -76,7 +76,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         ("eventId", "userId", "sessionId", "type", "schemaVersion",
          "contentVersion", "institutionSlug", "groupSlug", "metadata",
          "timestamp", "createdAt")
-       VALUES ($1, $2, $3, $4, 1, 'fase1-2026.11', $5, $6, $7, $8, $8)
+       VALUES ($1, $2, $3, $4, 1, 'fase1-2026.11', $5, $6, $7, $8::timestamptz, $8::timestamptz)
        ON CONFLICT ("eventId") DO NOTHING`,
       [
         fixture.eventId ?? randomUUID(),
@@ -555,6 +555,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           completed: 0,
           completionRate: 0,
           medianDurationMs: null,
+          insufficient: false,
         },
       ]);
       expect(challenge(result, "prompt", "level_02").started).toBe(1);

@@ -11,6 +11,9 @@ const serverSchema = z.object({
     .string()
     .url()
     .default("https://texttospeech.responsivevoice.org/v1/text:synthesize"),
+  // Where Next.js server code reaches the NestJS back. Inside Compose that is
+  // the back service, http://back:3001, not localhost.
+  backendInternalUrl: z.string().url().default("http://localhost:3001"),
 });
 
 let _serverEnv: z.infer<typeof serverSchema> | null = null;
@@ -22,6 +25,7 @@ function getServerEnv() {
       // container "" instead of leaving the variable unset. Treat it as unset.
       responsivevoiceApiKey: process.env.RESPONSIVEVOICE_API_KEY || undefined,
       responsivevoiceApiUrl: process.env.RESPONSIVEVOICE_API_URL,
+      backendInternalUrl: process.env.BACKEND_INTERNAL_URL || undefined,
     });
   }
   return _serverEnv;

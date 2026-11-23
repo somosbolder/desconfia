@@ -4,7 +4,9 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 
 ## Layout
 
-- `src/core/`: config, database, logger and health. Modules from the epic go in `src/modules/<name>/`
+- `src/core/`: config, database, logger, health and the global JWT guard. Modules from the epic go in `src/modules/<name>/`
+- `src/modules/users`, `auth` and `consent`: institution account, password login and reset, JWT and terms acceptance, from #271
+- `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the confirmation and reset links
 - `src/core/database/migrations/`: versioned migrations. `synchronize` stays off, so every schema change is a migration
 - The migrations up to `1780000000014` are the gameplate ones at `e6a9165c`, copied byte for byte. Never edit them. Biome skips them in `biome.json`. A schema change is a new migration with a later timestamp, listed in `V1_MIGRATIONS` in `test/core/database/migration-files.ts`
 - `test/`: Jest specs, mirroring `src/`
@@ -12,8 +14,11 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 ## Rules
 
 - Read every environment variable through `ConfigService`. A new variable goes into the zod schema, `.env.example` and the compose files
+- Every route needs an access token unless it is marked `@Public()`
+- An institutional route reads the institution with `@CurrentInstitutionSlug()`, never from the request. `InstitutionScopeGuard` answers 403 to any `institutionSlug` that is not the caller's
 - Tests never touch a real database. Override `DatabaseModule` and the repositories, as `test/app.e2e.spec.ts` does. The one exception is `test/core/database/migrations.integration.spec.ts`: it runs only when `TEST_DATABASE_URL` is set, and it wipes that database, so point it at a throwaway one. The suite refuses a database whose name does not end in `_test`
 - Every entity goes into `entities` in `src/core/database/data-source.ts`. A schema change is an entity change plus a migration, and the integration spec fails if the two drift apart
+- Delete an account only through `UserService.delete`. It removes the institution's `game_event` rows in the same transaction, which no foreign key does
 - The tables, their columns and retention are in `docs/tecnico/dicionario-de-dados.md`. A schema change updates it in the same PR
 - The plan for what comes from the gameplate is in `docs/tecnico/esquema-dashboard-institucional.md`, from PR #320
 

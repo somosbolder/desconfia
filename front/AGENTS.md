@@ -32,6 +32,12 @@ This document defines frontend-specific conventions for AI agents working in `/f
 front/src/
 ├── app/                    # Next.js App Router
 │   ├── game/page.tsx       # Game page (renders PhaserGame)
+│   ├── login/, register/   # Institution login and registration
+│   ├── verify-email/                      # Institution e-mail confirmation, public
+│   ├── forgot-password/, reset-password/  # Institution password reset, public
+│   ├── institution/        # Institutional dashboard, gated by middleware.ts
+│   ├── termos/             # Public Terms of Use of the dashboard
+│   ├── api/institution/    # Server-side proxies to the back, with the institution token
 │   ├── layout.tsx          # Root layout with providers
 │   ├── page.tsx            # Redirects to /game
 │   └── error.tsx           # Error boundaries
@@ -44,6 +50,7 @@ front/src/
 │   ├── badgeCatalog.ts     # Badge catalog, bundled with the front
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
+│   ├── institution/        # Server-only calls to the back with the session's token
 │   └── theme.ts            # MUI theme configuration
 └── game/                   # Phaser 3 game domain (isolated from React)
     ├── scenes/             # Game scenes
@@ -95,6 +102,9 @@ front/src/
 
 - React state: `useState`, `useReducer`, `useContext` for UI state.
 - Player identity: the game has guest play only. The guest id comes from `getOrCreateGuestSessionId()` in `lib/guestSession.ts`.
+- Institution identity: NextAuth v5 with the Credentials provider, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
+- After a page changes the institution on the back, it calls `update({})` from `useSession`. The jwt callback ignores the payload and reads the slug, the name and the terms acceptance from the back's `GET /auth/institution/me`. Never copy those fields from the browser into the session.
+- `src/middleware.ts` gates only `/institution`. The game routes stay out of its matcher.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
 
@@ -107,6 +117,7 @@ front/src/
 - PostHog creates the guest's distinct id. On a first visit the guest id reuses it.
 - Session replay records the game canvas at 15 fps. `preserveDrawingBuffer` in `game/main.ts` keeps the WebGL frame readable for it. Inputs stay masked.
 - `capture_exceptions` sends uncaught errors to PostHog Error Tracking as `$exception`.
+- `before_send` runs `stripUrlTokens` from `lib/posthog/stripUrlTokens.ts` on every event, replay included. It drops the `token` query parameter of the `/verify-email` and `/reset-password` links from every URL, so the single-use secret never reaches PostHog.
 - `/game?participante=P03` identifies the PostHog person as `P03`, for interview sessions. See `lib/posthog/participant.ts`.
 - `progression_complete` carries `duration_ms`. For a floor puzzle it counts from the first talk with Maria or the first try, and for a repair from the first time the terminal opens.
 
@@ -154,7 +165,7 @@ When implementing a component from a Figma spec via the MCP server:
 
 ## Escalation
 
-- **Adding login or accounts back** → Escalate to human (product decision)
+- **Adding player login or accounts** → Escalate to human (product decision). Institution login exists since #271
 - **New dependencies** → Escalate to human
 - **Phaser version upgrades** → Escalate to human
 - **Next.js version upgrades** → Escalate to human

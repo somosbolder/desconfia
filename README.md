@@ -54,6 +54,40 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 - `make db-migrate-create NAME=NomeDaMigration` cria uma migration vazia em `back/src/core/database/migrations/`
 - `make db-migrate-revert` desfaz a última migration
 
+### Painel da instituição
+
+A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
+
+- `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
+- Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. Uma conta que não confirma o e-mail em 24 horas é apagada. O back roda essa limpeza a cada hora, e um cadastro novo com o mesmo e-mail também apaga a conta vencida na hora
+- O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. O `/login` também avisa quando o back recusa por excesso de tentativas e quando o back está fora do ar, em vez de dizer que a senha está errada. Trocar a senha pelo reset também confirma o e-mail
+- "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
+- Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
+- O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
+- O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um nome repetido ganha um sufixo no slug
+- Em `/institution/conta`, a instituição exclui a própria conta. O back pede a senha de novo e apaga a conta, os links de convite e todos os eventos da instituição numa transação só
+- O front guarda o token do back no cookie de sessão do NextAuth. O token vale pelo tempo de `JWT_EXPIRATION`, 8 horas por padrão. Depois disso, a instituição entra de novo
+- Antes do primeiro login, rode `make db-migrate`
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `JWT_SECRET` | back | Assina o token da instituição. Troque fora do desenvolvimento |
+| `JWT_EXPIRATION` | back | Validade do token, no formato `8h` ou `15m` |
+| `JWT_ISSUER` | back | Emissor do token, `desconfia` |
+| `AUTH_SECRET` | front | Criptografa o cookie de sessão do NextAuth. Troque fora do desenvolvimento |
+| `BACKEND_INTERNAL_URL` | front | Endereço do back para o servidor do Next.js. No Compose, `http://back:3001` |
+| `FRONTEND_URL` | back | Endereço do front. Os links dos e-mails de confirmação e de reset apontam para ele |
+| `SMTP_HOST`, `SMTP_PORT` | back | Servidor de e-mail. Vazio usa o serviço falso, que só escreve no log. A porta 587 usa STARTTLS e a 465, TLS direto |
+| `SMTP_USER`, `SMTP_PASSWORD` | back | Login no SMTP. Os dois juntos, ou nenhum |
+| `EMAIL_FROM` | back | Remetente dos e-mails |
+| `PASSWORD_RESET_EXPIRATION_MINUTES` | back | Validade do link de reset, 30 minutos por padrão |
+| `EMAIL_VERIFICATION_EXPIRATION_MINUTES` | back | Validade do link de confirmação de e-mail, 24 horas por padrão |
+
+As rotas do back ficam em http://localhost/api/v1/docs:
+
+- `POST /api/v1/auth/password/register`, `login`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas
+- `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
+
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.
 
 O container do front roda com o UID e o GID de quem chama o `make`. Quem subiu o jogo antes dessa mudança tem volumes e arquivos com dono root. Nesse caso, rode `make development-reset` uma vez antes do `make up`. O alvo apaga os volumes de desenvolvimento e devolve ao seu usuário os arquivos do repositório que estão com dono root.

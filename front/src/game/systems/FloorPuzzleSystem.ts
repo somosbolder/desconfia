@@ -73,6 +73,11 @@ export interface FloorPuzzleHooks {
   completeFloor(floorIndex: number): void;
   completeRepair(floorIndex: number, wrongValidations: number): void;
   shake(): void;
+  /**
+   * Sof-IA spends AI tokens to turn the terminal on. `at` is the top of the
+   * terminal, where the spend shows.
+   */
+  spendAiTokens(amount: number, at: { x: number; y: number }): void;
   /** The level the floor belongs to, for the analytics events. */
   levelId: string;
 }
@@ -739,6 +744,16 @@ export class FloorPuzzleSystem {
     return this.content.lockedPortalLines;
   }
 
+  /** AI tokens the terminal costs. The portal up to this floor asks them. */
+  tokenCost(): number | undefined {
+    return this.content.tokenCost;
+  }
+
+  /** What Sof-IA says by the portal up while tokens are short. */
+  tokenPortalLines(): string[] | undefined {
+    return this.content.tokenPortalLines;
+  }
+
   /** Counts a talk with Maria on this floor. */
   trackClueOpened(clueId: string) {
     this.cluesOpened += 1;
@@ -877,6 +892,7 @@ export class FloorPuzzleSystem {
   private turnTerminalOn() {
     const terminal = this.terminal;
     if (!terminal) return;
+    this.spendTokenCost(terminal);
     const slot = this.slot;
     slot?.base.setTexture(slot.socket ? CHARGER_BATTERY_ON : CHARGER_ON);
     const unlock = () =>
@@ -968,6 +984,17 @@ export class FloorPuzzleSystem {
       missionId: this.mission.missionId,
       infoKey,
     });
+  }
+
+  /** Sof-IA pays the floor's token cost as its terminal turns on. */
+  private spendTokenCost(terminal: PlaceholderInstance) {
+    const cost = this.content.tokenCost;
+    if (cost === undefined) return;
+    const sprite = this.terminalSprite();
+    const at = sprite
+      ? { x: sprite.x, y: spriteTop(sprite) }
+      : { x: terminal.area.centerX, y: terminal.area.top };
+    this.hooks.spendAiTokens(cost, at);
   }
 
   private terminalSprite(): Phaser.GameObjects.Sprite | null {

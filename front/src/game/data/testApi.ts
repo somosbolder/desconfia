@@ -30,6 +30,11 @@ export interface DesconfiaTestApi {
    * any other reason.
    */
   skipMissionClock(ms: number): void;
+  /**
+   * Collects up to `count` AI tokens still on the map, in Tiled order, as if
+   * Marli touched them. Returns how many. Throws on a level without tokens.
+   */
+  collectAiTokens(count: number): number;
 }
 
 declare global {

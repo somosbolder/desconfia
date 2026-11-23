@@ -22,6 +22,12 @@ interface GuideFloor {
 }
 
 /**
+ * What Sof-IA says on a floor while its portal up asks for more AI tokens
+ * than the player collected, or undefined when it asks for none.
+ */
+export type TokenWarning = (floor: number) => string[] | undefined;
+
+/**
  * Maria in place of the floor labels. She hands each floor's mission out,
  * gives its clues, and moves between the `HologramSpot` points of the map
  * as the floor goes on: from the puzzle spot to the repair spot once the
@@ -40,6 +46,9 @@ export class MariaGuideSystem {
   /** Lines at this stage the player has not heard yet. */
   private news = true;
   private introduced = false;
+  private tokenWarning: TokenWarning | null = null;
+  /** Where she stands beside each elevator that asked for tokens. */
+  private besideSpots = new Map<Portal, HologramSpot>();
 
   constructor(
     scene: Phaser.Scene,
@@ -150,6 +159,64 @@ export class MariaGuideSystem {
     this.npc.appear();
   }
 
+  /** Where Sof-IA learns that a floor's portal up asks for tokens. */
+  setTokenWarning(warning: TokenWarning) {
+    this.tokenWarning = warning;
+  }
+
+  /**
+   * Sof-IA comes beside an elevator that refused the player for lack of
+   * tokens, on the elevator's floor, and calls `onArrive` with where she
+   * stands once she can talk. That floor becomes hers, so a ride up takes
+   * her along. Returns false when the floor has no spot to copy, so the
+   * caller speaks from the elevator. While she moves, it returns true and
+   * does nothing, which swallows repeated presses.
+   */
+  comeToPortal(
+    portal: Portal,
+    onArrive: (at: { x: number; y: number }) => void,
+  ): boolean {
+    const index = this.floors.findIndex(
+      ({ puzzle }) => puzzle.floor === portal.floor,
+    );
+    const floor = this.floors[index];
+    const anchor =
+      floor && spotFor(floor.spots, "done", floor.puzzle.dockedCharger());
+    if (!floor || !anchor) return false;
+    if (!this.npc.isAvailable()) return true;
+
+    // Only the test shortcut leaves her on another floor: what she had to
+    // say there no longer applies.
+    if (index !== this.current) {
+      this.current = index;
+      this.news = false;
+    }
+    this.stage = this.stageOf(floor);
+    this.refresh();
+
+    const spot = this.besideSpot(portal, anchor);
+    const at = { x: spot.x, y: spot.y };
+    if (spot === this.spot) {
+      onArrive(at);
+      return true;
+    }
+    this.spot = spot;
+    this.npc.moveTo(spot.x, spot.y, () => onArrive(at));
+    return true;
+  }
+
+  /**
+   * A copy of the floor's spot, left of the elevator. It keeps the spot's
+   * name, so the talks there count as clues at that spot.
+   */
+  private besideSpot(portal: Portal, anchor: HologramSpot): HologramSpot {
+    const cached = this.besideSpots.get(portal);
+    if (cached) return cached;
+    const spot = { ...anchor, x: portal.x - ELEVATOR.SOFIA_BESIDE_X };
+    this.besideSpots.set(portal, spot);
+    return spot;
+  }
+
   /** The floor Maria is on, where what is said now belongs. */
   currentFloor(): number | undefined {
     return this.floor()?.puzzle.floor;
@@ -180,7 +247,8 @@ export class MariaGuideSystem {
     const stage = this.stage;
     const intro =
       stage === "intro" && !this.introduced ? this.npc.getIntroLines() : [];
-    const lines = puzzle.lines(stage, this.news, intro);
+    const lines =
+      this.tokenLines(floor, stage) ?? puzzle.lines(stage, this.news, intro);
     if (lines.length === 0) return;
 
     puzzle.trackClueOpened(this.spot?.name ?? this.npc.getName());
@@ -191,6 +259,18 @@ export class MariaGuideSystem {
       () => this.onTalkComplete(floor, stage),
       { x: this.npc.x, y: this.npc.y },
     );
+  }
+
+  /**
+   * Once a floor is done and its last lines heard, Sof-IA's talk there is the
+   * token warning while the floor's portal up asks for more tokens.
+   */
+  private tokenLines(
+    floor: GuideFloor,
+    stage: GuideStage,
+  ): string[] | undefined {
+    if (stage !== "done" || this.news) return undefined;
+    return this.tokenWarning?.(floor.puzzle.floor);
   }
 
   /**

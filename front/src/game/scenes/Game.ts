@@ -74,7 +74,18 @@ import type { Portal } from "../objects/Portal";
 import { ProgressionManager } from "../objects/ProgressionManager";
 import { QuestManager, QuestStatus } from "../objects/QuestManager";
 import { ScoreManager } from "../objects/ScoreManager";
+import { TokenGateLabel } from "../objects/TokenGateLabel";
+import { AiTokenSystem } from "../systems/AiTokenSystem";
 import { analytics } from "../systems/AnalyticsSystem";
+import {
+  type FloorLine,
+  floorLines,
+  floorOf,
+  parseTokenSpots,
+  type TokenSpot,
+  tokensAsked,
+  tokensUpTo,
+} from "../systems/aiTokens";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
 import { ContextBlockSystem } from "../systems/ContextBlockSystem";
@@ -169,6 +180,15 @@ function cameraAxisBounds(worldSize: number, viewSize: number) {
   return { start: -viewSize, size: worldSize + viewSize * 2 };
 }
 
+/** An elevator that asks for AI tokens before it goes up, and its sign. */
+interface TokenGate {
+  portal: Portal;
+  required: number;
+  /** What Sof-IA says beside it while tokens are short. */
+  lines: string[];
+  label: TokenGateLabel;
+}
+
 export class Game extends Scene implements GameDataAccessor {
   private static readonly EMPTY_COLLECTIBLES = { COLLECTIBLE: {} } as const;
 
@@ -217,6 +237,10 @@ export class Game extends Scene implements GameDataAccessor {
   private mapLights: MapLightSet | null = null;
   /** The level's context blocks and Marli's backpack, or null without them. */
   private contextBlocks: ContextBlockSystem | null = null;
+  /** The level's AI tokens, or null in a level without them. */
+  private aiTokens: AiTokenSystem | null = null;
+  /** Elevators that ask for AI tokens before they go up. */
+  private tokenGates: TokenGate[] = [];
   private isBackpackOpen: boolean = false;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
@@ -295,6 +319,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.mariaGuide = null;
     this.floorDialogues.clear();
     this.contextBlocks = null;
+    this.aiTokens = null;
+    this.tokenGates = [];
     this.isBackpackOpen = false;
     this.levelTransitions = [];
     this.pendingLevelId = null;
@@ -739,8 +765,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.createEntities(mapData, map.tileHeight);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
 
-      // After the entities: Maria is the map's NPC, and the portals lock.
+      // After the entities: Maria is the map's NPC, the elevators that ask
+      // for tokens need the portals, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
+      this.createAiTokens(mapData);
       this.lockPortalsUntilRepair();
       this.createContextBlocks(mapData);
 
@@ -1118,6 +1146,7 @@ export class Game extends Scene implements GameDataAccessor {
       solveChallenge: (floor) => this.solveChallengeForTest(floor),
       missionClockMs: () => this.missionClock?.remainingMs ?? null,
       skipMissionClock: (ms) => this.advanceMissionClock(ms, true),
+      collectAiTokens: (count) => this.collectAiTokensForTest(count),
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1172,6 +1201,11 @@ export class Game extends Scene implements GameDataAccessor {
       () => body?.blocked.down === true || this.player.isInDialogue,
       `Marli did not land next to "${name}"`,
     );
+  }
+
+  private collectAiTokensForTest(count: number): number {
+    if (!this.aiTokens) throw new Error("This level has no AI tokens");
+    return this.aiTokens.collectForTest(count);
   }
 
   private puzzleForTest(floor: number): FloorPuzzleSystem {
@@ -1535,6 +1569,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.tutorialSystem?.destroy();
       for (const puzzle of this.floorPuzzles) puzzle.destroy();
       this.contextBlocks?.destroy();
+      this.aiTokens?.destroy();
+      for (const gate of this.tokenGates) gate.label.destroy();
       this.mariaGuide?.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
@@ -1684,38 +1720,169 @@ export class Game extends Scene implements GameDataAccessor {
     this.mariaGuide.start();
   }
 
+  private floorPuzzleOn(
+    floor: number | undefined,
+  ): FloorPuzzleSystem | undefined {
+    return this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
+  }
+
   /**
    * A portal up stays shut, its light red, while the floor it leaves has its
    * terminal to repair. Portals find their floor in the Tiled `floor`
    * property. Every portal also stays shut while the player carries a
-   * floor's battery, so the battery stays on its floor. That one leaves the
-   * light alone.
+   * floor's battery, so the battery stays on its floor. A portal up into a
+   * floor whose terminal costs AI tokens stays shut until the player
+   * collected them. Those two leave the light alone.
    */
   private lockPortalsUntilRepair() {
-    const puzzleOn = (floor: number | undefined) =>
-      this.floorPuzzles.find((puzzle) => puzzle.floor === floor);
     const carriesBattery = () =>
       this.floorPuzzles.some((puzzle) =>
         puzzle.ownsBattery(this.player.carriedItem),
       );
     const isPowered = (from: Portal) =>
       !portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
-        puzzleOn(floor)?.isRepaired(),
+        this.floorPuzzleOn(floor)?.isRepaired(),
       );
     for (const portal of this.portals) {
       portal.setLock({
         isPowered,
-        isLocked: (from) => carriesBattery() || !isPowered(from),
+        isLocked: (from) =>
+          carriesBattery() || !isPowered(from) || this.tokensShort(from),
         onBlocked: (from) => {
           if (this.blockPortalWhileCarrying()) return;
-          const lines = puzzleOn(from.floor)?.lockedPortalLines();
-          if (!lines) return;
-          this.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, lines, undefined, {
-            x: from.x,
-            y: from.y,
-          });
+          if (!isPowered(from)) {
+            const lines = this.floorPuzzleOn(from.floor)?.lockedPortalLines();
+            if (!lines) return;
+            this.events.emit(
+              GameEvents.SHOW_DIALOGUE_REQUEST,
+              lines,
+              undefined,
+              { x: from.x, y: from.y },
+            );
+            return;
+          }
+          if (this.tokensShort(from)) this.callSofiaForTokens(from);
         },
       });
+    }
+  }
+
+  /**
+   * Places the level's AI tokens and the signs of the elevators that ask for
+   * them. A map without `Token` points has neither, and the HUD no counter.
+   */
+  private createAiTokens(mapData: MapData) {
+    const spots = parseTokenSpots(
+      Object.values(mapData.objectLayers),
+      this.mapScale,
+    );
+    if (spots.length === 0) {
+      useGameUIStore.getState().setAiTokens(null);
+      EventBus.emit("ai-tokens:changed", null);
+      return;
+    }
+
+    const lines = floorLines(
+      this.portals.map((portal) => ({
+        floor: portal.floor,
+        floorY: portal.elevatorFloorY,
+      })),
+    );
+    this.tokenGates = this.portals.flatMap(
+      (portal) => this.tokenGateFor(portal, spots, lines) ?? [],
+    );
+    this.aiTokens = new AiTokenSystem(this, spots, {
+      onChange: (collected) => {
+        for (const gate of this.tokenGates) gate.label.setCollected(collected);
+      },
+      onCollect: (spot, balance) => {
+        const floor = floorOf(spot.y, lines);
+        analytics.tokenCollect({
+          level_id: this.levelId,
+          ...(floor !== undefined && { floor }),
+          token_id: spot.name,
+          balance,
+        });
+      },
+    });
+    this.mariaGuide?.setTokenWarning((floor) => this.tokenWarning(floor));
+  }
+
+  /**
+   * The gate of a portal up into a floor whose terminal costs AI tokens, or
+   * null. With fewer tokens on its floor and below than it asks, the portal
+   * stays open and the map gap is named, so no player is ever stuck.
+   */
+  private tokenGateFor(
+    portal: Portal,
+    spots: readonly TokenSpot[],
+    lines: readonly FloorLine[],
+  ): TokenGate | null {
+    const target = portal.targetPortal?.floor;
+    const required = tokensAsked(
+      portal.floor,
+      target,
+      this.floorPuzzleOn(target)?.tokenCost(),
+    );
+    if (required === 0 || portal.floor === undefined) return null;
+
+    const where = `[Game] The portal from floor ${portal.floor} to floor ${target}`;
+    const reachable = tokensUpTo(spots, lines, portal.floor);
+    if (reachable < required) {
+      console.error(
+        `${where} asks for ${required} AI tokens, but only ${reachable} lie on floor ${portal.floor} or below`,
+      );
+      return null;
+    }
+    const sofiaLines = this.floorPuzzleOn(portal.floor)?.tokenPortalLines();
+    if (!sofiaLines) {
+      console.error(
+        `${where} asks for AI tokens, so floor ${portal.floor} needs tokenPortalLines`,
+      );
+    }
+    return {
+      portal,
+      required,
+      lines: sofiaLines ?? [],
+      label: new TokenGateLabel(this, portal.x, portal.elevatorTop, required),
+    };
+  }
+
+  /** Whether the portal asks for more AI tokens than Marli collected. */
+  private tokensShort(portal: Portal): boolean {
+    const gate = this.tokenGates.find((entry) => entry.portal === portal);
+    if (!gate) return false;
+    return (this.aiTokens?.collected ?? 0) < gate.required;
+  }
+
+  /** What Sof-IA says on a floor while its portal up asks for tokens. */
+  private tokenWarning(floor: number): string[] | undefined {
+    const gate = this.tokenGates.find((entry) => entry.portal.floor === floor);
+    if (!gate || gate.lines.length === 0 || !this.tokensShort(gate.portal)) {
+      return undefined;
+    }
+    return gate.lines;
+  }
+
+  /**
+   * Sof-IA comes beside the portal that refused Marli for lack of tokens and
+   * says why. On a map without her, the portal says it.
+   */
+  private callSofiaForTokens(portal: Portal) {
+    const gate = this.tokenGates.find((entry) => entry.portal === portal);
+    if (!gate || gate.lines.length === 0) return;
+    const say = (at: { x: number; y: number }) => {
+      // She takes a moment to come: Marli may be riding, or have enough now.
+      if (this.player.isRiding || !this.tokensShort(portal)) return;
+      this.events.emit(
+        GameEvents.SHOW_DIALOGUE_REQUEST,
+        gate.lines,
+        undefined,
+        at,
+      );
+    };
+    if (!this.mariaGuide?.comeToPortal(portal, say)) {
+      say({ x: portal.x, y: portal.y });
     }
   }
 
@@ -1819,6 +1986,9 @@ export class Game extends Scene implements GameDataAccessor {
       completeRepair: (floorIndex, wrongValidations) =>
         this.scoreManager.completeRepair(floorIndex, wrongValidations),
       shake: () => this.effects.shake(),
+      spendAiTokens: (amount, at) => {
+        this.aiTokens?.spend(amount, at);
+      },
       levelId: this.levelId,
     };
   }
@@ -2441,6 +2611,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.gameOver !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;
       const body = this.player.body as Phaser.Physics.Arcade.Body;
+
+      // A ride moves the disabled body to the other elevator before Marli
+      // steps out, so no coin counts until she is out.
+      this.aiTokens?.update(this.player.isRiding || !body.enable ? null : body);
 
       this.contextBlocks?.update(
         this.player.x,

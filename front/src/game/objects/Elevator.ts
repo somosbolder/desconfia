@@ -101,6 +101,11 @@ export class Elevator {
       .setDepth(ELEVATOR.DEPTH.DOORS);
   }
 
+  /** World y of the elevator's top, where a sign over it can stand. */
+  get top(): number {
+    return this.floorY - this.doors.displayHeight;
+  }
+
   /** Green while the elevator can take Marli, red otherwise. */
   setLit(lit: boolean) {
     if (lit === this.lit) return;

@@ -5,10 +5,8 @@ import { Box } from "@mui/material";
 import { LayoutConfig } from "@/game/constants/LayoutConfig";
 import { REPAIR_FONTS, REPAIR_RADIUS, rc } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
-import { GAME_UI_TOKENS, UI_LAYERS } from "@/ui/theme/tokens";
+import { GAME_UI_TOKENS } from "@/ui/theme/tokens";
 
-/** Below the ScorePanel, which takes the top-left corner. */
-const TOP_PX = 84;
 const SLOT_PX = 14;
 
 /**
@@ -30,10 +28,6 @@ export function BackpackPanel() {
       role="status"
       aria-label={`Mochila: carga ${weight} de ${capacity}${overloaded ? ", salto reduzido" : ""}`}
       sx={{
-        position: "absolute",
-        top: TOP_PX,
-        left: 16,
-        zIndex: UI_LAYERS.HUD,
         display: "flex",
         alignItems: "center",
         gap: 1.5,

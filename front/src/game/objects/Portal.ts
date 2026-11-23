@@ -94,6 +94,16 @@ export class Portal extends Phaser.GameObjects.Zone {
     });
   }
 
+  /** World y of the floor the portal's elevator stands on. */
+  get elevatorFloorY(): number {
+    return this.elevator.floorY;
+  }
+
+  /** World y of the top of the portal's elevator. */
+  get elevatorTop(): number {
+    return this.elevator.top;
+  }
+
   setPlayerTracking(player: Player) {
     this.playerRef = player;
     this.interaction.setPlayerTracking(player);

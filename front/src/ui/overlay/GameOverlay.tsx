@@ -6,10 +6,9 @@ import { BackpackHost } from "@/ui/backpack/BackpackHost";
 import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
-import { BackpackPanel } from "@/ui/hud/BackpackPanel";
 import { MissionClockPanel } from "@/ui/hud/MissionClockPanel";
-import { ScorePanel } from "@/ui/hud/ScorePanel";
 import { Sidebar } from "@/ui/hud/Sidebar";
+import { TopLeftHud } from "@/ui/hud/TopLeftHud";
 import { IntroSequence } from "@/ui/intro/IntroSequence";
 import { LevelResultHost } from "@/ui/levelResult/LevelResultHost";
 import { LevelTransitionHost } from "@/ui/levelTransition/LevelTransitionHost";
@@ -172,9 +171,8 @@ function OverlayContent() {
 
   return (
     <>
-      <ScorePanel />
+      <TopLeftHud />
       <MissionClockPanel />
-      <BackpackPanel />
       <Sidebar />
       <ToastNotification />
       <DialoguePanel onComplete={emitComplete} onDismiss={emitDismiss} />

@@ -9,6 +9,7 @@ import {
   type ProgressionComplete,
   type ProgressionWhere,
   type SupervisionSubmit,
+  type TokenCollect,
 } from "../types/AnalyticsTypes";
 
 /**
@@ -114,5 +115,10 @@ export const analytics = {
   /** The player's decision in the supervision repair. */
   supervisionSubmit(properties: SupervisionSubmit) {
     track(GameEventType.SUPERVISION_SUBMIT, { ...properties });
+  },
+
+  /** Marli picked an AI token up on the map. */
+  tokenCollect(properties: TokenCollect) {
+    posthog.capture(GameEventType.TOKEN_COLLECT, { ...properties });
   },
 };

@@ -59,6 +59,16 @@ export const floorContentSchema = z
     /** What a portal up says while the floor's terminal is not repaired. */
     lockedPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
+     * AI tokens Sof-IA spends to turn this floor's terminal on. The portal up
+     * to this floor only takes the player who collected at least this many.
+     */
+    tokenCost: z.number().int().positive().optional(),
+    /**
+     * What Sof-IA says by the portal up while the floor above costs more
+     * tokens than the player collected. It repeats, so Sof-IA's lines only.
+     */
+    tokenPortalLines: z.array(dialogueLine).min(1).optional(),
+    /**
      * What Maria says to hand the mission out on a floor without a
      * challenge, in place of a variant's clues.
      */

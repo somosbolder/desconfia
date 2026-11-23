@@ -1,0 +1,247 @@
+import { gameEventBodySchema } from "../../../src/modules/events/game-event-body.schema";
+import { validEvents } from "./fixtures";
+
+function parse(body: unknown) {
+  return gameEventBodySchema.safeParse(body);
+}
+
+function issuePaths(body: unknown): string[] {
+  const result = parse(body);
+  if (result.success) return [];
+  return result.error.issues.map((issue) => issue.path.join("."));
+}
+
+describe("game event contract, schemaVersion 1", () => {
+  it.each(Object.entries(validEvents))("accepts a valid %s", (_, make) => {
+    const body = make();
+    const result = parse(body);
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual(body);
+  });
+
+  describe("envelope", () => {
+    it.each([
+      "eventId",
+      "sessionId",
+      "schemaVersion",
+      "contentVersion",
+      "timestamp",
+      "type",
+      "metadata",
+    ])("requires %s", (field) => {
+      const body: Record<string, unknown> = validEvents.clue_open();
+      delete body[field];
+      expect(parse(body).success).toBe(false);
+    });
+
+    it("rejects an eventId that is not a uuid v4", () => {
+      const body = {
+        ...validEvents.clue_open(),
+        eventId: "1b4e28ba-2fa1-11d2-883f-0016d3cca427",
+      };
+      expect(issuePaths(body)).toEqual(["eventId"]);
+    });
+
+    it("rejects a sessionId that is not a uuid", () => {
+      const body = { ...validEvents.clue_open(), sessionId: "sessao-1" };
+      expect(issuePaths(body)).toEqual(["sessionId"]);
+    });
+
+    it("rejects another schemaVersion", () => {
+      const body = { ...validEvents.clue_open(), schemaVersion: 2 };
+      expect(issuePaths(body)).toEqual(["schemaVersion"]);
+    });
+
+    it.each([
+      "",
+      "a".repeat(33),
+      "fase 1",
+      "fase1/2026",
+    ])("rejects the contentVersion %j", (contentVersion) => {
+      const body = { ...validEvents.clue_open(), contentVersion };
+      expect(issuePaths(body)).toEqual(["contentVersion"]);
+    });
+
+    it.each([
+      "18/11/2026",
+      "2026-11-18",
+      "agora",
+    ])("rejects the timestamp %j", (timestamp) => {
+      const body = { ...validEvents.clue_open(), timestamp };
+      expect(issuePaths(body)).toEqual(["timestamp"]);
+    });
+
+    it("accepts a timestamp with an offset", () => {
+      const body = {
+        ...validEvents.clue_open(),
+        timestamp: "2026-11-18T10:45:00-03:00",
+      };
+      expect(parse(body).success).toBe(true);
+    });
+
+    it("rejects an unknown type", () => {
+      const body = { ...validEvents.clue_open(), type: "game_over" };
+      expect(parse(body).success).toBe(false);
+    });
+
+    it("rejects an unknown key in the envelope", () => {
+      const body = { ...validEvents.clue_open(), extra: 1 };
+      expect(parse(body).success).toBe(false);
+    });
+
+    it.each([
+      "institutionSlug",
+      "groupSlug",
+      "userId",
+    ])("rejects %s in the body, which only comes from cookies", (field) => {
+      const body = { ...validEvents.clue_open(), [field]: "empresa-a" };
+      expect(parse(body).success).toBe(false);
+    });
+  });
+
+  describe("metadata", () => {
+    it("rejects an unknown key", () => {
+      const event = validEvents.progression_attempt();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, phase_name: "fase-1" },
+      };
+      expect(parse(body).success).toBe(false);
+    });
+
+    it("rejects the metadata of another type", () => {
+      const body = {
+        ...validEvents.clue_open(),
+        metadata: validEvents.supervision_submit().metadata,
+      };
+      expect(parse(body).success).toBe(false);
+    });
+
+    it.each([
+      ["clue_open", "clue_id"],
+      ["supervision_submit", "decision"],
+    ] as const)("rejects free text in %s.%s", (type, field) => {
+      const event = validEvents[type]();
+      const body = {
+        ...event,
+        metadata: {
+          ...event.metadata,
+          [field]: "Eu acho que a IA errou porque o texto não cita a fonte",
+        },
+      };
+      expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it("rejects free text in progression_complete.rating", () => {
+      const event = validEvents.progression_complete_level();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, rating: "Muito bom!" },
+      };
+      expect(issuePaths(body)).toEqual(["metadata.rating"]);
+    });
+
+    it.each([
+      "level_1",
+      "fase_01",
+      "level_001",
+    ])("rejects the level_id %j", (levelId) => {
+      const event = validEvents.clue_open();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, level_id: levelId },
+      };
+      expect(issuePaths(body)).toEqual(["metadata.level_id"]);
+    });
+
+    it("rejects an unknown step", () => {
+      const event = validEvents.progression_start();
+      const body = { ...event, metadata: { ...event.metadata, step: "boss" } };
+      expect(issuePaths(body)).toEqual(["metadata.step"]);
+    });
+
+    it.each([0, 5, 1.5, "1"])("rejects the floor %j", (floor) => {
+      const event = validEvents.clue_open();
+      const body = { ...event, metadata: { ...event.metadata, floor } };
+      expect(issuePaths(body)).toEqual(["metadata.floor"]);
+    });
+
+    it.each([
+      "progression_start",
+      "progression_complete",
+    ] as const)("requires the floor in %s when step is not level", (type) => {
+      const event = validEvents[type]();
+      const { floor: _floor, ...metadata } = event.metadata;
+      expect(issuePaths({ ...event, metadata })).toEqual(["metadata.floor"]);
+    });
+
+    it.each([
+      "progression_start_level",
+      "progression_complete_level",
+    ] as const)("accepts %s without a floor", (name) => {
+      expect(validEvents[name]().metadata).not.toHaveProperty("floor");
+      expect(parse(validEvents[name]()).success).toBe(true);
+    });
+
+    it.each([
+      ["progression_attempt", "floor"],
+      ["progression_attempt", "attempt"],
+      ["progression_attempt", "is_correct"],
+      ["clue_open", "floor"],
+      ["clue_open", "clue_id"],
+      ["clue_open", "open_count"],
+      ["supervision_submit", "floor"],
+      ["supervision_submit", "decision"],
+      ["supervision_submit", "is_correct"],
+      ["supervision_submit", "error_count"],
+    ] as const)("requires %s.%s", (type, field) => {
+      const event = validEvents[type]();
+      const metadata: Record<string, unknown> = { ...event.metadata };
+      delete metadata[field];
+      expect(issuePaths({ ...event, metadata })).toEqual([`metadata.${field}`]);
+    });
+
+    it.each([
+      ["attempt", 0],
+      ["wrong_item_count", -1],
+    ] as const)("rejects progression_attempt.%s = %j", (field, value) => {
+      const event = validEvents.progression_attempt();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, [field]: value },
+      };
+      expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it.each([
+      ["attempt_count", 0],
+      ["error_count", -1],
+      ["duration_ms", -1],
+      ["duration_ms", 86_400_001],
+      ["score", -1],
+      ["stars", 1.5],
+    ] as const)("rejects progression_complete.%s = %j", (field, value) => {
+      const event = validEvents.progression_complete();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, [field]: value },
+      };
+      expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it("rejects open_count 0 in clue_open", () => {
+      const event = validEvents.clue_open();
+      const body = { ...event, metadata: { ...event.metadata, open_count: 0 } };
+      expect(issuePaths(body)).toEqual(["metadata.open_count"]);
+    });
+
+    it("rejects is_correct that is not a boolean", () => {
+      const event = validEvents.supervision_submit();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, is_correct: "true" },
+      };
+      expect(issuePaths(body)).toEqual(["metadata.is_correct"]);
+    });
+  });
+});

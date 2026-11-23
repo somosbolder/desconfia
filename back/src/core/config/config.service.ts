@@ -51,6 +51,27 @@ export const configSchema = z
       .int()
       .positive()
       .default(1440),
+    // Express "trust proxy". The back sits behind nginx and the Next rewrite,
+    // so without it every request has the proxy's IP and the per-IP rate
+    // limit becomes one global bucket. The default trusts the private and
+    // loopback hops of the compose networks. A number counts hops instead.
+    TRUST_PROXY: z.string().min(1).default("loopback,linklocal,uniquelocal"),
+    // Key of the HMAC that signs the gp_invite cookie. Without it a player
+    // could forge the cookie and send events to another institution.
+    INVITE_COOKIE_SECRET: z.string().min(32),
+    // Rate limit of POST /events, per client IP and per game session, in
+    // requests per window.
+    EVENTS_RATE_LIMIT_PER_IP: z.coerce.number().int().positive().default(120),
+    EVENTS_RATE_LIMIT_PER_SESSION: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60),
+    EVENTS_RATE_LIMIT_WINDOW_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60000),
   })
   // A user without a password (or the reverse) is a half-done setup that
   // would only fail at the first e-mail. Refuse it at boot instead.
@@ -89,6 +110,11 @@ export class ConfigService {
         process.env.PASSWORD_RESET_EXPIRATION_MINUTES,
       EMAIL_VERIFICATION_EXPIRATION_MINUTES:
         process.env.EMAIL_VERIFICATION_EXPIRATION_MINUTES,
+      TRUST_PROXY: process.env.TRUST_PROXY,
+      INVITE_COOKIE_SECRET: process.env.INVITE_COOKIE_SECRET,
+      EVENTS_RATE_LIMIT_PER_IP: process.env.EVENTS_RATE_LIMIT_PER_IP,
+      EVENTS_RATE_LIMIT_PER_SESSION: process.env.EVENTS_RATE_LIMIT_PER_SESSION,
+      EVENTS_RATE_LIMIT_WINDOW_MS: process.env.EVENTS_RATE_LIMIT_WINDOW_MS,
     });
   }
 
@@ -139,5 +165,20 @@ export class ConfigService {
   }
   get emailVerificationExpirationMinutes() {
     return this.config.EMAIL_VERIFICATION_EXPIRATION_MINUTES;
+  }
+  /** Express "trust proxy": a hop count when numeric, else a list of ranges. */
+  get trustProxy(): number | string {
+    const value = this.config.TRUST_PROXY;
+    return /^\d+$/.test(value) ? Number(value) : value;
+  }
+  get inviteCookieSecret() {
+    return this.config.INVITE_COOKIE_SECRET;
+  }
+  get eventsRateLimit() {
+    return {
+      perIp: this.config.EVENTS_RATE_LIMIT_PER_IP,
+      perSession: this.config.EVENTS_RATE_LIMIT_PER_SESSION,
+      windowMs: this.config.EVENTS_RATE_LIMIT_WINDOW_MS,
+    };
   }
 }

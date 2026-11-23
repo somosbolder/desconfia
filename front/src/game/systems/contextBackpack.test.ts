@@ -110,4 +110,13 @@ describe("ContextBackpack", () => {
     expect(backpack.remove("A")).toBeNull();
     expect(backpack.weight).toBe(0);
   });
+
+  it("empties on clear", () => {
+    const backpack = new ContextBackpack();
+    backpack.add(block("A"));
+    backpack.add(block("B", 2));
+    backpack.clear();
+    expect(backpack.blocks).toEqual([]);
+    expect(backpack.weight).toBe(0);
+  });
 });

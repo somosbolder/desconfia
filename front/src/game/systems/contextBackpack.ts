@@ -86,4 +86,9 @@ export class ContextBackpack {
     if (block) this.carried = this.carried.filter((b) => b !== block);
     return block;
   }
+
+  /** Takes every block out. */
+  clear() {
+    this.carried = [];
+  }
 }

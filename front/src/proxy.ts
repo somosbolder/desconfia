@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { institutionGate, isInstitutionRoute } from "./institutionGate";
 import {
   CONSENT_COOKIE,
   consentedCategories,
@@ -32,13 +33,16 @@ export function setDistinctIdCookie(
 }
 
 /**
- * Next 16 calls this file `proxy`, the old `middleware`. It gives a visitor
- * an anonymous id once they accept the dashboard measurement in the cookie
- * banner. Without that consent, no id is created. A visitor who accepts on
- * the current page gets the id from `POST /api/player`.
+ * Next 16 calls this file `proxy`, the old `middleware`, and allows only one.
+ * It sends `/institution` routes through the dashboard's auth gate. It also
+ * gives a visitor an anonymous id once they accept the dashboard measurement
+ * in the cookie banner. Without that consent, no id is created. A visitor who
+ * accepts on the current page gets the id from `POST /api/player`.
  */
-export function proxy(request: NextRequest) {
-  const response = NextResponse.next();
+export async function proxy(request: NextRequest) {
+  const response = isInstitutionRoute(request.nextUrl.pathname)
+    ? await institutionGate(request)
+    : NextResponse.next();
   if (hasMeasurementConsent(request)) setDistinctIdCookie(request, response);
   return response;
 }

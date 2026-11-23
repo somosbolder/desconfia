@@ -35,7 +35,7 @@ front/src/
 │   ├── login/, register/   # Institution login and registration
 │   ├── verify-email/                      # Institution e-mail confirmation, public
 │   ├── forgot-password/, reset-password/  # Institution password reset, public
-│   ├── institution/        # Institutional dashboard, gated by middleware.ts
+│   ├── institution/        # Institutional dashboard, gated by institutionGate.ts
 │   ├── termos/             # Public Terms of Use of the dashboard
 │   ├── api/institution/    # Server-side proxies to the back, with the institution token
 │   ├── layout.tsx          # Root layout with providers
@@ -106,7 +106,7 @@ front/src/
 - Player identity: the game has guest play only. The guest id comes from `getOrCreateGuestSessionId()` in `lib/guestSession.ts`.
 - Institution identity: NextAuth v5 with the Credentials provider, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
 - After a page changes the institution on the back, it calls `update({})` from `useSession`. The jwt callback ignores the payload and reads the slug, the name and the terms acceptance from the back's `GET /auth/institution/me`. Never copy those fields from the browser into the session.
-- `src/middleware.ts` gates only `/institution`. The game routes stay out of its matcher.
+- `src/institutionGate.ts` gates only `/institution`. `src/proxy.ts` calls it for those routes, so the game routes never need a session. Next 16 builds with only one `proxy.ts`, so do not add a `middleware.ts`.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
 

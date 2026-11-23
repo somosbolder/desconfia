@@ -2,6 +2,10 @@
  * @jest-environment node
  */
 import { NextRequest } from "next/server";
+
+// The proxy also runs the dashboard gate, which loads NextAuth.
+jest.mock("@/auth.config", () => ({ auth: jest.fn() }));
+
 import { DISTINCT_ID_COOKIE } from "@/proxy";
 import { DELETE, POST } from "./route";
 

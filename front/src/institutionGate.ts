@@ -2,20 +2,27 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { auth } from "./auth.config";
 
-const INSTITUTION_ROUTE_PREFIX = "/institution";
+export const INSTITUTION_ROUTE_PREFIX = "/institution";
 const ONBOARDING_PATH = `${INSTITUTION_ROUTE_PREFIX}/onboarding`;
 const TERMS_ACCEPT_PATH = `${INSTITUTION_ROUTE_PREFIX}/termos`;
 
+/** True for `/institution` and the routes under it. */
+export function isInstitutionRoute(path: string): boolean {
+  return (
+    path === INSTITUTION_ROUTE_PREFIX ||
+    path.startsWith(`${INSTITUTION_ROUTE_PREFIX}/`)
+  );
+}
+
 /**
- * Auth gate of the institutional dashboard, ported from the gameplate. Only
- * `/institution` routes go through it. The game, `/login`, `/register`,
- * `/verify-email`, `/forgot-password` and `/reset-password` stay outside the
- * matcher, so a
- * player never needs a session and a locked-out institution can reset. The gameplate
- * middleware also set the anonymous player and first-touch cookies; that
- * part belongs to #272.
+ * Auth gate of the institutional dashboard, ported from the gameplate.
+ * `proxy.ts` runs it only on `/institution` routes. The game, `/login`,
+ * `/register`, `/verify-email`, `/forgot-password` and `/reset-password`
+ * stay outside it, so a player never needs a session and a locked-out
+ * institution can reset. The gameplate middleware also set the first-touch
+ * cookie; that part belongs to #272.
  */
-export async function middleware(request: NextRequest) {
+export async function institutionGate(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const session = await auth();
 
@@ -52,7 +59,3 @@ export async function middleware(request: NextRequest) {
 
   return NextResponse.next();
 }
-
-export const config = {
-  matcher: ["/institution/:path*"],
-};

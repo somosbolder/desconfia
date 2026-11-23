@@ -6,6 +6,7 @@ on:
 env:
   REGISTRY: ghcr.io
   FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
+  BACK_IMAGE: ghcr.io/bolder42/desconfia-back
 
 # One deploy at a time. A running deploy is never cancelled, and only the newest
 # waiting run stays queued, so an older commit never deploys after a newer one.
@@ -77,6 +78,21 @@ jobs:
           build-args: |
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
+
+      # Runs after the front, not in a parallel job, because every image build
+      # on the VPS shares the same 4 GB ceiling. The back image takes no build
+      # args, and only the cache tag differs between environments.
+      - name: Build and push back image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./back/Dockerfile
+          push: true
+          cache-from: type=registry,ref=${{ env.BACK_IMAGE }}:buildcache-production
+          cache-to: type=registry,ref=${{ env.BACK_IMAGE }}:buildcache-production,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          tags: |
+            ${{ env.BACK_IMAGE }}:${{ steps.vars.outputs.image_tag }}
+            ${{ env.BACK_IMAGE }}:main
 
   deploy:
     needs: build-and-push

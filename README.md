@@ -102,18 +102,48 @@ O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push fa
 
 ## Deploy
 
-Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e disparam o deploy no Coolify por webhook. O mesmo pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. Um build sem cache leva cerca de 10 minutos até publicar a imagem e mais alguns para gravar o cache, por isso o job de build tem 30 minutos de limite. Se o job estoura o limite durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e a do back em `ghcr.io/bolder42/desconfia-back`, depois disparam o deploy no Coolify por webhook. As duas imagens saem no mesmo job, uma depois da outra, porque todo build de imagem na VPS divide o mesmo teto de 4 GB. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. Um build sem cache leva cerca de 10 minutos até publicar a imagem do front e mais alguns para gravar o cache, por isso o job de build tem 30 minutos de limite. Se o job estoura o limite durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+
+Os Compose de homologação e produção sobem cinco serviços: `cloudflared`, `nginx`, `front`, `back` e `postgres`. O nginx manda `/api/v1/` para o back e o resto para o front. Ele não espera o back para subir. Se o back cair, o jogo continua no ar e `/api/v1/` responde 502 até o back voltar.
+
+O back roda as migrations pendentes toda vez que o container sobe, antes de abrir a porta. Não existe passo manual de migration no deploy. Se uma migration falha, o container sai com erro e o health check não passa. O erro aparece no log do serviço `back` no Coolify.
+
+O health check do back chama `/api/v1/health` a cada 10 segundos, com 60 segundos de tolerância no início para as migrations. O do Postgres usa `pg_isready`. O Coolify lê os dois do Compose. O Postgres não publica porta e só o back fala com ele, pela rede `backend`. Os dados ficam no volume `postgres_data`. Backup e restauração estão em [backup-postgres.md](./docs/tecnico/backup-postgres.md).
+
+Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
+
+| Variável | Obrigatória | Padrão | Uso |
+|---|---|---|---|
+| `POSTGRES_PASSWORD` | Sim | Nenhum | Senha do Postgres. Use só letras e números, porque ela entra também na `DATABASE_URL` do back. `openssl rand -hex 32` gera uma assim |
+| `JWT_SECRET` | Sim | Nenhum | Assina os tokens de acesso que o back emite para as instituições. `openssl rand -base64 32` gera um |
+| `INVITE_COOKIE_SECRET` | Sim | Nenhum | Assina o cookie `gp_invite` do back, que liga o jogador ao link de convite. Precisa de no mínimo 32 caracteres. `openssl rand -hex 32` gera um |
+| `AUTH_SECRET` | Sim | Nenhum | Criptografa o cookie de sessão do NextAuth no front. `openssl rand -base64 32` gera um |
+| `POSTGRES_USER` | Não | `desconfia` | Usuário do Postgres |
+| `POSTGRES_DB` | Não | `desconfia` | Banco do Postgres |
+| `FRONTEND_URL` | Não | `https://staging.desconf-ia.com` na homologação e `https://desconf-ia.com` na produção | Origem que o CORS do back aceita |
+| `LOG_LEVEL` | Não | `info` | Nível de log do back |
+| `BACKEND_PORT` | Não | `3001` | Porta do back dentro da rede do Compose |
+| `SMTP_HOST` | Não | Vazio | Servidor SMTP dos e-mails de confirmação e de troca de senha. Vazio, o back usa o serviço de e-mail de mentira, que não envia nada |
+| `SMTP_PORT` | Não | `587` | Porta do SMTP. A 587 usa STARTTLS e a 465 usa TLS desde o início |
+| `SMTP_USER` e `SMTP_PASSWORD` | Não | Vazio | Credenciais do SMTP. As duas entram juntas, ou o back não sobe |
+| `EMAIL_FROM` | Não | `DesconfIA <nao-responda@desconfia.exemplo>` | Remetente dos e-mails do back |
+| `BACKEND_INTERNAL_URL` | Não | `http://back:3001` | Endereço do back para o código de servidor do front |
+| `AUTH_TRUST_HOST` | Não | `true` | Faz o NextAuth aceitar o host que o nginx repassa. Sem ele, o login falha em produção |
+
+O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INTERNAL_URL`. O front não alcança o Postgres.
+
+Trocar `POSTGRES_PASSWORD` depois do primeiro deploy não muda a senha do banco, porque o Postgres só lê a variável ao criar o volume. A troca exige `ALTER USER` no banco antes do novo deploy.
 
 Cada CD roda um deploy por vez. O deploy em andamento nunca é interrompido, e só o run mais recente espera na fila. A regra completa está em [Fila de jobs](./docs/tecnico/arquitetura.md#fila-de-jobs).
 
 ### Homologação
 
-Todo merge na `develop` roda o `cd-staging.yml`. Ele publica a imagem como `desconfia-front:develop` e `desconfia-front:develop-<sha curto>` e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
+Todo merge na `develop` roda o `cd-staging.yml`. Ele publica as imagens como `desconfia-front:develop`, `desconfia-back:develop` e as mesmas com o sufixo `-<sha curto>`, e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
 
 A homologação roda no recurso `desconfia-staging` do projeto `desconfia` no Coolify, criado na [#72](https://github.com/bolder42/desconfia/issues/72), e abre em https://staging.desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-staging` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o hostname público do túnel aponta para `http://nginx:80`. O passo de deploy falha se o Coolify responder com erro, e o log do passo mostra a resposta.
 
 ### Produção
 
-Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica a imagem como `desconfia-front:main` e `desconfia-front:main-<sha curto>` e falha se for disparado de outra branch. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
+Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica as imagens como `desconfia-front:main`, `desconfia-back:main` e as mesmas com o sufixo `-<sha curto>`, e falha se for disparado de outra branch. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
 A produção roda no recurso `desconfia-production` do projeto `desconfia` no Coolify e abre em https://desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-production` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o túnel publica `desconf-ia.com` e `www.desconf-ia.com` em `http://nginx:80`. O CD Production chama o webhook do recurso pelo secret `COOLIFY_WEBHOOK_URL_PRODUCTION`.

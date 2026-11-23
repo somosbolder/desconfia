@@ -4,6 +4,7 @@ import {
   LEVEL_TRANSITION_TYPE,
   type LevelTransitionSpot,
   parseLevelTransitions,
+  RETURN_OFFSET_X,
 } from "./levelTransition";
 
 const SCALE = 6;
@@ -94,5 +95,10 @@ describe("findNearbyLevelTransition", () => {
 
   it("returns null when every spot is out of range", () => {
     expect(findNearbyLevelTransition([near, far], 200, 480)).toBeNull();
+  });
+
+  it("reaches a spot from where the player comes back from its level", () => {
+    const x = near.x - RETURN_OFFSET_X;
+    expect(findNearbyLevelTransition([near], x, near.bottom)).toBe(near);
   });
 });

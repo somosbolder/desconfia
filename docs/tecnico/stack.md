@@ -48,7 +48,7 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 **P.4. Qual banco?** O jogo não usa banco. O que ele guarda fica no localStorage do navegador. O dashboard institucional usa PostgreSQL 16 com TypeORM, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269).
 
-**P.5. Onde hospedar?** No Coolify da VPS da Contabo, a mesma do runner do CI. O CD publica a imagem do front no GHCR e dispara o deploy por webhook, com homologação e produção separadas. Os Compose dos dois ambientes expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
+**P.5. Onde hospedar?** No Coolify da VPS da Contabo, a mesma do runner do CI. O CD publica as imagens do front e do back no GHCR e dispara o deploy por webhook, com homologação e produção separadas. Os Compose dos dois ambientes sobem o Postgres junto e expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
 
 **P.6. Qual ferramental mínimo para ter CI desde o primeiro dia?** O que a base já tem: `npm ci`, `typecheck`, `lint` (Biome), `build` e `test` (Jest), nessa ordem, no GitHub Actions com Node 24.15.0, num runner self-hosted. Husky roda commitlint e typecheck no commit, e lint e testes no push.
 

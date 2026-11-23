@@ -55,6 +55,19 @@ erDiagram
 - Um check obriga `institutionSlug` e `groupSlug` a serem os dois nulos ou os dois preenchidos.
 - Apagar a conta apaga os eventos da instituição na mesma transação, em `UserService.delete`. Sem chave estrangeira, o banco não faz isso sozinho, e o slug liberado poderia ir para outra conta, que passaria a ver os eventos antigos. Todo caminho que apaga conta passa por esse método: a exclusão pela própria instituição em `/institution/conta` e a limpeza das contas não confirmadas.
 
+## Exclusão da conta
+
+A instituição apaga a própria conta no painel, em `/institution/conta`. O painel pede a senha de novo e chama `DELETE /api/v1/auth/institution/me`, que aceita 5 tentativas a cada 15 minutos. Com a senha certa, a exclusão é imediata. O pedido é atendido na hora, sem fila e sem prazo de espera.
+
+`UserService.delete` apaga, numa transação só:
+
+1. As linhas de `game_event` com o `institutionSlug` da conta, por `DELETE` explícito, porque não há chave estrangeira.
+2. A linha de `user`. As chaves estrangeiras apagam junto os links de `invite_link`, os aceites de `user_consent` e os tokens de `refresh_token` e `magic_link_token`.
+
+Se qualquer passo falha, nada é apagado. Depois da exclusão, o slug fica livre, e uma conta nova com o mesmo slug não vê nenhum evento da conta apagada. Os eventos sem instituição, de quem jogou sem link, ficam, porque não identificam a instituição.
+
+Pedido por outro canal, como e-mail ao encarregado de dados, ainda não tem rotina no back. O prazo proposto é de até 30 dias, com o time rodando a mesma exclusão. O canal e o prazo dependem de decisão de produto, na decisão 5 abaixo.
+
 ## Tabelas
 
 ### user
@@ -75,7 +88,7 @@ Conta de quem acessa o dashboard. Na v1, cada instituição tem uma conta, com `
 | `createdAt` | timestamp | Criação da conta | Banco |
 | `updatedAt` | timestamp | Última alteração da conta | Banco |
 
-Retenção proposta: enquanto a conta existir. Um pedido de exclusão apaga a linha em até 30 dias. Uma conta que não confirma o e-mail em 24 horas é apagada pela limpeza que o back roda a cada hora.
+Retenção proposta: enquanto a conta existir. Uma conta que não confirma o e-mail em 24 horas é apagada pela limpeza que o back roda a cada hora. A exclusão pedida pela instituição está em Exclusão da conta, abaixo.
 
 ### user_consent
 
@@ -187,7 +200,7 @@ Controle interno do TypeORM. Guarda as migrations já aplicadas. Não tem dado p
 ## Testes
 
 - `back/test/core/database/schema.spec.ts` roda no CI, sem banco. Confere a ordem dos arquivos de migration e as entidades.
-- `back/test/core/database/migrations.integration.spec.ts` roda só com `TEST_DATABASE_URL`. Aplica as 30 migrations num Postgres descartável e confere que as entidades não geram diferença. Testa a idempotência por `eventId`, o filtro por `institutionSlug` e o vínculo dos links com a conta. Por fim desfaz as quatro migrations da v1, confere que o esquema volta ao do gameplate e aplica de novo. O teste apaga todo o banco apontado e recusa um banco cujo nome não termine em `_test`.
+- `back/test/core/database/migrations.integration.spec.ts` roda só com `TEST_DATABASE_URL`. Aplica as 30 migrations num Postgres descartável e confere que as entidades não geram diferença. Testa a idempotência por `eventId`, o filtro por `institutionSlug` e o vínculo dos links com a conta. Roda `UserService.delete` contra o banco e confere que os eventos, os links, os aceites e os tokens da conta somem, que uma conta nova com o mesmo slug não vê evento nenhum e que uma falha no meio desfaz tudo. Por fim desfaz as quatro migrations da v1, confere que o esquema volta ao do gameplate e aplica de novo. O teste apaga todo o banco apontado e recusa um banco cujo nome não termine em `_test`.
 
 ## Decisões em aberto
 
@@ -203,3 +216,6 @@ Controle interno do TypeORM. Guarda as migrations já aplicadas. Não tem dado p
 4. **Rotina de limpeza.** Nenhuma rotina aplica a retenção hoje.
    - Uma task nova cria um job agendado no back.
    - A limpeza fica manual até haver volume.
+5. **Pedido de exclusão fora do painel.** A exclusão pelo painel é imediata. Falta definir se há outro canal.
+   - Só o painel. Quem perdeu o acesso usa o reset de senha antes.
+   - Um canal de atendimento, com prazo de até 30 dias e uma rotina para o time apagar a conta.

@@ -1,0 +1,193 @@
+import { ApiProperty } from "@nestjs/swagger";
+import {
+  CHALLENGES,
+  type ChallengeId,
+  type ChallengeStep,
+  MINIMUM_SAMPLE,
+} from "../dashboard.constants";
+
+// Response of GET /dashboard/metrics, as fixed in the dashboard contract
+// shared by #274 and #277. Rates are fractions from 0 to 1, or null when the
+// denominator is 0. Every player count is of unique players, never of
+// attempts or events.
+
+export class DashboardFiltersDto {
+  @ApiProperty({ example: "2026-10-20" })
+  from!: string;
+
+  @ApiProperty({ example: "2026-11-18" })
+  to!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: "equipe-1" })
+  group!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: "level_01" })
+  phase!: string | null;
+}
+
+export class DashboardSampleDto {
+  @ApiProperty({ description: "Unique players in the scope" })
+  players!: number;
+
+  @ApiProperty({ description: "Unique sessions in the scope" })
+  sessions!: number;
+
+  @ApiProperty({ description: `players < ${MINIMUM_SAMPLE}` })
+  insufficient!: boolean;
+
+  @ApiProperty({ example: MINIMUM_SAMPLE })
+  minimum!: number;
+}
+
+export class DashboardSummaryDto {
+  @ApiProperty()
+  uniquePlayers!: number;
+
+  @ApiProperty()
+  sessions!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      "Players with 2+ attempts in some challenge. Null when the sample is insufficient",
+  })
+  playersWithRetry!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "playersWithRetry / players who started some challenge",
+  })
+  playersWithRetryRate!: number | null;
+}
+
+export class DashboardPhaseDto {
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty()
+  started!: number;
+
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completed!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completionRate!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  medianDurationMs!: number | null;
+}
+
+export class DashboardChallengeDto {
+  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  id!: ChallengeId;
+
+  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  step!: ChallengeStep;
+
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty()
+  started!: number;
+
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completed!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completionRate!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  playersWithRetry!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  retryRate!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Sum of max(attempts - 1, 0) per player",
+  })
+  totalRetries!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  avgAttempts!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  medianAttempts!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  firstTryRate!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  medianDurationMs!: number | null;
+}
+
+export class DashboardFunnelStepDto {
+  @ApiProperty({ example: "level_01:start" })
+  id!: string;
+
+  @ApiProperty({ example: "Início da Fase 1" })
+  label!: string;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `null on a challenge or phase completion below ${MINIMUM_SAMPLE} players who started it`,
+  })
+  players!: number | null;
+}
+
+export class DashboardGroupDto {
+  @ApiProperty({ example: "equipe-1" })
+  groupSlug!: string;
+
+  @ApiProperty()
+  players!: number;
+
+  @ApiProperty()
+  insufficient!: boolean;
+}
+
+export class DashboardMetricsDto {
+  @ApiProperty({ example: "empresa-exemplo" })
+  institutionSlug!: string;
+
+  @ApiProperty({ type: DashboardFiltersDto })
+  filters!: DashboardFiltersDto;
+
+  @ApiProperty({ example: "2026-11-18T12:00:00.000Z" })
+  generatedAt!: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  lastEventAt!: string | null;
+
+  @ApiProperty({ type: DashboardSampleDto })
+  sample!: DashboardSampleDto;
+
+  @ApiProperty({ type: DashboardSummaryDto })
+  summary!: DashboardSummaryDto;
+
+  @ApiProperty({ type: [DashboardPhaseDto] })
+  phases!: DashboardPhaseDto[];
+
+  @ApiProperty({ type: [DashboardChallengeDto] })
+  challenges!: DashboardChallengeDto[];
+
+  @ApiProperty({ type: [DashboardFunnelStepDto] })
+  funnel!: DashboardFunnelStepDto[];
+
+  @ApiProperty({ type: [DashboardGroupDto] })
+  groups!: DashboardGroupDto[];
+}

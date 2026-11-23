@@ -1,5 +1,6 @@
 import {
   advanceDialogue,
+  aiTokenCounter,
   expect,
   expectCanvasNotBlank,
   hudHeading,
@@ -81,6 +82,8 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await expect(resultTitle).toBeHidden();
   // The office has no objectives, so their list leaving marks the office.
   await expect(objectives).toBeHidden();
+  // Nor AI tokens: the counter of the archive goes with it.
+  await expect(aiTokenCounter(page)).toBeHidden();
   await waitForGameReady(page);
   await expectCanvasNotBlank(page);
 

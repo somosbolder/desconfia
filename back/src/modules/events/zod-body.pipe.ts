@@ -6,13 +6,16 @@ import type { z } from "zod";
  * The global ValidationPipe only checks class-validator DTOs.
  */
 export class ZodBodyPipe<T extends z.ZodType> implements PipeTransform {
-  constructor(private readonly schema: T) {}
+  constructor(
+    private readonly schema: T,
+    private readonly message = "Invalid event",
+  ) {}
 
   transform(value: unknown): z.infer<T> {
     const result = this.schema.safeParse(value);
     if (!result.success) {
       throw new BadRequestException({
-        message: "Invalid event",
+        message: this.message,
         issues: result.error.issues.map((issue) => ({
           path: issue.path.join("."),
           code: issue.code,

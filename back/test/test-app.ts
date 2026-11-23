@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -74,18 +75,72 @@ export class FakeGameEvents {
   }
 }
 
-export class FakeInviteLinks {
-  private readonly pairs = new Set<string>();
+type LinkWhere = Partial<
+  Pick<InviteLink, "id" | "institutionSlug" | "groupSlug">
+>;
 
-  add(institutionSlug: string, groupSlug: string) {
-    this.pairs.add(`${institutionSlug}\n${groupSlug}`);
+function matches(link: InviteLink, where: LinkWhere): boolean {
+  return Object.entries(where).every(
+    ([key, value]) => link[key as keyof LinkWhere] === value,
+  );
+}
+
+/**
+ * Stands in for the invite_link repository, with the calls the services
+ * send. The unique pair and the foreign key run against Postgres in
+ * migrations.integration.spec.ts.
+ */
+export class FakeInviteLinks {
+  readonly rows: InviteLink[] = [];
+  private clock = 0;
+
+  add(institutionSlug: string, groupSlug: string, groupName = groupSlug) {
+    return this.insert({ institutionSlug, groupSlug, groupName });
   }
 
-  async existsBy(where: {
-    institutionSlug: string;
-    groupSlug: string;
-  }): Promise<boolean> {
-    return this.pairs.has(`${where.institutionSlug}\n${where.groupSlug}`);
+  clear() {
+    this.rows.length = 0;
+  }
+
+  private insert(row: Partial<InviteLink>): InviteLink {
+    this.clock += 1;
+    const link = {
+      id: randomUUID(),
+      createdAt: new Date(Date.UTC(2026, 10, 1, 0, 0, this.clock)),
+      ...row,
+    } as InviteLink;
+    this.rows.push(link);
+    return link;
+  }
+
+  async existsBy(where: LinkWhere): Promise<boolean> {
+    return this.rows.some((link) => matches(link, where));
+  }
+
+  async find({
+    where,
+  }: {
+    where: LinkWhere;
+    order?: unknown;
+  }): Promise<InviteLink[]> {
+    return this.rows
+      .filter((link) => matches(link, where))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  create(row: Partial<InviteLink>): Partial<InviteLink> {
+    return row;
+  }
+
+  async save(row: Partial<InviteLink>): Promise<InviteLink> {
+    return this.insert(row);
+  }
+
+  async delete(where: LinkWhere): Promise<{ affected: number }> {
+    const before = this.rows.length;
+    const kept = this.rows.filter((link) => !matches(link, where));
+    this.rows.splice(0, this.rows.length, ...kept);
+    return { affected: before - kept.length };
   }
 }
 
@@ -98,9 +153,13 @@ export type TestApp = {
   inviteLinks: FakeInviteLinks;
 };
 
-/** The whole AppModule with the database replaced by the fakes above. */
+/**
+ * The whole AppModule with the database replaced by the fakes above.
+ * `users` are the accounts an access token can resolve to.
+ */
 export async function createTestApp(
   env: Record<string, string> = {},
+  users: User[] = [],
 ): Promise<TestApp> {
   const previous = Object.fromEntries(
     Object.keys(env).map((key) => [key, process.env[key]]),
@@ -119,7 +178,10 @@ export async function createTestApp(
       .overrideProvider(getRepositoryToken(InviteLink))
       .useValue(inviteLinks)
       .overrideProvider(getRepositoryToken(User))
-      .useValue({})
+      .useValue({
+        findOne: async ({ where }: { where: { id?: string } }) =>
+          users.find((user) => user.id === where.id) ?? null,
+      })
       .overrideProvider(getRepositoryToken(RefreshToken))
       .useValue({})
       .overrideProvider(getRepositoryToken(MagicLinkToken))

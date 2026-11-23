@@ -115,11 +115,21 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 | Variável | Obrigatória | Padrão | Uso |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | Sim | Nenhum | Senha do Postgres. Use só letras e números, porque ela entra também na `DATABASE_URL` do back. `openssl rand -hex 32` gera uma assim |
+| `JWT_SECRET` | Sim | Nenhum | Assina os tokens de acesso que o back emite para as instituições. `openssl rand -base64 32` gera um |
+| `AUTH_SECRET` | Sim | Nenhum | Criptografa o cookie de sessão do NextAuth no front. `openssl rand -base64 32` gera um |
 | `POSTGRES_USER` | Não | `desconfia` | Usuário do Postgres |
 | `POSTGRES_DB` | Não | `desconfia` | Banco do Postgres |
 | `FRONTEND_URL` | Não | `https://staging.desconf-ia.com` na homologação e `https://desconf-ia.com` na produção | Origem que o CORS do back aceita |
 | `LOG_LEVEL` | Não | `info` | Nível de log do back |
 | `BACKEND_PORT` | Não | `3001` | Porta do back dentro da rede do Compose |
+| `SMTP_HOST` | Não | Vazio | Servidor SMTP dos e-mails de confirmação e de troca de senha. Vazio, o back usa o serviço de e-mail de mentira, que não envia nada |
+| `SMTP_PORT` | Não | `587` | Porta do SMTP. A 587 usa STARTTLS e a 465 usa TLS desde o início |
+| `SMTP_USER` e `SMTP_PASSWORD` | Não | Vazio | Credenciais do SMTP. As duas entram juntas, ou o back não sobe |
+| `EMAIL_FROM` | Não | `DesconfIA <nao-responda@desconfia.exemplo>` | Remetente dos e-mails do back |
+| `BACKEND_INTERNAL_URL` | Não | `http://back:3001` | Endereço do back para o código de servidor do front |
+| `AUTH_TRUST_HOST` | Não | `true` | Faz o NextAuth aceitar o host que o nginx repassa. Sem ele, o login falha em produção |
+
+O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INTERNAL_URL`. O front não alcança o Postgres.
 
 Trocar `POSTGRES_PASSWORD` depois do primeiro deploy não muda a senha do banco, porque o Postgres só lê a variável ao criar o volume. A troca exige `ALTER USER` no banco antes do novo deploy.
 

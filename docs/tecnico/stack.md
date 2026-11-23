@@ -38,6 +38,31 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 
 A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md) e a seção 4 de [mapeamento-componentes.md](./mapeamento-componentes.md)) cita Next.js 14, React 18, Phaser 3.70, NestJS 10 e Jest 29. A Rouanet já migrou para as versões acima. Na divergência, vale esta tabela.
 
+## Envio de e-mail
+
+O back envia os e-mails de confirmação de cadastro e de reset de senha por SMTP. A configuração de homologação e produção vem da [#340](https://github.com/bolder42/desconfia/issues/340). A daily de 17/11 decidiu que os e-mails saem de uma conta da Bolder e nunca de um endereço da 42.
+
+| Item | Valor |
+|---|---|
+| Conta | `no-reply@somosbolder.com`, no Google Workspace da Bolder |
+| Dono da conta | Lucas |
+| Servidor | `smtp.gmail.com`, porta 587, com STARTTLS |
+| Autenticação | Senha de app da conta. A senha de login da conta não entra no back |
+
+| Variável | Valor em homologação e produção |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | O endereço da conta |
+| `SMTP_PASSWORD` | A senha de app da conta |
+| `EMAIL_FROM` | O remetente que aparece nos e-mails |
+
+As cinco variáveis ficam no Coolify, nas variáveis de ambiente dos recursos `desconfia-staging` e `desconfia-production` do projeto `desconfia`. Nenhuma credencial fica no repositório.
+
+Depois do deploy, o log do serviço `back` no Coolify mostra `SMTP connection verified` quando o back conecta ao `smtp.gmail.com`. A mensagem `SMTP connection check failed` indica conta, senha de app ou porta errada. O back sobe mesmo com a falha, mas nenhum e-mail sai.
+
+Para trocar a senha de app, o dono da conta gera uma nova no Google, atualiza `SMTP_PASSWORD` nos dois recursos do Coolify e revoga a antiga. A troca só vale depois de um novo deploy.
+
 ## Respostas da spike
 
 **P.1. O que está sendo construído e que restrições isso impõe?** Um jogo 2D educativo que roda no navegador. A pessoa joga uma fase em que verifica respostas de IA antes de usá-las no trabalho. Isso pede engine 2D com tilemap e física leve, UI rica sobreposta ao jogo (painéis de resposta, pistas, feedback) e telemetria de aprendizagem. A base da Rouanet já resolve os três.

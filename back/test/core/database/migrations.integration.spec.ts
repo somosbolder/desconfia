@@ -5,6 +5,8 @@ import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
 import { EventsService } from "../../../src/modules/events/events.service";
 import { gameEventBodySchema } from "../../../src/modules/events/game-event-body.schema";
 import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
+import { User } from "../../../src/modules/users/user.entity";
+import { UserService } from "../../../src/modules/users/user.service";
 import { validEvents } from "../../modules/events/fixtures";
 import {
   GAMEPLATE_MIGRATIONS,
@@ -370,6 +372,111 @@ describeWithDatabase("migrations against Postgres", () => {
           `SELECT "institutionSlug", "groupSlug" FROM "game_event"`,
         ),
       ).toEqual([{ institutionSlug: "empresa-a", groupSlug: "equipe-1" }]);
+    });
+
+    // #353: the slug of a deleted account can go to a new one, which must
+    // not inherit the players of the old one.
+    it("deletes the account, its links, tokens, consents and events in UserService.delete", async () => {
+      const [account] = await dataSource.query(
+        `SELECT "id" FROM "user" WHERE "institutionSlug" = 'empresa-a'`,
+      );
+      await createLink("empresa-a", "equipe-1");
+      await createLink("empresa-b", "equipe-1");
+      await dataSource.query(
+        `INSERT INTO "user_consent" ("userId", "type", "version")
+         VALUES ($1, 'institution_terms', '2026-11-01')`,
+        [account.id],
+      );
+      await dataSource.query(
+        `INSERT INTO "refresh_token" ("token", "userId", "expiresAt")
+         VALUES ('hash-refresh', $1, now() + interval '1 day')`,
+        [account.id],
+      );
+      await dataSource.query(
+        `INSERT INTO "magic_link_token" ("token", "type", "userId", "expiresAt")
+         VALUES ('hash-reset', 'password_reset', $1, now() + interval '1 day')`,
+        [account.id],
+      );
+      for (const group of ["equipe-1", "equipe-2"]) {
+        await insertEvent({ institutionSlug: "empresa-a", groupSlug: group });
+      }
+      await insertEvent({
+        institutionSlug: "empresa-b",
+        groupSlug: "equipe-1",
+      });
+      await insertEvent({});
+
+      const userService = new UserService(
+        { info: jest.fn() } as never,
+        dataSource.getRepository(User),
+      );
+      await userService.delete(account.id);
+
+      for (const table of [
+        "user_consent",
+        "refresh_token",
+        "magic_link_token",
+      ]) {
+        const [{ count }] = await dataSource.query(
+          `SELECT count(*)::int AS count FROM "${table}" WHERE "userId" = $1`,
+          [account.id],
+        );
+        expect({ table, count }).toEqual({ table, count: 0 });
+      }
+      expect(
+        await dataSource.query(`SELECT "institutionSlug" FROM "invite_link"`),
+      ).toEqual([{ institutionSlug: "empresa-b" }]);
+      expect(
+        await dataSource.query(
+          `SELECT "institutionSlug" FROM "game_event"
+            ORDER BY "institutionSlug" NULLS LAST`,
+        ),
+      ).toEqual([{ institutionSlug: "empresa-b" }, { institutionSlug: null }]);
+
+      // A new account takes the freed slug and sees none of the old events.
+      await createInstitution("empresa-a");
+      const [{ count }] = await dataSource.query(
+        `SELECT count(*)::int AS count FROM "game_event"
+          WHERE "institutionSlug" = 'empresa-a'`,
+      );
+      expect(count).toBe(0);
+    });
+
+    it("keeps the events when the account deletion fails", async () => {
+      const [account] = await dataSource.query(
+        `SELECT "id" FROM "user" WHERE "institutionSlug" = 'empresa-a'`,
+      );
+      await insertEvent({
+        institutionSlug: "empresa-a",
+        groupSlug: "equipe-1",
+      });
+      // A trigger that fails the DELETE on "user" after the events are gone
+      // shows that both run in one transaction.
+      await dataSource.query(
+        `CREATE FUNCTION fail_user_delete() RETURNS trigger AS $$
+         BEGIN RAISE EXCEPTION 'user delete failed'; END $$ LANGUAGE plpgsql`,
+      );
+      await dataSource.query(
+        `CREATE TRIGGER fail_user_delete BEFORE DELETE ON "user"
+         FOR EACH ROW EXECUTE FUNCTION fail_user_delete()`,
+      );
+      try {
+        const userService = new UserService(
+          { info: jest.fn() } as never,
+          dataSource.getRepository(User),
+        );
+        await expect(userService.delete(account.id)).rejects.toThrow(
+          /user delete failed/,
+        );
+      } finally {
+        await dataSource.query(`DROP TRIGGER fail_user_delete ON "user"`);
+        await dataSource.query(`DROP FUNCTION fail_user_delete()`);
+      }
+      const [{ count }] = await dataSource.query(
+        `SELECT count(*)::int AS count FROM "game_event"
+          WHERE "institutionSlug" = 'empresa-a'`,
+      );
+      expect(count).toBe(1);
     });
 
     it("creates accounts as institution, without the player profile", async () => {

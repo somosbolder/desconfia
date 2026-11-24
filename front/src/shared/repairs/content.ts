@@ -1,12 +1,15 @@
 import { z } from "zod";
 
+import { type TerminalFrame, terminalFrameSchema } from "../terminal/content";
 import {
-  type TerminalFrame,
-  terminalFrameSchema,
-  terminalHelpSchema,
-} from "../terminal/content";
+  type AmbiguityPuzzleContent,
+  ambiguityPuzzleSchema,
+} from "./ambiguity";
+import { type ContextPuzzleContent, contextPuzzleSchema } from "./context";
+import { headerSchema } from "./header";
+import { type ProtocolPuzzleContent, protocolPuzzleSchema } from "./protocol";
 
-// Content of the four repair terminals. The text lives in
+// Content of the repair terminals. The text lives in
 // public/assets/data/levels/<level>/repairs/*.json; this file only defines
 // the shape, so the game and the React panels agree on it.
 
@@ -15,20 +18,11 @@ export const REPAIR_KINDS = [
   "grounding",
   "verification",
   "supervision",
+  "context",
+  "ambiguity",
+  "protocol",
 ] as const;
 export type RepairKind = (typeof REPAIR_KINDS)[number];
-
-// Texts shown in a terminal accept two marks: *word* highlights the action
-// the player takes, and [KEY] draws a keyboard key. `terminal` names the
-// terminal in its header, `hint` fills its bottom bar and `help` its Ajuda
-// panel.
-const headerSchema = z.object({
-  terminal: z.string(),
-  title: z.string(),
-  instructions: z.string(),
-  hint: z.string(),
-  help: terminalHelpSchema,
-});
 
 export const sourcesSchema = z.object({
   sources: z
@@ -247,14 +241,35 @@ export interface RepairContentBundle {
   grounding: GroundingContent;
   verification: VerificationContent;
   supervision: SupervisionContent;
+  /** The block terminals of Fase 2. Only a level that has them brings them. */
+  context?: ContextPuzzleContent;
+  ambiguity?: AmbiguityPuzzleContent;
+  protocol?: ProtocolPuzzleContent;
 }
 
-export type RepairContentFiles = Record<keyof RepairContentBundle, unknown>;
+/** The kinds a level may leave out. */
+export const BLOCK_REPAIR_KINDS = ["context", "ambiguity", "protocol"] as const;
+export type BlockRepairKind = (typeof BLOCK_REPAIR_KINDS)[number];
+
+// A mapped type keeps the `?` of the optional kinds. Record would not.
+export type RepairContentFiles = { [K in keyof RepairContentBundle]: unknown };
+
+function issuesOf(
+  file: string,
+  result: { success: boolean; error?: z.ZodError },
+): string[] {
+  return result.success || !result.error
+    ? []
+    : result.error.issues.map(
+        (issue) => `${file}: ${issue.path.join(".")} ${issue.message}`,
+      );
+}
 
 /**
  * Validates the raw JSON of every repair file. Returns the issues instead of
  * throwing, so a broken text file disables the terminals without crashing
- * the level.
+ * the level. An optional kind is checked when its key is present, even with
+ * an undefined value: a file the level declares must load.
  */
 export function parseRepairContent(
   raw: RepairContentFiles,
@@ -269,14 +284,25 @@ export function parseRepairContent(
     verification: verificationContentSchema.safeParse(raw.verification),
     supervision: supervisionContentSchema.safeParse(raw.supervision),
   };
+  const blocks = {
+    context:
+      "context" in raw ? contextPuzzleSchema.safeParse(raw.context) : null,
+    ambiguity:
+      "ambiguity" in raw
+        ? ambiguityPuzzleSchema.safeParse(raw.ambiguity)
+        : null,
+    protocol:
+      "protocol" in raw ? protocolPuzzleSchema.safeParse(raw.protocol) : null,
+  };
 
-  const errors = Object.entries(results).flatMap(([file, result]) =>
-    result.success
-      ? []
-      : result.error.issues.map(
-          (issue) => `${file}: ${issue.path.join(".")} ${issue.message}`,
-        ),
-  );
+  const errors = [
+    ...Object.entries(results).flatMap(([file, result]) =>
+      issuesOf(file, result),
+    ),
+    ...Object.entries(blocks).flatMap(([file, result]) =>
+      result ? issuesOf(file, result) : [],
+    ),
+  ];
 
   if (
     errors.length > 0 ||
@@ -299,6 +325,9 @@ export function parseRepairContent(
       grounding: results.grounding.data,
       verification: results.verification.data,
       supervision: results.supervision.data,
+      ...(blocks.context?.success && { context: blocks.context.data }),
+      ...(blocks.ambiguity?.success && { ambiguity: blocks.ambiguity.data }),
+      ...(blocks.protocol?.success && { protocol: blocks.protocol.data }),
     },
   };
 }

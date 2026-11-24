@@ -181,6 +181,21 @@ export class ContextBlockSystem {
     this.sync();
   }
 
+  /**
+   * A repaired floor uses up its blocks. The backpack empties, and the
+   * floor's blocks left on the ground vanish. A block that goes this way
+   * never comes back.
+   */
+  discard(floorBlockIds: readonly string[]) {
+    this.backpack.clear();
+    for (const { data, sprite } of this.placed) {
+      if (!floorBlockIds.includes(data.id)) continue;
+      this.scene.tweens.killTweensOf(sprite);
+      sprite.setVisible(false);
+    }
+    this.sync();
+  }
+
   /** Whether a block fits at `x`: no wall in its way and floor under it. */
   private canRest(x: number, footY: number, width: number): boolean {
     // Just inside its edges, so the tile next to it does not count.
@@ -233,7 +248,7 @@ export class ContextBlockSystem {
         date: block.date,
         theme: block.theme,
         weight: block.weight,
-        snippets: [...block.snippets],
+        snippets: block.snippets.map((snippet) => ({ ...snippet })),
         ...(block.source !== undefined && { source: block.source }),
       })),
       weight: this.backpack.weight,

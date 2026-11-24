@@ -1,25 +1,42 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { parseContextBlocks } from "@/game/data/ContextBlockContent";
 import { LEVEL_REGISTRY } from "@/game/data/LevelConfig";
 
-import { parseRepairContent, type RepairContentFiles } from "./content";
+import {
+  BLOCK_REPAIR_KINDS,
+  parseRepairContent,
+  type RepairContentBundle,
+  type RepairContentFiles,
+} from "./content";
+
+function readAsset(path: string): unknown {
+  return JSON.parse(
+    readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+  );
+}
 
 function loadLevelRepairs(levelId: string): RepairContentFiles {
   const paths = LEVEL_REGISTRY[levelId]?.data.repairs;
   if (!paths) throw new Error(`${levelId} has no repair content`);
-  const read = (path: string) =>
-    JSON.parse(
-      readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
-    );
   return {
-    frame: read(paths.frame),
-    sources: read(paths.sources),
-    prompt: read(paths.prompt),
-    grounding: read(paths.grounding),
-    verification: read(paths.verification),
-    supervision: read(paths.supervision),
+    frame: readAsset(paths.frame),
+    sources: readAsset(paths.sources),
+    prompt: readAsset(paths.prompt),
+    grounding: readAsset(paths.grounding),
+    verification: readAsset(paths.verification),
+    supervision: readAsset(paths.supervision),
+    ...(paths.context && { context: readAsset(paths.context) }),
+    ...(paths.ambiguity && { ambiguity: readAsset(paths.ambiguity) }),
+    ...(paths.protocol && { protocol: readAsset(paths.protocol) }),
   };
+}
+
+function parsedLevel(levelId: string): RepairContentBundle {
+  const result = parseRepairContent(loadLevelRepairs(levelId));
+  if (!result.ok) throw new Error(result.errors.join("\n"));
+  return result.content;
 }
 
 describe("repair content", () => {
@@ -187,5 +204,77 @@ describe("repair content", () => {
     if (!result.ok) {
       expect(result.errors.some((e) => e.startsWith("prompt:"))).toBe(true);
     }
+  });
+});
+
+describe("block terminals", () => {
+  const level = parsedLevel("level_02");
+  const blocksPath = LEVEL_REGISTRY.level_02?.data.contextBlocks ?? "";
+  const parsedBlocks = parseContextBlocks(readAsset(blocksPath));
+  if (!parsedBlocks.ok) throw new Error(parsedBlocks.errors.join("\n"));
+  const blocks = new Map(parsedBlocks.content.blocks.map((b) => [b.id, b]));
+
+  it("level_02 brings the three of them, and level_01 none", () => {
+    for (const kind of BLOCK_REPAIR_KINDS) {
+      expect(level[kind]).toBeDefined();
+      expect(parsedLevel("level_01")[kind]).toBeUndefined();
+    }
+  });
+
+  it("a declared file that fails to load makes the content invalid", () => {
+    const result = parseRepairContent({
+      ...loadLevelRepairs("level_02"),
+      context: undefined,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.some((e) => e.startsWith("context:"))).toBe(true);
+    }
+  });
+
+  it("rejects an answer outside the terminal's blocks", () => {
+    const raw = loadLevelRepairs("level_02");
+    const result = parseRepairContent({
+      ...raw,
+      protocol: { ...(raw.protocol as object), answer: "andar1_a" },
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  describe.each(BLOCK_REPAIR_KINDS)("%s", (kind) => {
+    const puzzle = level[kind];
+    if (!puzzle) throw new Error(`level_02 has no ${kind} terminal`);
+    const snippets = puzzle.blocks.flatMap(
+      (id) => blocks.get(id)?.snippets ?? [],
+    );
+
+    it("reads three blocks of context_blocks.json, with three snippets each", () => {
+      for (const id of puzzle.blocks) {
+        expect(blocks.get(id)?.snippets).toHaveLength(3);
+      }
+    });
+
+    it("has one entry per snippet of its blocks, and none left over", () => {
+      expect(Object.keys(puzzle.pieces).sort()).toEqual(
+        snippets.map((s) => s.id).sort(),
+      );
+    });
+
+    it("explains every piece outside the answer, and none of the answer", () => {
+      for (const id of puzzle.blocks) {
+        for (const snippet of blocks.get(id)?.snippets ?? []) {
+          const feedback = puzzle.pieces[snippet.id]?.feedback;
+          if (id === puzzle.answer) expect(feedback).toBeUndefined();
+          else expect(feedback).toEqual(expect.any(String));
+        }
+      }
+    });
+
+    it("keeps each snippet within two lines of its slot", () => {
+      for (const snippet of snippets) {
+        expect(snippet.text.length).toBeLessThanOrEqual(105);
+        expect(snippet.label?.length ?? 0).toBeLessThanOrEqual(24);
+      }
+    });
   });
 });

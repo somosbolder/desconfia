@@ -246,7 +246,7 @@ function BackpackContent({
                 {block.snippets.map((snippet) => (
                   <Box
                     component="li"
-                    key={snippet}
+                    key={snippet.id}
                     sx={{
                       px: 1.5,
                       py: 1,
@@ -255,7 +255,15 @@ function BackpackContent({
                       bgcolor: rc("card"),
                     }}
                   >
-                    {snippet}
+                    {snippet.label && (
+                      <Box
+                        component="span"
+                        sx={{ ...smallLabel, display: "block", mb: 0.25 }}
+                      >
+                        {snippet.label}
+                      </Box>
+                    )}
+                    {snippet.text}
                   </Box>
                 ))}
               </Box>

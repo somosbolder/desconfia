@@ -1,9 +1,12 @@
+import type { BackpackBlock } from "@/shared/events/game-events";
 import type { RepairContentBundle } from "@/shared/repairs/content";
 
 /** Contract between RepairHost and each minigame panel. */
 export interface RepairPanelProps {
   instanceId: string;
   content: RepairContentBundle;
+  /** Context blocks inserted in the terminal. The level 1 panels ignore them. */
+  blocks?: readonly BackpackBlock[];
   /**
    * One validation by the player. Counts only, never the answers, except
    * the supervision's decision, which is its whole answer.

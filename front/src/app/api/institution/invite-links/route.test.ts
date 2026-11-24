@@ -91,6 +91,23 @@ describe("POST /api/institution/invite-links", () => {
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error: code });
   });
+
+  it("answers invalid to a name the back finds too long", async () => {
+    fetchAsInstitutionMock.mockResolvedValue(
+      Response.json(
+        {
+          message: "Invalid invite link",
+          issues: [{ path: "groupName", code: "too_big" }],
+        },
+        { status: 400 },
+      ),
+    );
+
+    const response = await POST(post({ groupName: "a".repeat(65) }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid" });
+  });
 });
 
 describe("DELETE /api/institution/invite-links/:id", () => {

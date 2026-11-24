@@ -24,9 +24,15 @@ export const CONSENT_EVENTS = [
   "cc:onChange",
 ] as const;
 
-/** Same shape the back accepts in the claim body. */
+/** Same shape and limits the back accepts in the claim body. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const MAX_SLUG_LENGTH = 64;
+/**
+ * An institution slug comes from a name of up to 100 characters and can pass
+ * 64. The back accepts up to 128, the limit of the `gp_invite` cookie.
+ */
+const MAX_INSTITUTION_SLUG_LENGTH = 128;
+/** The back cuts a group slug at 64 characters. */
+const MAX_GROUP_SLUG_LENGTH = 64;
 
 /**
  * The game URL of an invite link, as the dashboard shows it. The back checks
@@ -48,8 +54,15 @@ export type PendingInvite = { institution: string; group: string };
 
 export type ClaimStatus = "set" | "kept" | "unknown_link" | "no_consent";
 
-function isSlug(value: string | null): value is string {
-  return value !== null && value.length <= MAX_SLUG_LENGTH && SLUG.test(value);
+function isSlug(value: string | null, max: number): value is string {
+  return value !== null && value.length <= max && SLUG.test(value);
+}
+
+function isPair(institution: string | null, group: string | null): boolean {
+  return (
+    isSlug(institution, MAX_INSTITUTION_SLUG_LENGTH) &&
+    isSlug(group, MAX_GROUP_SLUG_LENGTH)
+  );
 }
 
 /** The pair in `?institution=<slug>&group=<slug>`, or null. */
@@ -57,7 +70,9 @@ export function inviteFromSearch(search: string): PendingInvite | null {
   const params = new URLSearchParams(search);
   const institution = params.get("institution");
   const group = params.get("group");
-  return isSlug(institution) && isSlug(group) ? { institution, group } : null;
+  return isPair(institution, group)
+    ? { institution: institution as string, group: group as string }
+    : null;
 }
 
 function storage(): Storage | null {
@@ -73,7 +88,7 @@ export function readPendingInvite(): PendingInvite | null {
     const raw = storage()?.getItem(PENDING_INVITE_KEY);
     if (!raw) return null;
     const { institution, group } = JSON.parse(raw) as Partial<PendingInvite>;
-    return isSlug(institution ?? null) && isSlug(group ?? null)
+    return isPair(institution ?? null, group ?? null)
       ? { institution: institution as string, group: group as string }
       : null;
   } catch {

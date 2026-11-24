@@ -93,6 +93,37 @@ describe("InstitutionLinksPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("caps the group name at 64 characters and counts them", async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, []));
+    render(<InstitutionLinksPage />);
+    await screen.findByText("Nenhum link criado ainda.");
+
+    const input = screen.getByLabelText(/Nome do grupo/);
+    expect(input).toHaveAttribute("maxlength", "64");
+    expect(screen.getByText("0/64 caracteres")).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "a".repeat(64) } });
+
+    expect(screen.getByText("64/64 caracteres")).toBeInTheDocument();
+  });
+
+  it("explains a name the back refuses for its length", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply(200, []))
+      .mockResolvedValueOnce(reply(400, { error: "invalid" }));
+    render(<InstitutionLinksPage />);
+    await screen.findByText("Nenhum link criado ainda.");
+
+    fireEvent.change(screen.getByLabelText(/Nome do grupo/), {
+      target: { value: "a".repeat(65) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Criar link" }));
+
+    expect(
+      await screen.findByText("Use um nome de 1 a 64 caracteres."),
+    ).toBeInTheDocument();
+  });
+
   it("copies the link", async () => {
     fetchMock.mockResolvedValueOnce(reply(200, [link]));
     writeText.mockResolvedValue(undefined);

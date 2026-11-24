@@ -34,6 +34,18 @@ describe("inviteFromSearch", () => {
     });
   });
 
+  it("reads an institution slug past 64 characters", () => {
+    // A name of 100 characters plus the suffix of a slug collision.
+    const institution = `${"a".repeat(100)}-1a2b`;
+    const group = "a".repeat(64);
+
+    expect(
+      inviteFromSearch(`?institution=${institution}&group=${group}`),
+    ).toEqual({ institution, group });
+    rememberInvite({ institution, group });
+    expect(readPendingInvite()).toEqual({ institution, group });
+  });
+
   it.each([
     ["", "no parameters"],
     ["?institution=empresa-a", "no group"],
@@ -42,7 +54,11 @@ describe("inviteFromSearch", () => {
       "an institution that is not a slug",
     ],
     ["?institution=empresa-a&group=equipe--1", "a double hyphen"],
-    [`?institution=empresa-a&group=${"a".repeat(65)}`, "a slug too long"],
+    [`?institution=empresa-a&group=${"a".repeat(65)}`, "a group too long"],
+    [
+      `?institution=${"a".repeat(129)}&group=equipe-1`,
+      "an institution too long",
+    ],
   ])("ignores %s, with %s", (search) => {
     expect(inviteFromSearch(search)).toBeNull();
   });

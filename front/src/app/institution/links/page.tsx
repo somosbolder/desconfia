@@ -41,6 +41,7 @@ const MAX_GROUP_NAME_LENGTH = 64;
 const CREATE_ERRORS: Record<string, string> = {
   group_exists: "Já existe um link para esse grupo.",
   invalid_group_name: "Use pelo menos uma letra ou um número no nome.",
+  invalid: `Use um nome de 1 a ${MAX_GROUP_NAME_LENGTH} caracteres.`,
 };
 const GENERIC_ERROR = "Não foi possível falar com o servidor. Tente de novo.";
 
@@ -182,6 +183,7 @@ export default function InstitutionLinksPage() {
           onChange={(e) => setGroupName(e.target.value)}
           disabled={creating}
           slotProps={{ htmlInput: { maxLength: MAX_GROUP_NAME_LENGTH } }}
+          helperText={`${groupName.length}/${MAX_GROUP_NAME_LENGTH} caracteres`}
           required
         />
         {createError ? <Alert severity="error">{createError}</Alert> : null}

@@ -524,6 +524,22 @@ describeWithDatabase("migrations against Postgres", () => {
       ).toEqual(["equipe-2", "equipe-de-vendas"]);
     });
 
+    it("stores a link of the longest institution slug, past 64 characters", async () => {
+      const longSlug = `${"a".repeat(100)}-1a2b`;
+      await createInstitution(longSlug);
+
+      const link = await service.create(longSlug, `Equipe ${"z".repeat(57)}`);
+
+      expect(link.institutionSlug).toBe(longSlug);
+      expect(link.groupSlug).toHaveLength(64);
+      expect(
+        await service.exists({
+          institutionSlug: longSlug,
+          groupSlug: link.groupSlug,
+        }),
+      ).toBe(true);
+    });
+
     it("deletes only a link of the given institution", async () => {
       const id = await createLink("empresa-b", "equipe-1");
       await expect(service.delete(id, "empresa-a")).rejects.toBeInstanceOf(

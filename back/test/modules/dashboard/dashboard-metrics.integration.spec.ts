@@ -7,6 +7,7 @@ import type {
   DashboardChallengeDto,
   DashboardMetricsDto,
 } from "../../../src/modules/dashboard/dto/dashboard-metrics.dto";
+import { groupSlugFor } from "../../../src/modules/invite-links/invite-links.service";
 import {
   GAMEPLATE_MIGRATIONS,
   migrationClasses,
@@ -486,6 +487,29 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
             expect(Number.isFinite(value)).toBe(true);
         }
       }
+    });
+  });
+
+  describe("slugs of invite links", () => {
+    // The longest institution slug onboarding gives and the longest group
+    // slug `groupSlugFor` gives. Both columns are varchar without a limit.
+    const institution = `${"a".repeat(100)}-1a2b`;
+    const longGroup = groupSlugFor(`Equipe ${"z".repeat(70)}`);
+
+    it("stores and filters by the longest institution and group slugs", async () => {
+      expect(longGroup).toHaveLength(64);
+      await start("p1", "level", { institution, group: longGroup });
+      await start("p2", "level", { institution, group: "equipe-1" });
+
+      const all = await metrics(institution);
+      const one = await metrics(institution, { group: longGroup });
+
+      expect(all.groups).toEqual([
+        { groupSlug: "equipe-1", players: 1, insufficient: false },
+        { groupSlug: longGroup, players: 1, insufficient: false },
+      ]);
+      expect(one.sample.players).toBe(1);
+      expect(one.filters.group).toBe(longGroup);
     });
   });
 

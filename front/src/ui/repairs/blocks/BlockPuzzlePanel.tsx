@@ -27,6 +27,7 @@ import {
   REPAIR_FONTS,
   REPAIR_RADIUS,
   rc,
+  SANS_LABELS,
 } from "../repairTokens";
 import { BlockSlot } from "./BlockSlot";
 import { collision, DropZone } from "./dnd";
@@ -49,6 +50,7 @@ export function BlockPuzzlePanel({
   area,
   failure,
   feedbackOf,
+  sansLabels = false,
 }: {
   content: BlockPuzzleBase;
   board: Board;
@@ -62,6 +64,8 @@ export function BlockPuzzlePanel({
   failure: Verdict | null;
   /** Why a piece does not belong, said once a check marks it wrong. */
   feedbackOf: (pieceId: string) => string | undefined;
+  /** Draws the labels, keys and counts in the sans font, not the pixel one. */
+  sansLabels?: boolean;
 }) {
   const { labels } = content;
   const sensors = useSensors(
@@ -106,6 +110,7 @@ export function BlockPuzzlePanel({
     >
       <RepairStage
         gap={1}
+        sansLabels={sansLabels}
         header={
           <CompactHeader
             title={content.title}
@@ -239,11 +244,14 @@ export function BlockPuzzlePanel({
           }}
         >
           {dragged ? (
-            <PieceOverlay
-              piece={dragged}
-              aid={renderAid(dragged)}
-              aidPlacement={aidPlacement}
-            />
+            // The overlay leaves the stage, so it takes the font again.
+            <Box sx={sansLabels ? SANS_LABELS : undefined}>
+              <PieceOverlay
+                piece={dragged}
+                aid={renderAid(dragged)}
+                aidPlacement={aidPlacement}
+              />
+            </Box>
           ) : null}
         </DragOverlay>,
         document.body,

@@ -63,6 +63,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 - O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. O `/login` também avisa quando o back recusa por excesso de tentativas e quando o back está fora do ar, em vez de dizer que a senha está errada. Trocar a senha pelo reset também confirma o e-mail
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
+- O resumo em `/institution` mostra jogadores, sessões, conclusão da fase, retry por desafio e o funil, com filtros de período e grupo. Ele lê `GET /api/v1/dashboard/metrics` pelo BFF `/api/institution/dashboard/metrics`, nunca o PostHog. Um recorte com menos de 10 jogadores aparece como "amostra insuficiente"
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
 - O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um nome repetido ganha um sufixo no slug
 - Em `/institution/conta`, a instituição exclui a própria conta. O back pede a senha de novo e apaga a conta, os links de convite e todos os eventos da instituição numa transação só

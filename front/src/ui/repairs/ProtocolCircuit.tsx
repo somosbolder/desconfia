@@ -31,6 +31,10 @@ export const FLOW_SETTLE_MS = 400;
 const LANES_PX = 60;
 const LANE_Y = [10, 30, 50] as const;
 const VIEWBOX = `0 0 100 ${LANES_PX}`;
+/** Band above the lanes for a step's name, so no lane runs under it. */
+const STEP_LABEL_PX = 14;
+/** The dashed border of a step, which also pushes its lanes down. */
+const STEP_BORDER_PX = 1;
 const TOKEN_PX = 12;
 
 // The power reaches a step: its link lights up.
@@ -231,7 +235,7 @@ export function ProtocolCircuit({
               data-state={state}
               sx={{
                 display: "grid",
-                gridTemplateRows: `${LANES_PX}px auto`,
+                gridTemplateRows: "auto auto",
                 // Neither the column nor its own track may grow to fit the
                 // chip's single line of text.
                 gridTemplateColumns: "minmax(0, 1fr)",
@@ -243,8 +247,7 @@ export function ProtocolCircuit({
                 label={`${puzzle.stepLabel} ${i + 1}`}
                 active={board.dragging !== null}
                 sx={{
-                  position: "relative",
-                  border: `1px dashed ${rc("border")}`,
+                  border: `${STEP_BORDER_PX}px dashed ${rc("border")}`,
                   ...(isCursor && cursorOutline(2)),
                   ...(board.held !== null && {
                     borderColor: rc("accent", 0.7),
@@ -254,13 +257,15 @@ export function ProtocolCircuit({
                 <Box
                   component="span"
                   aria-hidden
+                  onClick={() => board.click(`target:${step}`)}
                   sx={{
                     ...labelXs,
-                    position: "absolute",
-                    top: 2,
-                    left: 6,
+                    display: "block",
+                    height: STEP_LABEL_PX,
+                    lineHeight: `${STEP_LABEL_PX}px`,
+                    pl: 0.75,
                     fontSize: "0.5625rem",
-                    pointerEvents: "none",
+                    cursor: "pointer",
                   }}
                 >
                   {puzzle.stepLabel} {i + 1}
@@ -436,7 +441,14 @@ export function ProtocolCircuit({
 
 function LaneColumn({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateRows: `${LANES_PX}px` }}>
+    // Starts where the steps' lanes start, under their name band.
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateRows: `${LANES_PX}px`,
+        pt: `${STEP_LABEL_PX + STEP_BORDER_PX}px`,
+      }}
+    >
       <Box sx={{ display: "grid", gridTemplateRows: "repeat(3, 1fr)" }}>
         {children}
       </Box>
@@ -465,7 +477,9 @@ function LaneLabel({
       sx={{
         display: "flex",
         alignItems: "center",
-        justifyContent: side === "start" ? "flex-end" : "flex-start",
+        // Both sides keep the dot against the steps: on the end side the
+        // reversed row starts at the right, so the dot goes to its end.
+        justifyContent: "flex-end",
         flexDirection: side === "start" ? "row" : "row-reverse",
         gap: 0.75,
         px: 0.5,

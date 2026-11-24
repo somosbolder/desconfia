@@ -110,6 +110,52 @@ describe("ProtocolRepair", () => {
     expect(glyph).toHaveAttribute("data-tokens", "9");
   });
 
+  it("gives each piece a color of its own", () => {
+    renderProtocol([A, B]);
+
+    const ids = [...A.snippets, ...B.snippets].map((s) => s.id);
+    const colors = ids.map((id) =>
+      screen
+        .getByTestId(`piece-${id}`)
+        .querySelector("[data-link]")
+        ?.getAttribute("data-color"),
+    );
+    expect(colors.every(Boolean)).toBe(true);
+    expect(new Set(colors).size).toBe(ids.length);
+  });
+
+  it("draws a placed link and its share of the budget in the piece's color", () => {
+    renderProtocol([A, B]);
+    const colorOfPiece = (id: string) =>
+      screen
+        .getByTestId(`piece-${id}`)
+        .querySelector("[data-link]")
+        ?.getAttribute("data-color");
+    put("andar3_b.manual", 0);
+    put("andar3_a.conferir", 1);
+
+    expect(
+      socket(0).querySelector("path[data-color]")?.getAttribute("data-color"),
+    ).toBe(colorOfPiece("andar3_b.manual"));
+    const cells = Array.from(
+      screen.getByTestId("token-meter").querySelectorAll("[data-color]"),
+      (cell) => cell.getAttribute("data-color"),
+    );
+    const budget = puzzle?.budget ?? 0;
+    const manual = puzzle?.pieces["andar3_b.manual"]?.tokens ?? 0;
+    const conferir = puzzle?.pieces["andar3_a.conferir"]?.tokens ?? 0;
+    const shares = [
+      ...Array(manual).fill(colorOfPiece("andar3_b.manual")),
+      ...Array(conferir).fill(colorOfPiece("andar3_a.conferir")),
+    ];
+    // The whole manual and the check pass the budget: the rest shows red.
+    expect(shares.length).toBeGreaterThan(budget);
+    expect(cells.slice(0, budget)).toEqual(shares.slice(0, budget));
+    const over = cells.slice(budget);
+    expect(over).toHaveLength(shares.length - budget);
+    expect(over.some((color) => shares.includes(color))).toBe(false);
+  });
+
   it("holds a piece with ENTER, then A and D choose the step and ENTER places it", () => {
     renderProtocol([A, B]);
 

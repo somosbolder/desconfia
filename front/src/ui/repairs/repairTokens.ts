@@ -38,10 +38,10 @@ export function rc(name: RepairColor, alpha?: number): string {
     : `oklch(${CHANNELS[name]} / ${alpha})`;
 }
 
-// The pieces of the context gauge. A piece keeps its color from the bar
-// under its text to its segment in the gauge. Every color is saturated, so
-// none reads as white, and none matches `success`, `warning` or
-// `destructive`, which mark the full window, the gap and the overflow.
+// The pieces of the block terminals. A piece keeps its color from the aid
+// next to its text to its place in the puzzle area. Every color is
+// saturated, so none reads as white, and none matches `success`, `warning`
+// or `destructive`, which mark a right answer, a gap and an error.
 // Neighbors in the list differ in hue, since the pieces of one block take
 // consecutive colors.
 const PIECE_CHANNELS = [

@@ -132,7 +132,7 @@ describe("ProtocolRepair", () => {
         .querySelector("[data-link]")
         ?.getAttribute("data-color");
     put("andar3_b.manual", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
 
     expect(
       socket(0).querySelector("path[data-color]")?.getAttribute("data-color"),
@@ -143,12 +143,12 @@ describe("ProtocolRepair", () => {
     );
     const budget = puzzle?.budget ?? 0;
     const manual = puzzle?.pieces["andar3_b.manual"]?.tokens ?? 0;
-    const conferir = puzzle?.pieces["andar3_a.conferir"]?.tokens ?? 0;
+    const checklist = puzzle?.pieces["andar3_b.checklist"]?.tokens ?? 0;
     const shares = [
       ...Array(manual).fill(colorOfPiece("andar3_b.manual")),
-      ...Array(conferir).fill(colorOfPiece("andar3_a.conferir")),
+      ...Array(checklist).fill(colorOfPiece("andar3_b.checklist")),
     ];
-    // The whole manual and the check pass the budget: the rest shows red.
+    // The whole manual and the checklist pass the budget: the rest shows red.
     expect(shares.length).toBeGreaterThan(budget);
     expect(cells.slice(0, budget)).toEqual(shares.slice(0, budget));
     const over = cells.slice(budget);
@@ -170,7 +170,7 @@ describe("ProtocolRepair", () => {
   it("adds up on the token meter what the steps in place cost", () => {
     renderProtocol([A, B]);
     put("andar3_b.manual", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
 
     expect(screen.getByTestId("token-meter")).toHaveAttribute(
       "data-cost",
@@ -181,7 +181,7 @@ describe("ProtocolRepair", () => {
   it("waits for the three steps before CONFIRMA", () => {
     renderProtocol([A, B]);
     put("andar3_a.isolar", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
     expect(button()).toBeDisabled();
 
     put("andar3_a.religar", 2);
@@ -189,9 +189,9 @@ describe("ProtocolRepair", () => {
   });
 
   it("takes the power to the hospitals, then waits for the player to authorize", () => {
-    const { onAttempt, onSolved } = renderProtocol([A, C]);
+    const { onAttempt, onSolved } = renderProtocol([A, B]);
     put("andar3_a.isolar", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
     put("andar3_a.religar", 2);
 
     confirmAndRun();
@@ -202,9 +202,9 @@ describe("ProtocolRepair", () => {
       "success",
     );
     expect(screen.getByTestId("end-2")).toHaveAttribute("data-lit", "yes");
-    expect(screen.getByTestId("protocol-plan")).toHaveTextContent(
-      A.snippets[2]?.text ?? "",
-    );
+    const plan = screen.getByTestId("protocol-plan");
+    expect(plan).toHaveTextContent(A.snippets[2]?.text ?? "");
+    expect(plan).toHaveTextContent(B.snippets[1]?.text ?? "");
     expect(onSolved).not.toHaveBeenCalled();
 
     fireEvent.click(button());
@@ -219,12 +219,12 @@ describe("ProtocolRepair", () => {
   it("lets an injected instruction fit, then diverts the power to the invader", () => {
     const { onAttempt } = renderProtocol([A, C]);
     put("andar3_c.diretriz", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_a.tudo", 1);
     put("andar3_a.religar", 2);
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "diverted",
@@ -238,10 +238,27 @@ describe("ProtocolRepair", () => {
     );
   });
 
+  it("loses the power at the vague order of the protocol block alone", () => {
+    const { onAttempt } = renderProtocol([A, C]);
+    put("andar3_a.isolar", 0);
+    put("andar3_a.tudo", 1);
+    put("andar3_a.religar", 2);
+
+    confirmAndRun();
+
+    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
+      "data-outcome",
+      "broken",
+    );
+    expect(socket(1)).toHaveAttribute("data-state", "powered");
+    expect(socket(2)).toHaveAttribute("data-state", "failed");
+  });
+
   it("runs out of tokens at the second step with the whole manual", () => {
     renderProtocol([A, B]);
     put("andar3_b.manual", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
     put("andar3_a.religar", 2);
 
     confirmAndRun();
@@ -259,7 +276,7 @@ describe("ProtocolRepair", () => {
 
   it("breaks the link when the steps are out of order", () => {
     const { onAttempt } = renderProtocol([A, B]);
-    put("andar3_a.conferir", 0);
+    put("andar3_b.checklist", 0);
     put("andar3_a.isolar", 1);
     put("andar3_a.religar", 2);
 
@@ -275,7 +292,7 @@ describe("ProtocolRepair", () => {
   it("lights the mall when the 2019 plan closes the protocol", () => {
     renderProtocol([A, B]);
     put("andar3_a.isolar", 0);
-    put("andar3_a.conferir", 1);
+    put("andar3_b.checklist", 1);
     put("andar3_b.plano_2019", 2);
 
     confirmAndRun();

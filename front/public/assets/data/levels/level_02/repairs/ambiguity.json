@@ -1,13 +1,14 @@
 {
   "terminal": "Terminal de Clareza",
   "title": "Completar a instrução",
-  "instructions": "A instrução da Marli tem três expressões vagas. *Arraste* o trecho que completa cada forma sem deixar dúvida.",
+  "instructions": "A instrução da Marli tem três expressões vagas. *Arraste* para cada espaço o trecho que completa a forma abaixo dele sem deixar dúvida.",
   "hint": "Cada forma pede um trecho. Só a formulação exata fecha a forma.",
   "help": {
     "description": "Uma instrução vaga pode ser lida de mais de um jeito. A forma só fecha com a formulação objetiva e verificável.",
     "items": [
       "Cada expressão marcada na instrução tem uma forma incompleta: quadrado, triângulo ou círculo.",
-      "Arraste um trecho para a área. Ele vai para a forma da sua peça, no lugar do que estava lá.",
+      "Arraste um trecho para um dos três espaços acima da instrução. Cada espaço leva o trecho para a forma abaixo dele.",
+      "No CONFIRMA, cada trecho tenta fechar a forma do seu espaço. A peça de outra forma não encaixa.",
       "Trechos parecidos têm peças parecidas, mas só a formulação exata completa a forma.",
       "Arraste com o mouse, ou mova com WASD ou as setas e coloque ou tire com ENTER ou ESPAÇO.",
       "Errar não reprova. A Sof-IA explica o problema e você tenta de novo. Cada erro desconta pontos."
@@ -21,9 +22,9 @@
     "emptySlot": "Espaço para um bloco de contexto",
     "noBlocks": "Sem contexto, eu só adivinho.",
     "foreignBlock": "Este bloco é de outro andar e não responde a este pedido.",
-    "placed": "Na forma",
+    "placed": "No espaço",
     "confirm": "CONFIRMA",
-    "confirmDisabledHint": "Complete as três formas antes de confirmar.",
+    "confirmDisabledHint": "Preencha os três espaços antes de confirmar.",
     "conclude": "CONCLUIR"
   },
   "success": {
@@ -36,10 +37,12 @@
     { "shape": "triangle", "cut": 0.45, "expression": "últimos alertas" },
     { "shape": "circle", "cut": 0.25, "expression": "para Rodrigo" }
   ],
+  "dropHint": "Arraste um trecho para este espaço",
   "mismatch": {
     "title": "Ainda há ambiguidade",
     "body": "Uma forma não fechou. Uma expressão vaga deixa a Sof-IA escolher a leitura."
   },
+  "misplaced": "Este trecho responde a outra expressão da instrução.",
   "pieces": {
     "andar2_a.unidades": { "shape": "square", "cut": 0.4 },
     "andar2_a.alertas": { "shape": "triangle", "cut": 0.45 },

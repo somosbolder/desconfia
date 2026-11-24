@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  * "Continue with Google". Renders nothing while the server has no Google
  * credentials, so a contributor without them sees only the password form.
  * A new account lands on onboarding, which asks for the institution name
- * and the terms; the middleware sends it there.
+ * and the terms; `institutionGate.ts` sends it there.
  */
 export function GoogleSignInButton({
   label = "Entrar com Google",

@@ -81,8 +81,8 @@ export class GoogleAuthService {
       );
     }
 
-    // No name or slug yet: the middleware sends the account to onboarding,
-    // which asks for the institution name and the terms.
+    // No name or slug yet: the institution gate in the front sends the
+    // account to onboarding, which asks for the institution name and the terms.
     const user = await this.userService.create({
       email: identity.email,
       role: Role.Institution,

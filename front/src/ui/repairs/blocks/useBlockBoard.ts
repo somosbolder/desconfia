@@ -143,6 +143,18 @@ function draggedPiece(e: DragStartEvent | DragEndEvent): string | null {
   return typeof data?.pieceId === "string" ? data.pieceId : null;
 }
 
+/** The board's phase. The first that holds wins, from top to bottom. */
+function phaseOf(
+  running: boolean,
+  solved: boolean,
+  lastCheck: CheckResult | null,
+): BoardPhase {
+  if (running) return "running";
+  if (solved) return "solved";
+  if (lastCheck && !lastCheck.correct) return "failed";
+  return "idle";
+}
+
 /**
  * State and input of a block terminal: the inserted blocks as slots, the
  * placement of their pieces, the keyboard cursor, drag and drop, and the
@@ -178,13 +190,7 @@ export function useBlockBoard(options: BoardOptions): Board {
     [],
   );
 
-  const phase: BoardPhase = running
-    ? "running"
-    : solved
-      ? "solved"
-      : lastCheck && !lastCheck.correct
-        ? "failed"
-        : "idle";
+  const phase = phaseOf(running, solved, lastCheck);
   const locked = phase === "running" || phase === "solved";
   // After a wrong check, the player changes something before trying again.
   const confirmable = phase === "idle" && options.canConfirm(placement);

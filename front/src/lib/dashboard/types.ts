@@ -1,0 +1,100 @@
+/**
+ * Response of `GET /api/v1/dashboard/metrics` on the back, fixed by the
+ * dashboard contract shared by #274 and #277. Rates are fractions from 0 to
+ * 1. The institution comes from the access token, never from the query.
+ * A row with `insufficient: true` has fewer than 10 players who started, and
+ * every number in it but `started` is null.
+ */
+export type ChallengeId = "F1-INSTR" | "F1-EVID" | "F1-VERIF" | "F1-SUP";
+
+export type ChallengeStep =
+  | "prompt"
+  | "grounding"
+  | "verification"
+  | "supervision";
+
+export interface PhaseMetrics {
+  /** `level_id`, like `level_01`. */
+  phase: string;
+  started: number;
+  insufficient: boolean;
+  completed: number | null;
+  completionRate: number | null;
+  medianDurationMs: number | null;
+}
+
+export interface ChallengeMetrics {
+  id: ChallengeId;
+  step: ChallengeStep;
+  phase: string;
+  started: number;
+  insufficient: boolean;
+  completed: number | null;
+  completionRate: number | null;
+  playersWithRetry: number | null;
+  retryRate: number | null;
+  totalRetries: number | null;
+  avgAttempts: number | null;
+  medianAttempts: number | null;
+  firstTryRate: number | null;
+  medianDurationMs: number | null;
+}
+
+export interface FunnelStepMetrics {
+  /** `level_01:start`, `F1-INSTR`, ..., `level_01:complete`. */
+  id: string;
+  /** Portuguese label, like "Início da Fase 1". */
+  label: string;
+  /** null on a challenge or phase completion that fewer than 10 started. */
+  players: number | null;
+}
+
+export interface GroupOption {
+  groupSlug: string;
+  players: number;
+  insufficient: boolean;
+}
+
+export interface DashboardMetrics {
+  institutionSlug: string;
+  filters: {
+    from: string;
+    to: string;
+    group: string | null;
+    phase: string | null;
+  };
+  generatedAt: string;
+  lastEventAt: string | null;
+  sample: {
+    players: number;
+    sessions: number;
+    insufficient: boolean;
+    minimum: number;
+  };
+  summary: {
+    uniquePlayers: number;
+    sessions: number;
+    /** Null when the sample is insufficient. */
+    playersWithRetry: number | null;
+    playersWithRetryRate: number | null;
+  };
+  phases: PhaseMetrics[];
+  challenges: ChallengeMetrics[];
+  funnel: FunnelStepMetrics[];
+  groups: GroupOption[];
+}
+
+/** Query of the metrics request. Every field is optional on the back. */
+export interface DashboardQuery {
+  from?: string;
+  to?: string;
+  group?: string;
+  phase?: string;
+}
+
+/** Period picked in the filter bar. */
+export type DateRange =
+  | { type: "7d" }
+  | { type: "30d" }
+  | { type: "90d" }
+  | { type: "custom"; start: string; end: string };

@@ -9,10 +9,13 @@ import { env } from "@/lib/env";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
+  BackpackBlock,
   CollectiblesSyncData,
   GameEventMap,
 } from "../../shared/events/game-events";
+import { REPAIR_BLOCK_SLOTS } from "../../shared/repairs/blockPuzzle";
 import {
+  BLOCK_REPAIR_KINDS,
   parseRepairContent,
   type RepairContentBundle,
   type RepairKind,
@@ -526,7 +529,8 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private loadRepairContent() {
     useGameUIStore.getState().resetRepairs();
-    if (!this.levelDef.data.repairs) return;
+    const paths = this.levelDef.data.repairs;
+    if (!paths) return;
 
     const raw = (name: string) =>
       this.cache.json.get(`${this.levelId}__repair_${name}`);
@@ -537,6 +541,11 @@ export class Game extends Scene implements GameDataAccessor {
       grounding: raw("grounding"),
       verification: raw("verification"),
       supervision: raw("supervision"),
+      // A block terminal is read only where the level declares its file, so
+      // a declared file that fails to load still counts as an error.
+      ...(paths.context && { context: raw("context") }),
+      ...(paths.ambiguity && { ambiguity: raw("ambiguity") }),
+      ...(paths.protocol && { protocol: raw("protocol") }),
     });
 
     if (result.ok) {
@@ -883,10 +892,10 @@ export class Game extends Scene implements GameDataAccessor {
           },
           interactionDistance: 130,
         })),
-        ...this.placeholderSystem
-          .getAll()
-          .filter((p) => getRepairKind(p.id))
-          .map((p) => this.repairHintTarget(p)),
+        ...this.placeholderSystem.getAll().flatMap((p) => {
+          const kind = getRepairKind(p.id);
+          return kind ? [this.repairHintTarget(p, kind)] : [];
+        }),
         ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
         ...(this.contextBlocks?.hintTargets() ?? []),
         ...this.levelTransitions.map((spot) => ({
@@ -1983,14 +1992,33 @@ export class Game extends Scene implements GameDataAccessor {
         this.scoreManager.recordFloorError(floorIndex),
       completeFloor: (floorIndex) =>
         this.scoreManager.completeFloor(floorIndex),
-      completeRepair: (floorIndex, wrongValidations) =>
-        this.scoreManager.completeRepair(floorIndex, wrongValidations),
+      completeRepair: (floorIndex, wrongValidations) => {
+        this.scoreManager.completeRepair(floorIndex, wrongValidations);
+        this.contextBlocks?.discard(this.floorBlockIds(floorIndex + 1));
+      },
       shake: () => this.effects.shake(),
       spendAiTokens: (amount, at) => {
         this.aiTokens?.spend(amount, at);
       },
       levelId: this.levelId,
     };
+  }
+
+  /**
+   * The context blocks of a floor, as its block terminal's JSON lists them.
+   * A floor whose terminal reads no blocks has none.
+   */
+  private floorBlockIds(floor: number): string[] {
+    const terminal = this.floorContents.find(
+      (content) => content.floor === floor,
+    )?.terminal;
+    const placeholder =
+      terminal && this.placeholderSystem.getPlaceholderByInstanceId(terminal);
+    if (!placeholder) return [];
+    const kind = BLOCK_REPAIR_KINDS.find(
+      (k) => k === getRepairKind(placeholder.id),
+    );
+    return (kind && this.repairContent?.[kind]?.blocks) ?? [];
   }
 
   /** A floor's battery stays on its floor: its puzzle refuses the portal. */
@@ -2010,10 +2038,13 @@ export class Game extends Scene implements GameDataAccessor {
     return null;
   }
 
-  private repairHintTarget(p: PlaceholderInstance): HintTarget {
+  private repairHintTarget(
+    p: PlaceholderInstance,
+    kind: RepairKind,
+  ): HintTarget {
     const placeholders = this.placeholderSystem;
     const isAvailable = () =>
-      this.repairContent !== null && !p.isFilled && !p.isLocked;
+      this.hasRepairContent(kind) && !p.isFilled && !p.isLocked;
     return {
       get x() {
         return placeholders.getInteractionPoint(p).x;
@@ -2055,7 +2086,7 @@ export class Game extends Scene implements GameDataAccessor {
     for (const placeholder of this.placeholderSystem.getAll()) {
       if (placeholder.isFilled || placeholder.isLocked) continue;
       const kind = getRepairKind(placeholder.id);
-      if (!kind) continue;
+      if (!kind || !this.hasRepairContent(kind)) continue;
 
       const point = this.placeholderSystem.getInteractionPoint(placeholder);
       const dist = Phaser.Math.Distance.Between(
@@ -2095,11 +2126,30 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * Whether the level brings the text of this kind of terminal. The Fase 2
+   * block terminals are optional, so a level without them never opens one.
+   */
+  private hasRepairContent(kind: RepairKind): boolean {
+    return this.repairContent?.[kind] !== undefined;
+  }
+
+  /**
+   * The context blocks a terminal reads when it opens: the first ones Marli
+   * carries, up to the slots of a block terminal. The level 1 terminals
+   * ignore them, and a level without blocks gives none.
+   */
+  private insertedBlocks(): BackpackBlock[] {
+    return (
+      this.contextBlocks?.state().blocks.slice(0, REPAIR_BLOCK_SLOTS) ?? []
+    );
+  }
+
+  /**
    * Freezes the player and the world, then hands the terminal to React.
    * The store write is what the panel reads; the EventBus event mirrors it.
    */
   private openRepair(instanceId: string, kind: RepairKind) {
-    if (!this.repairContent) return;
+    if (!this.repairContent || !this.hasRepairContent(kind)) return;
 
     this.activeRepair = { instanceId, kind };
     this.player.isInDialogue = true;
@@ -2111,6 +2161,7 @@ export class Game extends Scene implements GameDataAccessor {
       kind,
       content: this.repairContent,
       history: this.floorHistory(instanceId),
+      blocks: this.insertedBlocks(),
     });
     EventBus.emit("repair:open", { instanceId, kind });
 

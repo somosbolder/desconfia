@@ -10,9 +10,12 @@ import type { MissionClockConfig } from "../systems/missionClock";
 
 /**
  * One JSON file per repair terminal, plus the terminal frame and the
- * sources they share.
+ * sources they share. The Fase 2 block terminals are optional: a mapped type
+ * keeps their `?`, where Record would not.
  */
-export type RepairContentPaths = Record<keyof RepairContentBundle, string>;
+export type RepairContentPaths = {
+  [K in keyof RepairContentBundle]: string;
+};
 
 /** The conversation JSON, plus the frame and the sources of its terminal. */
 export type AiChatPaths = Record<keyof AiChatFiles, string>;
@@ -90,6 +93,9 @@ const LEVEL_02_REPAIRS: RepairContentPaths = {
   grounding: "data/levels/level_02/repairs/grounding.json",
   verification: "data/levels/level_02/repairs/verification.json",
   supervision: "data/levels/level_02/repairs/supervision.json",
+  context: "data/levels/level_02/repairs/context.json",
+  ambiguity: "data/levels/level_02/repairs/ambiguity.json",
+  protocol: "data/levels/level_02/repairs/protocol.json",
 };
 
 export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {

@@ -12,7 +12,10 @@ const recent = {
   date: "17/11, 21h40",
   theme: "Serviços essenciais",
   weight: 1,
-  snippets: ["Hospital Central", "Shopping Norte"],
+  snippets: [
+    { id: "andar1_a.hospital", label: "LISTA.txt", text: "Hospital Central" },
+    { id: "andar1_a.shopping", text: "Shopping Norte" },
+  ],
 };
 const old = {
   id: "andar1_b",
@@ -20,7 +23,7 @@ const old = {
   date: "03/2019",
   theme: "Serviços essenciais",
   weight: 1,
-  snippets: ["1º Centro comercial Norte"],
+  snippets: [{ id: "andar1_b.centro", text: "1º Centro comercial Norte" }],
   source: "Plano de religamento, edição de 2019",
 };
 const campaign = {
@@ -106,6 +109,7 @@ describe("BackpackHost", () => {
     openWith([recent, old]);
     render(<BackpackHost />);
     expect(screen.getByText("Hospital Central")).toBeInTheDocument();
+    expect(screen.getByText("LISTA.txt")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "d" });
     expect(screen.getByText("1º Centro comercial Norte")).toBeInTheDocument();
@@ -122,7 +126,12 @@ describe("BackpackHost", () => {
       recent,
       old,
       campaign,
-      { ...campaign, id: "x", title: "Quarto bloco", snippets: ["Linha X"] },
+      {
+        ...campaign,
+        id: "x",
+        title: "Quarto bloco",
+        snippets: [{ id: "x.linha", text: "Linha X" }],
+      },
     ]);
     render(<BackpackHost />);
 

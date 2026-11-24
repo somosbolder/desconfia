@@ -38,6 +38,32 @@ export function rc(name: RepairColor, alpha?: number): string {
     : `oklch(${CHANNELS[name]} / ${alpha})`;
 }
 
+// The pieces of the context gauge. A piece keeps its color from the bar
+// under its text to its segment in the gauge. Every color is saturated, so
+// none reads as white, and none matches `success`, `warning` or
+// `destructive`, which mark the full window, the gap and the overflow.
+// Neighbors in the list differ in hue, since the pieces of one block take
+// consecutive colors.
+const PIECE_CHANNELS = [
+  "0.75 0.14 232",
+  "0.74 0.16 45",
+  "0.7 0.19 305",
+  "0.86 0.16 118",
+  "0.68 0.2 340",
+  "0.8 0.12 200",
+  "0.66 0.13 70",
+  "0.62 0.2 266",
+  "0.62 0.15 145",
+] as const;
+
+/** The color of the piece at `index`, optionally with alpha (0 to 1). */
+export function pieceColor(index: number, alpha?: number): string {
+  const channels = PIECE_CHANNELS[index % PIECE_CHANNELS.length];
+  return alpha === undefined
+    ? `oklch(${channels})`
+    : `oklch(${channels} / ${alpha})`;
+}
+
 export const REPAIR_FONTS = {
   display: TERMINAL_FONTS.sans,
   sans: TERMINAL_FONTS.sans,

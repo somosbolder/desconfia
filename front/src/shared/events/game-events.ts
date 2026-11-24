@@ -123,14 +123,23 @@ export interface LevelTransitionEventData {
   targetLevelId: string;
 }
 
-/** A context block as the backpack shows it. */
+/** One piece of information of a context block. */
+export interface BlockSnippet {
+  /** Stable key: the repair terminals and their progress use it. */
+  id: string;
+  /** Short name over the text, like a file name. */
+  label?: string;
+  text: string;
+}
+
+/** A context block as the backpack and the repair terminals show it. */
 export interface BackpackBlock {
   id: string;
   title: string;
   date: string;
   theme: string;
   weight: number;
-  snippets: string[];
+  snippets: BlockSnippet[];
   source?: string;
 }
 

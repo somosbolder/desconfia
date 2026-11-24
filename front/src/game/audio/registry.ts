@@ -47,6 +47,8 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
   { key: "sfx.level.complete", path: "sound/sfx/score.ogg" },
   { key: "sfx.star.earned", path: "sound/sfx/star_sound.mp3" },
   { key: "sfx.score.gained", path: "sound/sfx/score.ogg" },
+  // An AI token picked up, until it gets a sound of its own
+  { key: "sfx.token.collect", path: "sound/sfx/score.ogg" },
   { key: "sfx.object.drop", path: "sound/sfx/object.drop_5.mp3" },
 ];
 

@@ -136,6 +136,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating` |
 | `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
 | `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
+| `token_collect` | Cada token de IA que a Marli coleta no mapa | `level_id`, `floor`, `token_id`, `balance` |
 
 ### Propriedades
 
@@ -148,6 +149,8 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |
 | `duration_ms` | Tempo da etapa, do `progression_start` ao `progression_complete` |
 | `decision` | Id da opção escolhida, nunca texto livre |
+| `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |
+| `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo |
 | `environment` | `development`, `staging` ou `production`. O PostHog põe em todo evento |
 
 Nenhum evento leva texto digitado pelo jogador, nome ou e-mail. No PostHog, a pessoa é identificada pelo id pseudônimo de `/game?participante=P03` ou por um id anônimo. Na API, pelo id anônimo do cookie `gp_distinct_id`.

@@ -68,6 +68,13 @@ export const ELEVATOR = {
    */
   SOFIA_DELAY_MS: 1000,
 
+  /**
+   * How far left of an elevator's center Sof-IA appears when it asks for
+   * tokens, in world px. Half the elevator plus half of her, with room
+   * between them. The right side of the floor-3 elevator is too narrow.
+   */
+  SOFIA_BESIDE_X: 330,
+
   /** Marli walking out of the cabin. */
   WALK_OUT_MS: 600,
 } as const;

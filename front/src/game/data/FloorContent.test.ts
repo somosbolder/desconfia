@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { floorOf, parseTokenSpots, tokensUpTo } from "../systems/aiTokens";
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
@@ -27,6 +28,8 @@ type RawFloor = {
   poweredOffLines?: string[];
   carryingPortalLines?: string[];
   lockedPortalLines?: string[];
+  tokenCost?: number;
+  tokenPortalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
@@ -36,6 +39,7 @@ const LINE_KEYS = [
   "poweredOffLines",
   "carryingPortalLines",
   "lockedPortalLines",
+  "tokenPortalLines",
   "repairClues",
   "repairSolvedClues",
   "clues",
@@ -83,9 +87,36 @@ function parseFloorOk(raw: unknown) {
 }
 
 type TiledObject = {
+  id?: number;
+  name?: string;
   type: string;
+  x?: number;
+  y?: number;
   properties?: { name: string; value: unknown }[];
 };
+
+function mapObjects(levelId: string): TiledObject[] {
+  const path = LEVEL_REGISTRY[levelId]?.map.json ?? "";
+  const map = JSON.parse(
+    readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+  ) as { layers: { objects?: TiledObject[] }[] };
+  return map.layers.flatMap((layer) => layer.objects ?? []);
+}
+
+/**
+ * Each floor's line in map px, as the game finds it: the first tile edge at
+ * or below a portal of that floor.
+ */
+function mapFloorLines(levelId: string, tileSize = 16) {
+  const lines = new Map<number, number>();
+  for (const obj of mapObjects(levelId)) {
+    const floor = obj.properties?.find((p) => p.name === "floor")?.value;
+    if (obj.type !== "Portal" || typeof floor !== "number") continue;
+    const floorY = Math.ceil((obj.y ?? 0) / tileSize) * tileSize;
+    if (!lines.has(floor)) lines.set(floor, floorY);
+  }
+  return [...lines].map(([floor, floorY]) => ({ floor, floorY }));
+}
 
 /** The mark of a charger or battery. A charger with none holds the fixed terminal. */
 function optionalMark(obj: TiledObject): string | undefined {
@@ -229,6 +260,7 @@ describe("floor content", () => {
     "repairClues",
     "repairSolvedClues",
     "carryingPortalLines",
+    "tokenPortalLines",
   ])("rejects a line in %s longer than the dialogue shows", (field) => {
     const result = parseFloorContent({
       ...floor01(),
@@ -268,6 +300,56 @@ describe("floor content", () => {
     expect(hasChallenge(result.content)).toBe(false);
     expect(hasChallenge(parseFloorOk(floor01()))).toBe(true);
     expect(answersOnMap("level_01").get(floor04().terminal)).toBeUndefined();
+  });
+
+  it("floor 4 costs 3 AI tokens, and Sof-IA says so before she spends them", () => {
+    const four = floor04();
+    expect(parseFloorOk(four).tokenCost).toBe(3);
+    expect(four.clues.at(-1)).toMatch(/^Sof-IA: .*\b3\b.*tokens/);
+  });
+
+  it("floor 3 says why its portal up asks for the tokens of floor 4", () => {
+    const lines = floor03().tokenPortalLines ?? [];
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
+    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+  });
+
+  it("rejects a token cost that is not a positive whole number", () => {
+    for (const tokenCost of [0, -1, 1.5]) {
+      expect(parseFloorContent({ ...floor04(), tokenCost }).ok).toBe(false);
+    }
+  });
+
+  it("level_02 floors cost no AI tokens", () => {
+    for (const raw of loadLevelFloors("level_02")) {
+      expect(raw).not.toHaveProperty("tokenCost");
+      expect(raw).not.toHaveProperty("tokenPortalLines");
+    }
+  });
+
+  it("level_01's map has 2 AI tokens on each of floors 1 to 3", () => {
+    const lines = mapFloorLines("level_01");
+    const spots = parseTokenSpots([{ objects: mapObjects("level_01") }], 1);
+    const perFloor = new Map<number | undefined, number>();
+    for (const spot of spots) {
+      const floor = floorOf(spot.y, lines);
+      perFloor.set(floor, (perFloor.get(floor) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(perFloor)).toEqual({ 1: 2, 2: 2, 3: 2 });
+    expect(new Set(spots.map((spot) => spot.name)).size).toBe(spots.length);
+  });
+
+  it("puts enough AI tokens below each floor to pay its terminal", () => {
+    const lines = mapFloorLines("level_01");
+    const spots = parseTokenSpots([{ objects: mapObjects("level_01") }], 1);
+    for (const raw of loadLevelFloors("level_01")) {
+      const content = parseFloorOk(raw);
+      if (content.tokenCost === undefined) continue;
+      expect(
+        tokensUpTo(spots, lines, content.floor - 1),
+      ).toBeGreaterThanOrEqual(content.tokenCost);
+    }
   });
 
   it("weighs level_01 as the rubric, 20 quarters over the 4 floors", () => {

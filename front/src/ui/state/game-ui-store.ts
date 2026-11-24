@@ -24,6 +24,7 @@ export interface ToastEntry {
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import type {
+  AiTokensData,
   BackpackState,
   LevelResult,
   MissionClockData,
@@ -102,6 +103,8 @@ export interface GameUIState {
   /** What Marli carries, or null in a level without context blocks. */
   backpack: BackpackState | null;
   backpackOpen: boolean;
+  /** Marli's AI tokens, or null in a level without them. */
+  aiTokens: AiTokensData | null;
 
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
@@ -154,6 +157,7 @@ export interface GameUIState {
   setBackpack: (backpack: BackpackState | null) => void;
   openBackpack: () => void;
   closeBackpack: () => void;
+  setAiTokens: (aiTokens: AiTokensData | null) => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -181,6 +185,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     gameOver: false,
     backpack: null,
     backpackOpen: false,
+    aiTokens: null,
 
     setSidebarOpen: (open) => set({ sidebarOpen: open }),
     toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -353,5 +358,6 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       })),
     openBackpack: () => set({ backpackOpen: true }),
     closeBackpack: () => set({ backpackOpen: false }),
+    setAiTokens: (aiTokens) => set({ aiTokens }),
   };
 });

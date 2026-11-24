@@ -30,6 +30,25 @@ const institutionB = {
   isActive: true,
 } as User;
 
+/**
+ * The longest institution slug onboarding can give: a name of 100
+ * characters, the most `InstitutionOnboardingDto` accepts, plus the
+ * suffix `InstitutionSlugService` adds on a collision.
+ */
+const LONG_INSTITUTION_SLUG = `${"a".repeat(100)}-1a2b`;
+
+const institutionLong = {
+  id: randomUUID(),
+  email: "longa@empresa.exemplo",
+  role: Role.Institution,
+  institutionSlug: LONG_INSTITUTION_SLUG,
+  institutionName: "A".repeat(100),
+  isActive: true,
+} as User;
+
+/** The group filter of GET /dashboard/metrics and the ids of POST /events. */
+const DASHBOARD_GROUP = /^[a-z0-9_-]{1,64}$/;
+
 const notOnboarded = {
   id: randomUUID(),
   email: "nova@empresa.exemplo",
@@ -113,7 +132,7 @@ describe("invite links (e2e)", () => {
         EVENTS_RATE_LIMIT_PER_IP: "10000",
         EVENTS_RATE_LIMIT_PER_SESSION: "10000",
       },
-      [institutionA, institutionB, notOnboarded],
+      [institutionA, institutionB, institutionLong, notOnboarded],
     );
   });
 
@@ -197,16 +216,73 @@ describe("invite links (e2e)", () => {
       expect(ctx.inviteLinks.rows).toEqual([]);
     });
 
-    it("answers 400 to a name without a letter or a digit", async () => {
+    it("answers 400, not 500, to a name over 64 characters", async () => {
       const response = await call("POST", "/invite-links", {
         user: institutionA,
-        body: { groupName: "!!!" },
+        body: { groupName: `Equipe ${"x".repeat(58)}` },
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        message: "Invalid invite link",
+        issues: [{ path: "groupName", code: "too_big" }],
+      });
+      expect(ctx.inviteLinks.rows).toEqual([]);
+    });
+
+    it("trims the name before it counts the 64 characters", async () => {
+      const response = await call("POST", "/invite-links", {
+        user: institutionA,
+        body: { groupName: `  ${"a".repeat(64)}  ` },
+      });
+
+      expect(response.status).toBe(201);
+    });
+
+    it.each([
+      ["only symbols", "!!!"],
+      ["only emoji", "🎉🚀✨"],
+      ["only letters outside ASCII", "日本語チーム"],
+    ])("answers 400 to a name with %s", async (_, groupName) => {
+      const response = await call("POST", "/invite-links", {
+        user: institutionA,
+        body: { groupName },
       });
 
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
         code: "invalid_group_name",
       });
+      expect(ctx.inviteLinks.rows).toEqual([]);
+    });
+
+    it.each([
+      [
+        "64 characters with accents",
+        `Equipe de Inovação ${"çãéíóú ".repeat(6)}`.slice(0, 64),
+        /^equipe-de-inovacao(-caeiou)+$/,
+      ],
+      [
+        "64 characters that the cut leaves on a hyphen",
+        `${"a".repeat(63)} b`.slice(0, 64),
+        /^a{63}$/,
+      ],
+      ["emoji among the words", "Time 🚀 Vendas ✨", /^time-vendas$/],
+      ["64 characters of one word", "a".repeat(64), /^a{64}$/],
+    ])("derives a slug of up to 64 characters from %s", async (_, groupName, shape) => {
+      expect(groupName.length).toBeLessThanOrEqual(64);
+
+      const response = await call("POST", "/invite-links", {
+        user: institutionA,
+        body: { groupName },
+      });
+
+      expect(response.status).toBe(201);
+      const { groupSlug } = (await response.json()) as { groupSlug: string };
+      expect(groupSlug).toMatch(shape);
+      expect(groupSlug.length).toBeLessThanOrEqual(64);
+      expect(groupSlug).toMatch(DASHBOARD_GROUP);
+      expect(groupSlug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     });
 
     it("refuses a body that names another institution", async () => {
@@ -328,6 +404,34 @@ describe("invite links (e2e)", () => {
       expect(await response.json()).toEqual({ status: "set" });
     });
 
+    it("accepts the longest institution slug onboarding can give", async () => {
+      ctx.inviteLinks.add(LONG_INSTITUTION_SLUG, "equipe-1");
+
+      const response = await claim(
+        { institution: LONG_INSTITUTION_SLUG, group: "equipe-1" },
+        CONSENT,
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: "set" });
+      expect(
+        verifyInviteCookie(inviteCookieOf(response) ?? undefined, SECRET),
+      ).toEqual({
+        institutionSlug: LONG_INSTITUTION_SLUG,
+        groupSlug: "equipe-1",
+      });
+    });
+
+    it.each([
+      ["a group over 64 characters", "empresa-a", "a".repeat(65)],
+      ["an institution over 128 characters", "a".repeat(129), "equipe-1"],
+    ])("answers 400 to %s", async (_, institution, group) => {
+      const response = await claim({ institution, group }, CONSENT);
+
+      expect(response.status).toBe(400);
+      expect(inviteCookieOf(response)).toBeNull();
+    });
+
     it("answers 400 to a body that is not a pair of slugs", async () => {
       const response = await claim(
         { institution: "Empresa A", group: "equipe-1" },
@@ -385,6 +489,26 @@ describe("invite links (e2e)", () => {
           (row) => row.institutionSlug === "empresa-a",
         ),
       ).toHaveLength(1);
+    });
+
+    it("attributes a long institution slug and a 64-character group slug", async () => {
+      const created = await call("POST", "/invite-links", {
+        user: institutionLong,
+        body: { groupName: `Equipe ${"z".repeat(57)}` },
+      });
+      const { groupSlug } = (await created.json()) as { groupSlug: string };
+      expect(groupSlug).toHaveLength(64);
+
+      const response = await claim(
+        { institution: LONG_INSTITUTION_SLUG, group: groupSlug },
+        CONSENT,
+      );
+      const cookie = `gp_invite=${inviteCookieOf(response)}`;
+
+      expect(await sendEvent(cookie)).toMatchObject({
+        institutionSlug: LONG_INSTITUTION_SLUG,
+        groupSlug,
+      });
     });
 
     it("leaves a player without a link out of every institution", async () => {

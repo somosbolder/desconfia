@@ -14,8 +14,12 @@ export const INVITE_COOKIE = "gp_invite";
 export type InvitePair = { institutionSlug: string; groupSlug: string };
 
 const VERSION = "v1";
-/** Longer than any real slug. A longer value is not looked up. */
-const MAX_SLUG_LENGTH = 128;
+/**
+ * Longer than any real slug. A longer value is not looked up. The longest
+ * institution slug is 105 characters: a name of 100, the most onboarding
+ * accepts, plus the 5-character suffix of a collision.
+ */
+export const MAX_SLUG_LENGTH = 128;
 
 function mac(data: string, secret: string): Buffer {
   return createHmac("sha256", secret).update(data).digest();

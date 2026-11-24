@@ -295,4 +295,20 @@ describe("analytics", () => {
       expect(send).toHaveBeenCalledTimes(2);
     });
   });
+
+  it("sends an AI token pickup with the balance after it", () => {
+    analytics.tokenCollect({
+      level_id: "level_01",
+      floor: 2,
+      token_id: "T_3",
+      balance: 3,
+    });
+
+    expect(capture.mock.calls).toEqual([
+      [
+        "token_collect",
+        { level_id: "level_01", floor: 2, token_id: "T_3", balance: 3 },
+      ],
+    ]);
+  });
 });

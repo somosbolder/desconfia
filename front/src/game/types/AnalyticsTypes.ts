@@ -11,6 +11,7 @@ export enum GameEventType {
   PROGRESSION_COMPLETE = "progression_complete",
   CLUE_OPEN = "clue_open",
   SUPERVISION_SUBMIT = "supervision_submit",
+  TOKEN_COLLECT = "token_collect",
 }
 
 /** The part of the game a progression event is about. */
@@ -61,4 +62,14 @@ export interface SupervisionSubmit {
   decision: string;
   is_correct: boolean;
   error_count: number;
+}
+
+export interface TokenCollect {
+  level_id: string;
+  /** Missing only for a token below every floor line, a map error. */
+  floor?: number;
+  /** The token's Tiled name, or its Tiled id when it has none. */
+  token_id: string;
+  /** AI tokens Marli has, this one included. */
+  balance: number;
 }

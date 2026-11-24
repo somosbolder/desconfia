@@ -207,6 +207,35 @@ export async function pressE(page: Page) {
   await page.keyboard.up("e");
 }
 
+/** Presses W, which takes the elevator Marli stands at, held like `pressE`. */
+export async function pressUp(page: Page) {
+  await page.keyboard.down("w");
+  await page.waitForTimeout(500);
+  await page.keyboard.up("w");
+}
+
+/**
+ * Collects up to `count` AI tokens still on the map, in Tiled order, as if
+ * Marli touched them. Resolves with how many.
+ */
+export async function collectAiTokens(
+  page: Page,
+  count: number,
+): Promise<number> {
+  await waitForTestApi(page);
+  return page.evaluate(
+    (n) => window.__desconfiaTest?.collectAiTokens(n) ?? 0,
+    count,
+  );
+}
+
+/** The HUD counter of AI tokens. Its text reads `x N`. */
+export function aiTokenCounter(page: Page) {
+  return page
+    .locator("#game-overlay")
+    .getByRole("status", { name: /^Tokens de IA: \d+$/ });
+}
+
 /** Presses SPACE through a dialogue until `until` shows. */
 export async function advanceDialogue(page: Page, until: Locator) {
   await expect(async () => {

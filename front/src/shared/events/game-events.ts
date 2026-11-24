@@ -141,6 +141,11 @@ export interface BackpackState {
   capacity: number;
 }
 
+/** The AI tokens Marli has: those she collected, less those Sof-IA spent. */
+export interface AiTokensData {
+  balance: number;
+}
+
 /** One rubric dimension of the result panel, in points out of its weight. */
 export interface RubricResult {
   name: string;
@@ -229,4 +234,6 @@ export interface GameEventMap {
   "backpack:close": undefined;
   /** The player dropped this block from the open backpack. */
   "backpack:drop": { blockId: string };
+  /** Null on a level without AI tokens. */
+  "ai-tokens:changed": AiTokensData | null;
 }

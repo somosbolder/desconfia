@@ -5,6 +5,7 @@
 
 import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
+import { AI_TOKEN_SHEET } from "../constants/AiTokenConfig";
 import type { MissionClockConfig } from "../systems/missionClock";
 
 /**
@@ -123,7 +124,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
   // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
   // behind the battery puzzle. Floor 4 has no challenge: its supervision
-  // terminal turns on when Sof-IA hands the mission out. No collectibles yet.
+  // terminal turns on when Sof-IA hands the mission out, and spends AI
+  // tokens. The map's `Token` points are those tokens.
   level_01: {
     id: "level_01",
     levelNumber: 1,
@@ -191,7 +193,10 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   },
 };
 
-/** Switches, chargers, batteries and terminals of the archive floors. */
+/**
+ * Switches, chargers, batteries, terminals and AI tokens of the archive
+ * floors.
+ */
 const ARCHIVE_ASSETS: LevelAsset[] = [
   ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
     (["green", "red"] as const).map((result) => ({
@@ -233,6 +238,12 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
     path: "misc/arrow_indicator.png",
     frameWidth: 14,
     frameHeight: 20,
+  },
+  {
+    key: AI_TOKEN_SHEET.key,
+    path: AI_TOKEN_SHEET.path,
+    frameWidth: AI_TOKEN_SHEET.frameWidth,
+    frameHeight: AI_TOKEN_SHEET.frameHeight,
   },
 ];
 

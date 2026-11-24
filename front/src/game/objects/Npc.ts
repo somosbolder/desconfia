@@ -170,14 +170,15 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
    * the NPC stands, then the appear animation plays at the new spot. Both
    * play even off screen, so every move takes the same time. The NPC only
    * answers after both end. The player may walk past the spot while it
-   * appears, so an auto talk then fires anywhere on screen.
+   * appears, so an auto talk then fires anywhere on screen. `onArrive`
+   * runs once the NPC stands there and answers again. A newer move drops it.
    */
-  public moveTo(x: number, y: number) {
+  public moveTo(x: number, y: number, onArrive?: () => void) {
     const move = ++this.moveId;
     this.moving = true;
     this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
       this.teleportTo(x, y);
-      this.playAppear(move);
+      this.playAppear(move, onArrive);
     });
   }
 
@@ -193,13 +194,14 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Plays the appear animation. The NPC answers again once it ends. */
-  private playAppear(move: number) {
+  private playAppear(move: number, onArrive?: () => void) {
     this.moving = true;
     this.faceThePlayer();
     this.playOnce(NPC_ANIMS.APPEAR.key, move, () => {
       this.moving = false;
       this.appeared = true;
       this.play(NPC_ANIMS.IDLE.key);
+      onArrive?.();
     });
   }
 

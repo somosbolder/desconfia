@@ -5,11 +5,14 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { EmailModule } from "../../core/email/email.module";
 import { ConsentModule } from "../consent/consent.module";
 import { UsersModule } from "../users/users.module";
+import { GoogleAuthController } from "./controllers/google-auth.controller";
 import { InstitutionAccountController } from "./controllers/institution-account.controller";
 import { PasswordAuthController } from "./controllers/password-auth.controller";
 import { MagicLinkToken } from "./entities/magic-link-token.entity";
 import { RefreshToken } from "./entities/refresh-token.entity";
 import { EmailVerificationService } from "./services/email-verification.service";
+import { GoogleAuthService } from "./services/google-auth.service";
+import { GoogleIdTokenVerifier } from "./services/google-id-token.verifier";
 import { InstitutionAccountService } from "./services/institution-account.service";
 import { InstitutionSlugService } from "./services/institution-slug.service";
 import { MagicLinkService } from "./services/magic-link.service";
@@ -29,7 +32,11 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     UsersModule,
     ConsentModule,
   ],
-  controllers: [PasswordAuthController, InstitutionAccountController],
+  controllers: [
+    PasswordAuthController,
+    GoogleAuthController,
+    InstitutionAccountController,
+  ],
   providers: [
     TokenService,
     JwtAccessStrategy,
@@ -37,6 +44,8 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     PasswordAuthService,
     PasswordResetService,
     EmailVerificationService,
+    GoogleAuthService,
+    GoogleIdTokenVerifier,
     MagicLinkService,
     InstitutionSlugService,
     InstitutionAccountService,

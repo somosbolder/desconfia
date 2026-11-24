@@ -54,7 +54,7 @@ async function applyBackendProfile(token: JWT): Promise<void> {
 /**
  * Edge-safe half of the NextAuth v5 split, ported from the gameplate. The
  * middleware imports only this file, so it never loads a provider. auth.ts
- * spreads this config and adds the Credentials provider.
+ * spreads this config and adds the Credentials and Google providers.
  *
  * Both halves share these callbacks. Every field the middleware gates on
  * must be set here, or it reads as undefined on every request and the gate
@@ -64,6 +64,9 @@ export const authConfig = {
   providers: [],
   pages: {
     signIn: "/login",
+    // A refused Google login comes back to the login page with ?error=,
+    // instead of NextAuth's own error page.
+    error: "/login",
   },
   session: {
     // JWT strategy, no database adapter. The User table belongs to the back.

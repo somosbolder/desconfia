@@ -22,6 +22,12 @@
 #   BACKEND_INTERNAL_URL      - Where the front's server code reaches the back (default: http://back:${BACKEND_PORT})
 #   AUTH_TRUST_HOST           - Lets NextAuth trust the Host header set by nginx (default: true)
 #   NGINX_PORT                - Host port for nginx, on 127.0.0.1 only (default: 83)
+#   AUTH_GOOGLE_ID            - OAuth client id of the Google login, for the front.
+#                               Without it and AUTH_GOOGLE_SECRET, the Google buttons
+#                               do not appear
+#   AUTH_GOOGLE_SECRET        - OAuth client secret of the Google login, for the front
+#   GOOGLE_CLIENT_ID          - Same value as AUTH_GOOGLE_ID, for the back. Without it,
+#                               POST /api/v1/auth/google/login answers 503
 #
 # You can set them in a .env file in the project root.
 
@@ -105,6 +111,9 @@ services:
       # it. nginx sets Host, and the public hostnames come from the tunnel.
       - AUTH_TRUST_HOST=${AUTH_TRUST_HOST:-true}
       - BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL:-http://back:${BACKEND_PORT:-3001}}
+      # Google login. Empty hides the Google buttons.
+      - AUTH_GOOGLE_ID=${AUTH_GOOGLE_ID:-}
+      - AUTH_GOOGLE_SECRET=${AUTH_GOOGLE_SECRET:-}
     healthcheck:
       test:
         [
@@ -152,6 +161,8 @@ services:
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASSWORD=${SMTP_PASSWORD:-}
       - "EMAIL_FROM=${EMAIL_FROM:-DesconfIA <nao-responda@desconfia.exemplo>}"
+      # Google login. Empty turns POST /auth/google/login into a 503.
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
     healthcheck:
       test:
         [

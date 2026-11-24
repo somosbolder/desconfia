@@ -2,9 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { signIn } from "next-auth/react";
 import LoginPage from "./page";
 
-jest.mock("next-auth/react", () => ({ signIn: jest.fn() }));
+jest.mock("next-auth/react", () => ({
+  signIn: jest.fn(),
+  getProviders: jest.fn().mockResolvedValue(null),
+}));
 jest.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 jest.mock("@/lib/hardNavigate", () => ({ hardNavigate: jest.fn() }));
 
@@ -12,6 +15,7 @@ const signInMock = signIn as jest.Mock;
 const fetchMock = jest.fn();
 
 beforeEach(() => {
+  window.history.replaceState({}, "", "/login");
   signInMock.mockReset();
   fetchMock.mockReset();
   global.fetch = fetchMock as unknown as typeof fetch;
@@ -94,5 +98,25 @@ describe("LoginPage", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText("E-mail ou senha inválidos.")).toBeNull();
+  });
+
+  it("explains a Google login refused because the e-mail belongs to a player", () => {
+    window.history.replaceState({}, "", "/login?error=email_in_use");
+    render(<LoginPage />);
+
+    expect(
+      screen.getByText(/já é usado por outro tipo de conta/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a generic message for any other refused Google login", () => {
+    window.history.replaceState({}, "", "/login?error=AccessDenied");
+    render(<LoginPage />);
+
+    expect(
+      screen.getByText(
+        "Não foi possível entrar com o Google. Tente novamente.",
+      ),
+    ).toBeInTheDocument();
   });
 });

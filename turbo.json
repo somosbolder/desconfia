@@ -26,7 +26,9 @@
         "RESPONSIVEVOICE_API_KEY",
         "RESPONSIVEVOICE_API_URL",
         "BACKEND_INTERNAL_URL",
-        "AUTH_SECRET"
+        "AUTH_SECRET",
+        "AUTH_GOOGLE_ID",
+        "AUTH_GOOGLE_SECRET"
       ]
     }
   }

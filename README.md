@@ -141,7 +141,7 @@ Para chegar a cada ponto sem andar com a Marli pelo mapa, os testes usam o ganch
 
 Um erro sem tratamento, um erro no console ou uma resposta 4xx ou 5xx do próprio jogo reprova o teste. A exceção é o 404 do `intro_config.json`, um arquivo opcional que o jogo procura. As chamadas ao PostHog recebem uma resposta falsa, então os testes não geram eventos.
 
-Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo, e a suíte leva uns 3 minutos. Sem WebGL, os testes reprovam, porque o jogo cai para o Canvas e perde as luzes. Numa máquina sem placa de vídeo, rode `E2E_SOFTWARE_GL=1 make test-e2e`. Assim o Chromium desenha o jogo em software, a uns 3 quadros por segundo, e a suíte leva bem mais. Não rode duas suítes ao mesmo tempo, porque elas dividem a pasta `front/test-results` e uma apaga os arquivos da outra. Quando um teste falha, o trace fica em `front/test-results`. Para abrir, rode `npx playwright show-trace` com o caminho do `trace.zip`.
+Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo, e a suíte leva uns 3 minutos. Sem WebGL, os testes reprovam, porque o jogo cai para o Canvas e perde as luzes. Nos testes, o Chromium decodifica vídeo na CPU, porque decodificar o vídeo de abertura na placa derruba o processo da placa e o WebGL junto. Numa máquina sem placa de vídeo, rode `E2E_SOFTWARE_GL=1 make test-e2e`. Assim o Chromium desenha o jogo em software, a uns 3 quadros por segundo, e a suíte leva bem mais. Não rode duas suítes ao mesmo tempo, porque elas dividem a pasta `front/test-results` e uma apaga os arquivos da outra. Quando um teste falha, o trace fica em `front/test-results`. Para abrir, rode `npx playwright show-trace` com o caminho do `trace.zip`.
 
 ## Verificações do CI
 

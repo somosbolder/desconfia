@@ -13,9 +13,13 @@ const baseURL = `http://localhost:${process.env.FRONTEND_PORT || "3000"}`;
 // second, and every input waits for a frame. These flags draw with the host
 // GPU instead. Without a usable GPU driver they leave Chromium with no WebGL
 // at all, and `waitForGameReady` fails the test. `E2E_SOFTWARE_GL=1` drops
-// them, for a machine without a GPU.
+// them, for a machine without a GPU. With them, decoding the intro video on
+// the GPU crashes its process, and Chromium then has no WebGL for the rest
+// of the run, so video decodes on the CPU.
 const gpuArgs =
-  process.env.E2E_SOFTWARE_GL === "1" ? [] : ["--enable-gpu", "--use-angle=gl"];
+  process.env.E2E_SOFTWARE_GL === "1"
+    ? []
+    : ["--enable-gpu", "--use-angle=gl", "--disable-accelerated-video-decode"];
 
 export default defineConfig({
   testDir: "./e2e",

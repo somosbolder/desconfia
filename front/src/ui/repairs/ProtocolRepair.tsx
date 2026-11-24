@@ -15,6 +15,7 @@ import type { BoardPiece } from "./blocks/useBlockBoard";
 import { useBlockBoard } from "./blocks/useBlockBoard";
 import {
   ConnectorGlyph,
+  colorOf,
   FLOW_SETTLE_MS,
   FLOW_STEP_MS,
   ProtocolCircuit,
@@ -151,7 +152,11 @@ export function ProtocolRepair({
   const renderAid = (piece: BoardPiece) => {
     const link = puzzle.pieces[piece.id];
     return link ? (
-      <ConnectorGlyph piece={link} unit={puzzle.tokenUnit} />
+      <ConnectorGlyph
+        piece={link}
+        unit={puzzle.tokenUnit}
+        color={colorOf(puzzle, piece.id)}
+      />
     ) : null;
   };
 

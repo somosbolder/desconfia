@@ -16,6 +16,7 @@ import type { Board, BoardPiece } from "./blocks/useBlockBoard";
 import {
   cursorOutline,
   labelXs,
+  pieceColor,
   REPAIR_ANIMATIONS,
   REPAIR_FONTS,
   REPAIR_RADIUS,
@@ -40,6 +41,14 @@ const flow = keyframes`
 
 const laneY = (lane: number) => LANE_Y[lane] ?? LANE_Y[0];
 
+/**
+ * The color of a piece. Its place among the puzzle's pieces picks it, so
+ * each piece keeps one color, from its link to its share of the budget.
+ */
+export function colorOf(puzzle: ProtocolPuzzleContent, id: string): string {
+  return pieceColor(Object.keys(puzzle.pieces).indexOf(id));
+}
+
 /** A curve from a lane on the left edge to a lane on the right edge. */
 function linkPath(from: number, to: number): string {
   const y1 = laneY(from);
@@ -51,14 +60,17 @@ function linkPath(from: number, to: number): string {
 export function ConnectorGlyph({
   piece,
   unit,
+  color,
 }: {
   piece: ProtocolPiece;
   unit: string;
+  color: string;
 }) {
   return (
     <Box
       data-link={`${piece.from}-${piece.to}`}
       data-tokens={piece.tokens}
+      data-color={color}
       sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
     >
       <Box
@@ -77,25 +89,33 @@ export function ConnectorGlyph({
         <path
           d={linkPath(piece.from, piece.to)}
           fill="none"
-          stroke={rc("accent")}
+          stroke={color}
           strokeWidth={2.5}
           vectorEffect="non-scaling-stroke"
         />
       </Box>
-      <TokenChip tokens={piece.tokens} unit={unit} />
+      <TokenChip tokens={piece.tokens} unit={unit} color={color} />
     </Box>
   );
 }
 
-/** What a piece costs, as in "3 tk". */
-function TokenChip({ tokens, unit }: { tokens: number; unit: string }) {
+/** What a piece costs, as in "3 tk", framed in the piece's color. */
+function TokenChip({
+  tokens,
+  unit,
+  color,
+}: {
+  tokens: number;
+  unit: string;
+  color: string;
+}) {
   return (
     <Box
       component="span"
       sx={{
         px: 0.5,
         borderRadius: REPAIR_RADIUS.sm,
-        border: `1px solid ${rc("border")}`,
+        border: `1px solid ${color}`,
         fontFamily: REPAIR_FONTS.mono,
         fontSize: "0.625rem",
         whiteSpace: "nowrap",
@@ -108,6 +128,17 @@ function TokenChip({ tokens, unit }: { tokens: number; unit: string }) {
 }
 
 type SocketState = "idle" | "powered" | "failed" | "unreached";
+
+/**
+ * How bright a link shows. A placed link waits half lit, the power lights
+ * it fully, and a link the power never reached fades.
+ */
+const LINK_OPACITY: Record<SocketState, number> = {
+  idle: 0.6,
+  powered: 1,
+  failed: 1,
+  unreached: 0.3,
+};
 
 /**
  * The puzzle area of floor 3: the token budget, Sof-IA on her lane, the
@@ -133,10 +164,12 @@ export function ProtocolCircuit({
   const animated = board.phase === "running";
   const locked = board.phase === "running" || board.phase === "solved";
   const pieceAt = (step: string) => piecesIn(board.placement, step)[0];
-  const cost = steps.reduce((sum, step) => {
+  // Each step's share of the budget, in the order the power spends it.
+  const shares = steps.flatMap((step) => {
     const id = pieceAt(step);
-    return sum + (id ? (puzzle.pieces[id]?.tokens ?? 0) : 0);
-  }, 0);
+    const tokens = id ? (puzzle.pieces[id]?.tokens ?? 0) : 0;
+    return id ? [{ tokens, color: colorOf(puzzle, id) }] : [];
+  });
   const diverted = checked && run.outcome === "diverted";
   const reachedEnd = checked && run.crossed === steps.length;
   const delay = (column: number) => `${column * FLOW_STEP_MS}ms`;
@@ -147,12 +180,9 @@ export function ProtocolCircuit({
     if (i === run.crossed && run.outcome !== "wrongTarget") return "failed";
     return "unreached";
   };
-  const wire = (state: SocketState) =>
-    state === "powered"
-      ? rc("primary")
-      : state === "failed"
-        ? rc("destructive")
-        : rc("primary", 0.3);
+  // A link keeps its piece's color, unless the power breaks there.
+  const wire = (state: SocketState, color: string) =>
+    state === "failed" && !animated ? rc("destructive") : color;
 
   return (
     <Box
@@ -164,7 +194,7 @@ export function ProtocolCircuit({
         label={puzzle.budgetLabel}
         unit={puzzle.tokenUnit}
         budget={puzzle.budget}
-        cost={cost}
+        shares={shares}
       />
 
       <Box
@@ -190,6 +220,7 @@ export function ProtocolCircuit({
           const id = pieceAt(step);
           const piece = id ? board.pieces.get(id) : undefined;
           const link = id ? puzzle.pieces[id] : undefined;
+          const color = id ? colorOf(puzzle, id) : rc("primary");
           const state = socketState(i);
           const isCursor = board.cursor === `target:${step}`;
           return (
@@ -256,19 +287,21 @@ export function ProtocolCircuit({
                   {link && (
                     <Box
                       component="path"
+                      data-color={color}
                       d={linkPath(link.from, link.to)}
                       fill="none"
                       vectorEffect="non-scaling-stroke"
-                      stroke={animated ? rc("primary") : wire(state)}
+                      stroke={wire(state, color)}
                       strokeWidth={3}
                       sx={{
+                        opacity: LINK_OPACITY[state],
                         ...(animated &&
                           state !== "unreached" && {
                             animation: `${flow} ${FLOW_STEP_MS}ms linear ${delay(i + 1)} both`,
                           }),
                         ...(state === "powered" &&
                           !animated && {
-                            filter: `drop-shadow(0 0 3px ${rc("primary")})`,
+                            filter: `drop-shadow(0 0 3px ${color})`,
                           }),
                         "@media (prefers-reduced-motion: reduce)": {
                           animation: "none",
@@ -294,6 +327,7 @@ export function ProtocolCircuit({
                     piece={piece}
                     tokens={link.tokens}
                     unit={puzzle.tokenUnit}
+                    color={color}
                     draggable={!locked}
                     wrong={
                       board.phase === "failed" &&
@@ -457,18 +491,26 @@ function LaneLabel({
   );
 }
 
-/** The token budget, filled by what the steps in place would cost. */
+/**
+ * The token budget, filled by what the steps in place would cost. Each
+ * step's share takes its piece's color, and what passes the budget shows
+ * red.
+ */
 function TokenMeter({
   label,
   unit,
   budget,
-  cost,
+  shares,
 }: {
   label: string;
   unit: string;
   budget: number;
-  cost: number;
+  shares: readonly { tokens: number; color: string }[];
 }) {
+  const cells = shares.flatMap((share) =>
+    Array.from({ length: share.tokens }, () => share.color),
+  );
+  const cost = cells.length;
   const over = Math.max(cost - budget, 0);
   return (
     <Box
@@ -486,6 +528,7 @@ function TokenMeter({
             // biome-ignore lint/suspicious/noArrayIndexKey: a cell is its position
             key={i}
             aria-hidden
+            data-color={i < budget ? (cells[i] ?? "") : rc("destructive")}
             sx={{
               width: TOKEN_PX,
               height: 10,
@@ -493,7 +536,7 @@ function TokenMeter({
               ...(i >= budget
                 ? { bgcolor: rc("destructive"), ml: i === budget ? "6px" : 0 }
                 : i < cost
-                  ? { bgcolor: rc("primary", 0.85) }
+                  ? { bgcolor: cells[i] }
                   : { border: `1px solid ${rc("primary", 0.4)}` }),
             }}
           />
@@ -521,6 +564,7 @@ function SocketChip({
   piece,
   tokens,
   unit,
+  color,
   draggable,
   wrong,
   onClick,
@@ -528,6 +572,7 @@ function SocketChip({
   piece: BoardPiece;
   tokens: number;
   unit: string;
+  color: string;
   draggable: boolean;
   wrong: boolean;
   onClick: () => void;
@@ -553,7 +598,7 @@ function SocketChip({
         bgcolor: wrong ? rc("destructive", 0.12) : rc("card"),
       }}
     >
-      <TokenChip tokens={tokens} unit={unit} />
+      <TokenChip tokens={tokens} unit={unit} color={color} />
       <Box
         component="span"
         title={piece.text}

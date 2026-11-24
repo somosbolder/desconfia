@@ -72,6 +72,10 @@ export const configSchema = z
       .int()
       .positive()
       .default(60000),
+    // OAuth client id of the Google login, the same value as the front's
+    // AUTH_GOOGLE_ID. The back checks that Google issued the ID token for
+    // this client. Empty turns the Google login off.
+    GOOGLE_CLIENT_ID: optionalString,
   })
   // A user without a password (or the reverse) is a half-done setup that
   // would only fail at the first e-mail. Refuse it at boot instead.
@@ -115,6 +119,7 @@ export class ConfigService {
       EVENTS_RATE_LIMIT_PER_IP: process.env.EVENTS_RATE_LIMIT_PER_IP,
       EVENTS_RATE_LIMIT_PER_SESSION: process.env.EVENTS_RATE_LIMIT_PER_SESSION,
       EVENTS_RATE_LIMIT_WINDOW_MS: process.env.EVENTS_RATE_LIMIT_WINDOW_MS,
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     });
   }
 
@@ -180,5 +185,8 @@ export class ConfigService {
       perSession: this.config.EVENTS_RATE_LIMIT_PER_SESSION,
       windowMs: this.config.EVENTS_RATE_LIMIT_WINDOW_MS,
     };
+  }
+  get googleClientId() {
+    return this.config.GOOGLE_CLIENT_ID;
   }
 }

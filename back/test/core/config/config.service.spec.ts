@@ -66,6 +66,7 @@ describe("configSchema", () => {
     expect(config.SMTP_PORT).toBe(587);
     expect(config.PASSWORD_RESET_EXPIRATION_MINUTES).toBe(30);
     expect(config.EMAIL_VERIFICATION_EXPIRATION_MINUTES).toBe(1440);
+    expect(config.GOOGLE_CLIENT_ID).toBeUndefined();
   });
 
   it("rejects an SMTP user without a password", () => {

@@ -106,7 +106,7 @@ front/src/
 
 - React state: `useState`, `useReducer`, `useContext` for UI state.
 - Player identity: the game has guest play only. The guest id comes from `getOrCreateGuestSessionId()` in `lib/guestSession.ts`.
-- Institution identity: NextAuth v5 with the Credentials provider, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
+- Institution identity: NextAuth v5 with the Credentials and Google providers, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
 - After a page changes the institution on the back, it calls `update({})` from `useSession`. The jwt callback ignores the payload and reads the slug, the name and the terms acceptance from the back's `GET /auth/institution/me`. Never copy those fields from the browser into the session.
 - `src/institutionGate.ts` gates only `/institution`. `src/proxy.ts` calls it for those routes, so the game routes never need a session. Next 16 builds with only one `proxy.ts`, so do not add a `middleware.ts`.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.

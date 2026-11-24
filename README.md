@@ -56,7 +56,7 @@ O back NestJS fica em `back/` e responde em http://localhost/api/v1. O nginx man
 
 ### Painel da instituição
 
-A instituição se cadastra em http://localhost/register e entra em http://localhost/login. O login abre `/institution`. O jogo continua sem login.
+A instituição se cadastra em http://localhost/register e entra em http://localhost/login, com e-mail e senha ou com a conta Google. O login abre `/institution`. O jogo continua sem login.
 
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
 - Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. Uma conta que não confirma o e-mail em 24 horas é apagada. O back roda essa limpeza a cada hora, e um cadastro novo com o mesmo e-mail também apaga a conta vencida na hora
@@ -64,6 +64,8 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
 - O resumo em `/institution` mostra jogadores, sessões, conclusão da fase, retry por desafio e o funil, com filtros de período e grupo. Ele lê `GET /api/v1/dashboard/metrics` pelo BFF `/api/institution/dashboard/metrics`, nunca o PostHog. Um recorte com menos de 10 jogadores aparece como "amostra insuficiente"
+- "Entrar com Google" só aparece com `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` definidos. O back confere o ID token do Google com `GOOGLE_CLIENT_ID`, que o Compose de desenvolvimento preenche com `AUTH_GOOGLE_ID`. Uma conta nova pelo Google já tem o e-mail confirmado e passa pelo onboarding de nome e termos. Um e-mail que já tem conta confirmada entra na mesma conta. Uma conta com o e-mail ainda sem confirmar é apagada, e o Google abre uma conta nova sem senha, que passa pelo onboarding. Assim, quem cadastrou o e-mail de outra pessoa não fica com a senha da conta. Um e-mail de jogador é recusado
+- Para testar o Google, crie um cliente OAuth do tipo "Aplicativo da Web" no Google Cloud, com `http://localhost/api/auth/callback/google` como URI de redirecionamento autorizado
 - O texto de `/termos` é provisório. Ele só tem placeholders até a definição do conteúdo
 - O back cria a conta e deriva o slug do nome. O slug nunca vem do cliente. Um nome repetido ganha um sufixo no slug
 - Em `/institution/conta`, a instituição exclui a própria conta. O back pede a senha de novo e apaga a conta, os links de convite e todos os eventos da instituição numa transação só
@@ -83,10 +85,12 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 | `EMAIL_FROM` | back | Remetente dos e-mails |
 | `PASSWORD_RESET_EXPIRATION_MINUTES` | back | Validade do link de reset, 30 minutos por padrão |
 | `EMAIL_VERIFICATION_EXPIRATION_MINUTES` | back | Validade do link de confirmação de e-mail, 24 horas por padrão |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | front | Cliente OAuth do login com Google. Vazio desliga o botão |
+| `GOOGLE_CLIENT_ID` | back | O mesmo `AUTH_GOOGLE_ID`. O back só aceita ID token emitido para esse cliente |
 
 As rotas do back ficam em http://localhost/api/v1/docs:
 
-- `POST /api/v1/auth/password/register`, `login`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas
+- `POST /api/v1/auth/password/register`, `login`, `logout`, `verify-email/request`, `verify-email/confirm`, `reset/request` e `reset/confirm` são públicas, assim como `POST /api/v1/auth/google/login`
 - `GET /api/v1/auth/institution/me`, `POST /api/v1/auth/institution/onboarding` e `POST /api/v1/auth/institution/terms` pedem o token da instituição
 
 O Postgres de desenvolvimento usa o banco `desconfia`, na porta 5432 do host. As credenciais padrão estão no `.env.example` e valem só para desenvolvimento.
@@ -176,6 +180,8 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 | `EMAIL_FROM` | Não | `DesconfIA <nao-responda@desconfia.exemplo>` | Remetente dos e-mails do back |
 | `BACKEND_INTERNAL_URL` | Não | `http://back:3001` | Endereço do back para o código de servidor do front |
 | `AUTH_TRUST_HOST` | Não | `true` | Faz o NextAuth aceitar o host que o nginx repassa. Sem ele, o login falha em produção |
+| `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` | Não | Vazio | Cliente OAuth do login com Google, no front. Vazio, os botões do Google não aparecem |
+| `GOOGLE_CLIENT_ID` | Não | Vazio | O mesmo valor de `AUTH_GOOGLE_ID`, no back. Vazio, `POST /api/v1/auth/google/login` responde 503 |
 
 O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INTERNAL_URL`. O front não alcança o Postgres.
 
@@ -194,6 +200,17 @@ A homologação roda no recurso `desconfia-staging` do projeto `desconfia` no Co
 Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica as imagens como `desconfia-front:main`, `desconfia-back:main` e as mesmas com o sufixo `-<sha curto>`, e falha se for disparado de outra branch. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
 A produção roda no recurso `desconfia-production` do projeto `desconfia` no Coolify e abre em https://desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-production` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o túnel publica `desconf-ia.com` e `www.desconf-ia.com` em `http://nginx:80`. O CD Production chama o webhook do recurso pelo secret `COOLIFY_WEBHOOK_URL_PRODUCTION`.
+
+### Login com Google
+
+O login com Google fica desligado nos dois ambientes até as três variáveis entrarem no recurso do Coolify. Sem elas, o deploy sobe normalmente e o `/login` e o `/register` mostram só o formulário de e-mail e senha.
+
+Para ligar:
+
+1. No projeto do Google Cloud da Bolder, crie um cliente OAuth do tipo "Aplicativo da Web"
+2. Cadastre como URIs de redirecionamento autorizados `https://staging.desconf-ia.com/api/auth/callback/google` e `https://desconf-ia.com/api/auth/callback/google`
+3. Nos recursos `desconfia-staging` e `desconfia-production` do Coolify, preencha `AUTH_GOOGLE_ID` e `GOOGLE_CLIENT_ID` com o id do cliente e `AUTH_GOOGLE_SECRET` com o segredo
+4. Faça um novo deploy. Os botões "Entrar com Google" e "Cadastrar com Google" aparecem
 
 ### E-mail
 

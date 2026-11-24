@@ -1,7 +1,7 @@
 {
   "terminal": "Terminal de Protocolo",
   "title": "Montar o protocolo de restabelecimento",
-  "instructions": "Monte o protocolo em três etapas, da Sof-IA até os hospitais, dentro do orçamento de *tokens*. *Arraste* um trecho para cada etapa.",
+  "instructions": "Monte o protocolo em três etapas, da Sof-IA até os *hospitais*, dentro do orçamento de *tokens*. *Arraste* um trecho para cada etapa.",
   "hint": "Ligue a Sof-IA aos hospitais em três etapas, sem passar do orçamento de tokens.",
   "help": {
     "description": "O protocolo leva a energia da Sof-IA até os hospitais. Cada etapa é um trecho, e cada trecho custa tokens.",

@@ -115,7 +115,9 @@ export async function waitForGameReady(page: Page) {
   ).toBe(true);
   // The HUD only mounts after the Game scene emits game:started, so the
   // loading screen hidden after this point means the level finished loading.
-  await expect(pauseButton(page)).toBeVisible();
+  // The intro video hides the HUD while it plays, and its skip button only
+  // shows once the loading screen is gone.
+  await expect(pauseButton(page).or(introVideoSkip(page))).toBeVisible();
   await expect(page.getByText(/^Carregando/)).toBeHidden();
 }
 
@@ -265,6 +267,29 @@ export function lineText(line: string): string {
   return line.slice(line.indexOf(": ") + 2);
 }
 
+/** The skip button of the intro video, shown while it plays. */
+export function introVideoSkip(page: Page) {
+  return page.getByTestId("cutscene").getByRole("button", { name: "Pular" });
+}
+
+/**
+ * Gets past the intro video, which opens the office once per run, until
+ * Rodrigo's briefing shows. It skips the video with ESC while it plays. A
+ * browser that cannot play it hands the game back on its own.
+ */
+export async function skipIntroVideo(page: Page) {
+  const { briefing } = await levelContent<{ briefing: string[] }>(
+    page,
+    "chat.json",
+  );
+  const speaker = page.getByText(lineSpeaker(briefing[0]), { exact: true });
+  const skip = introVideoSkip(page);
+  await expect(async () => {
+    if (await skip.isVisible()) await page.keyboard.press("Escape");
+    await expect(speaker).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 /**
  * Waits for Rodrigo's briefing, which opens the office once per run, and
  * skips it with ESC. It plays as a call on Marli's phone, after the ringing,
@@ -276,7 +301,7 @@ export async function skipBriefing(page: Page) {
     "chat.json",
   );
   const speaker = page.getByText(lineSpeaker(briefing[0]), { exact: true });
-  await expect(speaker).toBeVisible();
+  await skipIntroVideo(page);
   await page.keyboard.press("Escape");
   await expect(speaker).toBeHidden();
 }

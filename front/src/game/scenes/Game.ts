@@ -163,6 +163,9 @@ const BRIEFING_PLAYED_KEY = "office_briefing_played";
 /** Registry flag: Rodrigo's call after the report already played in this run. */
 const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
 
+/** Registry flag: the level's intro video already played in this run. */
+const INTRO_VIDEO_PLAYED_KEY = "intro_video_played";
+
 /** How long a critical-time alert stays on screen, in ms. */
 const CLOCK_ALERT_TOAST_MS = 5000;
 
@@ -270,6 +273,8 @@ export class Game extends Scene implements GameDataAccessor {
   private returnFromLevelId: string | null = null;
   /** The spot that leads to that level, where Marli comes back. */
   private returnSpot: LevelTransitionSpot | null = null;
+  /** The intro video shows before the level starts, so music and calls wait. */
+  private introVideoPending: boolean = false;
   private mapBadges: MapBadgeSpot[] = [];
   /** Countdown of a timed level, or null when the level has none. */
   private missionClock: MissionClock | null = null;
@@ -344,6 +349,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.irisOpenOnCreate = data?.irisOpen ?? false;
     this.returnFromLevelId = data?.returnFrom ?? null;
     this.returnSpot = null;
+    this.introVideoPending = false;
     this.mapBadges = [];
     // A retry starts the clock over, at its full duration.
     this.missionClock = this.levelDef.clock
@@ -618,9 +624,14 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Initialize audio manager with this scene
     AudioManager.init(this);
-    const music = getLevelAudioManifest(this.levelId)?.music;
-    if (music) {
-      AudioManager.playMusic(music.key, LEVEL_MUSIC_FADE_IN_MS);
+    this.introVideoPending = this.openIntroVideo();
+    if (this.introVideoPending) {
+      this.onEventBus("cutscene:complete", () => {
+        this.resumeAudioContext();
+        this.playLevelMusic();
+      });
+    } else {
+      this.playLevelMusic();
     }
 
     const map = this.make.tilemap({
@@ -1095,13 +1106,56 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * The video holds every key, so the page's own unlock of the game audio
+   * never hears one. The skip, or the end of a video that played with sound,
+   * comes after a user gesture, so the context may resume now.
+   */
+  private resumeAudioContext() {
+    const sound = this.sound as Phaser.Sound.WebAudioSoundManager;
+    if (sound.context?.state === "suspended") void sound.context.resume();
+  }
+
+  private playLevelMusic() {
+    const music = getLevelAudioManifest(this.levelId)?.music;
+    if (music) {
+      AudioManager.playMusic(music.key, LEVEL_MUSIC_FADE_IN_MS);
+    }
+  }
+
+  /**
+   * Readies the level's intro video behind the loading screen, so it shows
+   * the moment the screen goes. It plays once per run, on the first load:
+   * never after the circle opens or on a return from a level. Returns
+   * whether it will play.
+   */
+  private openIntroVideo(): boolean {
+    const src = this.levelDef.introVideo;
+    if (!src || this.irisOpenOnCreate || this.returnFromLevelId) return false;
+    if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
+    this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
+
+    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
+    useGameUIStore.getState().openCutscene(cutscene);
+    EventBus.emit("cutscene:open", cutscene);
+
+    let waiting = true;
+    this.onEventBus("loading:hidden", () => {
+      if (!waiting) return;
+      waiting = false;
+      useGameUIStore.getState().playCutscene();
+      EventBus.emit("cutscene:play", undefined);
+    });
+    return true;
+  }
+
+  /**
    * Rodrigo calls Marli as soon as the office shows: when the loading
-   * screen goes away, or once the circle opens after a level. He briefs her
-   * the first time, and calls about the report once she is back from the
-   * level the computer opens. Each call plays once per run. The game
-   * registry outlives scene restarts, and skipping a call with ESC counts as
-   * heard. A return never plays the briefing. Rodrigo has no place in the
-   * map, so his lines show at the top.
+   * screen goes away, once the intro video ends, or once the circle opens
+   * after a level. He briefs her the first time, and calls about the report
+   * once she is back from the level the computer opens. Each call plays once
+   * per run. The game registry outlives scene restarts, and skipping a call
+   * with ESC counts as heard. A return never plays the briefing. Rodrigo has
+   * no place in the map, so his lines show at the top.
    */
   private scheduleRodrigoCall() {
     const chat = this.aiChat?.chat;
@@ -1123,11 +1177,14 @@ export class Game extends Scene implements GameDataAccessor {
       return;
     }
     let waiting = true;
-    this.onEventBus("loading:hidden", () => {
-      if (!waiting) return;
-      waiting = false;
-      this.callMarli(lines);
-    });
+    this.onEventBus(
+      this.introVideoPending ? "cutscene:complete" : "loading:hidden",
+      () => {
+        if (!waiting) return;
+        waiting = false;
+        this.callMarli(lines);
+      },
+    );
   }
 
   /**

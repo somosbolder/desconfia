@@ -231,6 +231,8 @@ As outras chamadas ao PostHog são de diagnóstico e não alimentam o dash. Fica
 A [#272](https://github.com/bolder42/desconfia/issues/272) criou o módulo `back/src/modules/invite-links`.
 
 - `GET`, `POST` e `DELETE /api/v1/invite-links` pedem o token da instituição. O slug da instituição sai do token. O corpo do `POST` leva só `groupName`, até 64 caracteres, e o back deriva o `groupSlug` com as mesmas regras do slug da instituição. Um slug repetido na mesma instituição responde `409 group_exists`. Um link de outra instituição responde 404.
+- O `groupSlug` tem no máximo 64 caracteres, o mesmo limite do filtro `group` de `GET /api/v1/dashboard/metrics`. O back corta o slug em 64 e tira o hífen do fim. Um nome acima de 64 caracteres responde `400`. Um nome sem letra ou número ASCII, como só emoji ou só símbolos, responde `400 invalid_group_name`.
+- O slug da instituição vem de um nome de até 100 caracteres e pode passar de 64. Com o sufixo de colisão, chega a 105. O `claim` e o front aceitam até 128, o limite do `gp_invite`.
 - O painel em `/institution/links` cria, lista, copia e apaga os links. O link do jogo é `/game?institution=<slug>&group=<grupo>`.
 - O link abre o jogo antes da escolha no banner. O front guarda o par no `localStorage`, em `front/src/lib/inviteAttribution.ts`, e mantém o primeiro par se outro link chegar antes do aceite.
 - O front manda o par a `POST /api/v1/invite-links/claim` ao abrir o jogo e a cada evento de consentimento do `vanilla-cookieconsent`. A rota é pública e limitada a 30 chamadas por minuto por IP.

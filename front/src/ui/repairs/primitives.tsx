@@ -16,6 +16,7 @@ import {
   REPAIR_FONTS,
   REPAIR_RADIUS,
   rc,
+  SANS_LABELS,
 } from "./repairTokens";
 
 type ButtonVariant = "primary" | "ghost" | "accent";
@@ -231,10 +232,13 @@ export function RepairHeader({
 export function RepairStage({
   header,
   gap = 2.5,
+  sansLabels = false,
   children,
 }: {
   header: ReactNode;
   gap?: number;
+  /** Draws the stage's labels, keys and counts in the sans font. */
+  sansLabels?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -246,6 +250,7 @@ export function RepairStage({
         minHeight: 0,
         flexDirection: "column",
         gap: 2,
+        ...(sansLabels && SANS_LABELS),
       }}
     >
       <Box sx={{ flexShrink: 0, pr: 1 }}>{header}</Box>

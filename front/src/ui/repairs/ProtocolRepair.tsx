@@ -142,6 +142,7 @@ export function ProtocolRepair({
       }
       failure={failure}
       feedbackOf={(id) => puzzle.pieces[id]?.feedback}
+      sansLabels
     />
   );
 }

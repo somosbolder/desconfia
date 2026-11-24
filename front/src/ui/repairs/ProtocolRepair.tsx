@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   goalLane,
   PROTOCOL_STEPS,
-  type ProtocolPuzzleContent,
   runCircuit,
 } from "@/shared/repairs/protocol";
 import { BlockPuzzlePanel } from "./blocks/BlockPuzzlePanel";
@@ -28,38 +27,6 @@ const STEPS = Array.from({ length: PROTOCOL_STEPS }, (_, i) => String(i));
 /** How long the authorized stamp shows before the terminal closes. */
 const AUTHORIZE_MS = 1200;
 
-function permutations<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) return [[...items]];
-  return items.flatMap((item, i) =>
-    permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [
-      item,
-      ...rest,
-    ]),
-  );
-}
-
-/** The order of the answer's pieces that carries the power to the goal. */
-function answerOrder(
-  puzzle: ProtocolPuzzleContent,
-  isAnswer: (id: string) => boolean,
-): string[] {
-  const config = {
-    budget: puzzle.budget,
-    sourceLane: puzzle.source.lane,
-    goalLane: goalLane(puzzle),
-  };
-  const ids = Object.keys(puzzle.pieces).filter(isAnswer);
-  return (
-    permutations(ids).find(
-      (order) =>
-        runCircuit(
-          order.map((id) => puzzle.pieces[id]),
-          config,
-        ).outcome === "success",
-    ) ?? ids
-  );
-}
-
 /**
  * Floor 3 of Fase 2, the boss. The player builds the recovery protocol in
  * three steps, from Sof-IA to the hospitals, within a token budget. CONFIRMA
@@ -75,9 +42,6 @@ export function ProtocolRepair({
   onSolved,
 }: RepairPanelProps) {
   const puzzle = blockContent(content.protocol, "protocol");
-  // Piece ids start with their block's id, so the answer's pieces are known
-  // even when its block is not inserted.
-  const isAnswer = (id: string) => id.startsWith(`${puzzle.answer}.`);
   const config = {
     budget: puzzle.budget,
     sourceLane: puzzle.source.lane,
@@ -111,14 +75,13 @@ export function ProtocolRepair({
     canConfirm: (placement) =>
       STEPS.every((step) => piecesIn(placement, step).length === 1),
     check: (placement) => {
-      const order = answerOrder(puzzle, isAnswer);
       const placed = STEPS.map((step) => piecesIn(placement, step)[0]);
       const wrong = placed.filter(
-        (id): id is string => id !== undefined && !isAnswer(id),
+        (id): id is string => id !== undefined && !puzzle.answer.includes(id),
       );
       return {
         correct: run(placement).outcome === "success",
-        wrongCount: placed.filter((id, i) => id !== order[i]).length,
+        wrongCount: placed.filter((id, i) => id !== puzzle.answer[i]).length,
         wrong,
       };
     },

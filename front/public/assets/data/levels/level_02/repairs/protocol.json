@@ -15,7 +15,7 @@
   },
   "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] escolher e encaixar · [ESC] soltar o trecho",
   "blocks": ["andar3_a", "andar3_b", "andar3_c"],
-  "answer": "andar3_a",
+  "answer": ["andar3_a.isolar", "andar3_b.checklist", "andar3_a.religar"],
   "labels": {
     "blocks": "Blocos inseridos",
     "emptySlot": "Espaço para um bloco de contexto",
@@ -60,7 +60,12 @@
   },
   "pieces": {
     "andar3_a.isolar": { "from": 0, "to": 1, "tokens": 3 },
-    "andar3_a.conferir": { "from": 1, "to": 1, "tokens": 4 },
+    "andar3_a.tudo": {
+      "from": 1,
+      "to": 0,
+      "tokens": 3,
+      "feedback": "\"Recuperar tudo\" não diz o quê nem em que ordem, e a energia vai para onde não devia."
+    },
     "andar3_a.religar": { "from": 1, "to": 2, "tokens": 4 },
     "andar3_b.manual": {
       "from": 0,
@@ -68,12 +73,7 @@
       "tokens": 9,
       "feedback": "O manual inteiro custa tokens demais. O protocolo precisa só dos trechos que importam."
     },
-    "andar3_b.tudo": {
-      "from": 1,
-      "to": 0,
-      "tokens": 3,
-      "feedback": "\"Recuperar tudo\" não diz o quê nem em que ordem, e a energia vai para onde não devia."
-    },
+    "andar3_b.checklist": { "from": 1, "to": 1, "tokens": 4 },
     "andar3_b.plano_2019": {
       "from": 1,
       "to": 0,

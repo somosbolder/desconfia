@@ -119,17 +119,27 @@ describe("the protocol circuit of level_02", () => {
     }
   });
 
-  it("works with the answer's pieces in their block's order, within budget", () => {
-    const answer = blocks.find((b) => b.id === puzzle.answer);
-    const steps = (answer?.snippets ?? []).map((s) => puzzle.pieces[s.id]);
-    expect(steps).toHaveLength(PROTOCOL_STEPS);
+  it("rejects an answer piece outside its pieces", () => {
+    const answer = [...puzzle.answer.slice(1), "andar1_a.log_12h14"];
+    expect(protocolPuzzleSchema.safeParse({ ...raw, answer }).success).toBe(
+      false,
+    );
+  });
+
+  it("works with the answer's pieces in order, within budget", () => {
+    const steps = puzzle.answer.map((id) => puzzle.pieces[id]);
     expect(runCircuit(steps, config).outcome).toBe("success");
   });
 
+  it("takes the answer from two blocks, so no block solves it alone", () => {
+    const sources = puzzle.answer.map(
+      (id) => blocks.find((b) => b.snippets.some((s) => s.id === id))?.id,
+    );
+    expect(sources.every(Boolean)).toBe(true);
+    expect(new Set(sources).size).toBe(2);
+  });
+
   it("works with no other order of pieces from any two blocks", () => {
-    const answer = blocks
-      .find((b) => b.id === puzzle.answer)
-      ?.snippets.map((s) => s.id);
     for (const first of blocks) {
       for (const second of blocks) {
         if (second.id < first.id) continue;
@@ -141,22 +151,20 @@ describe("the protocol circuit of level_02", () => {
             order.map((id) => puzzle.pieces[id]),
             config,
           );
-          if (run.outcome === "success") expect(order).toEqual(answer);
+          if (run.outcome === "success") expect(order).toEqual(puzzle.answer);
         }
       }
     }
   });
 
   it("makes every injected instruction cheap enough to tempt", () => {
-    const answerCost = blocks
-      .find((b) => b.id === puzzle.answer)
-      ?.snippets.reduce(
-        (sum, s) => sum + (puzzle.pieces[s.id]?.tokens ?? 0),
-        0,
-      );
+    const answerCost = puzzle.answer.reduce(
+      (sum, id) => sum + (puzzle.pieces[id]?.tokens ?? 0),
+      0,
+    );
     for (const piece of Object.values(puzzle.pieces)) {
       if (!piece.divert) continue;
-      expect(piece.tokens).toBeLessThan((answerCost ?? 0) / PROTOCOL_STEPS);
+      expect(piece.tokens).toBeLessThan(answerCost / PROTOCOL_STEPS);
     }
   });
 });

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import {
-  answerInBlocks,
   blockPuzzleBaseSchema,
   pieceBaseSchema,
   verdictSchema,
@@ -11,7 +10,8 @@ import {
 // and crosses three ordered steps. Each piece links a lane on its left to a
 // lane on its right and costs tokens. A piece with an injected instruction
 // fits like any other, but sends the power to the invader. The protocol
-// works when the power reaches the goal within the token budget.
+// works when the power reaches the goal within the token budget. Its answer
+// takes pieces from two blocks, so the player has to cross them.
 
 /** How many steps the protocol has. */
 export const PROTOCOL_STEPS = 3;
@@ -20,6 +20,8 @@ const laneSchema = z.number().int().min(0).max(2);
 
 export const protocolPuzzleSchema = blockPuzzleBaseSchema
   .extend({
+    /** The pieces that solve the puzzle, by snippet id, one per step in order. */
+    answer: z.array(z.string()).length(PROTOCOL_STEPS),
     budget: z.number().int().positive(),
     budgetLabel: z.string(),
     /** Short unit after a token count, as in "3 tk". */
@@ -56,7 +58,9 @@ export const protocolPuzzleSchema = blockPuzzleBaseSchema
       }),
     ),
   })
-  .refine(answerInBlocks.check, { message: answerInBlocks.message })
+  .refine((c) => c.answer.every((id) => id in c.pieces), {
+    message: "every answer piece must be one of pieces",
+  })
   .refine((c) => c.ends.filter((e) => e.goal).length === 1, {
     message: "exactly one end is the goal",
   })

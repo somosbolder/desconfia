@@ -186,6 +186,24 @@ describe("CutsceneHost", () => {
     expect(completions(emit)).toHaveLength(1);
   });
 
+  it("skips only on a new ESC press, not on a held one", async () => {
+    useGameUIStore.getState().openCutscene({ src: SRC, muted: false });
+    render(<CutsceneHost />);
+    await act(async () => useGameUIStore.getState().playCutscene());
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape", repeat: true });
+    });
+    expect(useGameUIStore.getState().cutscene).not.toBeNull();
+    expect(completions(emit)).toHaveLength(0);
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(useGameUIStore.getState().cutscene).toBeNull();
+    expect(completions(emit)).toHaveLength(1);
+  });
+
   it("ignores ESC behind the loading screen", () => {
     useGameUIStore.getState().openCutscene({ src: SRC, muted: false });
     render(<CutsceneHost />);

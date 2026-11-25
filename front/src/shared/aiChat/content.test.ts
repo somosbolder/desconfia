@@ -43,6 +43,18 @@ describe("AI chat content", () => {
     }
   });
 
+  it("plays the office's debriefing video right after Rodrigo's TV news", () => {
+    const video = LEVEL_REGISTRY.office.debriefingVideo;
+    if (!video) throw new Error("The office has no debriefing video");
+    const result = parseAiChat(loadLevelChat("office"));
+    if (!result.ok) throw new Error(result.errors.join("\n"));
+    const { debriefing } = result.content.chat;
+
+    expect(debriefing[video.afterLine]).toContain("plantão na TV");
+    // A line follows, or the video would only play after the call.
+    expect(video.afterLine).toBeLessThan(debriefing.length - 1);
+  });
+
   it("refuses a briefing line without a speaker", () => {
     const files = loadLevelChat("office");
     const chat = files.chat as Record<string, unknown>;

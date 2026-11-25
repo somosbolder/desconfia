@@ -9,6 +9,7 @@ import { env } from "@/lib/env";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
+  AiTokenShortfallData,
   BackpackBlock,
   CollectiblesSyncData,
   GameEventMap,
@@ -86,6 +87,7 @@ import {
   floorOf,
   parseTokenSpots,
   type TokenSpot,
+  tokenShortfall,
   tokensAsked,
   tokensUpTo,
 } from "../systems/aiTokens";
@@ -244,6 +246,12 @@ export class Game extends Scene implements GameDataAccessor {
   private aiTokens: AiTokenSystem | null = null;
   /** Elevators that ask for AI tokens before they go up. */
   private tokenGates: TokenGate[] = [];
+  /** The line each floor stands on, from its elevators. */
+  private floorLines: FloorLine[] = [];
+  /** The floor the HUD shows Marli on, or null before she stands on one. */
+  private playerFloor: number | null = null;
+  /** The token shortfall the HUD shows, or null. */
+  private aiTokenShortfall: AiTokenShortfallData | null = null;
   private isBackpackOpen: boolean = false;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
@@ -324,6 +332,9 @@ export class Game extends Scene implements GameDataAccessor {
     this.contextBlocks = null;
     this.aiTokens = null;
     this.tokenGates = [];
+    this.floorLines = [];
+    this.playerFloor = null;
+    this.aiTokenShortfall = null;
     this.isBackpackOpen = false;
     this.levelTransitions = [];
     this.pendingLevelId = null;
@@ -777,6 +788,12 @@ export class Game extends Scene implements GameDataAccessor {
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
+      this.floorLines = floorLines(
+        this.portals.map((portal) => ({
+          floor: portal.floor,
+          floorY: portal.elevatorFloorY,
+        })),
+      );
       this.createAiTokens(mapData);
       this.lockPortalsUntilRepair();
       this.createContextBlocks(mapData);
@@ -994,8 +1011,10 @@ export class Game extends Scene implements GameDataAccessor {
       entries: this.buildCollectibleEntries(new Set()),
     });
 
+    const isPhase = this.levelId !== START_LEVEL_ID;
+    useGameUIStore.getState().setIsPhase(isPhase);
+    EventBus.emit("level:started", { levelId: this.levelId, isPhase });
     EventBus.emit("game:started", undefined);
-    EventBus.emit("sidebar:toggled", { open: true });
 
     // Maria hands the missions out one by one. Without her, they start
     // with the level. Each one reaches the HUD as it starts.
@@ -1019,6 +1038,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupLevelTransitionEvents();
     this.setupLevelResultEvents();
     this.setupBadgeGalleryEvents();
+    this.setupPauseEvents();
     this.setupMissionClock();
     this.setupBackpackEvents();
 
@@ -1580,6 +1600,11 @@ export class Game extends Scene implements GameDataAccessor {
       this.contextBlocks?.destroy();
       this.aiTokens?.destroy();
       for (const gate of this.tokenGates) gate.label.destroy();
+      // The next level starts without a floor or a shortfall in the HUD.
+      useGameUIStore.getState().setPlayerFloor(null);
+      useGameUIStore.getState().setAiTokenShortfall(null);
+      EventBus.emit("player:floor-changed", null);
+      EventBus.emit("ai-tokens:shortfall", null);
       this.mariaGuide?.destroy();
       this.badgeSystem.destroy();
       AudioManager.destroy();
@@ -1791,18 +1816,14 @@ export class Game extends Scene implements GameDataAccessor {
       return;
     }
 
-    const lines = floorLines(
-      this.portals.map((portal) => ({
-        floor: portal.floor,
-        floorY: portal.elevatorFloorY,
-      })),
-    );
+    const lines = this.floorLines;
     this.tokenGates = this.portals.flatMap(
       (portal) => this.tokenGateFor(portal, spots, lines) ?? [],
     );
     this.aiTokens = new AiTokenSystem(this, spots, {
       onChange: (collected) => {
         for (const gate of this.tokenGates) gate.label.setCollected(collected);
+        this.syncAiTokenShortfall(collected);
       },
       onCollect: (spot, balance) => {
         const floor = floorOf(spot.y, lines);
@@ -1862,6 +1883,46 @@ export class Game extends Scene implements GameDataAccessor {
     const gate = this.tokenGates.find((entry) => entry.portal === portal);
     if (!gate) return false;
     return (this.aiTokens?.collected ?? 0) < gate.required;
+  }
+
+  /**
+   * Tells the HUD the floor Marli is on, when it changes. `y` is the middle
+   * of her body, always between her floor's line and the one above.
+   */
+  private syncPlayerFloor(y: number) {
+    const floor = floorOf(y, this.floorLines);
+    if (floor === undefined || floor === this.playerFloor) return;
+    this.playerFloor = floor;
+    const data = { floor, total: this.floorLines.length };
+    useGameUIStore.getState().setPlayerFloor(data);
+    EventBus.emit("player:floor-changed", data);
+    this.syncAiTokenShortfall(this.aiTokens?.collected ?? 0);
+  }
+
+  /**
+   * Tells the HUD how many tokens the elevator up from Marli's floor still
+   * asks, when that changes. Null on a floor whose elevator asks no more.
+   */
+  private syncAiTokenShortfall(collected: number) {
+    const shortfall = tokenShortfall(
+      this.tokenGates.map(({ portal, required }) => ({
+        fromFloor: portal.floor,
+        toFloor: portal.targetPortal?.floor,
+        required,
+      })),
+      this.playerFloor,
+      collected,
+    );
+    const shown = this.aiTokenShortfall;
+    if (
+      shortfall?.missing === shown?.missing &&
+      shortfall?.toFloor === shown?.toFloor
+    ) {
+      return;
+    }
+    this.aiTokenShortfall = shortfall;
+    useGameUIStore.getState().setAiTokenShortfall(shortfall);
+    EventBus.emit("ai-tokens:shortfall", shortfall);
   }
 
   /** What Sof-IA says on a floor while its portal up asks for tokens. */
@@ -1924,10 +1985,10 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Q opens the backpack with Marli on the ground and free to move. It
+   * TAB opens the backpack with Marli on the ground and free to move. It
    * freezes her and the world like a terminal, and React shows it. The
    * store write is what the panel reads; the EventBus event mirrors it.
-   * The open panel takes Q, ENTER and SPACE, and Phaser skips a key whose
+   * The open panel takes TAB, ENTER and SPACE, and Phaser skips a key whose
    * default was prevented, so the game never sees them.
    */
   private openBackpack = () => {
@@ -2287,6 +2348,41 @@ export class Game extends Scene implements GameDataAccessor {
         }
       }),
     );
+  }
+
+  /**
+   * The pause menu lives only in the React store, so the scene follows it.
+   * While it is open, this scene and the UI scene sleep, so the clock, the
+   * physics, the tweens and the timers wait. Leaving it for the office drops
+   * the level's progress, as a restart does.
+   */
+  private setupPauseEvents() {
+    this.eventBusUnsubs.push(
+      useGameUIStore.subscribe((state, prev) => {
+        if (state.pauseOpen === prev.pauseOpen) return;
+        if (state.pauseOpen) {
+          this.scene.pause(SceneNames.UI);
+          this.scene.pause();
+          return;
+        }
+        this.scene.resume(SceneNames.UI);
+        this.scene.resume();
+        // A key let go while the scene slept never reached it.
+        this.input.keyboard?.resetKeys();
+      }),
+    );
+
+    this.onEventBus("pause:leave-level", () => {
+      if (this.levelId === START_LEVEL_ID || this.levelEnding !== "none") {
+        return;
+      }
+      this.levelEnding = "leaving";
+      this.player.isInDialogue = true;
+      this.player.setVelocity(0, 0);
+      this.physics.pause();
+      // No `returnFrom`: Rodrigo only calls about a finished level.
+      this.travelTo(START_LEVEL_ID);
+    });
   }
 
   /** The result's button leads to the office, with the world still paused. */
@@ -2666,6 +2762,9 @@ export class Game extends Scene implements GameDataAccessor {
       // A ride moves the disabled body to the other elevator before Marli
       // steps out, so no coin counts until she is out.
       this.aiTokens?.update(this.player.isRiding || !body.enable ? null : body);
+      if (!this.player.isRiding && body.enable) {
+        this.syncPlayerFloor(body.center.y);
+      }
 
       this.contextBlocks?.update(
         this.player.x,

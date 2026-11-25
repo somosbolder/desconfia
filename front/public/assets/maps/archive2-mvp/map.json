@@ -2078,6 +2078,56 @@
         }, 
         {
          "draworder":"topdown",
+         "id":31,
+         "name":"Tokens",
+         "objects":[
+                {
+                 "height":0,
+                 "id":171,
+                 "name":"T_1",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":520,
+                 "y":892
+                }, 
+                {
+                 "height":0,
+                 "id":172,
+                 "name":"T_2",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":82,
+                 "y":668
+                }, 
+                {
+                 "height":0,
+                 "id":173,
+                 "name":"T_3",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":82,
+                 "y":444
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "id":26,
          "name":"Docker",
          "objects":[
@@ -2192,8 +2242,8 @@
          "x":0,
          "y":0
         }],
- "nextlayerid":31,
- "nextobjectid":171,
+ "nextlayerid":32,
+ "nextobjectid":174,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

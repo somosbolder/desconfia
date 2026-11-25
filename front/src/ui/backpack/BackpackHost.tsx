@@ -33,9 +33,11 @@ const BODY_HEIGHT_PX = 340;
 const CONTROLS: [keys: string[], action: string][] = [
   [["W", "A", "S", "D"], "escolher"],
   [["ENTER"], "soltar"],
-  [["Q"], "fechar"],
+  [["TAB"], "fechar"],
 ];
-const EMPTY_CONTROLS: [keys: string[], action: string][] = [[["Q"], "fechar"]];
+const EMPTY_CONTROLS: [keys: string[], action: string][] = [
+  [["TAB"], "fechar"],
+];
 
 // The terminal's small labels, in its plain font: the pixel one is hard to
 // read at this size.
@@ -98,7 +100,7 @@ function BackpackContent({
 
   useRepairKeys((e) => {
     const key = e.key.toLowerCase();
-    if (key === "q") {
+    if (key === "tab") {
       takeKey(e);
       onClose();
       return true;

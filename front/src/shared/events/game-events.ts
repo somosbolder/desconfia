@@ -32,10 +32,6 @@ export interface GameResumeData {
   reason: string;
 }
 
-export interface SidebarToggleData {
-  open: boolean;
-}
-
 export interface BadgeUnlockedData {
   badgeId: string;
   badgeName: string;
@@ -155,6 +151,21 @@ export interface AiTokensData {
   balance: number;
 }
 
+/**
+ * Tokens still missing on a floor whose elevator up asks for them, and the
+ * floor that elevator goes to.
+ */
+export interface AiTokenShortfallData {
+  missing: number;
+  toFloor: number;
+}
+
+/** The floor Marli is on, out of the floors the level has. */
+export interface PlayerFloorData {
+  floor: number;
+  total: number;
+}
+
 /** One rubric dimension of the result panel, in points out of its weight. */
 export interface RubricResult {
   name: string;
@@ -195,6 +206,10 @@ export interface GameEventMap {
   "game:ended": undefined;
   /** The loading screen went away, so the player sees the level now. */
   "loading:hidden": undefined;
+  /** The level loaded. Every level but the office is a phase. */
+  "level:started": { levelId: string; isPhase: boolean };
+  /** The pause menu confirmed going back to the office. */
+  "pause:leave-level": undefined;
   "game:pause-requested": GamePauseData;
   "game:resume-requested": GameResumeData;
   "player:stars-changed": StarsChangedData;
@@ -205,7 +220,6 @@ export interface GameEventMap {
   };
   "collectible:item-collected": ItemCollectedData;
   "collectible:collectibles-sync": CollectiblesSyncData;
-  "sidebar:toggled": SidebarToggleData;
   "ui:toast-show": ToastShowData;
   "ui:sound-badge-unlock": undefined;
   "ui:sound-level-complete": undefined;
@@ -245,4 +259,8 @@ export interface GameEventMap {
   "backpack:drop": { blockId: string };
   /** Null on a level without AI tokens. */
   "ai-tokens:changed": AiTokensData | null;
+  /** Null when the elevator up from Marli's floor asks for nothing more. */
+  "ai-tokens:shortfall": AiTokenShortfallData | null;
+  /** Null on a level without floors. */
+  "player:floor-changed": PlayerFloorData | null;
 }

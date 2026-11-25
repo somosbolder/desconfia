@@ -123,7 +123,13 @@ export function ContextGauge({
         {placed.length === 0 && (
           <Box
             component="p"
-            sx={{ ...labelXs, m: 0, alignSelf: "center", px: 0.5 }}
+            sx={{
+              ...labelXs,
+              fontFamily: REPAIR_FONTS.sans,
+              m: 0,
+              alignSelf: "center",
+              px: 0.5,
+            }}
           >
             {puzzle.trayLabel}
           </Box>
@@ -148,7 +154,13 @@ export function ContextGauge({
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Box
           component="p"
-          sx={{ ...labelXs, m: 0, flexShrink: 0, fontSize: "0.625rem" }}
+          sx={{
+            ...labelXs,
+            fontFamily: REPAIR_FONTS.sans,
+            m: 0,
+            flexShrink: 0,
+            fontSize: "0.625rem",
+          }}
         >
           {puzzle.gaugeLabel}
         </Box>

@@ -321,29 +321,36 @@ describe("floor content", () => {
     }
   });
 
-  it("level_02 floors cost no AI tokens", () => {
-    for (const raw of loadLevelFloors("level_02")) {
-      expect(raw).not.toHaveProperty("tokenCost");
-      expect(raw).not.toHaveProperty("tokenPortalLines");
-    }
+  it("level_02 floor 4 costs 3 AI tokens, and floor 3 says why", () => {
+    const [, , three, four] = loadLevelFloors("level_02") as RawFloor[];
+    expect(parseFloorOk(four).tokenCost).toBe(3);
+    const lines = three.tokenPortalLines ?? [];
+    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
+    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
   });
 
-  it("level_01's map has 2 AI tokens on each of floors 1 to 3", () => {
-    const lines = mapFloorLines("level_01");
-    const spots = parseTokenSpots([{ objects: mapObjects("level_01") }], 1);
+  it.each([
+    ["level_01", 2],
+    ["level_02", 1],
+  ])("%s's map has %i AI tokens on each of floors 1 to 3", (levelId, each) => {
+    const lines = mapFloorLines(levelId);
+    const spots = parseTokenSpots([{ objects: mapObjects(levelId) }], 1);
     const perFloor = new Map<number | undefined, number>();
     for (const spot of spots) {
       const floor = floorOf(spot.y, lines);
       perFloor.set(floor, (perFloor.get(floor) ?? 0) + 1);
     }
-    expect(Object.fromEntries(perFloor)).toEqual({ 1: 2, 2: 2, 3: 2 });
+    expect(Object.fromEntries(perFloor)).toEqual({ 1: each, 2: each, 3: each });
     expect(new Set(spots.map((spot) => spot.name)).size).toBe(spots.length);
   });
 
-  it("puts enough AI tokens below each floor to pay its terminal", () => {
-    const lines = mapFloorLines("level_01");
-    const spots = parseTokenSpots([{ objects: mapObjects("level_01") }], 1);
-    for (const raw of loadLevelFloors("level_01")) {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s puts enough AI tokens below each floor to pay its terminal", (levelId) => {
+    const lines = mapFloorLines(levelId);
+    const spots = parseTokenSpots([{ objects: mapObjects(levelId) }], 1);
+    for (const raw of loadLevelFloors(levelId)) {
       const content = parseFloorOk(raw);
       if (content.tokenCost === undefined) continue;
       expect(

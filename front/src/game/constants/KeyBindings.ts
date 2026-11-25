@@ -28,7 +28,7 @@ export const DefaultKeymap: Record<string, readonly string[]> = {
   [Actions.MOVE_RIGHT]: ["D", "RIGHT"],
   [Actions.JUMP]: ["SPACE"],
   [Actions.INTERACT]: ["E"],
-  [Actions.OPEN_BACKPACK]: ["Q"],
+  [Actions.OPEN_BACKPACK]: ["TAB"],
   [Actions.CLOSE]: ["ESC"],
   [Actions.UI_NAV_PREV]: ["W", "UP", "A", "LEFT"],
   [Actions.UI_NAV_NEXT]: ["S", "DOWN", "D", "RIGHT"],

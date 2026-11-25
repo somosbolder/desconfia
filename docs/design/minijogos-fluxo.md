@@ -18,10 +18,10 @@ Cada premissa aparece em [Decisões em aberto](./minijogos-blocos.md#decisões-e
 |---|---|---|---|---|---|
 | 1 | Início | A rota `/` abre o jogo direto, sem tela inicial | Abrir o jogo | Carregamento da fase | Redirecionamento de `/` para `/game` |
 | 2 | Abertura | Quadrinhos com o roteiro da #30. Termina com a Marli no arquivo interno | Carregamento da fase | Último quadro, ou pular | `ComicSequence` |
-| 3 | Chegada | O arquivo interno aparece em tons de cinza. A Maria explica a missão. A lista de objetivos mostra os componentes com defeito. O painel de controles ensina a andar e a interagir | Fim da abertura | Fim do diálogo da Maria | `initialGrayscale`, `DialoguePanel`, `ObjectiveList`, `ControlsPanel` |
+| 3 | Chegada | O arquivo interno aparece em tons de cinza. A Maria explica a missão. A lista de objetivos mostra os componentes com defeito. O painel de controles ensina a andar e a interagir | Fim da abertura | Fim do diálogo da Maria | `initialGrayscale`, `DialoguePanel`, `CurrentObjective`, `ControlsList` |
 | 4 | Exploração | A Marli anda pelo mapa. Só o próximo componente fica ativo e destacado. Os outros aparecem apagados. Ao se aproximar de um apagado, a Maria diz qual precisa ser consertado antes | Fim da chegada, ou fim de um minijogo | Interação com o componente ativo | `MapManager`, `InteractionComponent` |
 | 5 | Minijogo | O minijogo segue o [loop comum](#loop-comum) | Interação com o componente ativo | Acerto | Novo, em overlay |
-| 6 | Conserto | O cartão do conceito aparece. O colecionável entra no HUD. A área do mapa em volta do componente ganha cor. O objetivo é marcado, e o próximo componente fica ativo. Uma fala curta da Maria aponta o próximo defeito | Acerto no minijogo | Fim da fala da Maria | `CollectibleGrid`, `ObjectiveList`, `ToastNotification` |
+| 6 | Conserto | O cartão do conceito aparece. O colecionável entra no HUD. A área do mapa em volta do componente ganha cor. O objetivo é marcado, e o próximo componente fica ativo. Uma fala curta da Maria aponta o próximo defeito | Acerto no minijogo | Fim da fala da Maria | `CollectibleGrid`, `CurrentObjective`, `ToastNotification` |
 | 7 | Conclusão | O arquivo interno está todo colorido. Cena final com o roteiro da #30 | Acerto no Evals | Fim da cena | `LevelCinematic` |
 | 8 | Resultado | Tela com os colecionáveis e as opções de jogar de novo e sair | Fim da conclusão | Clique em uma das opções | `BadgeGalleryPanel` |
 

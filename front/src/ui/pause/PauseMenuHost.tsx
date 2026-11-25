@@ -28,7 +28,8 @@ import { AudioSettings } from "./AudioSettings";
 import { ControlsList } from "./ControlsList";
 
 const TITLE = "JOGO PAUSADO";
-const SUBTITLE = "O jogo está parado.";
+const RESUME_HINT = "Aperte ESC para voltar ao jogo.";
+const CLOCK_HINT = "O relógio fica parado enquanto o menu está aberto.";
 const RESUME = "CONTINUAR";
 const LEAVE = "VOLTAR AO ESCRITÓRIO";
 const CONFIRM_TITLE = "Voltar ao escritório?";
@@ -134,6 +135,7 @@ function MenuView({
   onLeave: () => void;
 }) {
   const resumeRef = useFocusOnMount<HTMLButtonElement>();
+  const timed = useGameUIStore((s) => s.missionClock !== null);
 
   return (
     <>
@@ -154,25 +156,24 @@ function MenuView({
           component="p"
           sx={{ m: 0, mt: 0.75, color: rc("mutedForeground") }}
         >
-          {SUBTITLE}
+          {timed ? `${CLOCK_HINT} ${RESUME_HINT}` : RESUME_HINT}
         </Box>
       </Box>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-        <RepairButton ref={resumeRef} onClick={onResume}>
-          {RESUME}
-        </RepairButton>
-        {isPhase && (
-          <RepairButton variant="danger" onClick={onLeave}>
-            {LEAVE}
-          </RepairButton>
-        )}
-      </Box>
+      <RepairButton ref={resumeRef} onClick={onResume}>
+        {RESUME}
+      </RepairButton>
       <Section title="Controles">
         <ControlsList />
       </Section>
       <Section title="Som">
         <AudioSettings />
       </Section>
+      {/* Last, away from CONTINUAR, since it throws the phase away. */}
+      {isPhase && (
+        <RepairButton variant="danger" onClick={onLeave}>
+          {LEAVE}
+        </RepairButton>
+      )}
     </>
   );
 }
@@ -219,11 +220,11 @@ function LeaveConfirm({
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "auto 1fr" },
+          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
           gap: 1.25,
         }}
       >
-        <RepairButton ref={cancelRef} variant="ghost" onClick={onCancel}>
+        <RepairButton ref={cancelRef} onClick={onCancel}>
           {CANCEL}
         </RepairButton>
         <RepairButton variant="danger" onClick={onLeave}>

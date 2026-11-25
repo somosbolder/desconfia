@@ -26,6 +26,10 @@
   "lockedPortalLines": [
     "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
   ],
+  "tokenPortalLines": [
+    "Sof-IA: Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA.",
+    "Sof-IA: Há tokens nos andares 1, 2 e 3. Junte pelo menos 3 e volte a este elevador."
+  ],
   "variants": [
     {
       "answer": "calculator",

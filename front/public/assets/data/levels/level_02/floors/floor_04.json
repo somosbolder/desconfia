@@ -1,6 +1,7 @@
 {
   "floor": 4,
   "terminal": "PH_4",
+  "tokenCost": 3,
   "rubric": {
     "name": "Decisão final",
     "description": "Decidir se o relatório pode ser enviado como está.",
@@ -13,7 +14,8 @@
     "Sof-IA: Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto.",
     "Sof-IA: Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi.",
     "Marli: Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo.",
-    "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta."
+    "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta.",
+    "Sof-IA: Para ligar esse terminal, vou usar 3 dos tokens que você juntou."
   ],
   "repairClues": [
     "Sof-IA: O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou.",

@@ -19,7 +19,7 @@ import {
   SANS_LABELS,
 } from "./repairTokens";
 
-type ButtonVariant = "primary" | "ghost" | "accent";
+type ButtonVariant = "primary" | "ghost" | "accent" | "danger";
 
 const BUTTON_VARIANTS = {
   // The two-tone button of the Sof-IA terminal.
@@ -39,6 +39,13 @@ const BUTTON_VARIANTS = {
     bgcolor: rc("surface"),
     color: rc("foreground"),
     "&:hover": { borderColor: rc("primary") },
+  },
+  // An action that throws work away.
+  danger: {
+    border: `1px solid ${rc("destructive")}`,
+    bgcolor: rc("destructive", 0.12),
+    color: rc("destructive"),
+    "&:hover": { bgcolor: rc("destructive", 0.22) },
   },
 } as const;
 

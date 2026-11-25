@@ -9,7 +9,6 @@ import { useGameUIStore } from "@/ui/state/game-ui-store";
 export function useEventBridge() {
   const startGame = useGameUIStore((s) => s.startGame);
   const endGame = useGameUIStore((s) => s.endGame);
-  const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
   const setStars = useGameUIStore((s) => s.setStars);
   const setScore = useGameUIStore((s) => s.setScore);
   const addOrUpdateMission = useGameUIStore((s) => s.addOrUpdateMission);
@@ -44,10 +43,6 @@ export function useEventBridge() {
 
     const unsubEnded = safeSubscribe("game:ended", () => {
       endGame();
-    });
-
-    const unsubSidebar = safeSubscribe("sidebar:toggled", (data) => {
-      setSidebarOpen(data.open);
     });
 
     const unsubStars = safeSubscribe("player:stars-changed", (data) => {
@@ -90,7 +85,6 @@ export function useEventBridge() {
     return () => {
       unsubStarted();
       unsubEnded();
-      unsubSidebar();
       unsubStars();
       unsubQuestProgress();
       unsubCollectSync();
@@ -100,7 +94,6 @@ export function useEventBridge() {
   }, [
     startGame,
     endGame,
-    setSidebarOpen,
     setStars,
     setScore,
     addOrUpdateMission,

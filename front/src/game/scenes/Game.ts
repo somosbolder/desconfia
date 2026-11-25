@@ -42,6 +42,7 @@ import {
   parseFloorContent,
 } from "../data/FloorContent";
 import {
+  type CallVideo,
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
@@ -1134,18 +1135,52 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
     this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
 
-    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
-    useGameUIStore.getState().openCutscene(cutscene);
-    EventBus.emit("cutscene:open", cutscene);
+    this.openCutscene(src);
 
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
       if (!waiting) return;
       waiting = false;
-      useGameUIStore.getState().playCutscene();
-      EventBus.emit("cutscene:play", undefined);
+      this.playCutscene();
     });
     return true;
+  }
+
+  /**
+   * Mounts the full-screen player with a video under `assets/`. The video
+   * waits for `playCutscene`, so it can buffer before it shows.
+   */
+  private openCutscene(src: string) {
+    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
+    useGameUIStore.getState().openCutscene(cutscene);
+    EventBus.emit("cutscene:open", cutscene);
+  }
+
+  private playCutscene() {
+    useGameUIStore.getState().playCutscene();
+    EventBus.emit("cutscene:play", undefined);
+  }
+
+  /**
+   * Plays a video in the middle of the level, over it. The level's music
+   * stops while the video plays and comes back once it ends, is skipped or
+   * fails to load. Then `onEnd` runs.
+   */
+  private playCallVideo(src: string, onEnd?: () => void) {
+    // No fade: a skip or a load error can end the video at once, and music
+    // that starts while the old one still fades destroys a sound mid-tween.
+    AudioManager.stopMusic();
+    this.openCutscene(src);
+    this.playCutscene();
+
+    let waiting = true;
+    this.onEventBus("cutscene:complete", () => {
+      if (!waiting) return;
+      waiting = false;
+      this.resumeAudioContext();
+      this.playLevelMusic();
+      onEnd?.();
+    });
   }
 
   /**
@@ -1160,8 +1195,12 @@ export class Game extends Scene implements GameDataAccessor {
   private scheduleRodrigoCall() {
     const chat = this.aiChat?.chat;
     if (!chat) return;
-    const { lines, playedKey } = this.returnSpot
-      ? { lines: chat.debriefing, playedKey: DEBRIEFING_PLAYED_KEY }
+    const { lines, playedKey, video } = this.returnSpot
+      ? {
+          lines: chat.debriefing,
+          playedKey: DEBRIEFING_PLAYED_KEY,
+          video: this.levelDef.debriefingVideo,
+        }
       : { lines: chat.briefing, playedKey: BRIEFING_PLAYED_KEY };
     if (this.registry.get(playedKey)) return;
     this.registry.set(playedKey, true);
@@ -1172,7 +1211,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     if (this.irisOpenOnCreate) {
       this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.callMarli(lines),
+        this.callMarli(lines, video),
       );
       return;
     }
@@ -1182,7 +1221,7 @@ export class Game extends Scene implements GameDataAccessor {
       () => {
         if (!waiting) return;
         waiting = false;
-        this.callMarli(lines);
+        this.callMarli(lines, video);
       },
     );
   }
@@ -1190,18 +1229,34 @@ export class Game extends Scene implements GameDataAccessor {
   /**
    * Marli's phone rings until she answers it. Rodrigo's lines play while
    * she keeps it at her ear, and she hangs up once they end or ESC skips
-   * them. She moves again after she puts the phone away.
+   * them. She moves again after she puts the phone away. A call with a
+   * video plays it once the lines move past the video's line. When ESC ends
+   * the call before that, the video plays right away, and she hangs up
+   * after it.
    */
-  private callMarli(lines: string[]) {
+  private callMarli(lines: string[], video?: CallVideo) {
     this.player.ringPhone();
     this.time.delayedCall(PHONE_RING_MS, () =>
       this.player.answerPhone(() => {
+        let videoPending = video !== undefined;
+        const stopWatching = video
+          ? this.watchDialogueLine(lines, video.afterLine, () => {
+              videoPending = false;
+              this.playCallVideo(video.src);
+            })
+          : undefined;
         // Only the end of this talk hangs up. The listener comes off with
         // the scene.
         let talking = true;
         this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
           if (!talking) return;
           talking = false;
+          stopWatching?.();
+          if (video && videoPending) {
+            videoPending = false;
+            this.playCallVideo(video.src, () => this.player.hangUpPhone());
+            return;
+          }
           this.player.hangUpPhone();
         });
         this.events.emit(
@@ -1212,6 +1267,29 @@ export class Game extends Scene implements GameDataAccessor {
         );
       }),
     );
+  }
+
+  /**
+   * Runs `onPast` once, when the dialogue of `lines` moves from line `index`
+   * to the next one. The next line waits in the store while `onPast` covers
+   * the game. The dialogue lives in the React store, so the scene follows
+   * the store, as it does for the badge gallery. Returns a function that
+   * stops watching. The scene also stops it on shutdown.
+   */
+  private watchDialogueLine(
+    lines: string[],
+    index: number,
+    onPast: () => void,
+  ): () => void {
+    const unsubscribe = useDialogueStore.subscribe((state, prev) => {
+      if (state.dialogueLines !== lines) return;
+      if (prev.dialogueCurrentLine !== index) return;
+      if (state.dialogueCurrentLine !== index + 1) return;
+      unsubscribe();
+      onPast();
+    });
+    this.eventBusUnsubs.push(unsubscribe);
+    return unsubscribe;
   }
 
   /**

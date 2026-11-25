@@ -45,9 +45,12 @@ describe("repair content", () => {
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it("the office terminal and the repairs share the frame and the sources", () => {
-    const office = LEVEL_REGISTRY.office?.data.aiChat;
-    const archive = LEVEL_REGISTRY.level_01?.data.repairs;
+  it.each([
+    "level_01",
+    "level_02",
+  ])("the office terminal for %s and its repairs share the frame and the sources", (levelId) => {
+    const office = LEVEL_REGISTRY.office?.data.aiChat?.[levelId];
+    const archive = LEVEL_REGISTRY[levelId]?.data.repairs;
     expect(office?.frame).toBe(archive?.frame);
     expect(office?.sources).toBe(archive?.sources);
   });
@@ -55,7 +58,7 @@ describe("repair content", () => {
   it("the archive verifies the draft Sof-IA writes in the office", () => {
     const result = parseRepairContent(loadLevelRepairs("level_01"));
     if (!result.ok) throw new Error(result.errors.join("\n"));
-    const chatPath = LEVEL_REGISTRY.office?.data.aiChat?.chat ?? "";
+    const chatPath = LEVEL_REGISTRY.office?.data.aiChat?.level_01?.chat ?? "";
     const chat = JSON.parse(
       readFileSync(join(__dirname, "../../../public/assets", chatPath), "utf8"),
     ) as { draft: string[] };

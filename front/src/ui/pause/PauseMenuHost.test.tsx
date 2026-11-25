@@ -24,7 +24,13 @@ function press(key: string, init: KeyboardEventInit = {}) {
 
 describe("PauseMenuHost", () => {
   beforeEach(() => {
-    act(() => useGameUIStore.setState({ pauseOpen: false, isPhase: false }));
+    act(() =>
+      useGameUIStore.setState({
+        pauseOpen: false,
+        isPhase: false,
+        missionClock: null,
+      }),
+    );
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -44,6 +50,25 @@ describe("PauseMenuHost", () => {
     expect(screen.getByRole("region", { name: "Som" })).toHaveTextContent(
       "sliders",
     );
+  });
+
+  it("tells how to get back to the game", () => {
+    openPause();
+    expect(screen.getByText("Aperte ESC para voltar ao jogo.")).toBeVisible();
+  });
+
+  it("says the clock waits, in a level that has one", () => {
+    act(() =>
+      useGameUIStore.setState({
+        missionClock: { remainingMs: 60_000, critical: false },
+      }),
+    );
+    openPause();
+    expect(
+      screen.getByText(
+        "O relógio fica parado enquanto o menu está aberto. Aperte ESC para voltar ao jogo.",
+      ),
+    ).toBeVisible();
   });
 
   it("starts with the focus on CONTINUAR", () => {

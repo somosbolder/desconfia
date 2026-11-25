@@ -81,7 +81,11 @@ export function AiTerminal({
       frame={frame}
       label={chat.terminal.label}
       subtitle={chat.terminal.subtitle}
-      panels={{ history: chat.briefing, sources, help: chat.help }}
+      panels={{
+        history: content.history ?? chat.briefing ?? [],
+        sources,
+        help: chat.help,
+      }}
       bar={bar}
       onRestart={restart}
       onClose={onClose}

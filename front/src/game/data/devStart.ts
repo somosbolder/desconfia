@@ -32,8 +32,8 @@ function currentDevStartFloor(): number | null {
   return parseDevStartFloor(window.location.search, env.client.env);
 }
 
-// Temporary: `/game?fase=2` opens level_02 until the office leads to it
-// after Fase 1. It also works with `?andar=N`. Production ignores it.
+// `/game?fase=2` opens level_02 without playing Fase 1 first. It also works
+// with `?andar=N`. Production ignores it.
 const LEVEL_PARAM = "fase";
 const DEV_START_LEVELS: Record<string, string> = { "2": "level_02" };
 

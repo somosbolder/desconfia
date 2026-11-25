@@ -45,11 +45,16 @@ export interface LevelDefinition {
    */
   introVideo?: string;
   /**
-   * Video in Rodrigo's call after a level, the `debriefing` of the level's
-   * chat. It plays once the call moves past its line. ESC before that line
-   * ends the call, and the video plays right away.
+   * Video in Rodrigo's call after this level, the `debriefing` of its office
+   * terminal. It plays once the call moves past its line. ESC before that
+   * line ends the call, and the video plays right away.
    */
   debriefingVideo?: CallVideo;
+  /**
+   * Level the office computer leads to once this one is completed, in this
+   * run or in the saved progress.
+   */
+  nextLevelId?: string;
   map: {
     key: string;
     json: string;
@@ -63,8 +68,11 @@ export interface LevelDefinition {
     repairs?: RepairContentPaths;
     /** One JSON per floor puzzle, in the format of FloorContent.ts. */
     floorPuzzles?: string[];
-    /** Conversation with the AI that the level's computer opens. */
-    aiChat?: AiChatPaths;
+    /**
+     * Conversations with the AI that the level's computer opens, one per
+     * level the computer leads to, keyed by that level's id.
+     */
+    aiChat?: Record<string, AiChatPaths>;
     /** Context blocks and their lines, in the format of ContextBlockContent.ts. */
     contextBlocks?: string;
   };
@@ -93,7 +101,10 @@ const LEVEL_02_CLOCK: MissionClockConfig = {
   alertsAtMs: [6 * MINUTE_MS, 2 * MINUTE_MS],
 };
 
-/** Level the game opens on. The office computer leads to level_01. */
+/**
+ * Level the game opens on. The office computer leads to level_01, and to
+ * the next level once that one is completed.
+ */
 export const START_LEVEL_ID = "office";
 
 const LEVEL_01_REPAIRS: RepairContentPaths = {
@@ -122,6 +133,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // computer, a LevelTransition object in the tilemap, is interactive: it
   // opens the Sof-IA terminal, which leads to the archive. The terminal
   // shows the frame and the sources of the archive's repair terminals.
+  // Each level the computer leads to has its own terminal conversation.
   office: {
     id: "office",
     levelNumber: 0,
@@ -130,8 +142,6 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0,
     activeMissions: [],
     introVideo: "videos/Introducao_fase_1.mp4",
-    // The TV news Rodrigo reports: the blackout that opens Fase 2.
-    debriefingVideo: { src: "videos/Introducao_fase_2.mp4", afterLine: 4 },
     map: {
       key: "map_office",
       json: "maps/office-mvp/map.json",
@@ -143,9 +153,16 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       npcs: [],
       collectibles: [],
       aiChat: {
-        frame: LEVEL_01_REPAIRS.frame,
-        chat: "data/levels/level_01/chat.json",
-        sources: LEVEL_01_REPAIRS.sources,
+        level_01: {
+          frame: LEVEL_01_REPAIRS.frame,
+          chat: "data/levels/level_01/chat.json",
+          sources: LEVEL_01_REPAIRS.sources,
+        },
+        level_02: {
+          frame: LEVEL_02_REPAIRS.frame,
+          chat: "data/levels/level_02/chat.json",
+          sources: LEVEL_02_REPAIRS.sources,
+        },
       },
     },
   },
@@ -161,6 +178,9 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     maxStars: 2,
     initialGrayscale: 0.82,
     activeMissions: ["andar_1", "andar_2", "andar_3", "andar_4"],
+    // The TV news Rodrigo reports: the blackout that opens Fase 2.
+    debriefingVideo: { src: "videos/Introducao_fase_2.mp4", afterLine: 4 },
+    nextLevelId: "level_02",
     map: {
       key: "map_level_01",
       json: "maps/archive-mvp/map.json",
@@ -183,7 +203,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // A copy of level_01 on the archive2 tilemap, the same map with the red
   // tileset. Its content starts as a copy of level_01's, and its missions
   // have their own ids. Floor 1 adds the context blocks Marli carries in
-  // her backpack. No transition in the office leads to it yet.
+  // her backpack. The office computer leads to it once level_01 is done.
   level_02: {
     id: "level_02",
     levelNumber: 2,

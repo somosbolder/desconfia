@@ -107,8 +107,12 @@ import {
   findNearbyLevelTransition,
   LEVEL_TRANSITION_RANGE,
   type LevelTransitionSpot,
+  leadsTo,
+  levelChain,
+  type NextLevelOf,
   parseLevelTransitions,
   RETURN_OFFSET_X,
+  resolveLevelTarget,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
 import {
@@ -161,8 +165,15 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
 
-/** Registry flag: Rodrigo's call after the report already played in this run. */
+/**
+ * Registry flag prefix: Rodrigo's call after a level already played in this
+ * run. The level's id follows it.
+ */
 const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
+
+/** The level after another one in the story. */
+const nextLevelOf: NextLevelOf = (levelId) =>
+  LEVEL_REGISTRY[levelId]?.nextLevelId;
 
 /** Registry flag: the level's intro video already played in this run. */
 const INTRO_VIDEO_PLAYED_KEY = "intro_video_played";
@@ -229,8 +240,8 @@ export class Game extends Scene implements GameDataAccessor {
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
   private repairContent: RepairContentBundle | null = null;
-  /** Conversation the computer opens, or null when the level has none. */
-  private aiChat: AiChatBundle | null = null;
+  /** Conversations the computer opens, by the level it leads to. */
+  private aiChats: Map<string, AiChatBundle> = new Map();
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
   /** First time each terminal opened, in ms, for the repair's duration. */
@@ -326,7 +337,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = false;
     this.itemsInteracted.clear();
     this.repairContent = null;
-    this.aiChat = null;
+    this.aiChats = new Map();
     this.activeRepair = null;
     this.repairAttempts.clear();
     this.repairStartedAt.clear();
@@ -443,10 +454,12 @@ export class Game extends Scene implements GameDataAccessor {
     )) {
       this.load.json(`${this.levelId}__repair_${name}`, path);
     }
-    for (const [name, path] of Object.entries(
+    for (const [target, paths] of Object.entries(
       this.levelDef.data.aiChat ?? {},
     )) {
-      this.load.json(`${this.levelId}__chat_${name}`, path);
+      for (const [name, path] of Object.entries(paths)) {
+        this.load.json(`${this.levelId}__chat_${target}_${name}`, path);
+      }
     }
     (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
       this.load.json(`${this.levelId}__floor_${index}`, path);
@@ -574,24 +587,28 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Parses the conversation loaded in preload. Invalid content leaves the
-   * computer leading to the level without the conversation.
+   * Parses the conversations loaded in preload, one per level the computer
+   * leads to. Invalid content leaves the computer leading to that level
+   * without the conversation.
    */
   private loadAiChat() {
-    if (!this.levelDef.data.aiChat) return;
+    for (const target of Object.keys(this.levelDef.data.aiChat ?? {})) {
+      const raw = (name: string) =>
+        this.cache.json.get(`${this.levelId}__chat_${target}_${name}`);
+      const result = parseAiChat({
+        frame: raw("frame"),
+        chat: raw("chat"),
+        sources: raw("sources"),
+      });
 
-    const raw = (name: string) =>
-      this.cache.json.get(`${this.levelId}__chat_${name}`);
-    const result = parseAiChat({
-      frame: raw("frame"),
-      chat: raw("chat"),
-      sources: raw("sources"),
-    });
-
-    if (result.ok) {
-      this.aiChat = result.content;
-    } else {
-      console.error("[Game] Invalid AI chat content:", result.errors);
+      if (result.ok) {
+        this.aiChats.set(target, result.content);
+      } else {
+        console.error(
+          `[Game] Invalid AI chat content for ${target}:`,
+          result.errors,
+        );
+      }
     }
   }
 
@@ -625,15 +642,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Initialize audio manager with this scene
     AudioManager.init(this);
-    this.introVideoPending = this.openIntroVideo();
-    if (this.introVideoPending) {
-      this.onEventBus("cutscene:complete", () => {
-        this.resumeAudioContext();
-        this.playLevelMusic();
-      });
-    } else {
-      this.playLevelMusic();
-    }
 
     const map = this.make.tilemap({
       key: this.levelDef.map.key,
@@ -756,7 +764,9 @@ export class Game extends Scene implements GameDataAccessor {
       this.createMapBadges(this.badgeSystem.getUnlockedBadgeIds());
     });
 
-    void this.persistenceBridge.initializeProgression();
+    // The saved progress decides how the office opens, so the opening waits
+    // for it. It comes from localStorage, long before the loading screen goes.
+    const progressionLoaded = this.persistenceBridge.initializeProgression();
     void this.persistenceBridge.initializeCollectibles().then(() => {
       const collectedIds = new Set(
         this.collectibleSystem
@@ -1103,7 +1113,47 @@ export class Game extends Scene implements GameDataAccessor {
     this.applyDevStartFloor();
     this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
+    const scene = this.sys;
+    void progressionLoaded.then(() => {
+      // A restart in between shuts this run of the scene down.
+      if (this.sys !== scene || !scene.isActive()) return;
+      this.startOpening();
+    });
+  }
+
+  /**
+   * Starts the level's music, its intro video and Rodrigo's call, once the
+   * saved progress is known.
+   */
+  private startOpening() {
+    this.introVideoPending = this.openIntroVideo();
+    if (this.introVideoPending) {
+      this.onEventBus("cutscene:complete", () => {
+        this.resumeAudioContext();
+        this.playLevelMusic();
+      });
+    } else {
+      this.playLevelMusic();
+    }
     this.scheduleRodrigoCall();
+  }
+
+  /** Whether a level is done, in this run or in the saved progress. */
+  private isLevelCompleted(levelId: string): boolean {
+    return (
+      Boolean(this.registry.get(levelCompletedStat(levelId))) ||
+      levelId in this.progressionManager.getState().completedLevels
+    );
+  }
+
+  /**
+   * Whether the first level a computer leads to is done. The story then
+   * moved past the opening video and Rodrigo's briefing.
+   */
+  private isOpeningDone(): boolean {
+    return this.levelTransitions.some((spot) =>
+      this.isLevelCompleted(spot.targetLevelId),
+    );
   }
 
   /**
@@ -1132,6 +1182,7 @@ export class Game extends Scene implements GameDataAccessor {
   private openIntroVideo(): boolean {
     const src = this.levelDef.introVideo;
     if (!src || this.irisOpenOnCreate || this.returnFromLevelId) return false;
+    if (this.isOpeningDone()) return false;
     if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
     this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
 
@@ -1193,15 +1244,18 @@ export class Game extends Scene implements GameDataAccessor {
    * no place in the map, so his lines show at the top.
    */
   private scheduleRodrigoCall() {
-    const chat = this.aiChat?.chat;
-    if (!chat) return;
-    const { lines, playedKey, video } = this.returnSpot
+    const returnFrom = this.returnSpot ? this.returnFromLevelId : null;
+    const { lines, playedKey, video } = returnFrom
       ? {
-          lines: chat.debriefing,
-          playedKey: DEBRIEFING_PLAYED_KEY,
-          video: this.levelDef.debriefingVideo,
+          lines: this.aiChats.get(returnFrom)?.chat.debriefing,
+          playedKey: `${DEBRIEFING_PLAYED_KEY}:${returnFrom}`,
+          video: LEVEL_REGISTRY[returnFrom]?.debriefingVideo,
         }
-      : { lines: chat.briefing, playedKey: BRIEFING_PLAYED_KEY };
+      : {
+          lines: this.isOpeningDone() ? undefined : this.briefingLines(),
+          playedKey: BRIEFING_PLAYED_KEY,
+        };
+    if (!lines) return;
     if (this.registry.get(playedKey)) return;
     this.registry.set(playedKey, true);
 
@@ -1617,10 +1671,12 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Back from a level's result, Marli stands by the spot that led there,
     // on the spawn's floor.
-    this.returnSpot =
-      this.levelTransitions.find(
-        (spot) => spot.targetLevelId === this.returnFromLevelId,
-      ) ?? null;
+    const returnFrom = this.returnFromLevelId;
+    this.returnSpot = returnFrom
+      ? (this.levelTransitions.find((spot) =>
+          leadsTo(spot, returnFrom, nextLevelOf),
+        ) ?? null)
+      : null;
     if (this.returnSpot) {
       spawnX = this.returnSpot.x - RETURN_OFFSET_X;
     }
@@ -1679,7 +1735,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.on("interact-placeholder", () => {
       const transition = this.findNearbyTransition();
       if (transition) {
-        this.openLevelTransition(transition.targetLevelId);
+        this.openLevelTransition(transition);
         return;
       }
       const floorInteraction = this.findFloorPuzzleInteraction();
@@ -2394,17 +2450,54 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
-  /** Freezes the player and the world, then hands the AI terminal to React. */
-  private openLevelTransition(targetLevelId: string) {
+  /** Rodrigo's briefing: the call in the chat of a computer's first level. */
+  private briefingLines(): string[] | undefined {
+    for (const spot of this.levelTransitions) {
+      const lines = this.aiChats.get(spot.targetLevelId)?.chat.briefing;
+      if (lines) return lines;
+    }
+    return undefined;
+  }
+
+  /**
+   * The conversation for a level, with the call that sent Marli there in
+   * its history: its own briefing, or the debriefing of the level before.
+   */
+  private terminalChat(
+    spot: LevelTransitionSpot,
+    targetLevelId: string,
+  ): AiChatBundle | null {
+    const bundle = this.aiChats.get(targetLevelId);
+    if (!bundle) return null;
+    if (bundle.chat.briefing) return bundle;
+    const chain = levelChain(spot.targetLevelId, nextLevelOf);
+    const previous = chain[chain.indexOf(targetLevelId) - 1];
+    const history = previous
+      ? this.aiChats.get(previous)?.chat.debriefing
+      : undefined;
+    return history ? { ...bundle, history } : bundle;
+  }
+
+  /**
+   * Freezes the player and the world, then hands the AI terminal to React.
+   * The spot leads to the first level of its chain that is not done yet.
+   */
+  private openLevelTransition(spot: LevelTransitionSpot) {
+    const targetLevelId = resolveLevelTarget(
+      spot.targetLevelId,
+      nextLevelOf,
+      (levelId) => this.isLevelCompleted(levelId),
+    );
     this.pendingLevelId = targetLevelId;
     this.isLevelTransitionOpen = true;
     this.player.isInDialogue = true;
     this.player.setVelocity(0, 0);
     this.physics.pause();
 
-    useGameUIStore
-      .getState()
-      .openLevelTransition({ targetLevelId, chat: this.aiChat });
+    useGameUIStore.getState().openLevelTransition({
+      targetLevelId,
+      chat: this.terminalChat(spot, targetLevelId),
+    });
     EventBus.emit("level-transition:open", { targetLevelId });
   }
 

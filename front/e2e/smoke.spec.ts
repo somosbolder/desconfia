@@ -26,6 +26,14 @@ const AFTER_LAST_FLOOR = 5;
 /** The video Rodrigo's call plays after his line about the TV news. */
 const FASE_2_VIDEO = "/assets/videos/Introducao_fase_2.mp4";
 
+/** The office's light once the blackout reaches it, after that video. */
+const OFFICE_BLACKOUT_AMBIENT = 0x56607a;
+
+/** The scene's ambient light, as an RGB integer. */
+function ambientColor(page: Page) {
+  return page.evaluate(() => window.__desconfiaTest?.ambientColor() ?? null);
+}
+
 interface ChatContent {
   debriefing: string[];
   terminal: { label: string };
@@ -161,6 +169,8 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
     exact: true,
   });
   await expect(firstLine).toBeVisible({ timeout: 15_000 });
+  // The office keeps its light until the video shows the blackout.
+  expect(await ambientColor(page)).not.toBe(OFFICE_BLACKOUT_AMBIENT);
   const news = newsLine(chat);
   await advanceDialogue(
     page,
@@ -176,6 +186,10 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await expect(cutscene.locator("video")).toHaveAttribute("src", FASE_2_VIDEO);
   await page.keyboard.press("Escape");
   await expect(cutscene).toBeHidden();
+
+  // The game holds the call while the office lights dim, then goes on.
+  await expect(dialogueBubble(page)).toHaveCount(0);
+  await expect.poll(() => ambientColor(page)).toBe(OFFICE_BLACKOUT_AMBIENT);
 
   // The call goes on with Marli's answer. SPACE plays every line left.
   await expect(
@@ -225,6 +239,7 @@ test("ESC before the TV news cuts to the Fase 2 video, which ends the call", asy
   await page.keyboard.press("Escape");
   await expect(cutscene).toBeHidden();
   await expect(dialogueBubble(page)).toHaveCount(0);
+  await expect.poll(() => ambientColor(page)).toBe(OFFICE_BLACKOUT_AMBIENT);
 
   // Marli hangs up by the computer, so E opens it.
   const terminal = page.getByRole("dialog", { name: chat.terminal.label });
@@ -257,6 +272,8 @@ test("after level 1, a reload opens the office on level 2", async ({
   await page.goto("/game");
   await waitForGameReady(page);
   await expect(page.getByTestId("cutscene")).toBeHidden();
+  // The blackout already reached the office.
+  await expect.poll(() => ambientColor(page)).toBe(OFFICE_BLACKOUT_AMBIENT);
   await placeMarli(page, "Computer");
   await expect(
     page.getByText(lineText(level1.briefing[0]), { exact: true }),

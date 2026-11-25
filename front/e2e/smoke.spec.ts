@@ -10,6 +10,7 @@ import {
   levelContent,
   lineText,
   pauseMenu,
+  placeMarli,
   pressE,
   skipBriefing,
   test,
@@ -28,6 +29,43 @@ const FASE_2_VIDEO = "/assets/videos/Introducao_fase_2.mp4";
 interface ChatContent {
   debriefing: string[];
   terminal: { label: string };
+}
+
+/** The office conversation that leads to the archive. */
+interface TerminalChat {
+  terminal: { label: string };
+  mission: { label: string; start: string };
+  labels: { send: string; doubt: string };
+  analysis: { enter: string };
+}
+
+/** The clock of level 2, which no other level has. */
+function missionClock(page: Page) {
+  return page.locator("#game-overlay").getByRole("timer");
+}
+
+/**
+ * Opens the computer with E and plays its conversation to the end, which
+ * loads the level it leads to. Returns once the terminal is gone.
+ */
+async function enterArchive(page: Page, chat: TerminalChat) {
+  const terminal = page.getByRole("dialog", { name: chat.terminal.label });
+  await expect(async () => {
+    await pressE(page);
+    await expect(terminal).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+  await expect(
+    terminal.getByRole("region", { name: chat.mission.label }),
+  ).toBeVisible();
+  for (const label of [
+    chat.mission.start,
+    chat.labels.send,
+    chat.labels.doubt,
+    chat.analysis.enter,
+  ]) {
+    await terminal.getByRole("button", { name: label }).click();
+  }
+  await expect(terminal).toBeHidden();
 }
 
 /**
@@ -150,12 +188,15 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await page.keyboard.press("Space");
   await expect(lastLine).toBeHidden();
 
-  // Marli came back by the computer, so E opens it once she hangs up.
-  const terminal = page.getByRole("dialog", { name: chat.terminal.label });
-  await expect(async () => {
-    await pressE(page);
-    await expect(terminal).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 10_000 });
+  // Marli came back by the computer, which now leads to level 2. Its
+  // conversation ends in the archive, where the clock of level 2 runs.
+  const level2 = await levelContent<TerminalChat>(
+    page,
+    "chat.json",
+    "level_02",
+  );
+  await enterArchive(page, level2);
+  await expect(missionClock(page)).toBeVisible({ timeout: 60_000 });
 });
 
 test("ESC before the TV news cuts to the Fase 2 video, which ends the call", async ({
@@ -191,6 +232,39 @@ test("ESC before the TV news cuts to the Fase 2 video, which ends the call", asy
     await pressE(page);
     await expect(terminal).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
+});
+
+test("after level 1, a reload opens the office on level 2", async ({
+  page,
+}) => {
+  // One level load, Sof-IA's farewell and two office loads.
+  test.slow();
+  const level1 = await levelContent<{ briefing: string[] }>(page, "chat.json");
+  const level2 = await levelContent<TerminalChat>(
+    page,
+    "chat.json",
+    "level_02",
+  );
+
+  await finishLevel(page);
+  await page
+    .getByRole("button", { name: "Retornar para o escritório" })
+    .click();
+  await waitForGameReady(page);
+  await expect(dialogueBubble(page)).toHaveCount(1, { timeout: 15_000 });
+
+  // The saved progress outlives the reload: no Fase 1 video, no briefing.
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await expect(page.getByTestId("cutscene")).toBeHidden();
+  await placeMarli(page, "Computer");
+  await expect(
+    page.getByText(lineText(level1.briefing[0]), { exact: true }),
+  ).toBeHidden();
+  await expect(dialogueBubble(page)).toHaveCount(0);
+
+  await enterArchive(page, level2);
+  await expect(missionClock(page)).toBeVisible({ timeout: 60_000 });
 });
 
 test.describe("HUD keys", () => {

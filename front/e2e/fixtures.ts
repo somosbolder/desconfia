@@ -249,9 +249,13 @@ export async function advanceDialogue(page: Page, until: Locator) {
 }
 
 /** A content file of level 1, from the same server the game loads it from. */
-export async function levelContent<T>(page: Page, path: string): Promise<T> {
+export async function levelContent<T>(
+  page: Page,
+  path: string,
+  levelId = "level_01",
+): Promise<T> {
   const response = await page.request.get(
-    `/assets/data/levels/level_01/${path}`,
+    `/assets/data/levels/${levelId}/${path}`,
   );
   expect(response.ok(), `GET ${path}`).toBe(true);
   return (await response.json()) as T;

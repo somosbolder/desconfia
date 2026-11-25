@@ -38,10 +38,10 @@ export function rc(name: RepairColor, alpha?: number): string {
     : `oklch(${CHANNELS[name]} / ${alpha})`;
 }
 
-// The pieces of the context gauge. A piece keeps its color from the bar
-// under its text to its segment in the gauge. Every color is saturated, so
-// none reads as white, and none matches `success`, `warning` or
-// `destructive`, which mark the full window, the gap and the overflow.
+// The pieces of the block terminals. A piece keeps its color from the aid
+// next to its text to its place in the puzzle area. Every color is
+// saturated, so none reads as white, and none matches `success`, `warning`
+// or `destructive`, which mark a right answer, a gap and an error.
 // Neighbors in the list differ in hue, since the pieces of one block take
 // consecutive colors.
 const PIECE_CHANNELS = [
@@ -64,10 +64,19 @@ export function pieceColor(index: number, alpha?: number): string {
     : `oklch(${channels} / ${alpha})`;
 }
 
+// A terminal may draw its labels, keys and counts in the sans font by
+// setting this variable on its root. Without it they keep the pixel font.
+const LABEL_FONT_VAR = "--repair-label-font";
+
 export const REPAIR_FONTS = {
   display: TERMINAL_FONTS.sans,
   sans: TERMINAL_FONTS.sans,
-  mono: TERMINAL_FONTS.mono,
+  mono: `var(${LABEL_FONT_VAR}, ${TERMINAL_FONTS.mono})`,
+} as const;
+
+/** Set on a terminal's root, draws its `mono` text in the sans font. */
+export const SANS_LABELS = {
+  [LABEL_FONT_VAR]: TERMINAL_FONTS.sans,
 } as const;
 
 export const REPAIR_RADIUS = TERMINAL_RADIUS;

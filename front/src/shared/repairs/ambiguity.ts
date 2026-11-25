@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   answerInBlocks,
+  blockAnswerSchema,
   blockPuzzleBaseSchema,
   pieceBaseSchema,
   verdictSchema,
@@ -21,6 +22,7 @@ const cutSchema = z.number().gt(0).lt(1);
 
 export const ambiguityPuzzleSchema = blockPuzzleBaseSchema
   .extend({
+    answer: blockAnswerSchema,
     /** Marli's vague request. Every shape's expression appears in it. */
     request: z.string(),
     shapes: z

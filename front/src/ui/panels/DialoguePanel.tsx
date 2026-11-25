@@ -280,7 +280,9 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        handleDismiss();
+        // A held key repeats. Only a new press skips, so the ESC held to
+        // skip a video in a call does not skip the lines after it.
+        if (!e.repeat) handleDismiss();
       }
     };
 

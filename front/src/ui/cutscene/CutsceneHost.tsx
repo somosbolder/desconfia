@@ -138,7 +138,9 @@ function CutscenePlayer({
       if (!playing) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        finish();
+        // A held key repeats. Only a new press skips, so the ESC held to
+        // end a call does not skip the video that plays next.
+        if (!e.repeat) finish();
         return;
       }
       unlock();

@@ -24,11 +24,13 @@ export interface ToastEntry {
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import type {
+  AiTokenShortfallData,
   AiTokensData,
   BackpackBlock,
   BackpackState,
   LevelResult,
   MissionClockData,
+  PlayerFloorData,
 } from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
@@ -80,9 +82,13 @@ export interface CollectibleEntry {
 }
 
 export interface GameUIState {
-  sidebarOpen: boolean;
+  /** The loading screen covers the game. */
+  loading: boolean;
+  /** The pause menu is open, and the game waits behind it. */
+  pauseOpen: boolean;
+  /** The level is a phase, which the pause menu can leave for the office. */
+  isPhase: boolean;
   gameStarted: boolean;
-  levelInfo: { title: string; location: string; shortlocation: string } | null;
   stars: number;
   totalStars: number;
   score: number;
@@ -111,15 +117,17 @@ export interface GameUIState {
   backpackOpen: boolean;
   /** Marli's AI tokens, or null in a level without them. */
   aiTokens: AiTokensData | null;
+  /** Tokens missing for the elevator up from Marli's floor, or null. */
+  aiTokenShortfall: AiTokenShortfallData | null;
+  /** The floor Marli is on, or null in a level without floors. */
+  playerFloor: PlayerFloorData | null;
 
-  setSidebarOpen: (open: boolean) => void;
-  toggleSidebar: () => void;
+  setLoading: (loading: boolean) => void;
+  setPauseOpen: (open: boolean) => void;
+  setIsPhase: (isPhase: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
   endGame: () => void;
-  setLevelInfo: (
-    info: { title: string; location: string; shortlocation: string } | null,
-  ) => void;
   setStars: (current: number, total: number) => void;
   setScore: (score: number) => void;
   setMissions: (missions: MissionProgress[]) => void;
@@ -164,13 +172,16 @@ export interface GameUIState {
   openBackpack: () => void;
   closeBackpack: () => void;
   setAiTokens: (aiTokens: AiTokensData | null) => void;
+  setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
+  setPlayerFloor: (floor: PlayerFloorData | null) => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
-    sidebarOpen: false,
+    loading: true,
+    pauseOpen: false,
+    isPhase: false,
     gameStarted: false,
-    levelInfo: null,
     stars: 0,
     totalStars: 0,
     score: 0,
@@ -192,9 +203,12 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     backpack: null,
     backpackOpen: false,
     aiTokens: null,
+    aiTokenShortfall: null,
+    playerFloor: null,
 
-    setSidebarOpen: (open) => set({ sidebarOpen: open }),
-    toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+    setLoading: (loading) => set({ loading }),
+    setPauseOpen: (open) => set({ pauseOpen: open }),
+    setIsPhase: (isPhase) => set({ isPhase }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
       const { gameStarted } = get();
@@ -209,15 +223,13 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         // into the next level load (missions, collectibles, panels).
         set({
           gameStarted: false,
-          sidebarOpen: false,
+          pauseOpen: false,
           score: 0,
           missions: [],
           collectibles: [],
-          levelInfo: null,
         });
       }
     },
-    setLevelInfo: (info) => set({ levelInfo: info }),
     setStars: (current, total) => set({ stars: current, totalStars: total }),
     setScore: (score) => set({ score }),
     setMissions: (missions) => set({ missions }),
@@ -365,5 +377,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     openBackpack: () => set({ backpackOpen: true }),
     closeBackpack: () => set({ backpackOpen: false }),
     setAiTokens: (aiTokens) => set({ aiTokens }),
+    setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),
+    setPlayerFloor: (playerFloor) => set({ playerFloor }),
   };
 });

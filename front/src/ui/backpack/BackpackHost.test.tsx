@@ -176,12 +176,12 @@ describe("BackpackHost", () => {
     ]);
   });
 
-  it("closes on Q and on ESC, and tells the game", () => {
+  it("closes on TAB and on ESC, and tells the game", () => {
     openWith([recent]);
     render(<BackpackHost />);
     const emit = jest.spyOn(EventBus, "emit");
 
-    fireEvent.keyDown(window, { key: "q" });
+    fireEvent.keyDown(window, { key: "Tab" });
     expect(useGameUIStore.getState().backpackOpen).toBe(false);
     expect(backpackEvents(emit)).toEqual([["backpack:close", undefined]]);
 

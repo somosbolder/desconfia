@@ -76,7 +76,7 @@ export function BackpackPanel() {
         component="span"
         sx={{ fontSize: "0.75rem", color: GAME_UI_TOKENS.colors.textSecondary }}
       >
-        [Q] abrir
+        [TAB] abrir
       </Box>
     </Box>
   );

@@ -153,6 +153,32 @@ export function tokensAsked(
   return targetCost;
 }
 
+/** An elevator up that asks for tokens, by the floors it joins. */
+export interface GateFloors {
+  fromFloor?: number;
+  toFloor?: number;
+  required: number;
+}
+
+/**
+ * Tokens still missing for the elevator up from `floor`, and the floor it
+ * goes to. Null off the floors, or when no elevator up from `floor` asks
+ * for more than `collected`.
+ */
+export function tokenShortfall(
+  gates: readonly GateFloors[],
+  floor: number | null,
+  collected: number,
+): { missing: number; toFloor: number } | null {
+  for (const { fromFloor, toFloor, required } of gates) {
+    if (floor === null || fromFloor !== floor || toFloor === undefined) {
+      continue;
+    }
+    if (collected < required) return { missing: required - collected, toFloor };
+  }
+  return null;
+}
+
 /** What the elevator label reads. Past the cost, it stops counting. */
 export function gateLabelText(collected: number, required: number): string {
   return `x ${Math.min(collected, required)}/${required}`;

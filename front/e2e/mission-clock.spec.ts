@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test, waitForGameReady } from "./fixtures";
+import { expect, pauseMenu, test, waitForGameReady } from "./fixtures";
 
 const MINUTE_MS = 60_000;
 
@@ -71,4 +71,40 @@ test("Fase 2 alerts on critical time, ends in Game Over and retries at 12:00", a
   await expect(clock(page)).toHaveText("12:00");
   await expect(clock(page)).toHaveText(/^11:5\d$/);
   await expect(page.getByText("TEMPO CRÍTICO", { exact: true })).toBeHidden();
+});
+
+test("the pause menu stops the clock, and can drop the phase for the office", async ({
+  page,
+}) => {
+  // Two level loads.
+  test.slow();
+  const menu = pauseMenu(page);
+
+  await page.goto("/game?fase=2");
+  await waitForGameReady(page);
+  await waitForClockRunning(page);
+
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  const paused = (await clockMs(page)) ?? 0;
+  await page.waitForTimeout(2_000);
+  expect(await clockMs(page)).toBe(paused);
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect.poll(() => clockMs(page)).toBeLessThan(paused);
+
+  await page.keyboard.press("Escape");
+  await menu.getByRole("button", { name: "VOLTAR AO ESCRITÓRIO" }).click();
+  const confirm = page.getByRole("dialog", { name: "Voltar ao escritório?" });
+  await expect(confirm).toContainText(
+    "Todo o progresso desta fase será perdido.",
+  );
+  await confirm.getByRole("button", { name: "VOLTAR AO ESCRITÓRIO" }).click();
+
+  // The office has no clock.
+  await expect(clock(page)).toBeHidden();
+  await waitForGameReady(page);
 });

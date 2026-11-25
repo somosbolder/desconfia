@@ -15,6 +15,7 @@ import {
   usePostHogReady,
 } from "../lib/posthog/PostHogReadyContext";
 import { EventBus } from "../shared/events/event-bus";
+import { useGameUIStore } from "../ui/state/game-ui-store";
 import LoadingGameScreen from "./LoadingGameScreen";
 import LoadingScreen from "./LoadingScreen";
 
@@ -56,6 +57,7 @@ export default function PhaserGame() {
   // The Game scene holds what the player must watch, like the office
   // briefing, until the loading screen is gone.
   useEffect(() => {
+    useGameUIStore.getState().setLoading(isLoading);
     if (!isLoading) EventBus.emit("loading:hidden", undefined);
   }, [isLoading]);
 

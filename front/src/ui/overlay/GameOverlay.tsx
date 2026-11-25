@@ -7,8 +7,8 @@ import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
 import { MissionClockPanel } from "@/ui/hud/MissionClockPanel";
-import { Sidebar } from "@/ui/hud/Sidebar";
 import { TopLeftHud } from "@/ui/hud/TopLeftHud";
+import { TopRightHud } from "@/ui/hud/TopRightHud";
 import { IntroSequence } from "@/ui/intro/IntroSequence";
 import { LevelResultHost } from "@/ui/levelResult/LevelResultHost";
 import { LevelTransitionHost } from "@/ui/levelTransition/LevelTransitionHost";
@@ -16,6 +16,8 @@ import BadgeGalleryPanel from "@/ui/panels/BadgeGalleryPanel";
 import { ConfirmationPanel } from "@/ui/panels/ConfirmationPanel";
 import { DialoguePanel } from "@/ui/panels/DialoguePanel";
 import { ToastNotification } from "@/ui/panels/ToastNotification";
+import { PauseMenuHost } from "@/ui/pause/PauseMenuHost";
+import { canPause } from "@/ui/pause/pauseRules";
 import { RepairHost } from "@/ui/repairs/RepairHost";
 import { useDialogueStore } from "@/ui/state/dialogue-store";
 import { UI_Z_INDEX, useGameUIStore } from "@/ui/state/game-ui-store";
@@ -37,7 +39,7 @@ export default function GameOverlay() {
 }
 
 function OverlayContent() {
-  const sidebarOpen = useGameUIStore((s) => s.sidebarOpen);
+  const pauseOpen = useGameUIStore((s) => s.pauseOpen);
   const gameStarted = useGameUIStore((s) => s.gameStarted);
   const dialogueOpen = useDialogueStore((s) => s.dialogueOpen);
   const dialogueMode = useDialogueStore((s) => s.dialogueMode);
@@ -47,8 +49,7 @@ function OverlayContent() {
   const levelResultOpen = useGameUIStore((s) => s.levelResult !== null);
   const gameOver = useGameUIStore((s) => s.gameOver);
   const backpackOpen = useGameUIStore((s) => s.backpackOpen);
-  const toggleSidebar = useGameUIStore((s) => s.toggleSidebar);
-  const setSidebarOpen = useGameUIStore((s) => s.setSidebarOpen);
+  const setPauseOpen = useGameUIStore((s) => s.setPauseOpen);
   const addToast = useGameUIStore((s) => s.addToast);
   const dequeueDialogue = useDialogueStore((s) => s.dequeueDialogue);
   const introData = useGameUIStore((s) => s.introData);
@@ -58,12 +59,6 @@ function OverlayContent() {
   const { emitComplete, emitDismiss } = useDialogueBridge();
   const setBadgeGalleryOpen = useGameUIStore((s) => s.setBadgeGalleryOpen);
   const addUnlockedBadge = useGameUIStore((s) => s.addUnlockedBadge);
-
-  useEffect(() => {
-    if (gameStarted && !useGameUIStore.getState().sidebarOpen) {
-      setSidebarOpen(true);
-    }
-  }, [gameStarted, setSidebarOpen]);
 
   useEffect(() => {
     const unsubToast = EventBus.on("ui:toast-show", (data) => {
@@ -90,25 +85,24 @@ function OverlayContent() {
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
 
-      if (e.key === "Tab") {
-        if (gameStarted && !dialogueOpen) {
-          e.preventDefault();
-          toggleSidebar();
-        }
-      }
+      // ESC closes the gallery, or else pauses. The dialogues, the panels
+      // and the open pause menu take ESC before it gets here.
       if (e.key === "Escape") {
         if (badgeGalleryOpen) {
           e.preventDefault();
           setBadgeGalleryOpen(false);
           return;
         }
-        if (sidebarOpen) {
-          setSidebarOpen(false);
+        if (canPause()) {
+          e.preventDefault();
+          setPauseOpen(true);
+          return;
         }
       }
       if (e.key === "b" || e.key === "B") {
         // B only closes the gallery while another panel holds the game.
         const panelOpen =
+          pauseOpen ||
           dialogueOpen ||
           repairOpen ||
           levelTransitionOpen ||
@@ -123,7 +117,7 @@ function OverlayContent() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
-    sidebarOpen,
+    pauseOpen,
     dialogueOpen,
     gameStarted,
     badgeGalleryOpen,
@@ -132,8 +126,7 @@ function OverlayContent() {
     levelResultOpen,
     gameOver,
     backpackOpen,
-    toggleSidebar,
-    setSidebarOpen,
+    setPauseOpen,
     setBadgeGalleryOpen,
   ]);
 
@@ -173,7 +166,7 @@ function OverlayContent() {
     <>
       <TopLeftHud />
       <MissionClockPanel />
-      <Sidebar />
+      <TopRightHud />
       <ToastNotification />
       <DialoguePanel onComplete={emitComplete} onDismiss={emitDismiss} />
       {dialogueOpen && dialogueMode === "confirmation" && (
@@ -185,6 +178,7 @@ function OverlayContent() {
       <LevelTransitionHost />
       <LevelResultHost />
       <GameOverHost />
+      <PauseMenuHost />
     </>
   );
 }

@@ -22,8 +22,12 @@ jest.mock("@/ui/hooks/useDialogueBridge", () => ({
   }),
 }));
 
-jest.mock("@/ui/hud/Sidebar", () => ({
-  Sidebar: () => null,
+jest.mock("@/ui/hud/TopRightHud", () => ({
+  TopRightHud: () => null,
+}));
+
+jest.mock("@/ui/pause/PauseMenuHost", () => ({
+  PauseMenuHost: () => null,
 }));
 
 jest.mock("@/ui/panels/BadgeGalleryPanel", () => ({
@@ -86,7 +90,10 @@ describe("GameOverlay", () => {
     mockDialogueOpen = false;
     useGameUIStore.setState({
       gameStarted: false,
-      sidebarOpen: false,
+      loading: false,
+      pauseOpen: false,
+      gameOver: false,
+      backpackOpen: false,
       badgeGalleryOpen: false,
       introData: null,
       activeRepair: null,
@@ -95,8 +102,8 @@ describe("GameOverlay", () => {
     });
   });
 
-  it("opens the sidebar when the game is already started on mount", async () => {
-    useGameUIStore.setState({ gameStarted: true, sidebarOpen: false });
+  it("keeps the game running when it starts", async () => {
+    useGameUIStore.setState({ gameStarted: true });
 
     render(<GameOverlay />);
 
@@ -104,7 +111,52 @@ describe("GameOverlay", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(useGameUIStore.getState().sidebarOpen).toBe(true);
+    expect(useGameUIStore.getState().pauseOpen).toBe(false);
+  });
+
+  describe("ESC", () => {
+    const press = (key: string) =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+      });
+
+    beforeEach(() => {
+      useGameUIStore.setState({ gameStarted: true });
+    });
+
+    it("pauses the game", () => {
+      render(<GameOverlay />);
+      press("Escape");
+      expect(useGameUIStore.getState().pauseOpen).toBe(true);
+    });
+
+    it("closes the badge gallery without pausing", () => {
+      useGameUIStore.setState({ badgeGalleryOpen: true });
+      render(<GameOverlay />);
+      press("Escape");
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
+      expect(useGameUIStore.getState().pauseOpen).toBe(false);
+    });
+
+    it("does not pause over a dialogue", () => {
+      mockDialogueOpen = true;
+      render(<GameOverlay />);
+      press("Escape");
+      expect(useGameUIStore.getState().pauseOpen).toBe(false);
+    });
+
+    it("does not pause over a repair", () => {
+      useGameUIStore.setState({ activeRepair: {} as ActiveRepair });
+      render(<GameOverlay />);
+      press("Escape");
+      expect(useGameUIStore.getState().pauseOpen).toBe(false);
+    });
+
+    it("leaves TAB to the backpack", () => {
+      render(<GameOverlay />);
+      press("Tab");
+      expect(useGameUIStore.getState().pauseOpen).toBe(false);
+    });
   });
 
   it("does not render ToastNotification when gameStarted is false", () => {
@@ -132,7 +184,7 @@ describe("GameOverlay", () => {
     beforeEach(() => {
       useGameUIStore.setState({
         gameStarted: true,
-        sidebarOpen: true,
+        pauseOpen: false,
         loadBadgeData: async () => {},
       });
     });
@@ -162,6 +214,13 @@ describe("GameOverlay", () => {
       ],
     ])("does not open the gallery over %s", (_name, panel) => {
       useGameUIStore.setState(panel);
+      render(<GameOverlay />);
+      pressB();
+      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
+    });
+
+    it("does not open the gallery over the pause menu", () => {
+      useGameUIStore.setState({ pauseOpen: true });
       render(<GameOverlay />);
       pressB();
       expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);

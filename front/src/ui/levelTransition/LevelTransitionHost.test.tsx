@@ -226,6 +226,25 @@ describe("LevelTransitionHost", () => {
     expect(within(panel).getByText("Vou conferir os registros.")).toBeVisible();
   });
 
+  it("lists the call that sent Marli there when the level has no briefing", () => {
+    const { briefing: _briefing, ...withoutBriefing } = chat.chat;
+    useGameUIStore.getState().openLevelTransition({
+      targetLevelId: "level_02",
+      chat: {
+        ...chat,
+        chat: withoutBriefing,
+        history: ["Rodrigo · Gestor: Investigue com a Sof-IA."],
+      },
+    });
+    render(<LevelTransitionHost />);
+
+    clickButton("Histórico da missão");
+
+    const panel = screen.getByRole("dialog", { name: "Histórico" });
+    expect(within(panel).getByText("Investigue com a Sof-IA.")).toBeVisible();
+    expect(within(panel).queryByText("Preciso de uma avaliação.")).toBeNull();
+  });
+
   it("shows the empty investigation progress and the help", () => {
     useGameUIStore.getState().setMissions([]);
     openTerminal();

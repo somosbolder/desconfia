@@ -34,4 +34,16 @@ describe("dialogue store", () => {
     store().closeDialogue();
     expect(store().dialogueSpeakerPositions).toEqual({});
   });
+
+  it("keeps a held dialogue on its line, and closing it drops the hold", () => {
+    store().showDialogue(["Rodrigo: Plantão.", "Marli: Apagão?"], "call");
+    store().advanceDialogue();
+    store().setDialogueHeld(true);
+
+    expect(store().dialogueOpen).toBe(true);
+    expect(store().dialogueCurrentLine).toBe(1);
+
+    store().closeDialogue();
+    expect(store().dialogueHeld).toBe(false);
+  });
 });

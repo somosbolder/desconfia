@@ -39,4 +39,25 @@ describe("DialoguePanel", () => {
     expect(onDismiss).toHaveBeenCalledWith(CALLBACK_ID);
     expect(useDialogueStore.getState().dialogueOpen).toBe(false);
   });
+
+  it("shows nothing and takes no key while the game holds it", () => {
+    const onDismiss = jest.fn();
+    act(() => useDialogueStore.getState().setDialogueHeld(true));
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={onDismiss} />);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => {
+      fireEvent.keyDown(window, { key: " " });
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(0);
+
+    act(() => useDialogueStore.getState().setDialogueHeld(false));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(onDismiss).toHaveBeenCalledWith(CALLBACK_ID);
+  });
 });

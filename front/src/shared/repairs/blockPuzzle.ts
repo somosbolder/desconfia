@@ -37,8 +37,6 @@ export const blockPuzzleBaseSchema = headerSchema.extend({
   controls: z.string(),
   /** The floor's three blocks, by id in context_blocks.json. */
   blocks: z.array(z.string()).length(3),
-  /** The one block whose snippets solve the puzzle. */
-  answer: z.string(),
   labels: blockPuzzleLabelsSchema,
   success: verdictSchema,
 });
@@ -47,6 +45,9 @@ export type BlockPuzzleBase = z.infer<typeof blockPuzzleBaseSchema>;
 
 /** What any piece may carry: why it does not belong in the answer. */
 export const pieceBaseSchema = z.object({ feedback: z.string().optional() });
+
+/** The one block whose snippets solve the puzzle. */
+export const blockAnswerSchema = z.string();
 
 export const answerInBlocks = {
   check: (c: { blocks: string[]; answer: string }) =>

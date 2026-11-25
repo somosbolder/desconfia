@@ -172,9 +172,9 @@
           "text": "Isolar a fonte adulterada e guardar como evidência."
         },
         {
-          "id": "andar3_a.conferir",
-          "label": "VERIFICAÇÃO",
-          "text": "Conferir as subestações Centro e Norte com a equipe de campo."
+          "id": "andar3_a.tudo",
+          "label": "ORDEM GERAL",
+          "text": "Recuperar tudo imediatamente."
         },
         {
           "id": "andar3_a.religar",
@@ -199,9 +199,9 @@
           "text": "Anexar o manual completo da rede, com 480 páginas."
         },
         {
-          "id": "andar3_b.tudo",
-          "label": "ORDEM GERAL",
-          "text": "Recuperar tudo imediatamente."
+          "id": "andar3_b.checklist",
+          "label": "CHECKLIST DE CAMPO",
+          "text": "Conferir as subestações Centro e Norte com a equipe de campo antes de religar."
         },
         {
           "id": "andar3_b.plano_2019",

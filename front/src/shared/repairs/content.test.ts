@@ -236,7 +236,7 @@ describe("block terminals", () => {
     const raw = loadLevelRepairs("level_02");
     const result = parseRepairContent({
       ...raw,
-      protocol: { ...(raw.protocol as object), answer: "andar1_a" },
+      context: { ...(raw.context as object), answer: "andar3_a" },
     });
     expect(result.ok).toBe(false);
   });
@@ -264,7 +264,11 @@ describe("block terminals", () => {
       for (const id of puzzle.blocks) {
         for (const snippet of blocks.get(id)?.snippets ?? []) {
           const feedback = puzzle.pieces[snippet.id]?.feedback;
-          if (id === puzzle.answer) expect(feedback).toBeUndefined();
+          // The protocol lists its pieces. The other terminals name a block.
+          const inAnswer = Array.isArray(puzzle.answer)
+            ? puzzle.answer.includes(snippet.id)
+            : id === puzzle.answer;
+          if (inAnswer) expect(feedback).toBeUndefined();
           else expect(feedback).toEqual(expect.any(String));
         }
       }

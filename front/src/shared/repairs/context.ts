@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   answerInBlocks,
+  blockAnswerSchema,
   blockPuzzleBaseSchema,
   pieceBaseSchema,
   verdictSchema,
@@ -14,6 +15,7 @@ import {
 
 export const contextPuzzleSchema = blockPuzzleBaseSchema
   .extend({
+    answer: blockAnswerSchema,
     /** Size of the context window, in the units of the pieces. */
     capacity: z.number().int().positive(),
     gaugeLabel: z.string(),

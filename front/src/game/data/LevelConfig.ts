@@ -20,6 +20,14 @@ export type RepairContentPaths = {
 /** The conversation JSON, plus the frame and the sources of its terminal. */
 export type AiChatPaths = Record<keyof AiChatFiles, string>;
 
+/** A video that plays inside one of Rodrigo's calls. */
+export interface CallVideo {
+  /** Video under `assets/`. */
+  src: string;
+  /** Index of the call's line the video follows. Another line follows it. */
+  afterLine: number;
+}
+
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -36,6 +44,12 @@ export interface LevelDefinition {
    * hides, before the level's briefing.
    */
   introVideo?: string;
+  /**
+   * Video in Rodrigo's call after a level, the `debriefing` of the level's
+   * chat. It plays once the call moves past its line. ESC before that line
+   * ends the call, and the video plays right away.
+   */
+  debriefingVideo?: CallVideo;
   map: {
     key: string;
     json: string;
@@ -116,6 +130,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0,
     activeMissions: [],
     introVideo: "videos/Introducao_fase_1.mp4",
+    // The TV news Rodrigo reports: the blackout that opens Fase 2.
+    debriefingVideo: { src: "videos/Introducao_fase_2.mp4", afterLine: 4 },
     map: {
       key: "map_office",
       json: "maps/office-mvp/map.json",

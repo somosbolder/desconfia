@@ -190,6 +190,15 @@ const PHONE_RING_MS = 1500;
 /** Light every object gets when its level sets no `ambientColor`. */
 const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
+/** Pause after a video in a call, before the office lights change, in ms. */
+const CALL_VIDEO_BEAT_MS = 1000;
+
+/** How long the office lights take to change after a call's video, in ms. */
+const CALL_VIDEO_DIM_MS = 1500;
+
+/** Registry key: the ambient light a call's video left, for the run. */
+const STORY_AMBIENT_KEY = "story_ambient_color";
+
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
  * to the top-left corner, so on that axis the bounds reach a view past each
@@ -255,6 +264,8 @@ export class Game extends Scene implements GameDataAccessor {
   private floorDialogues: Map<number, string[]> = new Map();
   /** Lights placed in Tiled, or null when the level has no map. */
   private mapLights: MapLightSet | null = null;
+  /** The ambient light the scene shows now, as an RGB integer. */
+  private ambientColor: number = DEFAULT_AMBIENT_COLOR;
   /** The level's context blocks and Marli's backpack, or null without them. */
   private contextBlocks: ContextBlockSystem | null = null;
   /** The level's AI tokens, or null in a level without them. */
@@ -1126,6 +1137,7 @@ export class Game extends Scene implements GameDataAccessor {
    * saved progress is known.
    */
   private startOpening() {
+    this.applyStoryAmbient();
     this.introVideoPending = this.openIntroVideo();
     if (this.introVideoPending) {
       this.onEventBus("cutscene:complete", () => {
@@ -1213,15 +1225,19 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Plays a video in the middle of the level, over it. The level's music
-   * stops while the video plays and comes back once it ends, is skipped or
-   * fails to load. Then `onEnd` runs.
+   * Plays a video in the middle of a call, over the level. The level's
+   * music stops while the video plays, and the call's dialogue stays off
+   * screen. Once the video ends, is skipped or fails to load, the game holds
+   * for a beat and the lights change to the video's `ambientAfter`. Then the
+   * dialogue and the music come back, and `onEnd` runs.
    */
-  private playCallVideo(src: string, onEnd?: () => void) {
+  private playCallVideo(video: CallVideo, onEnd?: () => void) {
     // No fade: a skip or a load error can end the video at once, and music
     // that starts while the old one still fades destroys a sound mid-tween.
     AudioManager.stopMusic();
-    this.openCutscene(src);
+    // Held before the player closes, so the next line never flashes.
+    useDialogueStore.getState().setDialogueHeld(true);
+    this.openCutscene(video.src);
     this.playCutscene();
 
     let waiting = true;
@@ -1229,9 +1245,71 @@ export class Game extends Scene implements GameDataAccessor {
       if (!waiting) return;
       waiting = false;
       this.resumeAudioContext();
-      this.playLevelMusic();
-      onEnd?.();
+      this.time.delayedCall(CALL_VIDEO_BEAT_MS, () => {
+        const resume = () => {
+          useDialogueStore.getState().setDialogueHeld(false);
+          this.playLevelMusic();
+          onEnd?.();
+        };
+        if (video.ambientAfter === undefined) {
+          resume();
+          return;
+        }
+        this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
+        this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume);
+      });
     });
+  }
+
+  private setAmbient(color: number) {
+    this.ambientColor = color;
+    if (this.renderer.type === WEBGL) this.lights.setAmbientColor(color);
+  }
+
+  /** Blends the ambient light into `color`, then calls `onDone`. */
+  private fadeAmbient(color: number, durationMs: number, onDone: () => void) {
+    const from = Phaser.Display.Color.IntegerToColor(this.ambientColor);
+    const to = Phaser.Display.Color.IntegerToColor(color);
+    this.tweens.addCounter({
+      from: 0,
+      to: 100,
+      duration: durationMs,
+      onUpdate: (tween) => {
+        const mix = Phaser.Display.Color.Interpolate.ColorWithColor(
+          from,
+          to,
+          100,
+          tween.getValue() ?? 0,
+        );
+        this.setAmbient(Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b));
+      },
+      onComplete: () => {
+        this.setAmbient(color);
+        onDone();
+      },
+    });
+  }
+
+  /**
+   * Keeps the light a call's video left. A level's video changes the office
+   * for good once the level is done and its call is past: later in the run,
+   * on the way back from the next level, or after a reload.
+   */
+  private applyStoryAmbient() {
+    const inRun = this.registry.get(STORY_AMBIENT_KEY) as number | undefined;
+    if (inRun !== undefined) {
+      this.setAmbient(inRun);
+      return;
+    }
+    for (const spot of this.levelTransitions) {
+      for (const levelId of levelChain(spot.targetLevelId, nextLevelOf)) {
+        const color = LEVEL_REGISTRY[levelId]?.debriefingVideo?.ambientAfter;
+        if (color === undefined || !this.isLevelCompleted(levelId)) continue;
+        // Back from that level, its call still has to play the video.
+        if (this.returnFromLevelId === levelId) continue;
+        this.setAmbient(color);
+      }
+    }
   }
 
   /**
@@ -1296,7 +1374,7 @@ export class Game extends Scene implements GameDataAccessor {
         const stopWatching = video
           ? this.watchDialogueLine(lines, video.afterLine, () => {
               videoPending = false;
-              this.playCallVideo(video.src);
+              this.playCallVideo(video);
             })
           : undefined;
         // Only the end of this talk hangs up. The listener comes off with
@@ -1308,7 +1386,7 @@ export class Game extends Scene implements GameDataAccessor {
           stopWatching?.();
           if (video && videoPending) {
             videoPending = false;
-            this.playCallVideo(video.src, () => this.player.hangUpPhone());
+            this.playCallVideo(video, () => this.player.hangUpPhone());
             return;
           }
           this.player.hangUpPhone();
@@ -1365,6 +1443,8 @@ export class Game extends Scene implements GameDataAccessor {
       missionClockMs: () => this.missionClock?.remainingMs ?? null,
       skipMissionClock: (ms) => this.advanceMissionClock(ms, true),
       collectAiTokens: (count) => this.collectAiTokensForTest(count),
+      ambientColor: () =>
+        this.renderer.type === WEBGL ? this.ambientColor : null,
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1562,9 +1642,7 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.renderer.type !== WEBGL) return;
 
     this.lights.enable();
-    this.lights.setAmbientColor(
-      this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR,
-    );
+    this.setAmbient(this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR);
 
     this.children.list.forEach((obj) => {
       const lightingObj = obj as unknown as {

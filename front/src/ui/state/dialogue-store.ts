@@ -39,6 +39,11 @@ export interface DialogueState {
   dialoguePosition: { x: number; y: number } | null;
   /** Overrides `dialoguePosition` for the lines of these speakers. */
   dialogueSpeakerPositions: SpeakerPositions;
+  /**
+   * The game holds the open dialogue off screen, as while a video plays
+   * between two lines. It shows again, on the same line, once released.
+   */
+  dialogueHeld: boolean;
 
   showDialogue: (
     lines: string[],
@@ -58,6 +63,7 @@ export interface DialogueState {
   confirmDialogueSelection: () => void;
   closeDialogue: () => void;
   dequeueDialogue: () => void;
+  setDialogueHeld: (held: boolean) => void;
 }
 
 const getActiveState = (item: DialogueQueueItem) => {
@@ -101,6 +107,7 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
   dialogueQueue: [],
   dialoguePosition: null,
   dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
+  dialogueHeld: false,
 
   showDialogue: (lines, callbackId, position, speakerPositions) =>
     set((s) => {
@@ -187,8 +194,11 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
         dialogueQueue: [],
         dialoguePosition: null,
         dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
+        dialogueHeld: false,
       };
     }),
+
+  setDialogueHeld: (held) => set({ dialogueHeld: held }),
 
   dequeueDialogue: () =>
     set((s) => {

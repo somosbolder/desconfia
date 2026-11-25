@@ -115,16 +115,18 @@ export async function waitForGameReady(page: Page) {
   ).toBe(true);
   // The HUD only mounts after the Game scene emits game:started, so the
   // loading screen hidden after this point means the level finished loading.
-  await expect(hudHeading(page)).toBeVisible();
+  await expect(pauseButton(page)).toBeVisible();
   await expect(page.getByText(/^Carregando/)).toBeHidden();
 }
 
-/** The "Controles" heading in the sidebar. */
-export function hudHeading(page: Page) {
-  return page
-    .locator("#game-overlay")
-    .getByText("Controles", { exact: true })
-    .filter({ visible: true });
+/** The pause button in the HUD. */
+export function pauseButton(page: Page) {
+  return page.locator("#game-overlay").getByRole("button", { name: "Pausar" });
+}
+
+/** The pause menu. */
+export function pauseMenu(page: Page) {
+  return page.getByRole("dialog", { name: "JOGO PAUSADO" });
 }
 
 /** Distinct colors a drawn level shows, well above a cleared canvas. */
@@ -279,7 +281,7 @@ export async function skipBriefing(page: Page) {
   await expect(speaker).toBeHidden();
 }
 
-/** A step of the HUD objectives, by its text. */
+/** The HUD objective, shown while it is this step. */
 export function objectiveStep(page: Page, text: string) {
   return page
     .locator("#game-overlay")
@@ -287,10 +289,17 @@ export function objectiveStep(page: Page, text: string) {
     .filter({ visible: true });
 }
 
-/** Waits until a HUD objective step is checked, which strikes its text. */
+/**
+ * Waits until the HUD objective moves past a step, which happens once the
+ * step is done. Check first that the step showed, or this passes at once.
+ */
 export async function expectStepDone(page: Page, text: string) {
-  await expect(objectiveStep(page, text)).toHaveCSS(
-    "text-decoration-line",
-    "line-through",
-  );
+  await expect(objectiveStep(page, text)).toBeHidden();
+}
+
+/** The floor Marli is on, in the HUD. */
+export function floorIndicator(page: Page) {
+  return page
+    .locator("#game-overlay")
+    .getByRole("status", { name: /^Andar \d+ de \d+$/ });
 }

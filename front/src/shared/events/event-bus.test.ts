@@ -13,12 +13,12 @@ describe("EventBus", () => {
   });
 
   it("replays the last stateful event to late subscribers", () => {
-    EventBus.emit("sidebar:toggled", { open: true });
+    EventBus.emit("game:started", undefined);
 
     const handler = jest.fn();
-    EventBus.on("sidebar:toggled", handler);
+    EventBus.on("game:started", handler);
 
-    expect(handler).toHaveBeenCalledWith({ open: true });
+    expect(handler).toHaveBeenCalledWith(undefined);
   });
 
   it("does not replay unrelated events without a prior emit", () => {

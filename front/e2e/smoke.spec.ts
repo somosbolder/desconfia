@@ -3,9 +3,10 @@ import {
   aiTokenCounter,
   expect,
   expectCanvasNotBlank,
-  hudHeading,
+  floorIndicator,
   levelContent,
   lineText,
+  pauseMenu,
   pressE,
   skipBriefing,
   test,
@@ -59,7 +60,7 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   test.slow();
   const chat = await levelContent<ChatContent>(page, "chat.json");
   const resultTitle = page.getByRole("heading", { name: "Fase concluída" });
-  const objectives = page.getByText("Objetivos da fase:");
+  const floor = floorIndicator(page);
 
   await page.goto(`/game?andar=${AFTER_LAST_FLOOR}`);
   await waitForGameReady(page);
@@ -80,8 +81,8 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
     .getByRole("button", { name: "Retornar para o escritório" })
     .click();
   await expect(resultTitle).toBeHidden();
-  // The office has no objectives, so their list leaving marks the office.
-  await expect(objectives).toBeHidden();
+  // The office has no floors, so the floor leaving the HUD marks the office.
+  await expect(floor).toBeHidden();
   // Nor AI tokens: the counter of the archive goes with it.
   await expect(aiTokenCounter(page)).toBeHidden();
   await waitForGameReady(page);
@@ -115,11 +116,18 @@ test.describe("HUD keys", () => {
     await skipBriefing(page);
   });
 
-  test("Tab hides and shows the sidebar", async ({ page }) => {
-    await page.keyboard.press("Tab");
-    await expect(hudHeading(page)).toBeHidden();
-    await page.keyboard.press("Tab");
-    await expect(hudHeading(page)).toBeVisible();
+  test("Escape pauses the game and continues it", async ({ page }) => {
+    const menu = pauseMenu(page);
+    await expect(menu).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainText("Controles");
+    // The office is no phase, so there is nothing to leave.
+    await expect(
+      menu.getByRole("button", { name: "VOLTAR AO ESCRITÓRIO" }),
+    ).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
   });
 
   test("B opens the badge gallery, Escape and the close button shut it", async ({

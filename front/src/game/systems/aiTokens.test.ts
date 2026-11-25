@@ -5,6 +5,7 @@ import {
   gateLabelText,
   parseTokenSpots,
   type TokenSpot,
+  tokenShortfall,
   tokensAsked,
   tokensUpTo,
   touches,
@@ -154,5 +155,29 @@ describe("gateLabelText", () => {
     expect(gateLabelText(0, 3)).toBe("x 0/3");
     expect(gateLabelText(2, 3)).toBe("x 2/3");
     expect(gateLabelText(5, 3)).toBe("x 3/3");
+  });
+});
+
+describe("tokenShortfall", () => {
+  const gates = [{ fromFloor: 3, toFloor: 4, required: 3 }];
+
+  it("counts what the elevator up from Marli's floor still asks", () => {
+    expect(tokenShortfall(gates, 3, 0)).toEqual({ missing: 3, toFloor: 4 });
+    expect(tokenShortfall(gates, 3, 2)).toEqual({ missing: 1, toFloor: 4 });
+  });
+
+  it("is null once Marli collected enough", () => {
+    expect(tokenShortfall(gates, 3, 3)).toBeNull();
+    expect(tokenShortfall(gates, 3, 5)).toBeNull();
+  });
+
+  it("is null on a floor whose elevator up asks nothing", () => {
+    expect(tokenShortfall(gates, 2, 0)).toBeNull();
+    expect(tokenShortfall(gates, 4, 0)).toBeNull();
+  });
+
+  it("is null off the floors, or for an elevator without a target", () => {
+    expect(tokenShortfall(gates, null, 0)).toBeNull();
+    expect(tokenShortfall([{ fromFloor: 3, required: 3 }], 3, 0)).toBeNull();
   });
 });

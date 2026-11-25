@@ -26,6 +26,11 @@ export interface CallVideo {
   src: string;
   /** Index of the call's line the video follows. Another line follows it. */
   afterLine: number;
+  /**
+   * Ambient light of the office once the video ends. It fades in before
+   * the call goes on, and stays for the rest of the story.
+   */
+  ambientAfter?: number;
 }
 
 export interface LevelDefinition {
@@ -179,7 +184,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0.82,
     activeMissions: ["andar_1", "andar_2", "andar_3", "andar_4"],
     // The TV news Rodrigo reports: the blackout that opens Fase 2.
-    debriefingVideo: { src: "videos/Introducao_fase_2.mp4", afterLine: 4 },
+    // The blackout reaches the office once the video ends.
+    debriefingVideo: {
+      src: "videos/Introducao_fase_2.mp4",
+      afterLine: 4,
+      ambientAfter: 0x56607a,
+    },
     nextLevelId: "level_02",
     map: {
       key: "map_level_01",

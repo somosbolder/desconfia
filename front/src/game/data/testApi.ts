@@ -35,6 +35,8 @@ export interface DesconfiaTestApi {
    * Marli touched them. Returns how many. Throws on a level without tokens.
    */
   collectAiTokens(count: number): number;
+  /** The scene's ambient light as an RGB integer. Null without WebGL. */
+  ambientColor(): number | null;
 }
 
 declare global {

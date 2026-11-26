@@ -91,3 +91,43 @@ export function findNearbyLevelTransition(
 
   return nearest;
 }
+
+/** The level after `levelId` in the story, if any. */
+export type NextLevelOf = (levelId: string) => string | undefined;
+
+/**
+ * The levels a spot leads to, in order: its `targetLevelId`, then each next
+ * level. A loop in the chain ends it.
+ */
+export function levelChain(start: string, nextOf: NextLevelOf): string[] {
+  const chain = [start];
+  for (let next = nextOf(start); next && !chain.includes(next); ) {
+    chain.push(next);
+    next = nextOf(next);
+  }
+  return chain;
+}
+
+/**
+ * The level a spot opens now: the first level of its chain that is not
+ * completed, or the last one when all of them are.
+ */
+export function resolveLevelTarget(
+  start: string,
+  nextOf: NextLevelOf,
+  isCompleted: (levelId: string) => boolean,
+): string {
+  const chain = levelChain(start, nextOf);
+  return (
+    chain.find((levelId) => !isCompleted(levelId)) ?? chain.at(-1) ?? start
+  );
+}
+
+/** Whether a spot leads to `levelId`, now or once earlier levels are done. */
+export function leadsTo(
+  spot: LevelTransitionSpot,
+  levelId: string,
+  nextOf: NextLevelOf,
+): boolean {
+  return levelChain(spot.targetLevelId, nextOf).includes(levelId);
+}

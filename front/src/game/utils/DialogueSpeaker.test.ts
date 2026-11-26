@@ -63,7 +63,7 @@ describe("dialogue speaker", () => {
   });
 
   it("names Marli as the Sof-IA terminals do", () => {
-    const path = LEVEL_REGISTRY.office?.data.aiChat?.frame ?? "";
+    const path = LEVEL_REGISTRY.office?.data.aiChat?.level_01?.frame ?? "";
     const frame = loadAsset(path) as { speakers: { player: string } };
     expect(frame.speakers.player).toBe(PLAYER_NAME);
   });

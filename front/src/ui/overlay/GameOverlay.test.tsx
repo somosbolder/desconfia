@@ -99,6 +99,7 @@ describe("GameOverlay", () => {
       activeRepair: null,
       levelTransition: null,
       levelResult: null,
+      cutscene: null,
     });
   });
 
@@ -173,6 +174,22 @@ describe("GameOverlay", () => {
     render(<GameOverlay />);
 
     expect(screen.queryByTestId("toast-notification")).toBeDefined();
+  });
+
+  it("shows only the intro video while it is up", () => {
+    useGameUIStore.setState({
+      gameStarted: true,
+      cutscene: {
+        src: "/assets/videos/intro.mp4",
+        muted: false,
+        playing: false,
+      },
+    });
+
+    render(<GameOverlay />);
+
+    expect(screen.getByTestId("cutscene")).toBeInTheDocument();
+    expect(screen.queryByTestId("toast-notification")).toBeNull();
   });
 
   describe("B key", () => {

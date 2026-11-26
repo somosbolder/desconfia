@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { EventBus } from "@/shared/events/event-bus";
 import { BackpackHost } from "@/ui/backpack/BackpackHost";
+import { CutsceneHost } from "@/ui/cutscene/CutsceneHost";
 import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
 import { useEventBridge } from "@/ui/hooks/useEventBridge";
@@ -54,6 +55,7 @@ function OverlayContent() {
   const dequeueDialogue = useDialogueStore((s) => s.dequeueDialogue);
   const introData = useGameUIStore((s) => s.introData);
   const setIntroData = useGameUIStore((s) => s.setIntroData);
+  const cutsceneOpen = useGameUIStore((s) => s.cutscene !== null);
 
   useEventBridge();
   const { emitComplete, emitDismiss } = useDialogueBridge();
@@ -156,6 +158,11 @@ function OverlayContent() {
         />
       </div>
     );
+  }
+
+  // The video covers the whole game, and holds every key while it is up.
+  if (cutsceneOpen) {
+    return <CutsceneHost />;
   }
 
   if (!gameStarted) {

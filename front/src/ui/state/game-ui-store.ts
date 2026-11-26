@@ -28,6 +28,7 @@ import type {
   AiTokensData,
   BackpackBlock,
   BackpackState,
+  CutsceneData,
   LevelResult,
   MissionClockData,
   PlayerFloorData,
@@ -121,6 +122,11 @@ export interface GameUIState {
   aiTokenShortfall: AiTokenShortfallData | null;
   /** The floor Marli is on, or null in a level without floors. */
   playerFloor: PlayerFloorData | null;
+  /**
+   * The full-screen video before the level, or null when none shows.
+   * `playing` turns true once the loading screen is gone.
+   */
+  cutscene: (CutsceneData & { playing: boolean }) | null;
 
   setLoading: (loading: boolean) => void;
   setPauseOpen: (open: boolean) => void;
@@ -174,6 +180,9 @@ export interface GameUIState {
   setAiTokens: (aiTokens: AiTokensData | null) => void;
   setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
   setPlayerFloor: (floor: PlayerFloorData | null) => void;
+  openCutscene: (cutscene: CutsceneData) => void;
+  playCutscene: () => void;
+  closeCutscene: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
@@ -205,6 +214,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     aiTokens: null,
     aiTokenShortfall: null,
     playerFloor: null,
+    cutscene: null,
 
     setLoading: (loading) => set({ loading }),
     setPauseOpen: (open) => set({ pauseOpen: open }),
@@ -379,5 +389,12 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     setAiTokens: (aiTokens) => set({ aiTokens }),
     setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),
     setPlayerFloor: (playerFloor) => set({ playerFloor }),
+    openCutscene: (cutscene) =>
+      set({ cutscene: { ...cutscene, playing: false } }),
+    playCutscene: () =>
+      set((s) =>
+        s.cutscene ? { cutscene: { ...s.cutscene, playing: true } } : s,
+      ),
+    closeCutscene: () => set({ cutscene: null }),
   };
 });

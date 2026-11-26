@@ -8,6 +8,7 @@ import {
   placeMarli,
   pressE,
   skipBriefing,
+  skipIntroVideo,
   test,
   waitForGameReady,
 } from "./fixtures";
@@ -25,6 +26,7 @@ test("Rodrigo briefs Marli once, when the office opens", async ({ page }) => {
   await page.goto("/game");
   await waitForGameReady(page);
 
+  await skipIntroVideo(page);
   const rodrigo = page.getByText(lineSpeaker(chat.briefing[0]), {
     exact: true,
   });
@@ -53,6 +55,28 @@ test("Rodrigo briefs Marli once, when the office opens", async ({ page }) => {
   await expect(
     terminal.getByRole("button", { name: chat.mission.start }),
   ).toBeEnabled();
+});
+
+test("the intro video waits behind the loading screen, then Rodrigo calls", async ({
+  page,
+}) => {
+  const chat = await levelContent<ChatContent>(page, "chat.json");
+  await page.goto("/game");
+
+  // It mounts while the office loads, so it buffers before it shows.
+  const video = page.getByTestId("cutscene").locator("video");
+  await expect(video).toHaveAttribute(
+    "src",
+    "/assets/videos/Introducao_fase_1.mp4",
+  );
+  await expect(page.getByText(/^Carregando/)).toBeVisible();
+
+  await waitForGameReady(page);
+  await skipIntroVideo(page);
+  await expect(page.getByTestId("cutscene")).toBeHidden();
+  await expect(
+    page.getByText(lineSpeaker(chat.briefing[0]), { exact: true }),
+  ).toBeVisible();
 });
 
 test("ESC skips the briefing, and the computer opens the archive", async ({

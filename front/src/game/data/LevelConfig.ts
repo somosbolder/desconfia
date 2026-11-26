@@ -31,6 +31,11 @@ export interface LevelDefinition {
   activeMissions: string[];
   /** Countdown that ends the level in Game Over. Without it, no clock. */
   clock?: MissionClockConfig;
+  /**
+   * Video under `assets/` that plays once per run when the loading screen
+   * hides, before the level's briefing.
+   */
+  introVideo?: string;
   map: {
     key: string;
     json: string;
@@ -110,6 +115,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     maxStars: 0,
     initialGrayscale: 0,
     activeMissions: [],
+    introVideo: "videos/Introducao_fase_1.mp4",
     map: {
       key: "map_office",
       json: "maps/office-mvp/map.json",

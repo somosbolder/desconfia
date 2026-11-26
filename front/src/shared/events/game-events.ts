@@ -200,6 +200,14 @@ export interface MissionClockData {
   critical: boolean;
 }
 
+/** A full-screen video the Game scene plays before the level starts. */
+export interface CutsceneData {
+  /** Path the browser loads the video from. */
+  src: string;
+  /** The game's audio is muted, so the video plays without sound. */
+  muted: boolean;
+}
+
 export interface GameEventMap {
   "game:ready": { userId: string };
   "game:started": undefined;
@@ -210,6 +218,12 @@ export interface GameEventMap {
   "level:started": { levelId: string; isPhase: boolean };
   /** The pause menu confirmed going back to the office. */
   "pause:leave-level": undefined;
+  /** A full-screen video is ready behind the loading screen. */
+  "cutscene:open": CutsceneData;
+  /** The loading screen is gone, so the video starts. */
+  "cutscene:play": undefined;
+  /** The video ended, was skipped or failed to load. */
+  "cutscene:complete": undefined;
   "game:pause-requested": GamePauseData;
   "game:resume-requested": GameResumeData;
   "player:stars-changed": StarsChangedData;

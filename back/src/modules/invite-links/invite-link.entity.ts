@@ -45,11 +45,19 @@ export class InviteLink {
   institution?: User;
 
   /**
-   * Group label chosen by the institution, such as "equipe-1". Unique per
-   * institution. Named groupSlug because group is reserved in Postgres.
+   * Group slug, such as "equipe-1", derived by the back from `groupName`.
+   * Unique per institution. Named groupSlug because group is reserved in
+   * Postgres.
    */
   @Column({ type: "varchar" })
   groupSlug!: string;
+
+  /**
+   * Name the institution typed, such as "Equipe de vendas". The back derives
+   * `groupSlug` from it. Only the dashboard shows it.
+   */
+  @Column({ type: "varchar" })
+  groupName!: string;
 
   @CreateDateColumn()
   createdAt!: Date;

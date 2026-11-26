@@ -2,6 +2,7 @@
 
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
+import LinkIcon from "@mui/icons-material/Link";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -35,6 +36,7 @@ const GATE_PATHS = ["/institution/onboarding", "/institution/termos"];
 
 const NAV_ITEMS = [
   { label: "Resumo", href: "/institution", icon: DashboardIcon },
+  { label: "Links de convite", href: "/institution/links", icon: LinkIcon },
   { label: "Conta", href: "/institution/conta", icon: ManageAccountsIcon },
   { label: "Termos de uso", href: "/termos", icon: DescriptionIcon },
 ];

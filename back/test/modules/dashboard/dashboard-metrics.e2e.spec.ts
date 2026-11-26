@@ -18,6 +18,7 @@ import {
 } from "../../../src/modules/dashboard/dashboard-metrics.sql";
 import type { DashboardMetricsDto } from "../../../src/modules/dashboard/dto/dashboard-metrics.dto";
 import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
+import { groupSlugFor } from "../../../src/modules/invite-links/invite-links.service";
 import { Role } from "../../../src/modules/users/enums/role.enum";
 import { User } from "../../../src/modules/users/user.entity";
 
@@ -210,12 +211,27 @@ describe("GET /dashboard/metrics (e2e)", () => {
     expect(body.funnel).toEqual([]);
   });
 
+  it("filters by the longest group slug an invite link can have", async () => {
+    // `groupSlugFor` cuts the slug of a group name at 64 characters.
+    const group = groupSlugFor(`Equipe ${"z".repeat(70)}`);
+    expect(group).toHaveLength(64);
+
+    const response = await get(`?group=${group}`, institutionA);
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as DashboardMetricsDto;
+    expect(body.filters.group).toBe(group);
+    const sample = queries.find((q) => q.sql === SAMPLE_SQL);
+    expect(sample?.params.at(-1)).toBe(group);
+  });
+
   it.each([
     ["a malformed date", "?from=01-11-2026"],
     ["a date that does not exist", "?from=2026-02-30"],
     ["from after to", "?from=2026-11-10&to=2026-11-01"],
     ["a malformed phase", "?phase=fase-1"],
     ["a malformed group", "?group=Equipe%201"],
+    ["a group over 64 characters", `?group=${"a".repeat(65)}`],
     ["an unknown filter", "?dateRange=all-time"],
   ])("answers 400 to %s", async (_case, query) => {
     expect((await get(query, institutionA)).status).toBe(400);

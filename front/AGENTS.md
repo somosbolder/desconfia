@@ -35,7 +35,7 @@ front/src/
 │   ├── login/, register/   # Institution login and registration
 │   ├── verify-email/                      # Institution e-mail confirmation, public
 │   ├── forgot-password/, reset-password/  # Institution password reset, public
-│   ├── institution/        # Institutional dashboard, gated by institutionGate.ts
+│   ├── institution/        # Institutional dashboard, gated by institutionGate.ts. `links/` holds the invite links
 │   ├── termos/             # Public Terms of Use of the dashboard
 │   ├── api/institution/    # Server-side proxies to the back, with the institution token
 │   ├── layout.tsx          # Root layout with providers
@@ -55,6 +55,7 @@ front/src/
 │   ├── guestSession.ts     # Guest id stored in localStorage
 │   ├── env.ts              # Zod-validated environment variables
 │   ├── institution/        # Server-only calls to the back with the session's token
+│   ├── inviteAttribution.ts  # Invite link first touch, claimed after the measurement consent
 │   └── theme.ts            # MUI theme configuration
 └── game/                   # Phaser 3 game domain (isolated from React)
     ├── scenes/             # Game scenes
@@ -109,6 +110,7 @@ front/src/
 - Institution identity: NextAuth v5 with the Credentials and Google providers, in `src/auth.ts` and the edge-safe `src/auth.config.ts`. The back's access token lives only in the encrypted session cookie. Server code reads it with `getBackendAccessToken()` from `lib/institution/backend.ts`. Never copy it into the session the browser sees, and never send an institution slug to the back.
 - After a page changes the institution on the back, it calls `update({})` from `useSession`. The jwt callback ignores the payload and reads the slug, the name and the terms acceptance from the back's `GET /auth/institution/me`. Never copy those fields from the browser into the session.
 - `src/institutionGate.ts` gates only `/institution`. `src/proxy.ts` calls it for those routes, so the game routes never need a session. Next 16 builds with only one `proxy.ts`, so do not add a `middleware.ts`.
+- Invite attribution: `InviteAttribution` on `/game` keeps the `institution` and `group` of the link in `localStorage` and sends them to `POST /api/v1/invite-links/claim`. Only the back writes the signed `gp_invite` cookie, after the measurement consent. Never write that cookie from the front.
 - Game state: Managed inside Phaser scenes via `scene.registry` and custom managers.
 - **Never** add Zustand, Redux, or Jotai without human approval.
 

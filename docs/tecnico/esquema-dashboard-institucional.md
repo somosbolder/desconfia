@@ -64,7 +64,7 @@ flowchart TD
 
 1. **Cadastro.** A instituição cria a conta com nome, e-mail e senha e confirma o e-mail. O back deriva o slug do nome. O aceite dos termos fica em `user_consent`.
 2. **Link de convite.** A instituição cria um link de convite por grupo. O link leva o slug da instituição e o slug do grupo.
-3. **Jogo.** No primeiro acesso, o middleware grava o id anônimo e a origem do jogador. A origem só é gravada uma vez e nunca muda.
+3. **Jogo.** Depois do aceite da medição, o Next grava o id anônimo e o back grava a origem do jogador no cookie `gp_invite`. A origem só é gravada uma vez e nunca muda. A seção Links de convite no jogo detalha o fluxo.
 4. **Evento.** O jogo envia cada evento ao back com um `eventId` gerado no cliente. Se o envio falha, o evento entra numa fila local e é reenviado.
 5. **Banco.** O back confere se o par instituição e grupo existe em `invite_link` e grava o evento com a atribuição. Um `eventId` repetido é ignorado.
 6. **Dashboard.** O BFF repassa ao Nest o token da sessão autenticada e os filtros de período e grupo. O Nest tira a instituição do token. O cliente nunca escolhe o slug.
@@ -117,6 +117,7 @@ erDiagram
     uuid id PK
     varchar institutionSlug "UK com groupSlug"
     varchar groupSlug "UK com institutionSlug"
+    varchar groupName "nome digitado"
     timestamp createdAt
   }
   game_event {
@@ -224,6 +225,20 @@ As outras chamadas ao PostHog são de diagnóstico e não alimentam o dash. Fica
 
 - `posthog.captureException` em `front/src/app/error.tsx`, `front/src/app/global-error.tsx` e `front/src/components/PhaserGame.tsx`
 - o `$pageview` em `front/src/components/PostHogPageView.tsx`
+
+## Links de convite no jogo
+
+A [#272](https://github.com/bolder42/desconfia/issues/272) criou o módulo `back/src/modules/invite-links`.
+
+- `GET`, `POST` e `DELETE /api/v1/invite-links` pedem o token da instituição. O slug da instituição sai do token. O corpo do `POST` leva só `groupName`, até 64 caracteres, e o back deriva o `groupSlug` com as mesmas regras do slug da instituição. Um slug repetido na mesma instituição responde `409 group_exists`. Um link de outra instituição responde 404.
+- O `groupSlug` tem no máximo 64 caracteres, o mesmo limite do filtro `group` de `GET /api/v1/dashboard/metrics`. O back corta o slug em 64 e tira o hífen do fim. Um nome acima de 64 caracteres responde `400`. Um nome sem letra ou número ASCII, como só emoji ou só símbolos, responde `400 invalid_group_name`.
+- O slug da instituição vem de um nome de até 100 caracteres e pode passar de 64. Com o sufixo de colisão, chega a 105. O `claim` e o front aceitam até 128, o limite do `gp_invite`.
+- O painel em `/institution/links` cria, lista, copia e apaga os links. O link do jogo é `/game?institution=<slug>&group=<grupo>`.
+- O link abre o jogo antes da escolha no banner. O front guarda o par no `localStorage`, em `front/src/lib/inviteAttribution.ts`, e mantém o primeiro par se outro link chegar antes do aceite.
+- O front manda o par a `POST /api/v1/invite-links/claim` ao abrir o jogo e a cada evento de consentimento do `vanilla-cookieconsent`. A rota é pública e limitada a 30 chamadas por minuto por IP.
+- O back só grava `gp_invite` com o aceite de `measurement` no `cc_cookie`, com o par cadastrado em `invite_link` e sem um `gp_invite` válido no pedido. O cookie é `HttpOnly`, `SameSite=Lax` e vale 400 dias, como o `gp_distinct_id`.
+- A resposta diz o que aconteceu: `set`, `kept`, `unknown_link` ou `no_consent`. Com `no_consent`, o front guarda o par até o aceite. Com as outras três, o front esquece o par.
+- Apagar um link não apaga eventos. O evento novo de quem tem o cookie desse link fica sem instituição, porque o `/events` confere o par em `invite_link` a cada evento.
 
 ## Ingestão de eventos
 

@@ -6,6 +6,7 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 
 - `src/core/`: config, database, logger, health and the global JWT guard. Modules from the epic go in `src/modules/<name>/`
 - `src/modules/users`, `auth` and `consent`: institution account, password login, e-mail confirmation and reset, JWT and terms acceptance, from #271. Google login, which checks the Google ID token, from #341
+- `src/modules/invite-links`: the institution's invite links, from #272, and the public `POST /invite-links/claim`, which writes the signed `gp_invite` cookie after the measurement consent
 - `src/modules/events`: `POST /events`, the public (`@Public()`), idempotent ingestion of game events, from #312. The zod schema in `game-event-body.schema.ts` is the event contract
 - `src/modules/dashboard`: `GET /dashboard/metrics`, the dashboard indicators computed in Postgres, from #274. The denominators are in `docs/tecnico/indicadores-do-dashboard.md`
 - `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the confirmation and reset links

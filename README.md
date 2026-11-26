@@ -181,6 +181,7 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 | `SMTP_USER` e `SMTP_PASSWORD` | Não | Vazio | Credenciais do SMTP. As duas entram juntas, ou o back não sobe |
 | `EMAIL_FROM` | Não | `DesconfIA <nao-responda@desconfia.exemplo>` | Remetente dos e-mails do back |
 | `BACKEND_INTERNAL_URL` | Não | `http://back:3001` | Endereço do back para o código de servidor do front |
+| `AUTH_URL` | Não | `https://staging.desconf-ia.com` na homologação e `https://desconf-ia.com` na produção | Origem pública do site para o NextAuth. Ele monta o `redirect_uri` do Google e os cookies de sessão a partir dela. Sem ela, o Google recebe `http://0.0.0.0:3000` e recusa o login |
 | `AUTH_TRUST_HOST` | Não | `true` | Faz o NextAuth aceitar o host que o nginx repassa. Sem ele, o login falha em produção |
 | `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` | Não | Vazio | Cliente OAuth do login com Google, no front. Vazio, os botões do Google não aparecem |
 | `GOOGLE_CLIENT_ID` | Não | Vazio | O mesmo valor de `AUTH_GOOGLE_ID`, no back. Vazio, `POST /api/v1/auth/google/login` responde 503 |

@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { entities } from "../../../src/core/database/data-source";
 import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
 import { EventsService } from "../../../src/modules/events/events.service";
 import { gameEventBodySchema } from "../../../src/modules/events/game-event-body.schema";
 import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
+import { InviteLinksService } from "../../../src/modules/invite-links/invite-links.service";
 import { User } from "../../../src/modules/users/user.entity";
 import { UserService } from "../../../src/modules/users/user.service";
 import { validEvents } from "../../modules/events/fixtures";
@@ -123,8 +125,8 @@ describeWithDatabase("migrations against Postgres", () => {
 
   async function createLink(slug: string, group: string): Promise<string> {
     const [row] = await dataSource.query(
-      `INSERT INTO "invite_link" ("institutionSlug", "groupSlug")
-       VALUES ($1, $2) RETURNING "id"`,
+      `INSERT INTO "invite_link" ("institutionSlug", "groupSlug", "groupName")
+       VALUES ($1, $2, $2) RETURNING "id"`,
       [slug, group],
     );
     return row.id;
@@ -205,6 +207,7 @@ describeWithDatabase("migrations against Postgres", () => {
       }
       expect(await columnNames("invite_link")).toEqual([
         "createdAt",
+        "groupName",
         "groupSlug",
         "id",
         "institutionSlug",
@@ -493,6 +496,57 @@ describeWithDatabase("migrations against Postgres", () => {
       ]) {
         expect(columns).not.toContain(column);
       }
+    });
+  });
+
+  describe("invite links through InviteLinksService", () => {
+    let service: InviteLinksService;
+
+    beforeEach(() => {
+      service = new InviteLinksService(dataSource.getRepository(InviteLink));
+    });
+
+    it("stores the name and the derived slug, and refuses the same slug", async () => {
+      const link = await service.create("empresa-a", "Equipe de Vendas");
+      expect(link).toMatchObject({
+        institutionSlug: "empresa-a",
+        groupSlug: "equipe-de-vendas",
+        groupName: "Equipe de Vendas",
+      });
+      await expect(
+        Promise.all([
+          service.create("empresa-a", "Equipe 2"),
+          service.create("empresa-a", "equipe 2"),
+        ]),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        (await service.list("empresa-a")).map((row) => row.groupSlug).sort(),
+      ).toEqual(["equipe-2", "equipe-de-vendas"]);
+    });
+
+    it("stores a link of the longest institution slug, past 64 characters", async () => {
+      const longSlug = `${"a".repeat(100)}-1a2b`;
+      await createInstitution(longSlug);
+
+      const link = await service.create(longSlug, `Equipe ${"z".repeat(57)}`);
+
+      expect(link.institutionSlug).toBe(longSlug);
+      expect(link.groupSlug).toHaveLength(64);
+      expect(
+        await service.exists({
+          institutionSlug: longSlug,
+          groupSlug: link.groupSlug,
+        }),
+      ).toBe(true);
+    });
+
+    it("deletes only a link of the given institution", async () => {
+      const id = await createLink("empresa-b", "equipe-1");
+      await expect(service.delete(id, "empresa-a")).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await service.delete(id, "empresa-b");
+      expect(await service.list("empresa-b")).toEqual([]);
     });
   });
 

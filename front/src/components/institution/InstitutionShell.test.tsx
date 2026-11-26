@@ -41,6 +41,9 @@ describe("InstitutionShell", () => {
       "aria-current",
       "page",
     );
+    expect(
+      screen.getByRole("link", { name: "Links de convite" }),
+    ).toHaveAttribute("href", "/institution/links");
     expect(screen.getByRole("link", { name: "Conta" })).toHaveAttribute(
       "href",
       "/institution/conta",

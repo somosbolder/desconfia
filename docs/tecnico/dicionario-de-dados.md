@@ -19,6 +19,7 @@
 | `1794870000001-RemovePlayerProfileFromUser` | Tira de `user` as colunas de perfil do jogador e muda o papel padrão para `institution` |
 | `1794870000002-LinkInviteLinkToInstitution` | Cria o unique em `user.institutionSlug` e a chave estrangeira de `invite_link.institutionSlug` para ele. Tira o índice simples em `invite_link.institutionSlug`, que o unique do par já cobre |
 | `1794870000003-AdaptGameEventForDashboard` | Adapta `game_event`, conforme a seção Mudanças em `game_event` do plano |
+| `1794870000004-AddGroupNameToInviteLink` | Cria `invite_link.groupName`, o nome do grupo digitado pela instituição. Um link anterior recebe o próprio `groupSlug` como nome |
 
 As colunas novas de `game_event` são obrigatórias e não têm valor padrão. A migration roda com a tabela vazia, porque o back do DesconfIA começa com o banco vazio.
 
@@ -150,10 +151,11 @@ Link de convite criado pela instituição, um por grupo. O link do jogo leva `in
 |---|---|---|---|
 | `id` | uuid, PK | Identificador do link | Banco |
 | `institutionSlug` | varchar, FK para `user.institutionSlug` | Slug da instituição dona do link. Vem da sessão autenticada, nunca do formulário | Back |
-| `groupSlug` | varchar | Slug do grupo, enviado como `group` no link. Não se chama `group` porque a palavra é reservada no Postgres | Instituição, no formulário de link |
+| `groupSlug` | varchar | Slug do grupo, enviado como `group` no link. O back deriva de `groupName`, como deriva o slug da instituição do nome dela. Não se chama `group` porque a palavra é reservada no Postgres | Back |
+| `groupName` | varchar | Nome do grupo, como "Equipe de vendas". Só o painel mostra | Instituição, no formulário de link |
 | `createdAt` | timestamp | Criação do link | Banco |
 
-O par `institutionSlug` e `groupSlug` é unique. Uma instituição não cria o mesmo grupo duas vezes.
+O par `institutionSlug` e `groupSlug` é unique. Uma instituição não cria o mesmo grupo duas vezes. Dois nomes que dão o mesmo slug, como "Equipe 1" e "equipe 1", contam como o mesmo grupo, e o back responde 409.
 
 Retenção proposta: até a instituição apagar o link. A chave estrangeira apaga os links junto com a conta.
 

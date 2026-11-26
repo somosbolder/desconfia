@@ -20,6 +20,7 @@
 #   SMTP_PASSWORD             - SMTP password. Set together with SMTP_USER
 #   EMAIL_FROM                - Sender of the back's e-mails (default: DesconfIA <nao-responda@desconfia.exemplo>)
 #   BACKEND_INTERNAL_URL      - Where the front's server code reaches the back (default: http://back:${BACKEND_PORT})
+#   AUTH_URL                  - Public origin of the site, for NextAuth (default: https://staging.desconf-ia.com)
 #   AUTH_TRUST_HOST           - Lets NextAuth trust the Host header set by nginx (default: true)
 #   NGINX_PORT                - Host port for nginx, on 127.0.0.1 only (default: 83)
 #   AUTH_GOOGLE_ID            - OAuth client id of the Google login, for the front.
@@ -110,6 +111,10 @@ services:
       # NextAuth refuses the request host in production unless told to trust
       # it. nginx sets Host, and the public hostnames come from the tunnel.
       - AUTH_TRUST_HOST=${AUTH_TRUST_HOST:-true}
+      # NextAuth builds its own URLs, like the redirect_uri it sends to Google,
+      # from the request URL. In the standalone server that URL is the listen
+      # address, http://0.0.0.0:3000, so the public origin has to come from here.
+      - AUTH_URL=${AUTH_URL:-https://staging.desconf-ia.com}
       - BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL:-http://back:${BACKEND_PORT:-3001}}
       # Google login. Empty hides the Google buttons.
       - AUTH_GOOGLE_ID=${AUTH_GOOGLE_ID:-}

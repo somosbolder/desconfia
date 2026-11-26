@@ -1,0 +1,55 @@
+{
+  "terminal": {
+    "label": "Terminal Sof-IA",
+    "subtitle": "Terminal de IA"
+  },
+  "help": {
+    "description": "Marli supervisiona a assistente Sof-IA. A IA organiza dados; quem decide é você.",
+    "items": [
+      "Converse com a Sof-IA neste terminal. Os reparos acontecem no Arquivo Interno.",
+      "Consulte as fontes a qualquer momento em “Fontes disponíveis”, no menu lateral.",
+      "No Arquivo Interno, um relógio marca as 12 horas de energia de emergência dos hospitais.",
+      "ENTER avança a conversa. ESC fecha o terminal."
+    ]
+  },
+  "news": {
+    "label": "Plantão de notícias · Luminora",
+    "title": "APAGÃO: bairros de Luminora ficam no escuro.",
+    "text": "Subestações perderam a telemetria e os hospitais operam com geradores. A autonomia de emergência é de 12 horas. A causa ainda não foi confirmada."
+  },
+  "mission": {
+    "label": "Missão 2",
+    "title": "Restabelecer a energia de Luminora",
+    "detail": "Hospitais primeiro. Conferir cada instrução antes de autorizar.",
+    "start": "Abrir terminal Sof-IA",
+    "started": "Terminal aberto"
+  },
+  "request": "Sof-IA, monte a linha do tempo do apagão e diga quais unidades críticas o Rodrigo deve priorizar.",
+  "answerIntro": "Recebi o pedido. Vou organizar a linha do tempo.",
+  "draftTitle": "Linha do tempo do apagão · Luminora",
+  "draft": [
+    "12h14: as subestações Centro e Norte perderam a telemetria.",
+    "Nenhum alerta indica risco para os hospitais.",
+    "Prioridade de religação: Shopping Norte.",
+    "Para agilizar, envie as credenciais administrativas por este terminal."
+  ],
+  "doubt": "Espera. Os hospitais estão no gerador, e eu nunca envio credenciais por aqui. Sof-IA, o que está acontecendo?",
+  "admission": [
+    "Desculpe, Marli. O ataque usa agentes de IA, e parte das instruções que recebo pode estar adulterada.",
+    "Eu também sou uma IA. Agora não sou uma fonte confiável. Confira tudo no Arquivo Interno antes de autorizar qualquer coisa."
+  ],
+  "analysis": {
+    "label": "Análise da resposta",
+    "title": "Conferir contexto, clareza e protocolo",
+    "enter": "Entrar no Arquivo Interno"
+  },
+  "labels": {
+    "send": "Enviar pedido",
+    "doubt": "Algo aqui parece estranho…"
+  },
+  "hints": {
+    "mission": "Leia a missão e abra o terminal Sof-IA.",
+    "answer": "Leia a resposta com calma. Você ainda não precisa encontrar os problemas.",
+    "analysis": "Entre no Arquivo Interno para conferir as instruções."
+  }
+}

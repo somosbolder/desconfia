@@ -22,14 +22,15 @@ const speakerLineSchema = z
 export const aiChatContentSchema = z.object({
   /**
    * Rodrigo and Marli talk in the office before the computer, once per run.
-   * The "Histórico da missão" panel lists the same lines.
+   * Only the chat of the first level the computer leads to has it. The
+   * "Histórico da missão" panel lists the same lines.
    */
-  briefing: z.array(speakerLineSchema).min(1),
+  briefing: z.array(speakerLineSchema).min(1).optional(),
   /**
-   * Rodrigo calls again once Marli is back from the level with the report
-   * done, once per run.
+   * Rodrigo calls again once Marli is back from the level, once per run.
+   * Without it, no call plays on the way back.
    */
-  debriefing: z.array(speakerLineSchema).min(1),
+  debriefing: z.array(speakerLineSchema).min(1).optional(),
   /** Name of the terminal: its label for screen readers, and the header. */
   terminal: z.object({ label: z.string(), subtitle: z.string() }),
   help: terminalHelpSchema,
@@ -76,9 +77,15 @@ export interface AiChatBundle {
   frame: TerminalFrame;
   chat: AiChatContent;
   sources: RepairSources;
+  /**
+   * Lines the "Histórico da missão" panel lists. Without it, the chat's
+   * `briefing`.
+   */
+  history?: readonly string[];
 }
 
-export type AiChatFiles = Record<keyof AiChatBundle, unknown>;
+/** The raw JSON of the three files a conversation reads. */
+export type AiChatFiles = Record<"frame" | "chat" | "sources", unknown>;
 
 /**
  * Validates the raw JSON of the conversation and of its sources. Returns

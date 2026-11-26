@@ -73,7 +73,8 @@ function TextToSpeechIcon({ onClick }: { onClick?: () => void }) {
 }
 
 export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
-  const open = useDialogueStore((s) => s.dialogueOpen);
+  // A held dialogue stays open in the store but off screen, with no keys.
+  const open = useDialogueStore((s) => s.dialogueOpen && !s.dialogueHeld);
   const mode = useDialogueStore((s) => s.dialogueMode);
   const lines = useDialogueStore((s) => s.dialogueLines);
   const currentLine = useDialogueStore((s) => s.dialogueCurrentLine);
@@ -280,7 +281,9 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        handleDismiss();
+        // A held key repeats. Only a new press skips, so the ESC held to
+        // skip a video in a call does not skip the lines after it.
+        if (!e.repeat) handleDismiss();
       }
     };
 

@@ -7,11 +7,15 @@ import {
   splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
 
-import { type AiChatFiles, parseAiChat } from "./content";
+import { type AiChatBundle, type AiChatFiles, parseAiChat } from "./content";
 
-function loadLevelChat(levelId: string): AiChatFiles {
-  const paths = LEVEL_REGISTRY[levelId]?.data.aiChat;
-  if (!paths) throw new Error(`${levelId} has no AI chat`);
+/** Levels the office computer leads to, each with its own conversation. */
+const TARGETS = Object.keys(LEVEL_REGISTRY.office?.data.aiChat ?? {});
+
+/** The files of the office conversation that leads to `targetLevelId`. */
+function loadOfficeChat(targetLevelId: string): AiChatFiles {
+  const paths = LEVEL_REGISTRY.office?.data.aiChat?.[targetLevelId];
+  if (!paths) throw new Error(`The office has no AI chat for ${targetLevelId}`);
   const read = (path: string) =>
     JSON.parse(
       readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
@@ -23,28 +27,62 @@ function loadLevelChat(levelId: string): AiChatFiles {
   };
 }
 
+function parsedOfficeChat(targetLevelId: string): AiChatBundle {
+  const result = parseAiChat(loadOfficeChat(targetLevelId));
+  if (!result.ok) throw new Error(result.errors.join("\n"));
+  return result.content;
+}
+
 describe("AI chat content", () => {
-  it("the office files match the schema the panel uses", () => {
-    const result = parseAiChat(loadLevelChat("office"));
+  it("the computer leads to level_01, then level_02", () => {
+    expect(TARGETS).toEqual(["level_01", "level_02"]);
+    expect(LEVEL_REGISTRY.level_01.nextLevelId).toBe("level_02");
+  });
+
+  it.each(
+    TARGETS,
+  )("the office files for %s match the schema the panel uses", (target) => {
+    const result = parseAiChat(loadOfficeChat(target));
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it.each([
-    "briefing",
-    "debriefing",
-  ] as const)("each %s line names its speaker and fits the dialogue bubble", (key) => {
-    const result = parseAiChat(loadLevelChat("office"));
-    if (!result.ok) throw new Error(result.errors.join("\n"));
+  it("level_01 holds both of Rodrigo's calls, and level_02 none yet", () => {
+    expect(parsedOfficeChat("level_01").chat.briefing).toBeDefined();
+    expect(parsedOfficeChat("level_01").chat.debriefing).toBeDefined();
+    expect(parsedOfficeChat("level_02").chat.briefing).toBeUndefined();
+    expect(parsedOfficeChat("level_02").chat.debriefing).toBeUndefined();
+  });
 
-    for (const line of result.content.chat[key]) {
+  it("the level_02 conversation and its terminal are the second mission", () => {
+    const { chat, frame } = parsedOfficeChat("level_02");
+    expect(chat.mission.label).toBe("Missão 2");
+    expect(frame.missionPrefix).toBe("Missão 2:");
+  });
+
+  it.each(
+    TARGETS.flatMap((target) =>
+      (["briefing", "debriefing"] as const).map((key) => [target, key]),
+    ),
+  )("each %s %s line names its speaker and fits the dialogue bubble", (target, key) => {
+    for (const line of parsedOfficeChat(target).chat[key] ?? []) {
       const { speaker, text } = splitSpeakerLine(line);
       expect(speaker).not.toBeNull();
       expect(text.length).toBeLessThanOrEqual(MAX_DIALOGUE_LENGTH);
     }
   });
 
+  it("plays level_01's debriefing video right after Rodrigo's TV news", () => {
+    const video = LEVEL_REGISTRY.level_01.debriefingVideo;
+    if (!video) throw new Error("level_01 has no debriefing video");
+    const debriefing = parsedOfficeChat("level_01").chat.debriefing ?? [];
+
+    expect(debriefing[video.afterLine]).toContain("plantão na TV");
+    // A line follows, or the video would only play after the call.
+    expect(video.afterLine).toBeLessThan(debriefing.length - 1);
+  });
+
   it("refuses a briefing line without a speaker", () => {
-    const files = loadLevelChat("office");
+    const files = loadOfficeChat("level_01");
     const chat = files.chat as Record<string, unknown>;
     const result = parseAiChat({
       ...files,
@@ -55,7 +93,7 @@ describe("AI chat content", () => {
   });
 
   it("reports the file of each issue instead of throwing", () => {
-    const files = loadLevelChat("office");
+    const files = loadOfficeChat("level_01");
     const result = parseAiChat({ ...files, chat: {} });
 
     expect(result.ok).toBe(false);

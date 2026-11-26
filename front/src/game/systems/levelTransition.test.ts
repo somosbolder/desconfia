@@ -3,8 +3,11 @@ import {
   findNearbyLevelTransition,
   LEVEL_TRANSITION_TYPE,
   type LevelTransitionSpot,
+  leadsTo,
+  levelChain,
   parseLevelTransitions,
   RETURN_OFFSET_X,
+  resolveLevelTarget,
 } from "./levelTransition";
 
 const SCALE = 6;
@@ -100,5 +103,65 @@ describe("findNearbyLevelTransition", () => {
   it("reaches a spot from where the player comes back from its level", () => {
     const x = near.x - RETURN_OFFSET_X;
     expect(findNearbyLevelTransition([near], x, near.bottom)).toBe(near);
+  });
+});
+
+describe("the level a spot leads to", () => {
+  const NEXT: Record<string, string> = {
+    level_01: "level_02",
+    level_02: "level_03",
+  };
+  const nextOf = (levelId: string) => NEXT[levelId];
+  const done =
+    (...levels: string[]) =>
+    (levelId: string) =>
+      levels.includes(levelId);
+  const computer: LevelTransitionSpot = {
+    name: "Computer",
+    targetLevelId: "level_01",
+    x: 0,
+    top: 0,
+    bottom: 0,
+  };
+
+  it("follows the next levels in order", () => {
+    expect(levelChain("level_01", nextOf)).toEqual([
+      "level_01",
+      "level_02",
+      "level_03",
+    ]);
+  });
+
+  it("stops at a loop in the chain", () => {
+    expect(levelChain("a", (id) => (id === "a" ? "b" : "a"))).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("opens the first level that is not completed", () => {
+    expect(resolveLevelTarget("level_01", nextOf, done())).toBe("level_01");
+    expect(resolveLevelTarget("level_01", nextOf, done("level_01"))).toBe(
+      "level_02",
+    );
+    expect(
+      resolveLevelTarget("level_01", nextOf, done("level_01", "level_02")),
+    ).toBe("level_03");
+  });
+
+  it("stays on the last level once all are completed", () => {
+    expect(
+      resolveLevelTarget(
+        "level_01",
+        nextOf,
+        done("level_01", "level_02", "level_03"),
+      ),
+    ).toBe("level_03");
+  });
+
+  it("brings Marli back to the spot of every level in its chain", () => {
+    expect(leadsTo(computer, "level_01", nextOf)).toBe(true);
+    expect(leadsTo(computer, "level_02", nextOf)).toBe(true);
+    expect(leadsTo(computer, "office", nextOf)).toBe(false);
   });
 });

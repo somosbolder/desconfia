@@ -42,6 +42,7 @@ import {
   parseFloorContent,
 } from "../data/FloorContent";
 import {
+  type CallVideo,
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
@@ -106,8 +107,12 @@ import {
   findNearbyLevelTransition,
   LEVEL_TRANSITION_RANGE,
   type LevelTransitionSpot,
+  leadsTo,
+  levelChain,
+  type NextLevelOf,
   parseLevelTransitions,
   RETURN_OFFSET_X,
+  resolveLevelTarget,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
 import {
@@ -160,8 +165,15 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
 
-/** Registry flag: Rodrigo's call after the report already played in this run. */
+/**
+ * Registry flag prefix: Rodrigo's call after a level already played in this
+ * run. The level's id follows it.
+ */
 const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
+
+/** The level after another one in the story. */
+const nextLevelOf: NextLevelOf = (levelId) =>
+  LEVEL_REGISTRY[levelId]?.nextLevelId;
 
 /** Registry flag: the level's intro video already played in this run. */
 const INTRO_VIDEO_PLAYED_KEY = "intro_video_played";
@@ -177,6 +189,15 @@ const PHONE_RING_MS = 1500;
 
 /** Light every object gets when its level sets no `ambientColor`. */
 const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
+
+/** Pause after a video in a call, before the office lights change, in ms. */
+const CALL_VIDEO_BEAT_MS = 1000;
+
+/** How long the office lights take to change after a call's video, in ms. */
+const CALL_VIDEO_DIM_MS = 1500;
+
+/** Registry key: the ambient light a call's video left, for the run. */
+const STORY_AMBIENT_KEY = "story_ambient_color";
 
 /**
  * Camera bounds along one axis. A map smaller than the view would sit pinned
@@ -228,8 +249,8 @@ export class Game extends Scene implements GameDataAccessor {
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
   private repairContent: RepairContentBundle | null = null;
-  /** Conversation the computer opens, or null when the level has none. */
-  private aiChat: AiChatBundle | null = null;
+  /** Conversations the computer opens, by the level it leads to. */
+  private aiChats: Map<string, AiChatBundle> = new Map();
   private activeRepair: { instanceId: string; kind: RepairKind } | null = null;
   private repairAttempts: Map<string, number> = new Map();
   /** First time each terminal opened, in ms, for the repair's duration. */
@@ -243,6 +264,8 @@ export class Game extends Scene implements GameDataAccessor {
   private floorDialogues: Map<number, string[]> = new Map();
   /** Lights placed in Tiled, or null when the level has no map. */
   private mapLights: MapLightSet | null = null;
+  /** The ambient light the scene shows now, as an RGB integer. */
+  private ambientColor: number = DEFAULT_AMBIENT_COLOR;
   /** The level's context blocks and Marli's backpack, or null without them. */
   private contextBlocks: ContextBlockSystem | null = null;
   /** The level's AI tokens, or null in a level without them. */
@@ -325,7 +348,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.levelCompleted = false;
     this.itemsInteracted.clear();
     this.repairContent = null;
-    this.aiChat = null;
+    this.aiChats = new Map();
     this.activeRepair = null;
     this.repairAttempts.clear();
     this.repairStartedAt.clear();
@@ -442,10 +465,12 @@ export class Game extends Scene implements GameDataAccessor {
     )) {
       this.load.json(`${this.levelId}__repair_${name}`, path);
     }
-    for (const [name, path] of Object.entries(
+    for (const [target, paths] of Object.entries(
       this.levelDef.data.aiChat ?? {},
     )) {
-      this.load.json(`${this.levelId}__chat_${name}`, path);
+      for (const [name, path] of Object.entries(paths)) {
+        this.load.json(`${this.levelId}__chat_${target}_${name}`, path);
+      }
     }
     (this.levelDef.data.floorPuzzles ?? []).forEach((path, index) => {
       this.load.json(`${this.levelId}__floor_${index}`, path);
@@ -573,24 +598,28 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Parses the conversation loaded in preload. Invalid content leaves the
-   * computer leading to the level without the conversation.
+   * Parses the conversations loaded in preload, one per level the computer
+   * leads to. Invalid content leaves the computer leading to that level
+   * without the conversation.
    */
   private loadAiChat() {
-    if (!this.levelDef.data.aiChat) return;
+    for (const target of Object.keys(this.levelDef.data.aiChat ?? {})) {
+      const raw = (name: string) =>
+        this.cache.json.get(`${this.levelId}__chat_${target}_${name}`);
+      const result = parseAiChat({
+        frame: raw("frame"),
+        chat: raw("chat"),
+        sources: raw("sources"),
+      });
 
-    const raw = (name: string) =>
-      this.cache.json.get(`${this.levelId}__chat_${name}`);
-    const result = parseAiChat({
-      frame: raw("frame"),
-      chat: raw("chat"),
-      sources: raw("sources"),
-    });
-
-    if (result.ok) {
-      this.aiChat = result.content;
-    } else {
-      console.error("[Game] Invalid AI chat content:", result.errors);
+      if (result.ok) {
+        this.aiChats.set(target, result.content);
+      } else {
+        console.error(
+          `[Game] Invalid AI chat content for ${target}:`,
+          result.errors,
+        );
+      }
     }
   }
 
@@ -624,15 +653,6 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Initialize audio manager with this scene
     AudioManager.init(this);
-    this.introVideoPending = this.openIntroVideo();
-    if (this.introVideoPending) {
-      this.onEventBus("cutscene:complete", () => {
-        this.resumeAudioContext();
-        this.playLevelMusic();
-      });
-    } else {
-      this.playLevelMusic();
-    }
 
     const map = this.make.tilemap({
       key: this.levelDef.map.key,
@@ -755,7 +775,9 @@ export class Game extends Scene implements GameDataAccessor {
       this.createMapBadges(this.badgeSystem.getUnlockedBadgeIds());
     });
 
-    void this.persistenceBridge.initializeProgression();
+    // The saved progress decides how the office opens, so the opening waits
+    // for it. It comes from localStorage, long before the loading screen goes.
+    const progressionLoaded = this.persistenceBridge.initializeProgression();
     void this.persistenceBridge.initializeCollectibles().then(() => {
       const collectedIds = new Set(
         this.collectibleSystem
@@ -1102,7 +1124,48 @@ export class Game extends Scene implements GameDataAccessor {
     this.applyDevStartFloor();
     this.showStartFloorLights();
     this.installTestApi(mapData ? Object.values(mapData.objectLayers) : []);
+    const scene = this.sys;
+    void progressionLoaded.then(() => {
+      // A restart in between shuts this run of the scene down.
+      if (this.sys !== scene || !scene.isActive()) return;
+      this.startOpening();
+    });
+  }
+
+  /**
+   * Starts the level's music, its intro video and Rodrigo's call, once the
+   * saved progress is known.
+   */
+  private startOpening() {
+    this.applyStoryAmbient();
+    this.introVideoPending = this.openIntroVideo();
+    if (this.introVideoPending) {
+      this.onEventBus("cutscene:complete", () => {
+        this.resumeAudioContext();
+        this.playLevelMusic();
+      });
+    } else {
+      this.playLevelMusic();
+    }
     this.scheduleRodrigoCall();
+  }
+
+  /** Whether a level is done, in this run or in the saved progress. */
+  private isLevelCompleted(levelId: string): boolean {
+    return (
+      Boolean(this.registry.get(levelCompletedStat(levelId))) ||
+      levelId in this.progressionManager.getState().completedLevels
+    );
+  }
+
+  /**
+   * Whether the first level a computer leads to is done. The story then
+   * moved past the opening video and Rodrigo's briefing.
+   */
+  private isOpeningDone(): boolean {
+    return this.levelTransitions.some((spot) =>
+      this.isLevelCompleted(spot.targetLevelId),
+    );
   }
 
   /**
@@ -1131,21 +1194,122 @@ export class Game extends Scene implements GameDataAccessor {
   private openIntroVideo(): boolean {
     const src = this.levelDef.introVideo;
     if (!src || this.irisOpenOnCreate || this.returnFromLevelId) return false;
+    if (this.isOpeningDone()) return false;
     if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
     this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
 
-    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
-    useGameUIStore.getState().openCutscene(cutscene);
-    EventBus.emit("cutscene:open", cutscene);
+    this.openCutscene(src);
 
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
       if (!waiting) return;
       waiting = false;
-      useGameUIStore.getState().playCutscene();
-      EventBus.emit("cutscene:play", undefined);
+      this.playCutscene();
     });
     return true;
+  }
+
+  /**
+   * Mounts the full-screen player with a video under `assets/`. The video
+   * waits for `playCutscene`, so it can buffer before it shows.
+   */
+  private openCutscene(src: string) {
+    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
+    useGameUIStore.getState().openCutscene(cutscene);
+    EventBus.emit("cutscene:open", cutscene);
+  }
+
+  private playCutscene() {
+    useGameUIStore.getState().playCutscene();
+    EventBus.emit("cutscene:play", undefined);
+  }
+
+  /**
+   * Plays a video in the middle of a call, over the level. The level's
+   * music stops while the video plays, and the call's dialogue stays off
+   * screen. Once the video ends, is skipped or fails to load, the game holds
+   * for a beat and the lights change to the video's `ambientAfter`. Then the
+   * dialogue and the music come back, and `onEnd` runs.
+   */
+  private playCallVideo(video: CallVideo, onEnd?: () => void) {
+    // No fade: a skip or a load error can end the video at once, and music
+    // that starts while the old one still fades destroys a sound mid-tween.
+    AudioManager.stopMusic();
+    // Held before the player closes, so the next line never flashes.
+    useDialogueStore.getState().setDialogueHeld(true);
+    this.openCutscene(video.src);
+    this.playCutscene();
+
+    let waiting = true;
+    this.onEventBus("cutscene:complete", () => {
+      if (!waiting) return;
+      waiting = false;
+      this.resumeAudioContext();
+      this.time.delayedCall(CALL_VIDEO_BEAT_MS, () => {
+        const resume = () => {
+          useDialogueStore.getState().setDialogueHeld(false);
+          this.playLevelMusic();
+          onEnd?.();
+        };
+        if (video.ambientAfter === undefined) {
+          resume();
+          return;
+        }
+        this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
+        this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume);
+      });
+    });
+  }
+
+  private setAmbient(color: number) {
+    this.ambientColor = color;
+    if (this.renderer.type === WEBGL) this.lights.setAmbientColor(color);
+  }
+
+  /** Blends the ambient light into `color`, then calls `onDone`. */
+  private fadeAmbient(color: number, durationMs: number, onDone: () => void) {
+    const from = Phaser.Display.Color.IntegerToColor(this.ambientColor);
+    const to = Phaser.Display.Color.IntegerToColor(color);
+    this.tweens.addCounter({
+      from: 0,
+      to: 100,
+      duration: durationMs,
+      onUpdate: (tween) => {
+        const mix = Phaser.Display.Color.Interpolate.ColorWithColor(
+          from,
+          to,
+          100,
+          tween.getValue() ?? 0,
+        );
+        this.setAmbient(Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b));
+      },
+      onComplete: () => {
+        this.setAmbient(color);
+        onDone();
+      },
+    });
+  }
+
+  /**
+   * Keeps the light a call's video left. A level's video changes the office
+   * for good once the level is done and its call is past: later in the run,
+   * on the way back from the next level, or after a reload.
+   */
+  private applyStoryAmbient() {
+    const inRun = this.registry.get(STORY_AMBIENT_KEY) as number | undefined;
+    if (inRun !== undefined) {
+      this.setAmbient(inRun);
+      return;
+    }
+    for (const spot of this.levelTransitions) {
+      for (const levelId of levelChain(spot.targetLevelId, nextLevelOf)) {
+        const color = LEVEL_REGISTRY[levelId]?.debriefingVideo?.ambientAfter;
+        if (color === undefined || !this.isLevelCompleted(levelId)) continue;
+        // Back from that level, its call still has to play the video.
+        if (this.returnFromLevelId === levelId) continue;
+        this.setAmbient(color);
+      }
+    }
   }
 
   /**
@@ -1158,11 +1322,18 @@ export class Game extends Scene implements GameDataAccessor {
    * no place in the map, so his lines show at the top.
    */
   private scheduleRodrigoCall() {
-    const chat = this.aiChat?.chat;
-    if (!chat) return;
-    const { lines, playedKey } = this.returnSpot
-      ? { lines: chat.debriefing, playedKey: DEBRIEFING_PLAYED_KEY }
-      : { lines: chat.briefing, playedKey: BRIEFING_PLAYED_KEY };
+    const returnFrom = this.returnSpot ? this.returnFromLevelId : null;
+    const { lines, playedKey, video } = returnFrom
+      ? {
+          lines: this.aiChats.get(returnFrom)?.chat.debriefing,
+          playedKey: `${DEBRIEFING_PLAYED_KEY}:${returnFrom}`,
+          video: LEVEL_REGISTRY[returnFrom]?.debriefingVideo,
+        }
+      : {
+          lines: this.isOpeningDone() ? undefined : this.briefingLines(),
+          playedKey: BRIEFING_PLAYED_KEY,
+        };
+    if (!lines) return;
     if (this.registry.get(playedKey)) return;
     this.registry.set(playedKey, true);
 
@@ -1172,7 +1343,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     if (this.irisOpenOnCreate) {
       this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.callMarli(lines),
+        this.callMarli(lines, video),
       );
       return;
     }
@@ -1182,7 +1353,7 @@ export class Game extends Scene implements GameDataAccessor {
       () => {
         if (!waiting) return;
         waiting = false;
-        this.callMarli(lines);
+        this.callMarli(lines, video);
       },
     );
   }
@@ -1190,18 +1361,34 @@ export class Game extends Scene implements GameDataAccessor {
   /**
    * Marli's phone rings until she answers it. Rodrigo's lines play while
    * she keeps it at her ear, and she hangs up once they end or ESC skips
-   * them. She moves again after she puts the phone away.
+   * them. She moves again after she puts the phone away. A call with a
+   * video plays it once the lines move past the video's line. When ESC ends
+   * the call before that, the video plays right away, and she hangs up
+   * after it.
    */
-  private callMarli(lines: string[]) {
+  private callMarli(lines: string[], video?: CallVideo) {
     this.player.ringPhone();
     this.time.delayedCall(PHONE_RING_MS, () =>
       this.player.answerPhone(() => {
+        let videoPending = video !== undefined;
+        const stopWatching = video
+          ? this.watchDialogueLine(lines, video.afterLine, () => {
+              videoPending = false;
+              this.playCallVideo(video);
+            })
+          : undefined;
         // Only the end of this talk hangs up. The listener comes off with
         // the scene.
         let talking = true;
         this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
           if (!talking) return;
           talking = false;
+          stopWatching?.();
+          if (video && videoPending) {
+            videoPending = false;
+            this.playCallVideo(video, () => this.player.hangUpPhone());
+            return;
+          }
           this.player.hangUpPhone();
         });
         this.events.emit(
@@ -1212,6 +1399,29 @@ export class Game extends Scene implements GameDataAccessor {
         );
       }),
     );
+  }
+
+  /**
+   * Runs `onPast` once, when the dialogue of `lines` moves from line `index`
+   * to the next one. The next line waits in the store while `onPast` covers
+   * the game. The dialogue lives in the React store, so the scene follows
+   * the store, as it does for the badge gallery. Returns a function that
+   * stops watching. The scene also stops it on shutdown.
+   */
+  private watchDialogueLine(
+    lines: string[],
+    index: number,
+    onPast: () => void,
+  ): () => void {
+    const unsubscribe = useDialogueStore.subscribe((state, prev) => {
+      if (state.dialogueLines !== lines) return;
+      if (prev.dialogueCurrentLine !== index) return;
+      if (state.dialogueCurrentLine !== index + 1) return;
+      unsubscribe();
+      onPast();
+    });
+    this.eventBusUnsubs.push(unsubscribe);
+    return unsubscribe;
   }
 
   /**
@@ -1233,6 +1443,8 @@ export class Game extends Scene implements GameDataAccessor {
       missionClockMs: () => this.missionClock?.remainingMs ?? null,
       skipMissionClock: (ms) => this.advanceMissionClock(ms, true),
       collectAiTokens: (count) => this.collectAiTokensForTest(count),
+      ambientColor: () =>
+        this.renderer.type === WEBGL ? this.ambientColor : null,
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1430,9 +1642,7 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.renderer.type !== WEBGL) return;
 
     this.lights.enable();
-    this.lights.setAmbientColor(
-      this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR,
-    );
+    this.setAmbient(this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR);
 
     this.children.list.forEach((obj) => {
       const lightingObj = obj as unknown as {
@@ -1539,10 +1749,12 @@ export class Game extends Scene implements GameDataAccessor {
 
     // Back from a level's result, Marli stands by the spot that led there,
     // on the spawn's floor.
-    this.returnSpot =
-      this.levelTransitions.find(
-        (spot) => spot.targetLevelId === this.returnFromLevelId,
-      ) ?? null;
+    const returnFrom = this.returnFromLevelId;
+    this.returnSpot = returnFrom
+      ? (this.levelTransitions.find((spot) =>
+          leadsTo(spot, returnFrom, nextLevelOf),
+        ) ?? null)
+      : null;
     if (this.returnSpot) {
       spawnX = this.returnSpot.x - RETURN_OFFSET_X;
     }
@@ -1601,7 +1813,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.player.on("interact-placeholder", () => {
       const transition = this.findNearbyTransition();
       if (transition) {
-        this.openLevelTransition(transition.targetLevelId);
+        this.openLevelTransition(transition);
         return;
       }
       const floorInteraction = this.findFloorPuzzleInteraction();
@@ -2316,17 +2528,54 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
-  /** Freezes the player and the world, then hands the AI terminal to React. */
-  private openLevelTransition(targetLevelId: string) {
+  /** Rodrigo's briefing: the call in the chat of a computer's first level. */
+  private briefingLines(): string[] | undefined {
+    for (const spot of this.levelTransitions) {
+      const lines = this.aiChats.get(spot.targetLevelId)?.chat.briefing;
+      if (lines) return lines;
+    }
+    return undefined;
+  }
+
+  /**
+   * The conversation for a level, with the call that sent Marli there in
+   * its history: its own briefing, or the debriefing of the level before.
+   */
+  private terminalChat(
+    spot: LevelTransitionSpot,
+    targetLevelId: string,
+  ): AiChatBundle | null {
+    const bundle = this.aiChats.get(targetLevelId);
+    if (!bundle) return null;
+    if (bundle.chat.briefing) return bundle;
+    const chain = levelChain(spot.targetLevelId, nextLevelOf);
+    const previous = chain[chain.indexOf(targetLevelId) - 1];
+    const history = previous
+      ? this.aiChats.get(previous)?.chat.debriefing
+      : undefined;
+    return history ? { ...bundle, history } : bundle;
+  }
+
+  /**
+   * Freezes the player and the world, then hands the AI terminal to React.
+   * The spot leads to the first level of its chain that is not done yet.
+   */
+  private openLevelTransition(spot: LevelTransitionSpot) {
+    const targetLevelId = resolveLevelTarget(
+      spot.targetLevelId,
+      nextLevelOf,
+      (levelId) => this.isLevelCompleted(levelId),
+    );
     this.pendingLevelId = targetLevelId;
     this.isLevelTransitionOpen = true;
     this.player.isInDialogue = true;
     this.player.setVelocity(0, 0);
     this.physics.pause();
 
-    useGameUIStore
-      .getState()
-      .openLevelTransition({ targetLevelId, chat: this.aiChat });
+    useGameUIStore.getState().openLevelTransition({
+      targetLevelId,
+      chat: this.terminalChat(spot, targetLevelId),
+    });
     EventBus.emit("level-transition:open", { targetLevelId });
   }
 

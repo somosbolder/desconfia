@@ -56,6 +56,16 @@ export interface LevelDefinition {
    */
   debriefingVideo?: CallVideo;
   /**
+   * Video under `assets/` that plays once every mission is done, before
+   * Maria's farewell and the result.
+   */
+  victoryVideo?: string;
+  /**
+   * Video under `assets/` that plays once the clock runs out, before the
+   * Game Over panel.
+   */
+  defeatVideo?: string;
+  /**
    * Level the office computer leads to once this one is completed, in this
    * run or in the saved progress.
    */
@@ -223,6 +233,9 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     // Darker than the default, so the red siren beams stand out.
     ambientColor: 0x6e6e6e,
     clock: LEVEL_02_CLOCK,
+    // The city gets its power back, or stays dark when time runs out.
+    victoryVideo: "videos/Vitoria_fase_2.mp4",
+    defeatVideo: "videos/Derrota_fase_2.mp4",
     activeMissions: [
       "fase_2_andar_1",
       "fase_2_andar_2",

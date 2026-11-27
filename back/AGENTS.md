@@ -9,6 +9,8 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 - `src/modules/invite-links`: the institution's invite links, from #272, and the public `POST /invite-links/claim`, which writes the signed `gp_invite` cookie after the measurement consent
 - `src/modules/events`: `POST /events`, the public (`@Public()`), idempotent ingestion of game events, from #312. The zod schema in `game-event-body.schema.ts` is the event contract
 - `src/modules/dashboard`: `GET /dashboard/metrics`, the dashboard indicators computed in Postgres, from #274. The denominators are in `docs/tecnico/indicadores-do-dashboard.md`
+- `src/modules/auth/services/account-approval.service.ts`: with `REGISTRATION_REQUIRES_APPROVAL` on, a new institution account starts with `isApproved = false`, login answers `403 account_pending_approval`, and the Bolder gets an e-mail. From #382
+- `src/scripts/`: commands run in the container, outside the HTTP app. `approve-institution.ts` lists the pending accounts or releases one: `npm run institution:approve:prod -- <e-mail>` in staging and production, `npm run institution:approve -- <e-mail>` in development
 - `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the confirmation and reset links
 - `src/core/database/migrations/`: versioned migrations. `synchronize` stays off, so every schema change is a migration
 - The migrations up to `1780000000014` are the gameplate ones at `e6a9165c`, copied byte for byte. Never edit them. Biome skips them in `biome.json`. A schema change is a new migration with a later timestamp, listed in `V1_MIGRATIONS` in `test/core/database/migration-files.ts`

@@ -27,7 +27,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Estado de UI | Zustand | 5.0 |
 | Componentes e estilo | Material UI + Emotion | 9 / 11 |
 | Formulários e validação | React Hook Form + Zod | 7 / 4 |
-| Autenticação | O jogo não tem login. O jogador é convidado, identificado por um id no localStorage do front. A instituição entra no painel com e-mail e senha, pela [#271](https://github.com/bolder42/desconfia/issues/271), ou com a conta Google, pela [#341](https://github.com/bolder42/desconfia/issues/341): NextAuth com Credentials e Google no front, ID token do Google conferido no back com google-auth-library, JWT do Nest com `@nestjs/jwt` e Passport no back e senha em hash argon2id. A confirmação de e-mail do cadastro e o reset de senha mandam um link de uso único por e-mail, por SMTP com nodemailer | next-auth 5.0.0-beta.32, nodemailer 8, google-auth-library 10 |
+| Autenticação | O jogo não tem login. O jogador é convidado, identificado por um id no localStorage do front. A instituição entra no painel com e-mail e senha, pela [#271](https://github.com/bolder42/desconfia/issues/271), ou com a conta Google, pela [#341](https://github.com/bolder42/desconfia/issues/341): NextAuth com Credentials e Google no front, ID token do Google conferido no back com google-auth-library, JWT do Nest com `@nestjs/jwt` e Passport no back e senha em hash argon2id. A confirmação de e-mail do cadastro e o reset de senha mandam um link de uso único por e-mail, por SMTP com nodemailer. Em produção, a conta nova só entra depois da liberação da Bolder, pela [#382](https://github.com/bolder42/desconfia/issues/382) | next-auth 5.0.0-beta.32, nodemailer 8, google-auth-library 10 |
 | Telemetria | PostHog (`posthog-js`) | |
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |
@@ -63,6 +63,20 @@ As cinco variáveis ficam no Coolify, nas variáveis de ambiente dos recursos `d
 Depois do deploy, o log do serviço `back` no Coolify mostra `SMTP connection verified` quando o back conecta ao `smtp.gmail.com`. A mensagem `SMTP connection check failed` indica conta, senha de app ou porta errada. O back sobe mesmo com a falha, mas nenhum e-mail sai.
 
 Para trocar a senha de app, o dono da conta gera uma nova no Google, atualiza `SMTP_PASSWORD` nos dois recursos do Coolify e revoga a antiga. A troca só vale depois de um novo deploy.
+
+## Liberação de instituições
+
+Decisão da [#382](https://github.com/bolder42/desconfia/issues/382), combinada na daily de 27/11. Em produção, uma conta nova de instituição só entra no painel depois que a Bolder libera a conta. Em homologação, o cadastro continua aberto.
+
+A conta nasce pendente quando `REGISTRATION_REQUIRES_APPROVAL=true`. A Bolder libera a conta com um comando no container do back. O convite por token ficou de fora. Ele pediria uma tabela de convites, um jeito de gerar o convite e a checagem do token nos dois caminhos de cadastro, inclusive no retorno do Google.
+
+- A coluna `user.isApproved` guarda a liberação. A migration deixou as contas antigas liberadas
+- O login por senha responde `403 account_pending_approval` depois da senha certa e do e-mail confirmado. O login com Google responde o mesmo e não abre sessão
+- O aviso para a Bolder sai pelo SMTP de [Envio de e-mail](#envio-de-e-mail), para o endereço de `REGISTRATION_APPROVAL_EMAIL`, quando a conta pendente confirma o e-mail ou entra pelo Google pela primeira vez. Antes disso, a conta pode ser só um e-mail digitado errado, que a limpeza de 24 horas apaga
+- `npm run institution:approve:prod -- <e-mail>` libera a conta e manda à instituição um e-mail com o link do login. Sem e-mail, o comando lista as contas pendentes. O código fica em `back/src/scripts/approve-institution.ts`
+- Desligar a variável não libera as contas que já estão pendentes
+
+O passo a passo de produção está em [Liberação de instituições](../../README.md#liberação-de-instituições), no README.
 
 ## Respostas da spike
 

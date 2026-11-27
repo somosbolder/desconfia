@@ -88,6 +88,7 @@ erDiagram
     varchar institutionName
     boolean isEmailVerified
     boolean isActive
+    boolean isApproved "liberada pela Bolder, #382"
     timestamp lastLoginAt
   }
   user_consent {

@@ -287,10 +287,11 @@ export class Game extends Scene implements GameDataAccessor {
   /** Mirrors the React badge gallery, which holds the player while open. */
   private isBadgeGalleryOpen: boolean = false;
   /**
-   * How far the end of the level went: Maria's farewell, then the result
-   * panel, then the way back to the office.
+   * How far the end of the level went: the victory video, Maria's farewell,
+   * then the result panel, then the way back to the office.
    */
-  private levelEnding: "none" | "farewell" | "result" | "leaving" = "none";
+  private levelEnding: "none" | "video" | "farewell" | "result" | "leaving" =
+    "none";
   private irisOpenOnCreate: boolean = false;
   /** The level whose result sent Marli here, or null. */
   private returnFromLevelId: string | null = null;
@@ -312,8 +313,8 @@ export class Game extends Scene implements GameDataAccessor {
   private isTutorialBlocking: boolean = false;
   /** What the HUD shows, so the store changes once per second. */
   private shownClock: { seconds: number; critical: boolean } | null = null;
-  /** The clock ran out: the Game Over panel, then the retry. */
-  private gameOver: "none" | "shown" | "retrying" = "none";
+  /** The clock ran out: the defeat video, the Game Over panel, the retry. */
+  private gameOver: "none" | "video" | "shown" | "retrying" = "none";
 
   private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
@@ -1232,19 +1233,9 @@ export class Game extends Scene implements GameDataAccessor {
    * dialogue and the music come back, and `onEnd` runs.
    */
   private playCallVideo(video: CallVideo, onEnd?: () => void) {
-    // No fade: a skip or a load error can end the video at once, and music
-    // that starts while the old one still fades destroys a sound mid-tween.
-    AudioManager.stopMusic();
     // Held before the player closes, so the next line never flashes.
     useDialogueStore.getState().setDialogueHeld(true);
-    this.openCutscene(video.src);
-    this.playCutscene();
-
-    let waiting = true;
-    this.onEventBus("cutscene:complete", () => {
-      if (!waiting) return;
-      waiting = false;
-      this.resumeAudioContext();
+    this.playVideo(video.src, () => {
       this.time.delayedCall(CALL_VIDEO_BEAT_MS, () => {
         const resume = () => {
           useDialogueStore.getState().setDialogueHeld(false);
@@ -1258,6 +1249,27 @@ export class Game extends Scene implements GameDataAccessor {
         this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
         this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume);
       });
+    });
+  }
+
+  /**
+   * Plays a video under `assets/` over the level, with the level's music
+   * stopped. `onEnd` runs once the video ends, is skipped or fails to load.
+   * The music stays off: `onEnd` brings it back when it should.
+   */
+  private playVideo(src: string, onEnd: () => void) {
+    // No fade: a skip or a load error can end the video at once, and music
+    // that starts while the old one still fades destroys a sound mid-tween.
+    AudioManager.stopMusic();
+    this.openCutscene(src);
+    this.playCutscene();
+
+    let waiting = true;
+    this.onEventBus("cutscene:complete", () => {
+      if (!waiting) return;
+      waiting = false;
+      this.resumeAudioContext();
+      onEnd();
     });
   }
 
@@ -2609,11 +2621,27 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * The level's victory video plays first, with the player held. Then
    * Maria says goodbye, and the result shows once she is done. A level
    * without her shows the result right away.
    */
   private startLevelEnding() {
     if (this.levelEnding !== "none") return;
+    const video = this.levelDef.victoryVideo;
+    if (!video) {
+      this.sayFarewell();
+      return;
+    }
+    this.levelEnding = "video";
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.playVideo(video, () => {
+      this.playLevelMusic();
+      this.sayFarewell();
+    });
+  }
+
+  private sayFarewell() {
     if (this.mariaGuide?.farewell()) {
       this.levelEnding = "farewell";
       return;
@@ -2869,10 +2897,11 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * Freezes the player and the world, closes whatever panel held them and
-   * hands the Game Over panel to React. Its only button retries the level.
+   * plays the level's defeat video. Then hands the Game Over panel to
+   * React. Its only button retries the level.
    */
   private openGameOver() {
-    this.gameOver = "shown";
+    this.gameOver = "video";
     this.player.isInDialogue = true;
     this.player.setVelocity(0, 0);
     this.physics.pause();
@@ -2896,7 +2925,20 @@ export class Game extends Scene implements GameDataAccessor {
       useDialogueStore.getState().closeDialogue();
     }
 
-    ui.openGameOver();
+    const video = this.levelDef.defeatVideo;
+    if (!video) {
+      this.showGameOver();
+      return;
+    }
+    this.playVideo(video, () => {
+      this.playLevelMusic();
+      this.showGameOver();
+    });
+  }
+
+  private showGameOver() {
+    this.gameOver = "shown";
+    useGameUIStore.getState().openGameOver();
     EventBus.emit("game-over:open", undefined);
   }
 

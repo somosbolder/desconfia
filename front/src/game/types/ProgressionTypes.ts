@@ -10,9 +10,29 @@ export interface ClueRecord {
   levelId?: string | null;
 }
 
+/** The version of `AiTokenLevelRecord`. A future API reads it to migrate. */
+export const AI_TOKEN_PROGRESS_VERSION = 1;
+
+/**
+ * The AI tokens a level ended with, from its best run. The next level in the
+ * story starts with `balance`. Tokens stay apart from stars and badges.
+ */
+export interface AiTokenLevelRecord {
+  version: typeof AI_TOKEN_PROGRESS_VERSION;
+  /** Tokens left at the end: collected less spent. */
+  balance: number;
+  /** Tokens held during that run, the carried ones included. */
+  collected: number;
+  /** Tokens Sof-IA spent during that run. */
+  spent: number;
+  completedAt: string;
+}
+
 export interface UserProgressState {
   currentLevel: number;
   totalStars: number;
   completedLevels: Record<string, CompletedLevelRecord>;
   clues: Record<string, ClueRecord>;
+  /** By level id. Older saves have none. */
+  aiTokens?: Record<string, AiTokenLevelRecord>;
 }

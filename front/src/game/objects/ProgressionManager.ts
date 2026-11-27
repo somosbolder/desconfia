@@ -1,19 +1,53 @@
 import * as Phaser from "phaser";
 import { ProgressionEvents } from "../constants/ProgressionEvents";
-import type {
-  CompletedLevelRecord,
-  UserProgressState,
+import {
+  AI_TOKEN_PROGRESS_VERSION,
+  type AiTokenLevelRecord,
+  type CompletedLevelRecord,
+  type UserProgressState,
 } from "../types/ProgressionTypes";
 
-const DEFAULT_STATE: UserProgressState = {
+type ProgressState = UserProgressState & {
+  aiTokens: Record<string, AiTokenLevelRecord>;
+};
+
+const DEFAULT_STATE: ProgressState = {
   currentLevel: 1,
   totalStars: 0,
   completedLevels: {},
   clues: {},
+  aiTokens: {},
 };
 
+/** A whole count of tokens, never below zero. */
+function isTokenCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
+
+/** Whether a saved record follows the current contract. */
+function isAiTokenRecord(record: unknown): record is AiTokenLevelRecord {
+  if (!record || typeof record !== "object") return false;
+  const entry = record as Partial<AiTokenLevelRecord>;
+  return (
+    entry.version === AI_TOKEN_PROGRESS_VERSION &&
+    isTokenCount(entry.balance) &&
+    isTokenCount(entry.collected) &&
+    isTokenCount(entry.spent) &&
+    typeof entry.completedAt === "string"
+  );
+}
+
+/** The saved records that follow the current contract. Others are dropped. */
+function validAiTokens(
+  saved: UserProgressState["aiTokens"],
+): Record<string, AiTokenLevelRecord> {
+  return Object.fromEntries(
+    Object.entries(saved ?? {}).filter(([, record]) => isAiTokenRecord(record)),
+  );
+}
+
 export class ProgressionManager extends Phaser.Events.EventEmitter {
-  private state: UserProgressState;
+  private state: ProgressState;
 
   constructor() {
     super();
@@ -21,6 +55,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       ...DEFAULT_STATE,
       completedLevels: {},
       clues: {},
+      aiTokens: {},
     };
   }
 
@@ -30,6 +65,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       totalStars: snapshot.totalStars ?? 0,
       completedLevels: { ...(snapshot.completedLevels ?? {}) },
       clues: { ...(snapshot.clues ?? {}) },
+      aiTokens: validAiTokens(snapshot.aiTokens),
     };
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
@@ -79,12 +115,41 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
 
+  /**
+   * Saves the AI tokens a level ended with. A replay replaces the record
+   * only when it ends with more tokens, as stars and score do.
+   */
+  recordAiTokens(
+    levelId: string,
+    tokens: { collected: number; spent: number },
+    completedAt: string,
+  ): void {
+    const balance = Math.max(0, tokens.collected - tokens.spent);
+    const existing = this.state.aiTokens[levelId];
+    if (existing && existing.balance >= balance) return;
+
+    this.state.aiTokens[levelId] = {
+      version: AI_TOKEN_PROGRESS_VERSION,
+      balance,
+      collected: tokens.collected,
+      spent: tokens.spent,
+      completedAt,
+    };
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
+  }
+
+  /** The AI tokens `levelId` ended with in its best run, or 0. */
+  aiTokenBalance(levelId: string): number {
+    return this.state.aiTokens[levelId]?.balance ?? 0;
+  }
+
   getState(): UserProgressState {
     return {
       currentLevel: this.state.currentLevel,
       totalStars: this.state.totalStars,
       completedLevels: { ...this.state.completedLevels },
       clues: { ...this.state.clues },
+      aiTokens: { ...this.state.aiTokens },
     };
   }
 }

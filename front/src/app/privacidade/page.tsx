@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
+import { ConsentBanner } from "@/components/ConsentBanner";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidade · DesconfIA",
@@ -48,7 +49,8 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
  * cookie inventory, and nothing else. The facts come from the code and from
  * `docs/tecnico/dicionario-de-dados.md`. Fields in brackets are facts only
  * the Bolder or the client know, and stay visible until legal review fills
- * them in. Change the text together with the behavior it describes.
+ * them in. Change the text together with the behavior it describes. It
+ * mounts the banner, which the "Mudar minhas escolhas" button reopens.
  */
 export default function PrivacyPage() {
   return (
@@ -64,6 +66,7 @@ export default function PrivacyPage() {
         boxSizing: "border-box",
       }}
     >
+      <ConsentBanner />
       <h1>Aviso de privacidade e cookies</h1>
       <p>
         <strong>

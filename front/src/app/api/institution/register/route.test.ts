@@ -40,6 +40,25 @@ describe("POST /api/institution/register", () => {
     expect(JSON.parse(init.body)).toEqual(form);
   });
 
+  it("passes on whether the account waits for the Bolder's release", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: "Registration received",
+          approvalRequired: true,
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const response = await POST(request(form));
+
+    expect(await response.json()).toEqual({
+      registered: true,
+      approvalRequired: true,
+    });
+  });
+
   it("tells an outdated terms version apart from other bad input", async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ message: "Outdated terms version" }), {

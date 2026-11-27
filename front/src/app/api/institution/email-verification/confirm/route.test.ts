@@ -25,10 +25,29 @@ describe("POST /api/institution/email-verification/confirm", () => {
     const response = await POST(request({ token: "abc", userId: "outro" }));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ verified: true });
+    expect(await response.json()).toEqual({
+      verified: true,
+      approvalRequired: false,
+    });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/v1\/auth\/password\/verify-email\/confirm$/);
     expect(JSON.parse(init.body)).toEqual({ token: "abc" });
+  });
+
+  it("passes on that the account still waits for the Bolder's release", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ message: "E-mail verified", approvalRequired: true }),
+        { status: 200 },
+      ),
+    );
+
+    const response = await POST(request({ token: "abc" }));
+
+    expect(await response.json()).toEqual({
+      verified: true,
+      approvalRequired: true,
+    });
   });
 
   it("turns the back's 401 into invalid_link", async () => {

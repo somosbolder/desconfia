@@ -6,6 +6,7 @@ import {
   leadsTo,
   levelChain,
   parseLevelTransitions,
+  previousLevelOf,
   RETURN_OFFSET_X,
   resolveLevelTarget,
 } from "./levelTransition";
@@ -163,5 +164,19 @@ describe("the level a spot leads to", () => {
     expect(leadsTo(computer, "level_01", nextOf)).toBe(true);
     expect(leadsTo(computer, "level_02", nextOf)).toBe(true);
     expect(leadsTo(computer, "office", nextOf)).toBe(false);
+  });
+});
+
+describe("previousLevelOf", () => {
+  const next: Record<string, string> = { level_01: "level_02" };
+  const nextOf = (id: string) => next[id];
+  const ids = ["office", "level_01", "level_02"];
+
+  it("finds the level whose next level is the given one", () => {
+    expect(previousLevelOf("level_02", ids, nextOf)).toBe("level_01");
+  });
+
+  it("gives undefined for the first level", () => {
+    expect(previousLevelOf("level_01", ids, nextOf)).toBeUndefined();
   });
 });

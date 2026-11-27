@@ -111,6 +111,7 @@ import {
   levelChain,
   type NextLevelOf,
   parseLevelTransitions,
+  previousLevelOf,
   RETURN_OFFSET_X,
   resolveLevelTarget,
 } from "../systems/levelTransition";
@@ -1129,6 +1130,7 @@ export class Game extends Scene implements GameDataAccessor {
     void progressionLoaded.then(() => {
       // A restart in between shuts this run of the scene down.
       if (this.sys !== scene || !scene.isActive()) return;
+      this.aiTokens?.setCarried(this.carriedAiTokens());
       this.startOpening();
     });
   }
@@ -1149,6 +1151,19 @@ export class Game extends Scene implements GameDataAccessor {
       this.playLevelMusic();
     }
     this.scheduleRodrigoCall();
+  }
+
+  /**
+   * The AI tokens this level starts with: the saved balance of the level
+   * before it in the story. The first level starts with none.
+   */
+  private carriedAiTokens(): number {
+    const previous = previousLevelOf(
+      this.levelId,
+      Object.keys(LEVEL_REGISTRY),
+      nextLevelOf,
+    );
+    return previous ? this.progressionManager.aiTokenBalance(previous) : 0;
   }
 
   /** Whether a level is done, in this run or in the saved progress. */
@@ -1933,6 +1948,13 @@ export class Game extends Scene implements GameDataAccessor {
       payload.totalQuarters,
       new Date().toISOString(),
     );
+    if (this.aiTokens) {
+      this.progressionManager.recordAiTokens(
+        this.levelId,
+        { collected: this.aiTokens.credited, spent: this.aiTokens.spent },
+        new Date().toISOString(),
+      );
+    }
     void this.persistenceBridge.saveProgress();
     // BadgeSystem watches the registry, so this unlocks the level's badge.
     this.registry.set(levelCompletedStat(this.levelId), 1);
@@ -2102,9 +2124,9 @@ export class Game extends Scene implements GameDataAccessor {
       (portal) => this.tokenGateFor(portal, spots, lines) ?? [],
     );
     this.aiTokens = new AiTokenSystem(this, spots, {
-      onChange: (collected) => {
-        for (const gate of this.tokenGates) gate.label.setCollected(collected);
-        this.syncAiTokenShortfall(collected);
+      onChange: (credited) => {
+        for (const gate of this.tokenGates) gate.label.setCollected(credited);
+        this.syncAiTokenShortfall(credited);
       },
       onCollect: (spot, balance) => {
         const floor = floorOf(spot.y, lines);
@@ -2159,11 +2181,14 @@ export class Game extends Scene implements GameDataAccessor {
     };
   }
 
-  /** Whether the portal asks for more AI tokens than Marli collected. */
+  /**
+   * Whether the portal asks for more AI tokens than Marli held in this
+   * level, the carried ones included.
+   */
   private tokensShort(portal: Portal): boolean {
     const gate = this.tokenGates.find((entry) => entry.portal === portal);
     if (!gate) return false;
-    return (this.aiTokens?.collected ?? 0) < gate.required;
+    return (this.aiTokens?.credited ?? 0) < gate.required;
   }
 
   /**
@@ -2177,14 +2202,14 @@ export class Game extends Scene implements GameDataAccessor {
     const data = { floor, total: this.floorLines.length };
     useGameUIStore.getState().setPlayerFloor(data);
     EventBus.emit("player:floor-changed", data);
-    this.syncAiTokenShortfall(this.aiTokens?.collected ?? 0);
+    this.syncAiTokenShortfall(this.aiTokens?.credited ?? 0);
   }
 
   /**
    * Tells the HUD how many tokens the elevator up from Marli's floor still
    * asks, when that changes. Null on a floor whose elevator asks no more.
    */
-  private syncAiTokenShortfall(collected: number) {
+  private syncAiTokenShortfall(credited: number) {
     const shortfall = tokenShortfall(
       this.tokenGates.map(({ portal, required }) => ({
         fromFloor: portal.floor,
@@ -2192,7 +2217,7 @@ export class Game extends Scene implements GameDataAccessor {
         required,
       })),
       this.playerFloor,
-      collected,
+      credited,
     );
     const shown = this.aiTokenShortfall;
     if (

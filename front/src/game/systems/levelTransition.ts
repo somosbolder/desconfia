@@ -131,3 +131,15 @@ export function leadsTo(
 ): boolean {
   return levelChain(spot.targetLevelId, nextOf).includes(levelId);
 }
+
+/**
+ * The level whose next level is `levelId`, among `levelIds`. Undefined for
+ * the first level of the story.
+ */
+export function previousLevelOf(
+  levelId: string,
+  levelIds: readonly string[],
+  nextOf: NextLevelOf,
+): string | undefined {
+  return levelIds.find((id) => id !== levelId && nextOf(id) === levelId);
+}

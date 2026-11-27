@@ -215,6 +215,17 @@ describeWithDatabase("migrations against Postgres", () => {
     });
   });
 
+  describe("account approval", () => {
+    it("keeps an account written without isApproved released", async () => {
+      const id = await createInstitution("empresa-c");
+      const [row] = await dataSource.query(
+        `SELECT "isApproved" FROM "user" WHERE "id" = $1`,
+        [id],
+      );
+      expect(row.isApproved).toBe(true);
+    });
+  });
+
   describe("idempotency by eventId", () => {
     it("stores a resent event once", async () => {
       const eventId = randomUUID();

@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import type { PinoLogger } from "nestjs-pino";
+import type { AccountApprovalService } from "../../../src/modules/auth/services/account-approval.service";
 import type { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
 import type { PasswordService } from "../../../src/modules/auth/services/password.service";
@@ -20,7 +21,7 @@ import type { User } from "../../../src/modules/users/user.entity";
 import type { UserService } from "../../../src/modules/users/user.service";
 import { INSTITUTION_TERMS_VERSION } from "../../../src/shared/consent/institution-terms";
 
-function buildService() {
+function buildService({ requiresApproval = false } = {}) {
   const userService = {
     findByEmail: jest.fn().mockResolvedValue(null),
     findByEmailWithPasswordHash: jest.fn(),
@@ -58,6 +59,11 @@ function buildService() {
     sendTo: jest.fn().mockResolvedValue(undefined),
   } as unknown as jest.Mocked<EmailVerificationService>;
 
+  const accountApprovalService = {
+    approvedOnCreation: !requiresApproval,
+    notifyPending: jest.fn(),
+  } as unknown as jest.Mocked<AccountApprovalService>;
+
   const logger = {
     info: jest.fn(),
     warn: jest.fn(),
@@ -72,6 +78,7 @@ function buildService() {
     consentService,
     institutionSlugService,
     emailVerificationService,
+    accountApprovalService,
   );
 
   return {
@@ -82,6 +89,7 @@ function buildService() {
     consentService,
     institutionSlugService,
     emailVerificationService,
+    accountApprovalService,
   };
 }
 
@@ -103,6 +111,7 @@ function institutionUser(overrides: Partial<User> = {}): User {
     passwordHash: "hashed",
     isActive: true,
     isEmailVerified: true,
+    isApproved: true,
     createdAt: new Date(),
     ...overrides,
   } as User;
@@ -115,6 +124,7 @@ describe("PasswordAuthService", () => {
 
       await expect(service.register(registerDto)).resolves.toEqual({
         message: "Registration received",
+        approvalRequired: false,
       });
 
       expect(institutionSlugService.uniqueSlugFor).toHaveBeenCalledWith(
@@ -129,8 +139,26 @@ describe("PasswordAuthService", () => {
           passwordHash: "hashed",
           isActive: true,
           isEmailVerified: false,
+          isApproved: true,
         }),
       );
+    });
+
+    it("creates the account pending when registration requires approval", async () => {
+      const { service, userService, emailVerificationService } = buildService({
+        requiresApproval: true,
+      });
+
+      await expect(service.register(registerDto)).resolves.toEqual({
+        message: "Registration received",
+        approvalRequired: true,
+      });
+
+      expect(userService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ isApproved: false }),
+      );
+      // The e-mail still has to be confirmed first.
+      expect(emailVerificationService.sendTo).toHaveBeenCalled();
     });
 
     it("mails the e-mail confirmation link to the new account", async () => {
@@ -220,6 +248,7 @@ describe("PasswordAuthService", () => {
 
       await expect(service.register(registerDto)).resolves.toEqual({
         message: "Registration received",
+        approvalRequired: false,
       });
 
       expect(userService.delete).toHaveBeenCalledWith("stale-user");
@@ -283,6 +312,50 @@ describe("PasswordAuthService", () => {
         response: { code: "email_not_verified" },
       });
       expect(tokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("refuses an account pending approval with a 403 after the right password", async () => {
+      const { service, userService, passwordService, tokenService } =
+        buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser({ isApproved: false }),
+      );
+      passwordService.verify.mockResolvedValue(true);
+
+      const attempt = service.login({
+        email: "contato@empresa.exemplo",
+        password: "x",
+      });
+      await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(attempt).rejects.toMatchObject({
+        response: { code: "account_pending_approval" },
+      });
+      expect(tokenService.generateAccessToken).not.toHaveBeenCalled();
+      expect(userService.updateLastLoginAt).not.toHaveBeenCalled();
+    });
+
+    it("asks for the e-mail confirmation before saying the account is pending", async () => {
+      const { service, userService, passwordService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser({ isEmailVerified: false, isApproved: false }),
+      );
+      passwordService.verify.mockResolvedValue(true);
+
+      await expect(
+        service.login({ email: "contato@empresa.exemplo", password: "x" }),
+      ).rejects.toMatchObject({ response: { code: "email_not_verified" } });
+    });
+
+    it("answers a wrong password with the generic 401 even when the account is pending", async () => {
+      const { service, userService, passwordService } = buildService();
+      userService.findByEmailWithPasswordHash.mockResolvedValue(
+        institutionUser({ isApproved: false }),
+      );
+      passwordService.verify.mockResolvedValue(false);
+
+      await expect(
+        service.login({ email: "contato@empresa.exemplo", password: "nope" }),
+      ).rejects.toThrow(new UnauthorizedException("Invalid email or password"));
     });
 
     it("answers a wrong password with the generic 401 even when the email is unconfirmed", async () => {

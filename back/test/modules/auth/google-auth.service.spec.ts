@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import type { PinoLogger } from "nestjs-pino";
 import type { AuthSessionResponseDto } from "../../../src/modules/auth/dto/auth-session-response.dto";
+import type { AccountApprovalService } from "../../../src/modules/auth/services/account-approval.service";
 import { GoogleAuthService } from "../../../src/modules/auth/services/google-auth.service";
 import type {
   GoogleIdentity,
@@ -24,10 +26,12 @@ function setup({
   identity = { email: "contato@empresa.exemplo", emailVerified: true },
   existing = null,
   configured = true,
+  requiresApproval = false,
 }: {
   identity?: GoogleIdentity | null;
   existing?: Partial<User> | null;
   configured?: boolean;
+  requiresApproval?: boolean;
 } = {}) {
   const verifier = {
     isConfigured: configured,
@@ -43,6 +47,7 @@ function setup({
             role: Role.Institution,
             isActive: true,
             isEmailVerified: true,
+            isApproved: true,
             ...existing,
           } as User)
         : null,
@@ -64,13 +69,25 @@ function setup({
     error: jest.fn(),
   } as unknown as PinoLogger;
 
+  const accountApprovalService = {
+    approvedOnCreation: !requiresApproval,
+    notifyPending: jest.fn(),
+  } as unknown as jest.Mocked<AccountApprovalService>;
+
   const service = new GoogleAuthService(
     logger,
     verifier,
     userService,
     passwordAuthService,
+    accountApprovalService,
   );
-  return { service, verifier, userService, passwordAuthService };
+  return {
+    service,
+    verifier,
+    userService,
+    passwordAuthService,
+    accountApprovalService,
+  };
 }
 
 describe("GoogleAuthService", () => {
@@ -87,6 +104,7 @@ describe("GoogleAuthService", () => {
       passwordHash: null,
       isEmailVerified: true,
       isActive: true,
+      isApproved: true,
     });
     expect(passwordAuthService.sessionFor).toHaveBeenCalledWith(
       expect.objectContaining({ id: "user-2" }),
@@ -129,6 +147,7 @@ describe("GoogleAuthService", () => {
       passwordHash: null,
       isEmailVerified: true,
       isActive: true,
+      isApproved: true,
     });
     expect(userService.delete.mock.invocationCallOrder[0]).toBeLessThan(
       userService.create.mock.invocationCallOrder[0],
@@ -136,6 +155,69 @@ describe("GoogleAuthService", () => {
     expect(passwordAuthService.sessionFor).toHaveBeenCalledWith(
       expect.objectContaining({ id: "user-2" }),
     );
+  });
+
+  describe("when registration requires approval", () => {
+    it("creates a new account pending, tells the Bolder and opens no session", async () => {
+      const {
+        service,
+        userService,
+        passwordAuthService,
+        accountApprovalService,
+      } = setup({ requiresApproval: true });
+
+      const attempt = service.login("google-id-token");
+      await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(attempt).rejects.toMatchObject({
+        response: { code: "account_pending_approval" },
+      });
+
+      expect(userService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ isApproved: false }),
+      );
+      expect(accountApprovalService.notifyPending).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-2" }),
+        "google",
+      );
+      expect(passwordAuthService.sessionFor).not.toHaveBeenCalled();
+    });
+
+    it("refuses a pending account again without telling the Bolder twice", async () => {
+      const {
+        service,
+        userService,
+        passwordAuthService,
+        accountApprovalService,
+      } = setup({ requiresApproval: true, existing: { isApproved: false } });
+
+      await expect(service.login("google-id-token")).rejects.toMatchObject({
+        response: { code: "account_pending_approval" },
+      });
+      expect(userService.create).not.toHaveBeenCalled();
+      expect(accountApprovalService.notifyPending).not.toHaveBeenCalled();
+      expect(passwordAuthService.sessionFor).not.toHaveBeenCalled();
+    });
+
+    it("logs in an account the Bolder already released", async () => {
+      const { service, passwordAuthService } = setup({
+        requiresApproval: true,
+        existing: { isApproved: true },
+      });
+
+      await expect(service.login("google-id-token")).resolves.toBe(SESSION);
+      expect(passwordAuthService.sessionFor).toHaveBeenCalled();
+    });
+  });
+
+  it("refuses a pending account even with approval turned off", async () => {
+    const { service, passwordAuthService } = setup({
+      existing: { isApproved: false },
+    });
+
+    await expect(service.login("google-id-token")).rejects.toMatchObject({
+      response: { code: "account_pending_approval" },
+    });
+    expect(passwordAuthService.sessionFor).not.toHaveBeenCalled();
   });
 
   it("refuses an e-mail that belongs to a player with 409 email_in_use", async () => {
@@ -209,6 +291,7 @@ describe("GoogleAuthService with an account someone else left unconfirmed", () =
       passwordHash: await passwordService.hash(SQUATTER_PASSWORD),
       isEmailVerified: false,
       isActive: true,
+      isApproved: true,
     } as User);
     const byEmail = (email: string) =>
       [...rows.values()].find((row) => row.email === email) ?? null;
@@ -249,6 +332,9 @@ describe("GoogleAuthService with an account someone else left unconfirmed", () =
       error: jest.fn(),
     } as unknown as PinoLogger;
 
+    const accountApprovalService = {
+      approvedOnCreation: true,
+    } as unknown as AccountApprovalService;
     const passwordAuthService = new PasswordAuthService(
       logger,
       userService,
@@ -257,6 +343,7 @@ describe("GoogleAuthService with an account someone else left unconfirmed", () =
       consentService,
       {} as never,
       {} as never,
+      accountApprovalService,
     );
     const verifier = {
       isConfigured: true,
@@ -269,6 +356,7 @@ describe("GoogleAuthService with an account someone else left unconfirmed", () =
       verifier,
       userService,
       passwordAuthService,
+      accountApprovalService,
     );
     return { rows, googleAuthService, passwordAuthService };
   }

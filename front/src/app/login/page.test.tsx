@@ -86,6 +86,10 @@ describe("LoginPage", () => {
   it.each([
     ["unavailable", "Serviço indisponível, tente de novo em instantes."],
     ["too_many_requests", "Muitas tentativas, aguarde alguns minutos."],
+    [
+      "account_pending_approval",
+      "A conta aguarda a liberação da Bolder. Você recebe um e-mail quando o acesso ao painel for liberado.",
+    ],
   ])("shows its own message for the %s code", async (code, message) => {
     signInMock.mockResolvedValue({
       ok: false,
@@ -106,6 +110,19 @@ describe("LoginPage", () => {
 
     expect(
       screen.getByText(/já é usado por outro tipo de conta/),
+    ).toBeInTheDocument();
+  });
+
+  it("explains a Google login refused because the account waits for release", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/login?error=account_pending_approval",
+    );
+    render(<LoginPage />);
+
+    expect(
+      screen.getByText(/A conta aguarda a liberação da Bolder/),
     ).toBeInTheDocument();
   });
 

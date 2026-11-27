@@ -47,7 +47,23 @@ describe("RegisterPage", () => {
     expect(
       screen.getByText(/link de confirmação para contato@empresa.exemplo/),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/a Bolder libera o acesso/)).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the Bolder releases the account when the approval mode is on", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ registered: true, approvalRequired: true }),
+    });
+    render(<RegisterPage />);
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(/a Bolder libera o acesso ao painel/),
+    ).toBeInTheDocument();
   });
 
   it("says the e-mail cannot be used when it already has an account", async () => {

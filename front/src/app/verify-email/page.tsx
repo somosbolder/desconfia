@@ -7,7 +7,12 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 
-type Status = "verifying" | "verified" | "invalid_link" | "error";
+type Status =
+  | "verifying"
+  | "verified"
+  | "pending_approval"
+  | "invalid_link"
+  | "error";
 
 function VerifyEmail() {
   const token = useSearchParams().get("token");
@@ -28,7 +33,12 @@ function VerifyEmail() {
     })
       .then(async (response) => {
         if (response.ok) {
-          setStatus("verified");
+          const result = (await response.json().catch(() => null)) as {
+            approvalRequired?: boolean;
+          } | null;
+          setStatus(
+            result?.approvalRequired === true ? "pending_approval" : "verified",
+          );
           return;
         }
         const detail = (await response.json().catch(() => null)) as {
@@ -60,6 +70,18 @@ function VerifyEmail() {
       <AuthPageShell title="E-mail confirmado">
         <Alert severity="success">
           Pronto. A conta da instituição já pode entrar no painel.
+        </Alert>
+        {toLogin}
+      </AuthPageShell>
+    );
+  }
+
+  if (status === "pending_approval") {
+    return (
+      <AuthPageShell title="E-mail confirmado">
+        <Alert severity="success">
+          Pronto. Agora a Bolder libera o acesso da instituição ao painel. Você
+          recebe um e-mail quando a conta for liberada.
         </Alert>
         {toLogin}
       </AuthPageShell>

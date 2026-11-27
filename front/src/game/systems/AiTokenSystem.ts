@@ -19,17 +19,21 @@ interface Coin {
 
 /** What the scene does when the tokens change. */
 export interface AiTokenHooks {
-  /** After every pickup and spend, and once at the start. */
-  onChange(collected: number, balance: number): void;
+  /**
+   * After every pickup, spend and carry, and once at the start. `credited`
+   * counts the carried tokens and those picked up here, and never drops.
+   */
+  onChange(credited: number, balance: number): void;
   /** Marli picked a token up. `balance` already counts it. */
   onCollect(spot: TokenSpot, balance: number): void;
 }
 
 /**
  * The AI tokens of a level. Marli collects one by touching it, with no key.
- * Sof-IA spends them on a terminal that costs tokens. The state lives as
- * long as the scene, so the balance holds across floors and starts over
- * with the level.
+ * Sof-IA spends them on a terminal that costs tokens. The level starts with
+ * the tokens the previous level ended with, the carried ones. The state
+ * lives as long as the scene, so the balance holds across floors and starts
+ * over with the level.
  */
 export class AiTokenSystem {
   private readonly scene: Phaser.Scene;
@@ -37,7 +41,8 @@ export class AiTokenSystem {
   /** The coins still on the map. */
   private coins: Coin[];
   private collectedCount = 0;
-  private spent = 0;
+  private carriedCount = 0;
+  private spentCount = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -86,14 +91,43 @@ export class AiTokenSystem {
     return AI_TOKEN_SPIN.key;
   }
 
-  /** Tokens picked up so far. It never drops, even after a spend. */
+  /** Tokens picked up in this level. It never drops, even after a spend. */
   get collected(): number {
     return this.collectedCount;
   }
 
-  /** Tokens Marli has: those picked up, less those Sof-IA spent. */
+  /** Tokens the level started with, from the previous level. */
+  get carried(): number {
+    return this.carriedCount;
+  }
+
+  /** Tokens Sof-IA spent in this level. */
+  get spent(): number {
+    return this.spentCount;
+  }
+
+  /**
+   * Tokens Marli held in this level: the carried ones and those picked up.
+   * It never drops, so the elevators that ask for tokens read it.
+   */
+  get credited(): number {
+    return this.carriedCount + this.collectedCount;
+  }
+
+  /** Tokens Marli has: those she held, less those Sof-IA spent. */
   get balance(): number {
-    return this.collectedCount - this.spent;
+    return this.credited - this.spentCount;
+  }
+
+  /**
+   * Sets the tokens the level starts with. The saved progress loads after
+   * the scene builds the coins, so it comes in late.
+   */
+  setCarried(count: number) {
+    const carried = Math.max(0, Math.floor(count));
+    if (carried === this.carriedCount) return;
+    this.carriedCount = carried;
+    this.sync();
   }
 
   /** Collects every coin Marli's body touches. Null while she rides. */
@@ -114,7 +148,7 @@ export class AiTokenSystem {
   spend(amount: number, at: { x: number; y: number }): number {
     const taken = Math.min(amount, this.balance);
     if (taken <= 0) return 0;
-    this.spent += taken;
+    this.spentCount += taken;
     this.popup(at, AI_TOKEN.POPUP.spend(taken), AI_TOKEN.POPUP.SPEND_COLOR);
     this.sync();
     return taken;
@@ -192,6 +226,6 @@ export class AiTokenSystem {
     const state: AiTokensData = { balance: this.balance };
     useGameUIStore.getState().setAiTokens(state);
     EventBus.emit("ai-tokens:changed", state);
-    this.hooks.onChange(this.collectedCount, this.balance);
+    this.hooks.onChange(this.credited, this.balance);
   }
 }

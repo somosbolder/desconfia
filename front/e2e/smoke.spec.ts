@@ -284,6 +284,73 @@ test("after level 1, a reload opens the office on level 2", async ({
   await expect(missionClock(page)).toBeVisible({ timeout: 60_000 });
 });
 
+test("level 2 starts with the AI tokens level 1 ended with", async ({
+  page,
+}) => {
+  // Two archive loads and a reload.
+  test.slow();
+  const level2 = await levelContent<TerminalChat>(
+    page,
+    "chat.json",
+    "level_02",
+  );
+
+  // Level 1 is done and ended with 3 tokens, as the game saves it. The
+  // script runs again on the reload, so it seeds only an empty store.
+  await page.addInitScript(() => {
+    const guestId = "e2e-guest";
+    const key = "desconfia:guest:persistence:v1";
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem("desconfia_fallback_guest_id", guestId);
+    const completedAt = "2026-11-27T00:00:00.000Z";
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        version: 1,
+        guests: {
+          [guestId]: {
+            scores: [],
+            collectiblesByLevel: {},
+            events: [],
+            progression: {
+              currentLevel: 2,
+              totalStars: 3,
+              completedLevels: {
+                level_01: { completedAt, score: 16, stars: 3 },
+              },
+              clues: {},
+              aiTokens: {
+                level_01: {
+                  version: 1,
+                  balance: 3,
+                  collected: 6,
+                  spent: 3,
+                  completedAt,
+                },
+              },
+            },
+          },
+        },
+      }),
+    );
+  });
+
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await placeMarli(page, "Computer");
+  await enterArchive(page, level2);
+  await expect(missionClock(page)).toBeVisible({ timeout: 60_000 });
+  await expect(aiTokenCounter(page)).toHaveText("x 3");
+
+  // A reload opens the office, and level 2 starts with the same 3 tokens.
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await placeMarli(page, "Computer");
+  await enterArchive(page, level2);
+  await expect(missionClock(page)).toBeVisible({ timeout: 60_000 });
+  await expect(aiTokenCounter(page)).toHaveText("x 3");
+});
+
 test.describe("HUD keys", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/game");

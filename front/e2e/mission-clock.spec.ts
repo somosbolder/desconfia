@@ -1,8 +1,15 @@
 import type { Page } from "@playwright/test";
 
-import { expect, pauseMenu, test, waitForGameReady } from "./fixtures";
+import {
+  expect,
+  introVideoSkip,
+  pauseMenu,
+  test,
+  waitForGameReady,
+} from "./fixtures";
 
 const MINUTE_MS = 60_000;
+const DEFEAT_VIDEO = "/assets/videos/Derrota_fase_2.mp4";
 
 function clock(page: Page) {
   return page.locator("#game-overlay").getByRole("timer");
@@ -60,6 +67,13 @@ test("Fase 2 alerts on critical time, ends in Game Over and retries at 12:00", a
   ).toBeVisible();
 
   await skipClock(page, 6 * MINUTE_MS);
+  // The defeat video plays before the panel, and ESC skips it.
+  const cutscene = page.getByTestId("cutscene");
+  await expect(introVideoSkip(page)).toBeVisible();
+  await expect(cutscene.locator("video")).toHaveAttribute("src", DEFEAT_VIDEO);
+  await expect(gameOver).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(cutscene).toBeHidden();
   await expect(gameOver).toBeVisible();
   await expect(clock(page)).toHaveText("00:00");
 

@@ -1,9 +1,17 @@
 import { render, screen } from "@testing-library/react";
+import * as CookieConsent from "vanilla-cookieconsent";
 import PrivacyPage from "./page";
 
+jest.mock("vanilla-cookieconsent", () => ({
+  run: jest.fn(() => Promise.resolve()),
+  acceptedCategory: jest.fn(() => false),
+}));
+
 describe("PrivacyPage", () => {
-  it("keeps the button that reopens the cookie choice", () => {
+  it("mounts the cookie banner, which its button reopens", () => {
     render(<PrivacyPage />);
+
+    expect(CookieConsent.run).toHaveBeenCalledTimes(1);
     expect(
       screen.getByRole("button", { name: "Mudar minhas escolhas" }),
     ).toHaveAttribute("data-cc", "show-preferencesModal");

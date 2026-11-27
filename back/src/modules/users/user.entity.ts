@@ -38,6 +38,14 @@ export class User {
   @Column({ default: true })
   isActive!: boolean;
 
+  /**
+   * False while the account waits for the Bolder to release it, which only
+   * happens with REGISTRATION_REQUIRES_APPROVAL on (#382). Login refuses a
+   * pending account with a 403 `account_pending_approval`.
+   */
+  @Column({ default: true })
+  isApproved!: boolean;
+
   @Column({ type: "timestamp", nullable: true })
   lastLoginAt!: Date | null;
 

@@ -61,6 +61,18 @@ export class UserService {
     await this.userRepository.update({ id: userId }, { isEmailVerified: true });
   }
 
+  async markApproved(userId: string): Promise<void> {
+    await this.userRepository.update({ id: userId }, { isApproved: true });
+  }
+
+  /** Institution accounts waiting for the Bolder's release, oldest first. */
+  async findPendingApproval(): Promise<User[]> {
+    return this.userRepository.find({
+      where: { role: Role.Institution, isApproved: false },
+      order: { createdAt: "ASC" },
+    });
+  }
+
   async findById(id: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { id } });
   }

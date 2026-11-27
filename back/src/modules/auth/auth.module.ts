@@ -10,6 +10,7 @@ import { InstitutionAccountController } from "./controllers/institution-account.
 import { PasswordAuthController } from "./controllers/password-auth.controller";
 import { MagicLinkToken } from "./entities/magic-link-token.entity";
 import { RefreshToken } from "./entities/refresh-token.entity";
+import { AccountApprovalService } from "./services/account-approval.service";
 import { EmailVerificationService } from "./services/email-verification.service";
 import { GoogleAuthService } from "./services/google-auth.service";
 import { GoogleIdTokenVerifier } from "./services/google-id-token.verifier";
@@ -38,6 +39,7 @@ import { JwtAccessStrategy } from "./strategies/jwt-access.strategy";
     InstitutionAccountController,
   ],
   providers: [
+    AccountApprovalService,
     TokenService,
     JwtAccessStrategy,
     PasswordService,

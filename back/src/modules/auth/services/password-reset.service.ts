@@ -6,6 +6,7 @@ import type { IEmailService } from "../../../core/email/interfaces/email-service
 import { Role } from "../../users/enums/role.enum";
 import { UserService } from "../../users/user.service";
 import { MagicLinkTokenType } from "../enums/magic-link-token-type.enum";
+import { AccountApprovalService } from "./account-approval.service";
 import { MagicLinkService } from "./magic-link.service";
 import { PasswordService } from "./password.service";
 import { TokenService } from "./token.service";
@@ -30,7 +31,9 @@ export const RESET_PASSWORD_PATH = "/reset-password";
  *   list of them per account and has no refresh route. A session opened
  *   with the old password lasts until then.
  * - Confirming also confirms the e-mail: whoever opened the link reads that
- *   inbox, which is what the confirmation link proves too.
+ *   inbox, which is what the confirmation link proves too. If the account
+ *   waits for the Bolder's release, the Bolder is told then, as it would be
+ *   by the confirmation link (#382).
  * - No PostHog events.
  */
 @Injectable()
@@ -43,6 +46,7 @@ export class PasswordResetService {
     private readonly tokenService: TokenService,
     private readonly magicLinkService: MagicLinkService,
     @Inject(EMAIL_SERVICE) private readonly emailService: IEmailService,
+    private readonly accountApprovalService: AccountApprovalService,
   ) {}
 
   async request(email: string): Promise<{ message: string }> {
@@ -99,6 +103,9 @@ export class PasswordResetService {
     await this.userService.setPasswordHash(token.user.id, passwordHash);
     if (!token.user.isEmailVerified) {
       await this.userService.markEmailVerified(token.user.id);
+      if (!token.user.isApproved) {
+        this.accountApprovalService.notifyPending(token.user, "password");
+      }
     }
     await this.tokenService.revokeAllUserTokens(token.user.id);
 

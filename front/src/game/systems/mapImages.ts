@@ -21,6 +21,11 @@ export interface MapImageSpot {
   depth?: number;
 }
 
+/** Texture key of an image under `assets/` that a Tiled object shows. */
+export function mapImageTextureKey(path: string): string {
+  return `map_image:${path}`;
+}
+
 /**
  * Resolves a Tiled `file` property to a path under `assets/`. Tiled writes
  * the property relative to the map file, so `../../misc/a.png` in
@@ -64,7 +69,7 @@ export function parseMapImages(
       const path = resolveMapFilePath(mapPath, image);
       spots.push({
         name: obj.name,
-        textureKey: `map_image:${path}`,
+        textureKey: mapImageTextureKey(path),
         path,
         x: obj.x ?? 0,
         y: obj.y ?? 0,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { ConsentBanner } from "@/components/ConsentBanner";
+import { ConsentPreferencesButton } from "@/components/ConsentPreferencesButton";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidade · DesconfIA",
@@ -208,9 +209,7 @@ export default function PrivacyPage() {
         preferências de áudio. A medição e o diagnóstico começam desligados e só
         ligam se você aceitar.
       </p>
-      <button type="button" data-cc="show-preferencesModal">
-        Mudar minhas escolhas
-      </button>
+      <ConsentPreferencesButton />
 
       <p style={{ marginTop: 32 }}>
         Vigência: [DATA EM QUE O TEXTO FOR PUBLICADO EM PRODUÇÃO]. Uma mudança

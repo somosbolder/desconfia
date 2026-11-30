@@ -20,6 +20,14 @@ export class EmailNotVerified extends CredentialsSignin {
   code = "email_not_verified";
 }
 
+/**
+ * Right password and confirmed e-mail, but the Bolder has not released the
+ * account yet (#382). Only happens with REGISTRATION_REQUIRES_APPROVAL on.
+ */
+export class AccountPendingApproval extends CredentialsSignin {
+  code = "account_pending_approval";
+}
+
 /** The back could not be reached or failed, so nothing is known about the password. */
 export class ServiceUnavailable extends CredentialsSignin {
   code = "unavailable";
@@ -38,8 +46,8 @@ export class TooManyRequests extends CredentialsSignin {
  * A wrong password or a non-institution account gets a generic 401 from the
  * back, which becomes `null`, the "invalid credentials" answer. The failures
  * the user must tell apart from a wrong password throw a CredentialsSignin
- * with their own `code`: an unconfirmed e-mail, a rate limit, and a back
- * that is down or broken.
+ * with their own `code`: an unconfirmed e-mail, an account waiting for the
+ * Bolder's release, a rate limit, and a back that is down or broken.
  */
 export async function authorizeInstitution(
   credentials: Partial<Record<string, unknown>> | undefined,
@@ -67,6 +75,9 @@ export async function authorizeInstitution(
     } | null;
     if (detail?.code === "email_not_verified") {
       throw new EmailNotVerified();
+    }
+    if (detail?.code === "account_pending_approval") {
+      throw new AccountPendingApproval();
     }
     return null;
   }

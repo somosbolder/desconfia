@@ -19,6 +19,10 @@ import type {
 } from "../dto/auth-session-response.dto";
 import type { PasswordLoginDto } from "../dto/password-login.dto";
 import type { PasswordRegisterDto } from "../dto/password-register.dto";
+import {
+  AccountApprovalService,
+  accountPendingApproval,
+} from "./account-approval.service";
 import { EmailVerificationService } from "./email-verification.service";
 import { InstitutionSlugService } from "./institution-slug.service";
 import { PasswordService } from "./password.service";
@@ -48,6 +52,10 @@ import { TokenService } from "./token.service";
  * older than `STALE_UNVERIFIED_ACCOUNT_MS`: it is deleted and the
  * registration goes on, so an address typed by mistake does not stay
  * locked. `UnverifiedAccountPurgeService` deletes the rest every hour.
+ *
+ * With REGISTRATION_REQUIRES_APPROVAL on, the account is created pending
+ * (#382). Login with the right password and a confirmed e-mail then answers
+ * a 403 `account_pending_approval` until the Bolder releases it.
  */
 /** Age after which an account that was never confirmed can be replaced. */
 export const STALE_UNVERIFIED_ACCOUNT_MS = 24 * 60 * 60 * 1000;
@@ -69,9 +77,12 @@ export class PasswordAuthService {
     private readonly consentService: ConsentService,
     private readonly institutionSlugService: InstitutionSlugService,
     private readonly emailVerificationService: EmailVerificationService,
+    private readonly accountApprovalService: AccountApprovalService,
   ) {}
 
-  async register(dto: PasswordRegisterDto): Promise<{ message: string }> {
+  async register(
+    dto: PasswordRegisterDto,
+  ): Promise<{ message: string; approvalRequired: boolean }> {
     // Checked before the duplicate-email check below: a stale form has to
     // reload to get the current text, whatever happens to the e-mail.
     if (!isCurrentTermsVersion(dto.termsVersion)) {
@@ -114,6 +125,7 @@ export class PasswordAuthService {
       passwordHash,
       isEmailVerified: false,
       isActive: true,
+      isApproved: this.accountApprovalService.approvedOnCreation,
     });
 
     // Awaited right after the account exists: the account must never be
@@ -129,7 +141,10 @@ export class PasswordAuthService {
       "Institution password account created",
     );
     await this.emailVerificationService.sendTo(user);
-    return { message: "Registration received" };
+    return {
+      message: "Registration received",
+      approvalRequired: !user.isApproved,
+    };
   }
 
   async login(dto: PasswordLoginDto): Promise<AuthSessionResponseDto> {
@@ -169,6 +184,14 @@ export class PasswordAuthService {
         code: "email_not_verified",
         message: "E-mail not verified",
       });
+    }
+
+    if (!user.isApproved) {
+      this.logger.warn(
+        { userId: user.id },
+        "Password login: account pending approval",
+      );
+      throw accountPendingApproval();
     }
 
     const session = await this.sessionFor(user);

@@ -39,6 +39,18 @@ describe("VerifyEmailPage", () => {
     ).toHaveAttribute("href", "/login");
   });
 
+  it("says the Bolder still has to release the account", async () => {
+    fetchMock.mockResolvedValue(
+      reply(200, { verified: true, approvalRequired: true }),
+    );
+    render(<VerifyEmailPage />);
+
+    expect(
+      await screen.findByText(/a Bolder libera o acesso da instituição/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/já pode entrar no painel/)).toBeNull();
+  });
+
   it("offers a new link when the link is used or expired", async () => {
     fetchMock.mockResolvedValueOnce(reply(400, { error: "invalid_link" }));
     render(<VerifyEmailPage />);

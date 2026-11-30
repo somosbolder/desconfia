@@ -155,12 +155,19 @@ describe("database schema", () => {
           "institutionName",
           "institutionSlug",
           "isActive",
+          "isApproved",
           "isEmailVerified",
           "lastLoginAt",
           "passwordHash",
           "role",
           "updatedAt",
         ].sort(),
+      );
+    });
+
+    it("keeps an account released unless the back says otherwise", () => {
+      expect(metadata.findColumnWithPropertyName("isApproved")?.default).toBe(
+        true,
       );
     });
 

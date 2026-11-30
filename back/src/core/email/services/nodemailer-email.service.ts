@@ -1,8 +1,14 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import * as nodemailer from "nodemailer";
 import type { ConfigService } from "../../config/config.service";
-import type { IEmailService } from "../interfaces/email-service.interface";
-import { emailTemplates } from "../templates/email-templates";
+import type {
+  IEmailService,
+  PendingAccountSummary,
+} from "../interfaces/email-service.interface";
+import {
+  type EmailTemplate,
+  emailTemplates,
+} from "../templates/email-templates";
 
 /** Per-stage SMTP timeout (connect, greeting, idle socket). */
 const SMTP_TIMEOUT_MS = 10_000;
@@ -76,5 +82,34 @@ export class NodemailerEmailService implements IEmailService, OnModuleInit {
       text: template.text,
     });
     this.logger.log(`Password reset e-mail sent: ${info.messageId}`);
+  }
+
+  async sendApprovalRequestEmail(
+    to: string,
+    account: PendingAccountSummary,
+  ): Promise<void> {
+    const info = await this.send(to, emailTemplates.approvalRequest(account));
+    this.logger.log(`Approval request e-mail sent: ${info.messageId}`);
+  }
+
+  async sendAccountApprovedEmail(
+    email: string,
+    loginUrl: string,
+  ): Promise<void> {
+    const info = await this.send(
+      email,
+      emailTemplates.accountApproved(loginUrl),
+    );
+    this.logger.log(`Account approved e-mail sent: ${info.messageId}`);
+  }
+
+  private send(to: string, template: EmailTemplate) {
+    return this.transporter.sendMail({
+      from: this.config.emailFrom,
+      to,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
   }
 }

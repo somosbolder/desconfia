@@ -60,6 +60,7 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 
 - `/register` pede nome da instituição, e-mail, senha e aceite dos [Termos de Uso](http://localhost/termos). O back manda um link de confirmação para `/verify-email`, que vale uma vez e expira em `EMAIL_VERIFICATION_EXPIRATION_MINUTES`
 - Um e-mail que já tem conta recebe um erro no `/register`, e o back não grava nada nem manda e-mail. Uma conta que não confirma o e-mail em 24 horas é apagada. O back roda essa limpeza a cada hora, e um cadastro novo com o mesmo e-mail também apaga a conta vencida na hora
+- Com `REGISTRATION_REQUIRES_APPROVAL=true`, a conta nova nasce pendente, pelo `/register` ou pelo Google. O login da conta pendente mostra no `/login` que a conta aguarda a liberação da Bolder. O endereço de `REGISTRATION_APPROVAL_EMAIL` recebe um aviso quando a conta pendente confirma o e-mail ou entra pelo Google pela primeira vez. Em desenvolvimento a variável fica desligada. Para testar, ligue a variável no `.env` e libere a conta com `make development-shell-back` e `npm run institution:approve -- <e-mail>`. A seção [Liberação de instituições](#liberação-de-instituições) tem o passo a passo de produção
 - O login só entra depois da confirmação. Com a senha certa e o e-mail sem confirmar, o `/login` oferece reenviar o link. O `/login` também avisa quando o back recusa por excesso de tentativas e quando o back está fora do ar, em vez de dizer que a senha está errada. Trocar a senha pelo reset também confirma o e-mail
 - "Esqueci a senha", no `/login`, abre `/forgot-password`. O back manda por e-mail um link para `/reset-password`, que vale uma vez e expira em `PASSWORD_RESET_EXPIRATION_MINUTES`. Uma sessão aberta antes da troca de senha continua até o token expirar. A resposta é a mesma para um e-mail sem conta
 - Sem `SMTP_HOST`, nenhum e-mail sai. Em desenvolvimento, o link aparece no log do back: `make development-logs`, procure por `[MockEmail]`
@@ -88,6 +89,8 @@ A instituição se cadastra em http://localhost/register e entra em http://local
 | `EMAIL_VERIFICATION_EXPIRATION_MINUTES` | back | Validade do link de confirmação de e-mail, 24 horas por padrão |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | front | Cliente OAuth do login com Google. Vazio desliga o botão |
 | `GOOGLE_CLIENT_ID` | back | O mesmo `AUTH_GOOGLE_ID`. O back só aceita ID token emitido para esse cliente |
+| `REGISTRATION_REQUIRES_APPROVAL` | back | `true` faz a conta nova esperar a liberação da Bolder. `false` por padrão |
+| `REGISTRATION_APPROVAL_EMAIL` | back | Quem recebe o aviso de conta nova aguardando liberação. Vazio, o back só escreve no log |
 
 As rotas do back ficam em http://localhost/api/v1/docs:
 
@@ -185,6 +188,8 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 | `AUTH_TRUST_HOST` | Não | `true` | Faz o NextAuth aceitar o host que o nginx repassa. Sem ele, o login falha em produção |
 | `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` | Não | Vazio | Cliente OAuth do login com Google, no front. Vazio, os botões do Google não aparecem |
 | `GOOGLE_CLIENT_ID` | Não | Vazio | O mesmo valor de `AUTH_GOOGLE_ID`, no back. Vazio, `POST /api/v1/auth/google/login` responde 503 |
+| `REGISTRATION_REQUIRES_APPROVAL` | Não | `false` na homologação e `true` na produção | Com `true`, a conta nova de instituição só entra no painel depois da liberação da Bolder. Ver [Liberação de instituições](#liberação-de-instituições) |
+| `REGISTRATION_APPROVAL_EMAIL` | Não | Vazio | Endereço da Bolder que recebe o aviso de conta nova aguardando liberação. Vazio, o aviso só aparece no log do `back` |
 
 O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INTERNAL_URL`. O front não alcança o Postgres.
 
@@ -218,3 +223,18 @@ Para ligar:
 ### E-mail
 
 O back envia e-mail por SMTP com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `EMAIL_FROM`. As cinco variáveis ficam nos recursos `desconfia-staging` e `desconfia-production` do Coolify. A conta de envio está em [Envio de e-mail](./docs/tecnico/stack.md#envio-de-e-mail). O envio está configurado quando o log do serviço `back` no Coolify mostra `SMTP connection verified` depois do deploy.
+
+### Liberação de instituições
+
+Em produção, uma instituição nova só entra no painel depois que a Bolder libera a conta, pela [#382](https://github.com/bolder42/desconfia/issues/382). A homologação continua aberta. A regra vem de `REGISTRATION_REQUIRES_APPROVAL`, que o Compose de produção liga e o de homologação desliga. As contas que já existiam continuam liberadas.
+
+Para receber o aviso por e-mail, preencha `REGISTRATION_APPROVAL_EMAIL` no recurso `desconfia-production` do Coolify e faça um novo deploy. Sem ela, o aviso só aparece no log do serviço `back`, com a mensagem `Account pending approval, and REGISTRATION_APPROVAL_EMAIL is not set`.
+
+Para liberar uma conta:
+
+1. Abra o terminal do serviço `back` no recurso `desconfia-production` do Coolify
+2. Rode `npm run institution:approve:prod` para listar as contas que aguardam liberação
+3. Rode `npm run institution:approve:prod -- <e-mail>` com o e-mail da conta. O aviso por e-mail já traz o comando pronto
+4. O comando responde `Conta liberada` e a instituição recebe um e-mail com o link do login
+
+Uma conta que não é de cliente pode ficar pendente. Ela não entra no painel, então não cria links de convite e não recebe eventos.

@@ -1,3 +1,5 @@
+import type { PendingAccountSummary } from "../interfaces/email-service.interface";
+
 export interface EmailTemplate {
   subject: string;
   html: string;
@@ -106,6 +108,57 @@ export const emailTemplates = {
         "",
         `O link vale por ${expiresInMinutes} minutos e só pode ser usado uma vez.`,
         "Se você não pediu a redefinição, ignore este e-mail: a senha atual continua valendo.",
+      ].join("\n"),
+    };
+  },
+
+  approvalRequest(account: PendingAccountSummary): EmailTemplate {
+    const name = account.institutionName ?? "ainda sem nome";
+    const via = account.via === "google" ? "conta Google" : "e-mail e senha";
+    return {
+      subject: `Instituição aguardando liberação no DesconfIA: ${account.email}`,
+      html: layout(
+        "Instituição aguardando liberação",
+        `<p style="margin:0 0 16px;">Uma instituição nova pediu acesso ao painel do DesconfIA.</p>
+        <p style="margin:0 0 16px;">E-mail: ${escapeHtml(account.email)}<br>Instituição: ${escapeHtml(name)}<br>Cadastro: ${via}</p>
+        <p style="margin:0 0 16px;">Para liberar o acesso, rode este comando no terminal do serviço <code>back</code> no Coolify:</p>
+        <p style="margin:0 0 16px;padding:12px;background-color:#f5f5f5;font-family:monospace;font-size:14px;word-break:break-all;">${escapeHtml(account.approveCommand)}</p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">A instituição recebe um e-mail quando a conta é liberada. Se o pedido não for de um cliente, não faça nada: a conta continua sem acesso.</p>`,
+      ),
+      text: [
+        "Uma instituição nova pediu acesso ao painel do DesconfIA.",
+        "",
+        `E-mail: ${account.email}`,
+        `Instituição: ${name}`,
+        `Cadastro: ${via}`,
+        "",
+        "Para liberar o acesso, rode este comando no terminal do serviço back no Coolify:",
+        account.approveCommand,
+        "",
+        "A instituição recebe um e-mail quando a conta é liberada.",
+        "Se o pedido não for de um cliente, não faça nada: a conta continua sem acesso.",
+      ].join("\n"),
+    };
+  },
+
+  accountApproved(loginUrl: string): EmailTemplate {
+    const safeUrl = escapeHtml(loginUrl);
+    return {
+      subject: "Sua conta no DesconfIA foi liberada",
+      html: layout(
+        "Conta liberada",
+        `<p style="margin:0 0 16px;">Olá!</p>
+        <p style="margin:0 0 16px;">A Bolder liberou a conta da sua instituição no DesconfIA. Você já pode entrar no painel.</p>
+        <p style="margin:24px 0;text-align:center;">
+          <a href="${safeUrl}" style="display:inline-block;padding:12px 28px;background-color:#1a1a1a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:700;">Entrar no painel</a>
+        </p>
+        <p style="margin:0 0 16px;font-size:14px;color:#555555;">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${safeUrl}" style="color:#1a1a1a;word-break:break-all;">${safeUrl}</a></p>`,
+      ),
+      text: [
+        "Olá!",
+        "",
+        "A Bolder liberou a conta da sua instituição no DesconfIA. Você já pode entrar no painel:",
+        loginUrl,
       ].join("\n"),
     };
   },

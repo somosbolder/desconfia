@@ -26,7 +26,9 @@ const TOO_MANY_ERROR =
 /**
  * Institution registration: name, e-mail, password and the terms. The back
  * mails a confirmation link, and login waits for it, so a successful
- * registration ends on "check your e-mail". An e-mail that already has an
+ * registration ends on "check your e-mail". With the approval mode on, it
+ * also says the Bolder releases the account after the confirmation (#382).
+ * An e-mail that already has an
  * account gets an error that does not say whether the account is confirmed.
  * The slug is derived from the name by the back, so this form never asks
  * for it.
@@ -40,6 +42,8 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // The account waits for the Bolder's release after the confirmation.
+  const [approvalRequired, setApprovalRequired] = useState(false);
 
   const passwordTooShort =
     password.length > 0 && password.length < PASSWORD_MIN_LENGTH;
@@ -90,6 +94,10 @@ export default function RegisterPage() {
         return;
       }
 
+      const result = (await response.json().catch(() => null)) as {
+        approvalRequired?: boolean;
+      } | null;
+      setApprovalRequired(result?.approvalRequired === true);
       setSentTo(email);
     } catch {
       setError(REGISTER_ERROR);
@@ -101,10 +109,18 @@ export default function RegisterPage() {
   if (sentTo) {
     return (
       <AuthPageShell title="Confira seu e-mail">
-        <Alert severity="success">
-          Enviamos um link de confirmação para {sentTo}. Abra o link para entrar
-          no painel. Confira também a caixa de spam.
-        </Alert>
+        {approvalRequired ? (
+          <Alert severity="success">
+            Enviamos um link de confirmação para {sentTo}. Abra o link para
+            confirmar o e-mail. Confira também a caixa de spam. Depois da
+            confirmação, a Bolder libera o acesso ao painel e avisa por e-mail.
+          </Alert>
+        ) : (
+          <Alert severity="success">
+            Enviamos um link de confirmação para {sentTo}. Abra o link para
+            entrar no painel. Confira também a caixa de spam.
+          </Alert>
+        )}
         <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
           <Link component={NextLink} href="/login">
             Ir para o login

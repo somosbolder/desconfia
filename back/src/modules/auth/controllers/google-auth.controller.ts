@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, Post } from "@nestjs/common";
 import {
   ApiBody,
   ApiConflictResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiServiceUnavailableResponse,
@@ -40,6 +41,17 @@ export class GoogleAuthController {
         statusCode: 409,
         code: "email_in_use",
         message: "E-mail belongs to another kind of account",
+      },
+    },
+  })
+  @ApiForbiddenResponse({
+    description:
+      "The account waits for the Bolder's release. Only with REGISTRATION_REQUIRES_APPROVAL on",
+    schema: {
+      example: {
+        statusCode: 403,
+        code: "account_pending_approval",
+        message: "Account pending approval",
       },
     },
   })

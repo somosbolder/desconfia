@@ -3,6 +3,7 @@ import type { PinoLogger } from "nestjs-pino";
 import type { ConfigService } from "../../../src/core/config/config.service";
 import type { IEmailService } from "../../../src/core/email/interfaces/email-service.interface";
 import { MagicLinkTokenType } from "../../../src/modules/auth/enums/magic-link-token-type.enum";
+import type { AccountApprovalService } from "../../../src/modules/auth/services/account-approval.service";
 import { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import { MagicLinkService } from "../../../src/modules/auth/services/magic-link.service";
 import { Role } from "../../../src/modules/users/enums/role.enum";
@@ -19,6 +20,7 @@ function setup(userOverrides: Partial<User> = {}) {
     institutionName: "Empresa Exemplo",
     isActive: true,
     isEmailVerified: false,
+    isApproved: true,
     ...userOverrides,
   } as User;
 
@@ -34,7 +36,13 @@ function setup(userOverrides: Partial<User> = {}) {
   const emailService: jest.Mocked<IEmailService> = {
     sendEmailVerificationEmail: jest.fn().mockResolvedValue(undefined),
     sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+    sendApprovalRequestEmail: jest.fn().mockResolvedValue(undefined),
+    sendAccountApprovedEmail: jest.fn().mockResolvedValue(undefined),
   };
+
+  const accountApprovalService = {
+    notifyPending: jest.fn(),
+  } as unknown as jest.Mocked<AccountApprovalService>;
 
   const config = {
     frontendUrl: "http://localhost:3000",
@@ -55,6 +63,7 @@ function setup(userOverrides: Partial<User> = {}) {
     userService,
     magicLinkService,
     emailService,
+    accountApprovalService,
   );
 
   function lastLinkToken(): string {
@@ -69,6 +78,7 @@ function setup(userOverrides: Partial<User> = {}) {
     account,
     userService,
     emailService,
+    accountApprovalService,
     repository,
     service,
     lastLinkToken,
@@ -135,6 +145,7 @@ describe("EmailVerificationService", () => {
       );
       await expect(service.confirm(lastLinkToken())).resolves.toEqual({
         message: "E-mail verified",
+        approvalRequired: false,
       });
     });
   });
@@ -146,9 +157,36 @@ describe("EmailVerificationService", () => {
 
       await expect(service.confirm(lastLinkToken())).resolves.toEqual({
         message: "E-mail verified",
+        approvalRequired: false,
       });
       expect(userService.markEmailVerified).toHaveBeenCalledWith("user-1");
       expect(account.isEmailVerified).toBe(true);
+    });
+
+    it("does not tell the Bolder about an account that is already released", async () => {
+      const { service, account, accountApprovalService, lastLinkToken } =
+        setup();
+      await service.sendTo(account);
+
+      await service.confirm(lastLinkToken());
+
+      expect(accountApprovalService.notifyPending).not.toHaveBeenCalled();
+    });
+
+    it("tells the Bolder when a pending account confirms the e-mail", async () => {
+      const { service, account, accountApprovalService, lastLinkToken } = setup(
+        { isApproved: false },
+      );
+      await service.sendTo(account);
+
+      await expect(service.confirm(lastLinkToken())).resolves.toEqual({
+        message: "E-mail verified",
+        approvalRequired: true,
+      });
+      expect(accountApprovalService.notifyPending).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-1" }),
+        "password",
+      );
     });
 
     it("refuses a link that was already used", async () => {

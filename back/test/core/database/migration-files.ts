@@ -44,6 +44,7 @@ export const V1_MIGRATIONS = [
   "1794870000002",
   "1794870000003",
   "1794870000004",
+  "1794870000005",
 ];
 
 type MigrationClass = new () => MigrationInterface;

@@ -33,5 +33,12 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!response.ok) {
     return NextResponse.json({ error: "unavailable" }, { status: 502 });
   }
-  return NextResponse.json({ verified: true });
+  // True when the account still waits for the Bolder's release (#382).
+  const detail = (await response.json().catch(() => null)) as {
+    approvalRequired?: unknown;
+  } | null;
+  return NextResponse.json({
+    verified: true,
+    approvalRequired: detail?.approvalRequired === true,
+  });
 }

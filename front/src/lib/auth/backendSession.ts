@@ -55,6 +55,14 @@ export async function backendSessionFromGoogle(
     return false;
   }
   if (response.status === 409) return "/login?error=email_in_use";
+  if (response.status === 403) {
+    const detail = (await response.json().catch(() => null)) as {
+      code?: string;
+    } | null;
+    if (detail?.code === "account_pending_approval") {
+      return "/login?error=account_pending_approval";
+    }
+  }
   if (!response.ok) {
     console.error(`[auth] google login refused: ${response.status}`);
     return false;

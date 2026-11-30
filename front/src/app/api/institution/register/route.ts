@@ -67,5 +67,13 @@ export async function POST(request: NextRequest): Promise<Response> {
     const status = response.status === 429 ? 429 : 502;
     return NextResponse.json({ error: "Registration failed" }, { status });
   }
-  return NextResponse.json({ registered: true });
+  // True when the account waits for the Bolder's release after the
+  // confirmation, so the page can say so (#382).
+  const detail = (await response.json().catch(() => null)) as {
+    approvalRequired?: unknown;
+  } | null;
+  return NextResponse.json({
+    registered: true,
+    approvalRequired: detail?.approvalRequired === true,
+  });
 }

@@ -93,6 +93,49 @@ describe("configSchema", () => {
     expect(config.TRUST_PROXY).toBe("loopback,linklocal,uniquelocal");
   });
 
+  describe("registration approval", () => {
+    const base = {
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/desconfia",
+      JWT_SECRET: "secret",
+      INVITE_COOKIE_SECRET: INVITE_SECRET,
+    };
+
+    it("is off by default, and an empty value keeps it off", () => {
+      expect(configSchema.parse(base).REGISTRATION_REQUIRES_APPROVAL).toBe(
+        false,
+      );
+      const empty = configSchema.parse({
+        ...base,
+        REGISTRATION_REQUIRES_APPROVAL: "",
+        REGISTRATION_APPROVAL_EMAIL: "",
+      });
+      expect(empty.REGISTRATION_REQUIRES_APPROVAL).toBe(false);
+      expect(empty.REGISTRATION_APPROVAL_EMAIL).toBeUndefined();
+    });
+
+    it("turns on with the text true", () => {
+      const config = configSchema.parse({
+        ...base,
+        REGISTRATION_REQUIRES_APPROVAL: "true",
+        REGISTRATION_APPROVAL_EMAIL: "time@empresa.exemplo",
+      });
+      expect(config.REGISTRATION_REQUIRES_APPROVAL).toBe(true);
+      expect(config.REGISTRATION_APPROVAL_EMAIL).toBe("time@empresa.exemplo");
+    });
+
+    it("rejects a value other than true or false", () => {
+      expect(() =>
+        configSchema.parse({ ...base, REGISTRATION_REQUIRES_APPROVAL: "yes" }),
+      ).toThrow();
+    });
+
+    it("rejects an approval address that is not an e-mail", () => {
+      expect(() =>
+        configSchema.parse({ ...base, REGISTRATION_APPROVAL_EMAIL: "time" }),
+      ).toThrow();
+    });
+  });
+
   it("rejects a rate limit that is not a positive integer", () => {
     expect(() =>
       configSchema.parse({

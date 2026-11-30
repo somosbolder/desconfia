@@ -114,6 +114,8 @@ services:
       - TRUST_PROXY=${TRUST_PROXY:-loopback,linklocal,uniquelocal}
       - INVITE_COOKIE_SECRET=${INVITE_COOKIE_SECRET:-change-me-in-development-at-least-32-chars}
       - GOOGLE_CLIENT_ID=${AUTH_GOOGLE_ID:-}
+      - REGISTRATION_REQUIRES_APPROVAL=${REGISTRATION_REQUIRES_APPROVAL:-false}
+      - REGISTRATION_APPROVAL_EMAIL=${REGISTRATION_APPROVAL_EMAIL:-}
     healthcheck:
       test:
         [

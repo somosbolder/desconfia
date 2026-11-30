@@ -7,6 +7,16 @@ const optionalString = z.preprocess(
   z.string().optional(),
 );
 
+/** "true" or "false". Empty or unset falls back to the default. */
+const booleanFlag = (defaultValue: boolean) =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .enum(["true", "false"])
+      .default(defaultValue ? "true" : "false")
+      .transform((value) => value === "true"),
+  );
+
 export const configSchema = z
   .object({
     BACKEND_PORT: z.coerce.number().default(3001),
@@ -76,6 +86,15 @@ export const configSchema = z
     // AUTH_GOOGLE_ID. The back checks that Google issued the ID token for
     // this client. Empty turns the Google login off.
     GOOGLE_CLIENT_ID: optionalString,
+    // On, a new institution account waits for the Bolder to release it
+    // before it can log in (#382). On in production, off in staging.
+    REGISTRATION_REQUIRES_APPROVAL: booleanFlag(false),
+    // Who gets the "new account waiting" e-mail. Empty: the back only logs
+    // it, and the pending accounts are listed by the approval command.
+    REGISTRATION_APPROVAL_EMAIL: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().email().optional(),
+    ),
   })
   // A user without a password (or the reverse) is a half-done setup that
   // would only fail at the first e-mail. Refuse it at boot instead.
@@ -120,6 +139,9 @@ export class ConfigService {
       EVENTS_RATE_LIMIT_PER_SESSION: process.env.EVENTS_RATE_LIMIT_PER_SESSION,
       EVENTS_RATE_LIMIT_WINDOW_MS: process.env.EVENTS_RATE_LIMIT_WINDOW_MS,
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+      REGISTRATION_REQUIRES_APPROVAL:
+        process.env.REGISTRATION_REQUIRES_APPROVAL,
+      REGISTRATION_APPROVAL_EMAIL: process.env.REGISTRATION_APPROVAL_EMAIL,
     });
   }
 
@@ -188,5 +210,11 @@ export class ConfigService {
   }
   get googleClientId() {
     return this.config.GOOGLE_CLIENT_ID;
+  }
+  get registrationRequiresApproval() {
+    return this.config.REGISTRATION_REQUIRES_APPROVAL;
+  }
+  get registrationApprovalEmail() {
+    return this.config.REGISTRATION_APPROVAL_EMAIL;
   }
 }

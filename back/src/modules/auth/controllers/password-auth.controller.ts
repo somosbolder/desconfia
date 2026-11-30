@@ -49,8 +49,10 @@ export class PasswordAuthController {
   @ApiBody({ type: PasswordRegisterDto })
   @ApiOkResponse({
     description:
-      "Account created, or a stale unconfirmed account with this e-mail replaced",
-    schema: { example: { message: "Registration received" } },
+      "Account created, or a stale unconfirmed account with this e-mail replaced. `approvalRequired` is true when the account waits for the Bolder's release",
+    schema: {
+      example: { message: "Registration received", approvalRequired: false },
+    },
   })
   @ApiBadRequestResponse({ description: "Invalid input or outdated terms" })
   @ApiConflictResponse({
@@ -67,7 +69,7 @@ export class PasswordAuthController {
   @ApiTooManyRequestsResponse({ description: "Too many requests" })
   async register(
     @Body() dto: PasswordRegisterDto,
-  ): Promise<{ message: string }> {
+  ): Promise<{ message: string; approvalRequired: boolean }> {
     return this.passwordAuthService.register(dto);
   }
 
@@ -88,6 +90,17 @@ export class PasswordAuthController {
         statusCode: 403,
         code: "email_not_verified",
         message: "E-mail not verified",
+      },
+    },
+  })
+  @ApiForbiddenResponse({
+    description:
+      "Right password and confirmed e-mail, but the account waits for the Bolder's release. Only with REGISTRATION_REQUIRES_APPROVAL on",
+    schema: {
+      example: {
+        statusCode: 403,
+        code: "account_pending_approval",
+        message: "Account pending approval",
       },
     },
   })
@@ -162,14 +175,18 @@ export class PasswordAuthController {
   @HttpCode(200)
   @ApiOperation({ summary: "Confirm the e-mail with the link token" })
   @ApiBody({ type: EmailVerificationConfirmDto })
-  @ApiOkResponse({ schema: { example: { message: "E-mail verified" } } })
+  @ApiOkResponse({
+    schema: {
+      example: { message: "E-mail verified", approvalRequired: false },
+    },
+  })
   @ApiBadRequestResponse({ description: "Invalid input" })
   @ApiUnauthorizedResponse({
     description: "Invalid or expired verification link",
   })
   async confirmEmailVerification(
     @Body() dto: EmailVerificationConfirmDto,
-  ): Promise<{ message: string }> {
+  ): Promise<{ message: string; approvalRequired: boolean }> {
     return this.emailVerificationService.confirm(dto.token);
   }
 }

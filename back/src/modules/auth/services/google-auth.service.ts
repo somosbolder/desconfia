@@ -8,6 +8,10 @@ import { PinoLogger } from "nestjs-pino";
 import { Role } from "../../users/enums/role.enum";
 import { UserService } from "../../users/user.service";
 import type { AuthSessionResponseDto } from "../dto/auth-session-response.dto";
+import {
+  AccountApprovalService,
+  accountPendingApproval,
+} from "./account-approval.service";
 import { GoogleIdTokenVerifier } from "./google-id-token.verifier";
 import { PasswordAuthService } from "./password-auth.service";
 
@@ -27,6 +31,11 @@ import { PasswordAuthService } from "./password-auth.service";
  * with the same e-mail is the same account, and an e-mail that belongs to a
  * player is refused instead of being promoted to institution. Unlike the
  * gameplate, an unconfirmed account is never adopted: it is replaced.
+ *
+ * With REGISTRATION_REQUIRES_APPROVAL on, a new account is created pending,
+ * the Bolder is told, and the login answers a 403 `account_pending_approval`
+ * instead of a session (#382). So does every later login until the Bolder
+ * releases the account.
  */
 @Injectable()
 export class GoogleAuthService {
@@ -35,6 +44,7 @@ export class GoogleAuthService {
     private readonly verifier: GoogleIdTokenVerifier,
     private readonly userService: UserService,
     private readonly passwordAuthService: PasswordAuthService,
+    private readonly accountApprovalService: AccountApprovalService,
   ) {}
 
   async login(idToken: string): Promise<AuthSessionResponseDto> {
@@ -66,6 +76,13 @@ export class GoogleAuthService {
         throw new UnauthorizedException("Invalid Google token");
       }
       if (existing.isEmailVerified) {
+        if (!existing.isApproved) {
+          this.logger.warn(
+            { userId: existing.id },
+            "Google login: account pending approval",
+          );
+          throw accountPendingApproval();
+        }
         this.logger.info({ userId: existing.id }, "User logged in via Google");
         return this.passwordAuthService.sessionFor(existing);
       }
@@ -91,11 +108,16 @@ export class GoogleAuthService {
       passwordHash: null,
       isEmailVerified: true,
       isActive: true,
+      isApproved: this.accountApprovalService.approvedOnCreation,
     });
     this.logger.info(
       { userId: user.id },
       "Institution account created via Google",
     );
+    if (!user.isApproved) {
+      this.accountApprovalService.notifyPending(user, "google");
+      throw accountPendingApproval();
+    }
     return this.passwordAuthService.sessionFor(user);
   }
 }

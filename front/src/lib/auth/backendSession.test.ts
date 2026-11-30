@@ -58,8 +58,21 @@ describe("backendSessionFromGoogle", () => {
     );
   });
 
+  it("sends an account waiting for the Bolder's release back to the login page", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "account_pending_approval" }), {
+        status: 403,
+      }),
+    );
+
+    await expect(backendSessionFromGoogle({}, "id-token")).resolves.toBe(
+      "/login?error=account_pending_approval",
+    );
+  });
+
   it.each([
     [401, "an invalid token"],
+    [403, "a refusal without a known code"],
     [503, "Google login turned off in the back"],
   ])("refuses the login on %s, %s", async (status) => {
     fetchMock.mockResolvedValue(new Response("{}", { status }));

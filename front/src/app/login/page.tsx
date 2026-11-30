@@ -14,11 +14,14 @@ import { hardNavigate } from "@/lib/hardNavigate";
 const INVALID_CREDENTIALS_ERROR = "E-mail ou senha inválidos.";
 const UNAVAILABLE_ERROR = "Serviço indisponível, tente de novo em instantes.";
 const TOO_MANY_ERROR = "Muitas tentativas, aguarde alguns minutos.";
+const PENDING_APPROVAL_ERROR =
+  "A conta aguarda a liberação da Bolder. Você recebe um e-mail quando o acesso ao painel for liberado.";
 
 /** The `code` a CredentialsSignin from auth.ts carries, as a message. */
 function signInErrorMessage(code: string | undefined): string {
   if (code === "unavailable") return UNAVAILABLE_ERROR;
   if (code === "too_many_requests") return TOO_MANY_ERROR;
+  if (code === "account_pending_approval") return PENDING_APPROVAL_ERROR;
   return INVALID_CREDENTIALS_ERROR;
 }
 
@@ -28,6 +31,7 @@ function googleError(code: string | null): string | null {
   if (code === "email_in_use") {
     return "Este e-mail já é usado por outro tipo de conta e não pode entrar no painel.";
   }
+  if (code === "account_pending_approval") return PENDING_APPROVAL_ERROR;
   return "Não foi possível entrar com o Google. Tente novamente.";
 }
 

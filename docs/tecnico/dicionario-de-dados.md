@@ -82,6 +82,7 @@ Conta de quem acessa o dashboard. Na v1, cada instituição tem uma conta, com `
 | `role` | enum `player`, `institution`, `admin`, padrão `institution` | Papel da conta. A v1 só usa `institution` | Back, no cadastro |
 | `isEmailVerified` | boolean | Se o e-mail foi confirmado | Back, na confirmação |
 | `isActive` | boolean | Se a conta pode entrar | Back |
+| `isApproved` | boolean, padrão `true` | Se a Bolder liberou a conta para o painel. Com `REGISTRATION_REQUIRES_APPROVAL=true`, a conta nova nasce com `false` e o login recusa a conta. As contas criadas antes da [#382](https://github.com/bolder42/desconfia/issues/382) ficaram com `true` | Back, no cadastro, e o comando `institution:approve:prod` |
 | `lastLoginAt` | timestamp, nulo | Último login | Back, no login |
 | `institutionSlug` | varchar, nulo, unique | Chave de tenancy. Toda consulta do dashboard filtra por ela. Fica nulo até o onboarding, e várias contas podem estar nesse estado | Back, no onboarding |
 | `institutionName` | varchar, nulo | Nome da instituição exibido no dashboard | Back, no onboarding |

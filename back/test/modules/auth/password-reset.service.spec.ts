@@ -3,6 +3,7 @@ import type { PinoLogger } from "nestjs-pino";
 import type { ConfigService } from "../../../src/core/config/config.service";
 import type { IEmailService } from "../../../src/core/email/interfaces/email-service.interface";
 import { MagicLinkTokenType } from "../../../src/modules/auth/enums/magic-link-token-type.enum";
+import type { AccountApprovalService } from "../../../src/modules/auth/services/account-approval.service";
 import type { EmailVerificationService } from "../../../src/modules/auth/services/email-verification.service";
 import type { InstitutionSlugService } from "../../../src/modules/auth/services/institution-slug.service";
 import { MagicLinkService } from "../../../src/modules/auth/services/magic-link.service";
@@ -29,6 +30,7 @@ function setup(userOverrides: Partial<User> = {}) {
     passwordHash: null,
     isActive: true,
     isEmailVerified: true,
+    isApproved: true,
     ...userOverrides,
   } as User;
 
@@ -60,7 +62,14 @@ function setup(userOverrides: Partial<User> = {}) {
   const emailService: jest.Mocked<IEmailService> = {
     sendEmailVerificationEmail: jest.fn().mockResolvedValue(undefined),
     sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+    sendApprovalRequestEmail: jest.fn().mockResolvedValue(undefined),
+    sendAccountApprovedEmail: jest.fn().mockResolvedValue(undefined),
   };
+
+  const accountApprovalService = {
+    approvedOnCreation: true,
+    notifyPending: jest.fn(),
+  } as unknown as jest.Mocked<AccountApprovalService>;
 
   const config = {
     frontendUrl: "http://localhost:3000",
@@ -84,6 +93,7 @@ function setup(userOverrides: Partial<User> = {}) {
     tokenService,
     magicLinkService,
     emailService,
+    accountApprovalService,
   );
 
   const authService = new PasswordAuthService(
@@ -94,6 +104,7 @@ function setup(userOverrides: Partial<User> = {}) {
     { hasCurrentConsent: jest.fn().mockResolvedValue(true) } as never,
     {} as InstitutionSlugService,
     {} as EmailVerificationService,
+    accountApprovalService,
   );
 
   /** The raw token, read back from the link the e-mail would carry. */
@@ -110,6 +121,7 @@ function setup(userOverrides: Partial<User> = {}) {
     userService,
     tokenService,
     emailService,
+    accountApprovalService,
     repository,
     resetService,
     authService,
@@ -236,6 +248,32 @@ describe("PasswordResetService", () => {
 
       expect(userService.markEmailVerified).toHaveBeenCalledWith("user-1");
       expect(account.isEmailVerified).toBe(true);
+    });
+
+    it("tells the Bolder when the reset confirms the e-mail of a pending account", async () => {
+      const { resetService, accountApprovalService, lastLinkToken } = setup({
+        isEmailVerified: false,
+        isApproved: false,
+      });
+
+      await resetService.request("contato@empresa.exemplo");
+      await resetService.confirm(lastLinkToken(), NEW_PASSWORD);
+
+      expect(accountApprovalService.notifyPending).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "user-1" }),
+        "password",
+      );
+    });
+
+    it("does not tell the Bolder again about a pending account already confirmed", async () => {
+      const { resetService, accountApprovalService, lastLinkToken } = setup({
+        isApproved: false,
+      });
+
+      await resetService.request("contato@empresa.exemplo");
+      await resetService.confirm(lastLinkToken(), NEW_PASSWORD);
+
+      expect(accountApprovalService.notifyPending).not.toHaveBeenCalled();
     });
 
     it("refuses a link that was already used", async () => {

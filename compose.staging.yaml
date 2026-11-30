@@ -29,6 +29,10 @@
 #   AUTH_GOOGLE_SECRET        - OAuth client secret of the Google login, for the front
 #   GOOGLE_CLIENT_ID          - Same value as AUTH_GOOGLE_ID, for the back. Without it,
 #                               POST /api/v1/auth/google/login answers 503
+#   REGISTRATION_REQUIRES_APPROVAL - true: a new institution account waits for the
+#                               Bolder's release before it can log in (default: false)
+#   REGISTRATION_APPROVAL_EMAIL - Who gets the "new account waiting" e-mail. Empty:
+#                               the back only logs it
 #
 # You can set them in a .env file in the project root.
 
@@ -168,6 +172,9 @@ services:
       - "EMAIL_FROM=${EMAIL_FROM:-DesconfIA <nao-responda@desconfia.exemplo>}"
       # Google login. Empty turns POST /auth/google/login into a 503.
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      # Off by default: a new institution account waits for the Bolder's release.
+      - REGISTRATION_REQUIRES_APPROVAL=${REGISTRATION_REQUIRES_APPROVAL:-false}
+      - REGISTRATION_APPROVAL_EMAIL=${REGISTRATION_APPROVAL_EMAIL:-}
     healthcheck:
       test:
         [

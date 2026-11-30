@@ -71,6 +71,14 @@ describe("authorizeInstitution", () => {
     });
   });
 
+  it("tells an account waiting for the Bolder's release apart", async () => {
+    backAnswers(403, { code: "account_pending_approval" });
+
+    await expect(authorizeInstitution(credentials)).rejects.toMatchObject({
+      code: "account_pending_approval",
+    });
+  });
+
   it("tells the back's rate limit apart", async () => {
     backAnswers(429);
 

@@ -64,6 +64,7 @@ import {
   targetFromTiled,
   testApiEnabled,
 } from "../data/testApi";
+import { MovingPlatformFactory } from "../factories/MovingPlatformFactory";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
 import { Elevator } from "../objects/Elevator";
@@ -72,6 +73,8 @@ import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { LevelManager } from "../objects/LevelManager";
 import { MapManager } from "../objects/MapManager";
+import { MovingPlatform } from "../objects/MovingPlatform";
+import { MOVING_PLATFORM } from "../objects/MovingPlatformConfig";
 import { Npc } from "../objects/Npc";
 import { Player } from "../objects/Player";
 import { PLAYER_MOVEMENT, PLAYER_SPAWN } from "../objects/PlayerConfig";
@@ -116,6 +119,7 @@ import {
   resolveLevelTarget,
 } from "../systems/levelTransition";
 import { MariaGuideSystem } from "../systems/MariaGuideSystem";
+import { MovingPlatformSystem } from "../systems/MovingPlatformSystem";
 import {
   type MapBadgeSpot,
   type MapImageSpot,
@@ -129,6 +133,7 @@ import {
   MissionClock,
   minutesLeft,
 } from "../systems/missionClock";
+import { parsePlatformImages } from "../systems/movingPlatform";
 import { ObjectLayerProcessor } from "../systems/ObjectLayerProcessor";
 import { PersistenceBridge } from "../systems/PersistenceBridge";
 import {
@@ -247,6 +252,7 @@ export class Game extends Scene implements GameDataAccessor {
   private progressionManager!: ProgressionManager;
   private draggableItems: DraggableItem[] = [];
   private carryableItems: CarryableItem[] = [];
+  private movingPlatforms: MovingPlatform[] = [];
   private itemsInteracted: Set<string> = new Set();
   private eventBusUnsubs: Array<() => void> = [];
   private repairContent: RepairContentBundle | null = null;
@@ -486,16 +492,22 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Queues the textures of the map's `Image` and `Badge` objects. They are
-   * listed in the map JSON, so they load once it arrives. A map already in
-   * the cache loaded them on its first visit.
+   * Queues the textures of the map's `Image`, `Badge` and `MovingPlatform`
+   * objects. They are listed in the map JSON, so they load once it arrives.
+   * A map already in the cache loaded them on its first visit.
    */
   private preloadMapImages() {
     const { key, json } = this.levelDef.map;
     const queue = (data: {
-      layers?: { objects?: Phaser.Types.Tilemaps.TiledObject[] }[];
+      layers?: {
+        name?: string;
+        objects?: Phaser.Types.Tilemaps.TiledObject[];
+      }[];
     }) => {
-      for (const image of parseMapImages(data.layers ?? [], json)) {
+      for (const image of [
+        ...parseMapImages(data.layers ?? [], json),
+        ...parsePlatformImages(data.layers ?? [], json),
+      ]) {
         if (!this.textures.exists(image.textureKey)) {
           this.load.image(image.textureKey, image.path);
         }
@@ -737,6 +749,10 @@ export class Game extends Scene implements GameDataAccessor {
     this.setupEvents();
 
     this.objectLayerProcessor = new ObjectLayerProcessor();
+    this.objectLayerProcessor.registerFactory(
+      MOVING_PLATFORM.TYPE,
+      new MovingPlatformFactory(this.levelDef.map.json),
+    );
     this.placeholderSystem = new PlaceholderSystem(this);
 
     const missionDefs: Record<string, MissionDef> = {};
@@ -819,6 +835,11 @@ export class Game extends Scene implements GameDataAccessor {
 
       this.createEntities(mapData, map.tileHeight);
       this.setupCollisions(mapData.colliders, mapData.oneWayColliders);
+      // After the tile colliders: a platform stops against Marli once the
+      // tiles flag her as blocked.
+      if (this.movingPlatforms.length > 0) {
+        new MovingPlatformSystem(this, this.movingPlatforms, this.player);
+      }
 
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
@@ -1825,6 +1846,9 @@ export class Game extends Scene implements GameDataAccessor {
       ),
       ...this.floorPuzzles.flatMap((puzzle) => puzzle.carryables()),
     ];
+    this.movingPlatforms = createdItems.filter(
+      (item): item is MovingPlatform => item instanceof MovingPlatform,
+    );
     this.player.setDraggableRegistry(this.draggableItems);
     this.player.setCarryableRegistry(this.carryableItems);
 

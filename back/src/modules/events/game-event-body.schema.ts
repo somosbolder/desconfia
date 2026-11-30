@@ -83,6 +83,13 @@ const supervisionSubmit = z.strictObject({
   error_count: count,
 });
 
+const laserHit = z.strictObject({
+  level_id: levelId,
+  floor: floor.optional(),
+  laser_id: id,
+  hit_count: positiveCount,
+});
+
 const envelope = {
   eventId: z.uuidv4(),
   sessionId: z.uuidv4(),
@@ -116,6 +123,11 @@ export const gameEventBodySchema = z.discriminatedUnion("type", [
     ...envelope,
     type: z.literal("supervision_submit"),
     metadata: supervisionSubmit,
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("laser_hit"),
+    metadata: laserHit,
   }),
 ]);
 

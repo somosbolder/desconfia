@@ -5,6 +5,7 @@ import { claimOncePerSession, getGameSessionId } from "@/lib/gameSession";
 import {
   type ClueOpen,
   GameEventType,
+  type LaserHit,
   type ProgressionAttempt,
   type ProgressionComplete,
   type ProgressionWhere,
@@ -22,7 +23,7 @@ export const CONTENT_VERSION = "fase1-2026.11";
 const SCHEMA_VERSION = 1;
 
 /** Properties the API takes only as ids: `^[a-z0-9_-]{1,64}$`. */
-const ID_PROPERTIES = new Set(["clue_id", "decision", "rating"]);
+const ID_PROPERTIES = new Set(["clue_id", "decision", "rating", "laser_id"]);
 const MAX_DURATION_MS = 86_400_000;
 
 /**
@@ -120,5 +121,10 @@ export const analytics = {
   /** Marli picked an AI token up on the map. */
   tokenCollect(properties: TokenCollect) {
     posthog.capture(GameEventType.TOKEN_COLLECT, { ...properties });
+  },
+
+  /** A laser hit Marli, who respawns. */
+  laserHit(properties: LaserHit) {
+    track(GameEventType.LASER_HIT, { ...properties });
   },
 };

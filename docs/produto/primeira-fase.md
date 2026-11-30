@@ -87,7 +87,7 @@ O front manda cada evento em `POST /api/v1/events`, na mesma origem. O nginx enc
 | `timestamp` | Hora do navegador, em ISO 8601 |
 | `metadata` | As propriedades do evento, as mesmas que vão ao PostHog |
 
-Na API, `clue_id`, `decision` e `rating` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
+Na API, `clue_id`, `decision`, `rating` e `laser_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
 
 O evento entra numa fila no `localStorage` antes da primeira tentativa. A fila fica em `front/src/lib/gameEventsApi.ts`:
 
@@ -137,6 +137,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
 | `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
 | `token_collect` | Cada token de IA que a Marli coleta no mapa | `level_id`, `floor`, `token_id`, `balance` |
+| `laser_hit` | Cada vez que um laser acerta a Marli e ela renasce | `level_id`, `floor`, `laser_id`, `hit_count` |
 
 ### Propriedades
 
@@ -151,6 +152,8 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `decision` | Id da opção escolhida, nunca texto livre |
 | `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |
 | `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo |
+| `laser_id` | Nome do laser no Tiled, como `LZ_1`. Sem nome, o id do objeto no Tiled |
+| `hit_count` | Acertos de laser na fase até ali, contando o novo |
 | `environment` | `development`, `staging` ou `production`. O PostHog põe em todo evento |
 
 Nenhum evento leva texto digitado pelo jogador, nome ou e-mail. No PostHog, a pessoa é identificada pelo id pseudônimo de `/game?participante=P03` ou por um id anônimo. Na API, pelo id anônimo do cookie `gp_distinct_id`.

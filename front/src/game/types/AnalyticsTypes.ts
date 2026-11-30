@@ -12,6 +12,7 @@ export enum GameEventType {
   CLUE_OPEN = "clue_open",
   SUPERVISION_SUBMIT = "supervision_submit",
   TOKEN_COLLECT = "token_collect",
+  LASER_HIT = "laser_hit",
 }
 
 /** The part of the game a progression event is about. */
@@ -72,4 +73,14 @@ export interface TokenCollect {
   token_id: string;
   /** AI tokens Marli has, this one included. */
   balance: number;
+}
+
+export interface LaserHit {
+  level_id: string;
+  /** Missing only for a hit below every floor line, a map error. */
+  floor?: number;
+  /** The laser's Tiled name, or its Tiled id when it has none. */
+  laser_id: string;
+  /** Laser hits in the level so far, this one included. */
+  hit_count: number;
 }

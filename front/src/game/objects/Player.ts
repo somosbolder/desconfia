@@ -896,6 +896,29 @@ export class Player
     this.playAnim(PLAYER_ANIMS.IDLE.key);
   }
 
+  /**
+   * Lets go of the item she pushes or carries without dropping it, so no
+   * socket or placeholder takes it. Returns them for the caller to put
+   * back.
+   */
+  releaseHeldItems(): {
+    grabbed: DraggableItem | null;
+    carried: CarryableItem | null;
+  } {
+    const held = { grabbed: this.grabbedItem, carried: this.carriedItem };
+    if (this.dragLoopSound) {
+      this.dragLoopSound.stop();
+      this.dragLoopSound.destroy();
+      this.dragLoopSound = null;
+    }
+    this.isGrabbing = false;
+    this.grabbedItem = null;
+    this.isCarrying = false;
+    this.carriedItem = null;
+    this.playAnim(PLAYER_ANIMS.IDLE.key);
+    return held;
+  }
+
   private getMovementAcceleration(): number {
     if (this.isGrabbing) return PLAYER_MOVEMENT.PUSH_ACCELERATION;
     return PLAYER_MOVEMENT.WALK_ACCELERATION * this.load.speed;

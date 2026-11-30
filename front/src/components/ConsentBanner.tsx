@@ -16,7 +16,7 @@ import { clearGameEventQueue, flushGameEventQueue } from "@/lib/gameEventsApi";
  * Asks for consent before the game stores or sends anything that is not
  * needed to play. Built on `vanilla-cookieconsent`. The choice blocks the
  * page once, so the events of the first challenge already follow it.
- * `data-cc="show-preferencesModal"` on any element reopens the choice.
+ * `ConsentPreferencesButton` reopens the choice.
  */
 export function ConsentBanner() {
   useEffect(() => {

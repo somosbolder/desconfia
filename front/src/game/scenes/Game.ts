@@ -64,6 +64,7 @@ import {
   targetFromTiled,
   testApiEnabled,
 } from "../data/testApi";
+import { LaserFactory } from "../factories/LaserFactory";
 import { MovingPlatformFactory } from "../factories/MovingPlatformFactory";
 import { MechanicsManager } from "../mechanics/MechanicsManager";
 import { EffectsManager } from "../objects/EffectsManager";
@@ -71,6 +72,8 @@ import { Elevator } from "../objects/Elevator";
 import { IrisTransition } from "../objects/IrisTransition";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
+import { Laser } from "../objects/Laser";
+import { LASER } from "../objects/LaserConfig";
 import { LevelManager } from "../objects/LevelManager";
 import { MapManager } from "../objects/MapManager";
 import { MovingPlatform } from "../objects/MovingPlatform";
@@ -106,6 +109,8 @@ import { unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { processModularData } from "../systems/GameDataLoader";
 import { HintKeySystem, type HintTarget } from "../systems/HintKeySystem";
 import { offKeyDown, onKeyDown } from "../systems/InputManager";
+import { LaserSystem } from "../systems/LaserSystem";
+import { respawnPosition } from "../systems/laser";
 import {
   findNearbyLevelTransition,
   LEVEL_TRANSITION_RANGE,
@@ -275,6 +280,13 @@ export class Game extends Scene implements GameDataAccessor {
   private ambientColor: number = DEFAULT_AMBIENT_COLOR;
   /** The level's context blocks and Marli's backpack, or null without them. */
   private contextBlocks: ContextBlockSystem | null = null;
+  private lasers: Laser[] = [];
+  private laserSystem: LaserSystem | null = null;
+  /** The map's `SpawnPoint`, in world px, where a laser hit respawns Marli. */
+  private mapSpawn: { x: number; y: number } = {
+    x: PLAYER_SPAWN.X,
+    y: PLAYER_SPAWN.Y,
+  };
   /** The level's AI tokens, or null in a level without them. */
   private aiTokens: AiTokenSystem | null = null;
   /** Elevators that ask for AI tokens before they go up. */
@@ -753,6 +765,7 @@ export class Game extends Scene implements GameDataAccessor {
       MOVING_PLATFORM.TYPE,
       new MovingPlatformFactory(this.levelDef.map.json),
     );
+    this.objectLayerProcessor.registerFactory(LASER.TYPE, new LaserFactory());
     this.placeholderSystem = new PlaceholderSystem(this);
 
     const missionDefs: Record<string, MissionDef> = {};
@@ -840,6 +853,7 @@ export class Game extends Scene implements GameDataAccessor {
       if (this.movingPlatforms.length > 0) {
         new MovingPlatformSystem(this, this.movingPlatforms, this.player);
       }
+      this.createLaserSystem(mapData);
 
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
@@ -1794,6 +1808,7 @@ export class Game extends Scene implements GameDataAccessor {
         spawnY = (spawnPoint.y || 0) * this.mapScale;
       }
     }
+    this.mapSpawn = { x: spawnX, y: spawnY };
 
     // Back from a level's result, Marli stands by the spot that led there,
     // on the spawn's floor.
@@ -1848,6 +1863,9 @@ export class Game extends Scene implements GameDataAccessor {
     ];
     this.movingPlatforms = createdItems.filter(
       (item): item is MovingPlatform => item instanceof MovingPlatform,
+    );
+    this.lasers = createdItems.filter(
+      (item): item is Laser => item instanceof Laser,
     );
     this.player.setDraggableRegistry(this.draggableItems);
     this.player.setCarryableRegistry(this.carryableItems);
@@ -2213,6 +2231,54 @@ export class Game extends Scene implements GameDataAccessor {
     const gate = this.tokenGates.find((entry) => entry.portal === portal);
     if (!gate) return false;
     return (this.aiTokens?.credited ?? 0) < gate.required;
+  }
+
+  /**
+   * Turns the map's lasers on and off. A hit puts back what Marli carries
+   * and respawns her at the laser's `respawnPoint`, or at the map's
+   * `SpawnPoint` without one.
+   */
+  private createLaserSystem(mapData: MapData) {
+    if (this.lasers.length === 0) return;
+    const layers = Object.values(mapData.objectLayers);
+    this.laserSystem = new LaserSystem(
+      this,
+      this.lasers,
+      this.player,
+      this.mapScale,
+      {
+        respawnAt: (laser) =>
+          respawnPosition(
+            laser.respawnPointId,
+            layers,
+            this.mapScale,
+            this.mapSpawn,
+          ),
+        returnHeldItems: () => {
+          const { grabbed, carried } = this.player.releaseHeldItems();
+          if (carried) {
+            carried.setCarried(false);
+            carried.returnHome();
+          }
+          if (grabbed) {
+            // Dropped at home, so a floor's kiosk takes its terminal along.
+            grabbed.returnHome();
+            grabbed.setGrabbed(false);
+          }
+          this.contextBlocks?.returnCarried();
+        },
+        onHit: (laser, hitCount) => {
+          const body = this.player.body as Phaser.Physics.Arcade.Body;
+          const floor = floorOf(body.center.y, this.floorLines);
+          analytics.laserHit({
+            level_id: this.levelId,
+            ...(floor !== undefined && { floor }),
+            laser_id: laser.laserId,
+            hit_count: hitCount,
+          });
+        },
+      },
+    );
   }
 
   /**
@@ -3111,6 +3177,7 @@ export class Game extends Scene implements GameDataAccessor {
 
   update(_time: number, delta: number) {
     this.advanceMissionClock(delta);
+    this.laserSystem?.update(delta);
 
     const NOMINAL_DT = 1000 / 60;
     const dtClamped = Math.min(delta, 50);

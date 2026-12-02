@@ -80,6 +80,7 @@ function hasTile(
  */
 export class ContextBlockSystem {
   private readonly scene: Phaser.Scene;
+  private readonly mapScale: number;
   private readonly terrain: DropTerrain;
   private readonly onWeightChanged: (weight: number) => void;
   private readonly backpack = new ContextBackpack();
@@ -95,6 +96,7 @@ export class ContextBlockSystem {
     onWeightChanged: (weight: number) => void,
   ) {
     this.scene = scene;
+    this.mapScale = mapScale;
     this.terrain = terrain;
     this.onWeightChanged = onWeightChanged;
     ContextBlockSystem.ensureTexture(scene);
@@ -178,6 +180,24 @@ export class ContextBlockSystem {
       duration: DROP_MS,
       ease: "Quad.easeIn",
     });
+    this.sync();
+  }
+
+  /**
+   * Puts every carried block back on its spot from the level content, as
+   * after a laser hit. Blocks on the ground stay where they are.
+   */
+  returnCarried() {
+    for (const data of [...this.backpack.blocks]) {
+      this.backpack.remove(data.id);
+      const block = this.placed.find((p) => p.data === data);
+      if (!block) continue;
+      this.scene.tweens.killTweensOf(block.sprite);
+      block.restY = data.y * this.mapScale;
+      block.sprite
+        .setPosition(data.x * this.mapScale, block.restY)
+        .setVisible(true);
+    }
     this.sync();
   }
 

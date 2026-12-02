@@ -120,6 +120,7 @@ describe("game event contract, schemaVersion 1", () => {
     it.each([
       ["clue_open", "clue_id"],
       ["supervision_submit", "decision"],
+      ["laser_hit", "laser_id"],
     ] as const)("rejects free text in %s.%s", (type, field) => {
       const event = validEvents[type]();
       const body = {
@@ -194,6 +195,8 @@ describe("game event contract, schemaVersion 1", () => {
       ["supervision_submit", "decision"],
       ["supervision_submit", "is_correct"],
       ["supervision_submit", "error_count"],
+      ["laser_hit", "laser_id"],
+      ["laser_hit", "hit_count"],
     ] as const)("requires %s.%s", (type, field) => {
       const event = validEvents[type]();
       const metadata: Record<string, unknown> = { ...event.metadata };
@@ -227,6 +230,18 @@ describe("game event contract, schemaVersion 1", () => {
         metadata: { ...event.metadata, [field]: value },
       };
       expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it("accepts laser_hit without a floor", () => {
+      const event = validEvents.laser_hit();
+      const { floor: _floor, ...metadata } = event.metadata;
+      expect(parse({ ...event, metadata }).success).toBe(true);
+    });
+
+    it("rejects hit_count 0 in laser_hit", () => {
+      const event = validEvents.laser_hit();
+      const body = { ...event, metadata: { ...event.metadata, hit_count: 0 } };
+      expect(issuePaths(body)).toEqual(["metadata.hit_count"]);
     });
 
     it("rejects open_count 0 in clue_open", () => {

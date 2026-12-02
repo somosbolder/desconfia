@@ -81,11 +81,8 @@ export default function PrivacyPage() {
       <Table
         head={["Campo", "Informação"]}
         rows={[
-          [
-            "Responsável pelo tratamento",
-            "[RAZÃO SOCIAL DO RESPONSÁVEL PELA PLATAFORMA]",
-          ],
-          ["CNPJ", "[CNPJ DO RESPONSÁVEL]"],
+          ["Responsável pelo tratamento", "Instituto 42 Rio"],
+          ["CNPJ", "36.233.390/0001-97"],
           ["Canal de privacidade", "[E-MAIL OU CANAL DE PRIVACIDADE]"],
           [
             "Encarregado de dados",

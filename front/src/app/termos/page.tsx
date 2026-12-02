@@ -33,12 +33,12 @@ function P({ children }: { children: ReactNode }) {
  * They stay visible on purpose until legal review fills them in.
  */
 const IDENTIFICATION: Array<[string, string]> = [
+  ["Responsável pela plataforma", "Instituto 42 Rio"],
+  ["CNPJ", "36.233.390/0001-97"],
   [
-    "Responsável pela plataforma",
-    "[RAZÃO SOCIAL DO RESPONSÁVEL PELA PLATAFORMA]",
+    "Endereço",
+    "Avenida Oscar Niemeyer, 2000, bloco 1, sala 301, Santo Cristo, Rio de Janeiro/RJ, CEP 20220-297",
   ],
-  ["CNPJ", "[CNPJ DO RESPONSÁVEL]"],
-  ["Endereço", "[ENDEREÇO DO RESPONSÁVEL]"],
   ["Suporte", "[E-MAIL OU CANAL DE SUPORTE]"],
 ];
 
@@ -115,8 +115,8 @@ export default function TermsOfUsePage() {
           <P>
             Quem cadastra a instituição declara que pode agir em nome dela e que
             as informações do cadastro são verdadeiras. Cada instituição usa uma
-            única conta. A conta só entra no painel depois que a Bolder libera o
-            acesso.
+            única conta. A conta só entra no painel depois que o Instituto 42
+            Rio libera o acesso.
           </P>
           <P>
             A instituição pode excluir a conta a qualquer momento, no painel. A

@@ -20,6 +20,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 |---|---|---|
 | **Produto** | | |
 | [produto/primeira-fase.md](./produto/primeira-fase.md) | O que entra na primeira fase e como medir se o jogador aprendeu | Briefing Task #27 (espelho) |
+| [produto/instrumento-pre-pos.md](./produto/instrumento-pre-pos.md) | Perguntas do pré e do pós, formas A e B, rubrica por competência, gabarito e como ler o ganho | Proposta da #275, ainda sem original no Drive |
 | [produto/prd-escopo.md](./produto/prd-escopo.md) | Conceito, objetivos, mecânicas da Rouanet que servem ao DesconfIA, escopo do MVP | PRD de Escopo (resumo) |
 | **Design** | | |
 | [design/minijogos.md](./design/minijogos.md) | Loop de exploração e 13 pares conceito ↔ minijogo | Ideias de minijogos (espelho) |
@@ -50,6 +51,7 @@ Decisões que ainda mudam o que vai ser construído:
 - **Aprovação do Mini-GDD V1 e do PRD v1.1 da Fase 1** pela Ana. O Mini-GDD V1 substitui o v0.2 e traz sete decisões em aberto. Ver [#282](https://github.com/bolder42/desconfia/issues/282).
 - **Quais minijogos entram.** A #43 sugere 5 minijogos em 3 blocos de dor. O PRD propõe 3 reparos em sequência, Prompt, Evidências e Verificação, seguidos da supervisão humana. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
 - **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
+- **Instrumento de avaliação pré e pós.** A proposta da #275 aguarda a revisão da PO e o piloto cognitivo. Ver [decisões em aberto](./produto/instrumento-pre-pos.md#decisões-em-aberto).
 - **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive

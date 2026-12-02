@@ -36,7 +36,8 @@ front/src/
 │   ├── verify-email/                      # Institution e-mail confirmation, public
 │   ├── forgot-password/, reset-password/  # Institution password reset, public
 │   ├── institution/        # Institutional dashboard, gated by institutionGate.ts. `links/` holds the invite links
-│   ├── termos/             # Public Terms of Use of the dashboard
+│   ├── termos/             # Public Terms of Use of DesconfIA and the dashboard. Fields in brackets wait for legal review
+│   ├── privacidade/        # Public privacy notice and cookie policy, linked from the cookie banner
 │   ├── api/institution/    # Server-side proxies to the back, with the institution token
 │   ├── layout.tsx          # Root layout with providers
 │   ├── page.tsx            # Redirects to /game

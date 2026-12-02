@@ -311,4 +311,31 @@ describe("analytics", () => {
       ],
     ]);
   });
+
+  it("sends a laser hit to PostHog and to the API, with the laser as an id", () => {
+    analytics.laserHit({
+      level_id: "level_01",
+      floor: 2,
+      laser_id: "Laser 2A",
+      hit_count: 3,
+    });
+
+    expect(capture.mock.calls).toEqual([
+      [
+        "laser_hit",
+        { level_id: "level_01", floor: 2, laser_id: "Laser 2A", hit_count: 3 },
+      ],
+    ]);
+    expect(sentBodies()).toMatchObject([
+      {
+        type: "laser_hit",
+        metadata: {
+          level_id: "level_01",
+          floor: 2,
+          laser_id: "laser_2a",
+          hit_count: 3,
+        },
+      },
+    ]);
+  });
 });

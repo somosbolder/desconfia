@@ -86,6 +86,16 @@ export const validEvents = {
       error_count: 0,
     },
   }),
+  laser_hit: () => ({
+    ...envelope(),
+    type: "laser_hit",
+    metadata: {
+      level_id: "level_01",
+      floor: 2,
+      laser_id: "laser_2_a",
+      hit_count: 1,
+    },
+  }),
 };
 
 export type EventFixture = ReturnType<

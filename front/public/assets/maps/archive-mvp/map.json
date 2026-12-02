@@ -563,19 +563,6 @@
                  "width":0,
                  "x":410.666666666666,
                  "y":219
-                }, 
-                {
-                 "height":0,
-                 "id":95,
-                 "name":"",
-                 "opacity":1,
-                 "point":true,
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":0,
-                 "x":128,
-                 "y":944
                 }],
          "opacity":1,
          "type":"objectgroup",

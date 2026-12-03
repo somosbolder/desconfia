@@ -8,14 +8,15 @@
     "repairQuarters": 4
   },
   "poweredOffLines": [
-    "Sof-IA: Este é o terminal de Supervisão. Fale comigo antes de usá-lo."
+    "Sof-IA: O terminal de Supervisão está desligado. O interruptor que o liga fica no alto, depois das plataformas."
   ],
   "clues": [
     "Sof-IA: Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto.",
     "Sof-IA: Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi.",
     "Marli: Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo.",
-    "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta.",
-    "Sof-IA: Para ligar esse terminal, vou usar 3 dos tokens que você juntou."
+    "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta, mas ele está desligado.",
+    "Sof-IA: Suba pelas plataformas e acione o interruptor lá no alto. Cuidado com os lasers.",
+    "Sof-IA: Quando o interruptor ligar o terminal, vou usar 3 dos tokens que você juntou."
   ],
   "repairClues": [
     "Sof-IA: O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou.",

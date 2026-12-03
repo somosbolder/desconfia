@@ -152,6 +152,74 @@
                  "width":0,
                  "x":640,
                  "y":552
+                }, 
+                {
+                 "height":0,
+                 "id":129,
+                 "name":"MP3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"distanceY",
+                         "type":"int",
+                         "value":100
+                        }, 
+                        {
+                         "name":"image",
+                         "type":"file",
+                         "value":"..\/..\/misc\/moving_platform.png"
+                        }, 
+                        {
+                         "name":"mode",
+                         "type":"string",
+                         "value":"loop"
+                        }, 
+                        {
+                         "name":"speed",
+                         "type":"int",
+                         "value":40
+                        }],
+                 "rotation":0,
+                 "type":"MovingPlatform",
+                 "visible":true,
+                 "width":0,
+                 "x":144,
+                 "y":96
+                }, 
+                {
+                 "height":0,
+                 "id":130,
+                 "name":"MP4",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"distanceX",
+                         "type":"int",
+                         "value":205
+                        }, 
+                        {
+                         "name":"image",
+                         "type":"file",
+                         "value":"..\/..\/misc\/moving_platform.png"
+                        }, 
+                        {
+                         "name":"mode",
+                         "type":"string",
+                         "value":"loop"
+                        }, 
+                        {
+                         "name":"speed",
+                         "type":"int",
+                         "value":60
+                        }],
+                 "rotation":0,
+                 "type":"MovingPlatform",
+                 "visible":true,
+                 "width":0,
+                 "x":341,
+                 "y":95
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -310,6 +378,30 @@
                  "width":0,
                  "x":392,
                  "y":864
+                }, 
+                {
+                 "height":0,
+                 "id":137,
+                 "name":"SW_4",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_4"
+                        }, 
+                        {
+                         "name":"texture",
+                         "type":"string",
+                         "value":"switch_yellow"
+                        }],
+                 "rotation":0,
+                 "type":"Switch",
+                 "visible":true,
+                 "width":0,
+                 "x":648,
+                 "y":96
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -393,7 +485,7 @@
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 162, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 162, 163, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1297,6 +1389,45 @@
                  "width":0,
                  "x":754,
                  "y":348
+                }, 
+                {
+                 "height":0,
+                 "id":131,
+                 "name":"T_6",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":504,
+                 "y":440
+                }, 
+                {
+                 "height":0,
+                 "id":132,
+                 "name":"T_6",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":532,
+                 "y":440
+                }, 
+                {
+                 "height":0,
+                 "id":133,
+                 "name":"T_6",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":556,
+                 "y":440
                 }],
          "offsetx":-1,
          "offsety":4,
@@ -1358,7 +1489,7 @@
                 {
                  "height":0,
                  "id":126,
-                 "name":"RP",
+                 "name":"RP_3",
                  "opacity":1,
                  "point":true,
                  "rotation":0,
@@ -1411,6 +1542,107 @@
                  "width":0,
                  "x":590,
                  "y":324
+                }, 
+                {
+                 "height":0,
+                 "id":134,
+                 "name":"L_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"direction",
+                         "type":"string",
+                         "value":"right"
+                        }, 
+                        {
+                         "name":"offMs",
+                         "type":"int",
+                         "value":4000
+                        }, 
+                        {
+                         "name":"onMs",
+                         "type":"int",
+                         "value":1500
+                        }, 
+                        {
+                         "name":"range",
+                         "type":"int",
+                         "value":100
+                        }, 
+                        {
+                         "name":"respawnPoint",
+                         "type":"object",
+                         "value":135
+                        }, 
+                        {
+                         "name":"warningMs",
+                         "type":"int",
+                         "value":2000
+                        }],
+                 "rotation":0,
+                 "type":"Laser",
+                 "visible":true,
+                 "width":0,
+                 "x":112,
+                 "y":144
+                }, 
+                {
+                 "height":0,
+                 "id":135,
+                 "name":"RP_4",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"RespawnPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":580,
+                 "y":208
+                }, 
+                {
+                 "height":0,
+                 "id":136,
+                 "name":"L_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"direction",
+                         "type":"string",
+                         "value":"down"
+                        }, 
+                        {
+                         "name":"offMs",
+                         "type":"int",
+                         "value":4000
+                        }, 
+                        {
+                         "name":"onMs",
+                         "type":"int",
+                         "value":1500
+                        }, 
+                        {
+                         "name":"range",
+                         "type":"int",
+                         "value":80
+                        }, 
+                        {
+                         "name":"respawnPoint",
+                         "type":"object",
+                         "value":135
+                        }, 
+                        {
+                         "name":"warningMs",
+                         "type":"int",
+                         "value":2000
+                        }],
+                 "rotation":0,
+                 "type":"Laser",
+                 "visible":true,
+                 "width":0,
+                 "x":434,
+                 "y":34
                 }],
          "opacity":1,
          "type":"objectgroup",

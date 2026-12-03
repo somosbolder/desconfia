@@ -1527,6 +1527,11 @@
                          "value":100
                         }, 
                         {
+                         "name":"receptor",
+                         "type":"bool",
+                         "value":true
+                        }, 
+                        {
                          "name":"respawnPoint",
                          "type":"object",
                          "value":126
@@ -1571,6 +1576,11 @@
                          "value":100
                         }, 
                         {
+                         "name":"receptor",
+                         "type":"bool",
+                         "value":true
+                        }, 
+                        {
                          "name":"respawnPoint",
                          "type":"object",
                          "value":135
@@ -1603,7 +1613,7 @@
                 {
                  "height":0,
                  "id":136,
-                 "name":"L_3",
+                 "name":"L_4",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1626,6 +1636,11 @@
                          "name":"range",
                          "type":"int",
                          "value":80
+                        }, 
+                        {
+                         "name":"receptor",
+                         "type":"bool",
+                         "value":true
                         }, 
                         {
                          "name":"respawnPoint",

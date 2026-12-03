@@ -189,7 +189,7 @@ Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
 | `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` | Não | Vazio | Cliente OAuth do login com Google, no front. Vazio, os botões do Google não aparecem |
 | `GOOGLE_CLIENT_ID` | Não | Vazio | O mesmo valor de `AUTH_GOOGLE_ID`, no back. Vazio, `POST /api/v1/auth/google/login` responde 503 |
 | `REGISTRATION_REQUIRES_APPROVAL` | Não | `false` na homologação e `true` na produção | Com `true`, a conta nova de instituição só entra no painel depois da liberação da Bolder. Ver [Liberação de instituições](#liberação-de-instituições) |
-| `REGISTRATION_APPROVAL_EMAIL` | Não | Vazio | Endereço da Bolder que recebe o aviso de conta nova aguardando liberação. Vazio, o aviso só aparece no log do `back` |
+| `REGISTRATION_APPROVAL_EMAIL` | Não | Vazio | Endereço que recebe o aviso de conta nova aguardando liberação, por exemplo `producao@somosbolder.com.br`. Vazio, o aviso só aparece no log do `back` |
 
 O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INTERNAL_URL`. O front não alcança o Postgres.
 
@@ -215,20 +215,20 @@ O login com Google fica desligado nos dois ambientes até as três variáveis en
 
 Para ligar:
 
-1. No projeto do Google Cloud da Bolder, crie um cliente OAuth do tipo "Aplicativo da Web"
+1. No projeto do Google Cloud da conta `producao@somosbolder.com.br`, crie um cliente OAuth do tipo "Aplicativo da Web"
 2. Cadastre como URIs de redirecionamento autorizados `https://staging.desconf-ia.com/api/auth/callback/google` e `https://desconf-ia.com/api/auth/callback/google`
 3. Nos recursos `desconfia-staging` e `desconfia-production` do Coolify, preencha `AUTH_GOOGLE_ID` e `GOOGLE_CLIENT_ID` com o id do cliente e `AUTH_GOOGLE_SECRET` com o segredo
 4. Faça um novo deploy. Os botões "Entrar com Google" e "Cadastrar com Google" aparecem
 
 ### E-mail
 
-O back envia e-mail por SMTP com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `EMAIL_FROM`. As cinco variáveis ficam nos recursos `desconfia-staging` e `desconfia-production` do Coolify. A conta de envio está em [Envio de e-mail](./docs/tecnico/stack.md#envio-de-e-mail). O envio está configurado quando o log do serviço `back` no Coolify mostra `SMTP connection verified` depois do deploy.
+O back envia e-mail por SMTP com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `EMAIL_FROM`. As cinco variáveis ficam nos recursos `desconfia-staging` e `desconfia-production` do Coolify. A conta de envio é `producao@somosbolder.com.br`. Enquanto a troca no Coolify não acontece, o envio sai de `no-reply@somosbolder.com`, como em [Conta do DesconfIA](./docs/tecnico/stack.md#conta-do-desconfia). O envio está configurado quando o log do serviço `back` no Coolify mostra `SMTP connection verified` depois do deploy.
 
 ### Liberação de instituições
 
 Em produção, uma instituição nova só entra no painel depois que a Bolder libera a conta, pela [#382](https://github.com/bolder42/desconfia/issues/382). A homologação continua aberta. A regra vem de `REGISTRATION_REQUIRES_APPROVAL`, que o Compose de produção liga e o de homologação desliga. As contas que já existiam continuam liberadas.
 
-Para receber o aviso por e-mail, preencha `REGISTRATION_APPROVAL_EMAIL` no recurso `desconfia-production` do Coolify e faça um novo deploy. Sem ela, o aviso só aparece no log do serviço `back`, com a mensagem `Account pending approval, and REGISTRATION_APPROVAL_EMAIL is not set`.
+Para receber o aviso por e-mail, preencha `REGISTRATION_APPROVAL_EMAIL` com `producao@somosbolder.com.br` no recurso `desconfia-production` do Coolify e faça um novo deploy. Sem ela, o aviso só aparece no log do serviço `back`, com a mensagem `Account pending approval, and REGISTRATION_APPROVAL_EMAIL is not set`.
 
 Para liberar uma conta:
 

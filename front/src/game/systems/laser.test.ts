@@ -7,10 +7,14 @@ import {
   type LaserHitArea,
   laserHitting,
   laserPhase,
+  laserSprites,
   readLaserSettings,
   respawnPointId,
   respawnPosition,
 } from "./laser";
+
+/** The Tiled type of a property value, by its JS type. */
+const TILED_TYPES: Record<string, string> = { number: "int", boolean: "bool" };
 
 function tiledLaser(
   properties: Record<string, unknown>,
@@ -24,7 +28,7 @@ function tiledLaser(
     point: true,
     properties: Object.entries(properties).map(([name, value]) => ({
       name,
-      type: typeof value === "number" ? "int" : "string",
+      type: TILED_TYPES[typeof value] ?? "string",
       value,
     })),
   } as Phaser.Types.Tilemaps.TiledObject;
@@ -39,6 +43,7 @@ describe("readLaserSettings", () => {
       warningMs: 300,
       direction: "down",
       range: 96,
+      receptor: true,
     });
     expect(readLaserSettings(obj)).toEqual({
       onMs: 800,
@@ -47,6 +52,7 @@ describe("readLaserSettings", () => {
       warningMs: 300,
       direction: "down",
       range: 96,
+      receptor: true,
     });
   });
 
@@ -74,9 +80,10 @@ describe("readLaserSettings", () => {
       warningMs: -5,
       direction: "diagonal",
       range: 0,
+      receptor: "yes",
     });
     expect(readLaserSettings(obj)).toEqual(LASER.DEFAULTS);
-    expect(warn).toHaveBeenCalledTimes(6);
+    expect(warn).toHaveBeenCalledTimes(7);
     warn.mockRestore();
   });
 });
@@ -158,6 +165,38 @@ describe("beamBox", () => {
       right: 102,
       top: 140,
       bottom: 200,
+    });
+  });
+});
+
+describe("laserSprites", () => {
+  const sprite = (
+    name: string,
+    originX: number,
+    originY: number,
+    flipX = false,
+    flipY = false,
+  ) => ({ sprite: name, originX, originY, flipX, flipY });
+
+  it("puts the canon behind the emitter and the receptor past the end", () => {
+    expect(laserSprites("right")).toEqual({
+      canon: sprite("CANON_RIGHT", 1, 0.5),
+      receptor: sprite("RECEPTOR_LEFT", 0, 0.5),
+    });
+    expect(laserSprites("down")).toEqual({
+      canon: sprite("CANON_DOWN", 0.5, 1),
+      receptor: sprite("RECEPTOR_UP", 0.5, 0),
+    });
+  });
+
+  it("mirrors the right and down art for left and up", () => {
+    expect(laserSprites("left")).toEqual({
+      canon: sprite("CANON_RIGHT", 0, 0.5, true),
+      receptor: sprite("RECEPTOR_LEFT", 1, 0.5, true),
+    });
+    expect(laserSprites("up")).toEqual({
+      canon: sprite("CANON_DOWN", 0.5, 0, false, true),
+      receptor: sprite("RECEPTOR_UP", 0.5, 1, false, true),
     });
   });
 });

@@ -286,7 +286,8 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 
 1. **Link de convite.** O formato do Guardião fica, com parâmetros renomeados: `?institution=<slug>&group=<grupo>`. A proteção contra eventos falsos é validar o par instituição e grupo em `invite_link` e limitar a taxa no `/events`.
 2. **Aviso de privacidade.** O gate do Guardião fica como está. O jogo só começa depois da resposta, e sem aceite nenhum evento é gravado. O texto do DesconfIA precisa da aprovação da Ana.
-3. **SMTP.** Confirmação de e-mail e reset usam o Gmail com senha de app, pela conta `no-reply@somosbolder.com` do Google Workspace da Bolder. A configuração está em [Envio de e-mail](./stack.md#envio-de-e-mail).
+3. **SMTP.** Confirmação de e-mail e reset usam o Gmail com senha de app, pela conta `producao@somosbolder.com.br` do Google Workspace da Bolder. A troca no Coolify é manual e ainda está pendente. Até lá, o envio sai de `no-reply@somosbolder.com`. A configuração está em [Envio de e-mail](./stack.md#envio-de-e-mail).
+4. **Conta do DesconfIA.** Todas as contas e e-mails do DesconfIA são @somosbolder. A conta `producao@somosbolder.com.br` é a do SMTP, do projeto do Google Cloud e do cliente OAuth do login com Google. A troca no Google Cloud é manual e ainda está pendente. Nos termos, quem oferece e responde pelo jogo continua sendo o Instituto 42 Rio. Detalhes em [Conta do DesconfIA](./stack.md#conta-do-desconfia).
 
 ## Decisões em aberto
 

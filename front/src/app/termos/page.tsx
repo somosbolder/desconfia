@@ -39,7 +39,7 @@ const IDENTIFICATION: Array<[string, string]> = [
     "Endereço",
     "Avenida Oscar Niemeyer, 2000, bloco 1, sala 301, Santo Cristo, Rio de Janeiro/RJ, CEP 20220-297",
   ],
-  ["Suporte", "[E-MAIL OU CANAL DE SUPORTE]"],
+  ["Suporte", "producao@somosbolder.com.br"],
 ];
 
 /**
@@ -171,8 +171,8 @@ export default function TermsOfUsePage() {
           <P>
             Uma alteração relevante destes Termos traz uma nova versão. Quando a
             alteração exigir, o painel pede um novo aceite antes de liberar o
-            acesso. Aplicam-se as leis brasileiras. Dúvidas: [E-MAIL OU CANAL DE
-            SUPORTE].
+            acesso. Aplicam-se as leis brasileiras. Dúvidas:
+            producao@somosbolder.com.br.
           </P>
         </Section>
 

@@ -83,7 +83,7 @@ export default function PrivacyPage() {
         rows={[
           ["Responsável pelo tratamento", "Instituto 42 Rio"],
           ["CNPJ", "36.233.390/0001-97"],
-          ["Canal de privacidade", "[E-MAIL OU CANAL DE PRIVACIDADE]"],
+          ["Canal de privacidade", "producao@somosbolder.com.br"],
           [
             "Encarregado de dados",
             "[NOME E CONTATO DO ENCARREGADO, SE APLICÁVEL]",
@@ -143,8 +143,8 @@ export default function PrivacyPage() {
       <p>
         Você pode pedir a confirmação do tratamento, o acesso, a correção, a
         eliminação, a portabilidade e a revogação do consentimento, entre os
-        demais direitos do art. 18 da LGPD. Os pedidos vão para [E-MAIL OU CANAL
-        DE PRIVACIDADE].
+        demais direitos do art. 18 da LGPD. Os pedidos vão para
+        producao@somosbolder.com.br.
       </p>
       <p>
         Quem joga pode retirar o consentimento a qualquer momento, no botão no

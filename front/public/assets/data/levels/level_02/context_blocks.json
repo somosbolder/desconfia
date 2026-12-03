@@ -3,7 +3,7 @@
     {
       "id": "andar1_a",
       "x": 720,
-      "y": 896,
+      "y": 672,
       "title": "Registros do apagão",
       "date": "17/11, 12h25",
       "theme": "Operação da rede",
@@ -29,7 +29,7 @@
     {
       "id": "andar1_b",
       "x": 250,
-      "y": 896,
+      "y": 672,
       "title": "Registros da operação",
       "date": "17/11, 07h00",
       "theme": "Operação da rede",
@@ -55,7 +55,7 @@
     {
       "id": "andar1_c",
       "x": 620,
-      "y": 896,
+      "y": 672,
       "title": "Comunicados internos",
       "date": "17/11, 12h20",
       "theme": "Institucional",
@@ -81,7 +81,7 @@
     {
       "id": "andar2_a",
       "x": 740,
-      "y": 672,
+      "y": 896,
       "title": "Instrução revisada",
       "date": "17/11, 12h40",
       "theme": "Relatório para Rodrigo",
@@ -107,7 +107,7 @@
     {
       "id": "andar2_b",
       "x": 620,
-      "y": 672,
+      "y": 896,
       "title": "Rascunho da instrução",
       "date": "17/11, 12h35",
       "theme": "Relatório para Rodrigo",
@@ -133,7 +133,7 @@
     {
       "id": "andar2_c",
       "x": 680,
-      "y": 672,
+      "y": 896,
       "title": "Interpretação da Sof-IA",
       "date": "17/11, 12h31",
       "theme": "Hospitais prioritários",

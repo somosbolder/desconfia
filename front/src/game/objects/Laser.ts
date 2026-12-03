@@ -3,24 +3,21 @@ import {
   type Box,
   beamBox,
   crackleOffsets,
+  DIRECTION_VECTORS,
   type LaserPhase,
   type LaserSettings,
+  type LaserSprite,
   laserPhase,
+  laserSprites,
 } from "../systems/laser";
 import { LASER } from "./LaserConfig";
 
-const DIRECTION_VECTORS = {
-  right: { x: 1, y: 0 },
-  left: { x: -1, y: 0 },
-  down: { x: 0, y: 1 },
-  up: { x: 0, y: -1 },
-} as const;
-
 /**
  * A laser from Tiled: a beam that leaves the object's point and turns on
- * and off in a cycle. The map art draws the emitter. The beam is a
- * crackling magenta ray, drawn each frame. `LaserSystem` steps it and
- * checks the hits.
+ * and off in a cycle. A canon sits behind the point, and a receptor at the
+ * end of the beam when the object asks for one. The beam is a crackling
+ * magenta ray, drawn each frame. `LaserSystem` steps it and checks the
+ * hits.
  */
 export class Laser extends Phaser.GameObjects.Container {
   /** The Tiled name, or the Tiled id without one. */
@@ -42,6 +39,12 @@ export class Laser extends Phaser.GameObjects.Container {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private offsets: number[] = [];
   private nextCrackleAt = 0;
+
+  static preload(scene: Phaser.Scene) {
+    for (const sprite of Object.values(LASER.SPRITES)) {
+      scene.load.image(sprite.key, sprite.path);
+    }
+  }
 
   /** `x` and `y` are the emitter, in world px. */
   constructor(
@@ -71,8 +74,28 @@ export class Laser extends Phaser.GameObjects.Container {
 
     this.graphics = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.add(this.graphics);
+    // Added after the beam, so its glow does not paint over them.
+    const sprites = laserSprites(settings.direction);
+    this.addSprite(sprites.canon, 0, 0);
+    if (settings.receptor) {
+      this.addSprite(
+        sprites.receptor,
+        this.along.x * this.beamLength,
+        this.along.y * this.beamLength,
+      );
+    }
     this.setDepth(LASER.DEPTH);
     scene.add.existing(this);
+  }
+
+  /** An image at `x`, `y` from the emitter, in world px. */
+  private addSprite(sprite: LaserSprite, x: number, y: number) {
+    const image = this.scene.add
+      .image(x, y, LASER.SPRITES[sprite.sprite].key)
+      .setOrigin(sprite.originX, sprite.originY)
+      .setFlip(sprite.flipX, sprite.flipY)
+      .setScale(this.mapScale);
+    this.add(image);
   }
 
   /** Sets the phase and draws the beam for `elapsedMs` of game time. */

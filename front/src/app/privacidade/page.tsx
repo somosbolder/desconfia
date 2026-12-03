@@ -134,8 +134,14 @@ export default function PrivacyPage() {
             "Conta da instituição",
             "Enquanto a conta existir. A exclusão apaga também os resultados ligados a ela",
           ],
-          ["Resultados do jogo", "[PRAZO DE RETENÇÃO DOS RESULTADOS]"],
-          ["Diagnóstico no PostHog", "[PRAZO CONFIGURADO NO POSTHOG]"],
+          [
+            "Resultados do jogo",
+            "Até 24 meses depois da última partida. Depois disso, são apagados",
+          ],
+          [
+            "Diagnóstico no PostHog",
+            "Gravações de sessão: 30 dias. Demais eventos: até 12 meses",
+          ],
         ]}
       />
 
@@ -184,7 +190,7 @@ export default function PrivacyPage() {
             "ph_*_posthog",
             "Sessão do PostHog",
             "Só com o diagnóstico",
-            "[DURAÇÃO A CONFIRMAR]",
+            "365 dias",
           ],
           [
             "authjs.*",
@@ -204,8 +210,9 @@ export default function PrivacyPage() {
       </button>
 
       <p style={{ marginTop: 32 }}>
-        Vigência: [DATA DE INÍCIO DE VIGÊNCIA]. Uma mudança relevante traz uma
-        nova vigência e, quando necessário, pede uma nova escolha.
+        Vigência: [DATA EM QUE O TEXTO FOR PUBLICADO EM PRODUÇÃO]. Uma mudança
+        relevante traz uma nova vigência e, quando necessário, pede uma nova
+        escolha.
       </p>
     </main>
   );

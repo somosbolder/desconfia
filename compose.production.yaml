@@ -18,7 +18,8 @@
 #   SMTP_PORT                 - SMTP port (default: 587)
 #   SMTP_USER                 - SMTP user. Set together with SMTP_PASSWORD
 #   SMTP_PASSWORD             - SMTP password. Set together with SMTP_USER
-#   EMAIL_FROM                - Sender of the back's e-mails (default: DesconfIA <nao-responda@desconfia.exemplo>)
+#   EMAIL_FROM                - Sender of the back's e-mails (default: DesconfIA <nao-responda@desconfia.exemplo>).
+#                               Example: DesconfIA <producao@somosbolder.com.br>
 #   BACKEND_INTERNAL_URL      - Where the front's server code reaches the back (default: http://back:${BACKEND_PORT})
 #   AUTH_URL                  - Public origin of the site, for NextAuth (default: https://desconf-ia.com)
 #   AUTH_TRUST_HOST           - Lets NextAuth trust the Host header set by nginx (default: true)
@@ -32,7 +33,7 @@
 #   REGISTRATION_REQUIRES_APPROVAL - true: a new institution account waits for the
 #                               Bolder's release before it can log in (default: true)
 #   REGISTRATION_APPROVAL_EMAIL - Who gets the "new account waiting" e-mail. Empty:
-#                               the back only logs it
+#                               the back only logs it. Example: producao@somosbolder.com.br
 #
 # You can set them in a .env file in the project root.
 

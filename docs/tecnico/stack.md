@@ -39,14 +39,20 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 
 A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md) e a seção 4 de [mapeamento-componentes.md](./mapeamento-componentes.md)) cita Next.js 14, React 18, Phaser 3.70, NestJS 10 e Jest 29. A Rouanet já migrou para as versões acima. Na divergência, vale esta tabela.
 
+## Conta do DesconfIA
+
+Todas as contas e e-mails do DesconfIA são @somosbolder. A conta do DesconfIA é `producao@somosbolder.com.br`. Ela vale para o SMTP, para o projeto do Google Cloud e para o cliente OAuth do login com Google. Nos termos de uso, quem oferece e responde pelo jogo continua sendo o Instituto 42 Rio.
+
+A troca no Coolify e no Google Cloud é manual e ainda está pendente. Até lá, o envio sai de `no-reply@somosbolder.com`, e o cliente OAuth continua no projeto do Google Cloud em que foi criado.
+
 ## Envio de e-mail
 
 O back envia os e-mails de confirmação de cadastro e de reset de senha por SMTP. A configuração de homologação e produção vem da [#340](https://github.com/bolder42/desconfia/issues/340). A daily de 17/11 decidiu que os e-mails saem de uma conta da Bolder e nunca de um endereço da 42.
 
 | Item | Valor |
 |---|---|
-| Conta | `no-reply@somosbolder.com`, no Google Workspace da Bolder |
-| Dono da conta | Lucas |
+| Conta | `producao@somosbolder.com.br`, no Google Workspace da Bolder |
+| Conta em uso até a troca no Coolify | `no-reply@somosbolder.com`, do Lucas |
 | Servidor | `smtp.gmail.com`, porta 587, com STARTTLS |
 | Autenticação | Senha de app da conta. A senha de login da conta não entra no back |
 
@@ -56,7 +62,7 @@ O back envia os e-mails de confirmação de cadastro e de reset de senha por SMT
 | `SMTP_PORT` | `587` |
 | `SMTP_USER` | O endereço da conta |
 | `SMTP_PASSWORD` | A senha de app da conta |
-| `EMAIL_FROM` | O remetente que aparece nos e-mails |
+| `EMAIL_FROM` | O remetente que aparece nos e-mails, por exemplo `DesconfIA <producao@somosbolder.com.br>` |
 
 As cinco variáveis ficam no Coolify, nas variáveis de ambiente dos recursos `desconfia-staging` e `desconfia-production` do projeto `desconfia`. Nenhuma credencial fica no repositório.
 
@@ -72,7 +78,7 @@ A conta nasce pendente quando `REGISTRATION_REQUIRES_APPROVAL=true`. A Bolder li
 
 - A coluna `user.isApproved` guarda a liberação. A migration deixou as contas antigas liberadas
 - O login por senha responde `403 account_pending_approval` depois da senha certa e do e-mail confirmado. O login com Google responde o mesmo e não abre sessão
-- O aviso para a Bolder sai pelo SMTP de [Envio de e-mail](#envio-de-e-mail), para o endereço de `REGISTRATION_APPROVAL_EMAIL`, quando a conta pendente confirma o e-mail ou entra pelo Google pela primeira vez. Antes disso, a conta pode ser só um e-mail digitado errado, que a limpeza de 24 horas apaga
+- O aviso para a Bolder sai pelo SMTP de [Envio de e-mail](#envio-de-e-mail), para o endereço de `REGISTRATION_APPROVAL_EMAIL`, que deve ser `producao@somosbolder.com.br`, quando a conta pendente confirma o e-mail ou entra pelo Google pela primeira vez. Antes disso, a conta pode ser só um e-mail digitado errado, que a limpeza de 24 horas apaga
 - `npm run institution:approve:prod -- <e-mail>` libera a conta e manda à instituição um e-mail com o link do login. Sem e-mail, o comando lista as contas pendentes. O código fica em `back/src/scripts/approve-institution.ts`
 - Desligar a variável não libera as contas que já estão pendentes
 

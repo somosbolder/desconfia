@@ -79,6 +79,74 @@
         }, 
         {
          "draworder":"topdown",
+         "id":34,
+         "name":"Context",
+         "objects":[
+                {
+                 "height":0,
+                 "id":190,
+                 "name":"CT_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_a"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":624,
+                 "y":768
+                }, 
+                {
+                 "height":0,
+                 "id":191,
+                 "name":"CT_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_b"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":648,
+                 "y":768
+                }, 
+                {
+                 "height":0,
+                 "id":192,
+                 "name":"CT_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_c"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":672,
+                 "y":768
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "id":25,
          "name":"Switch",
          "objects":[

@@ -448,6 +448,7 @@ export class Game extends Scene implements GameDataAccessor {
     Player.preload(this);
     Npc.preload(this);
     Elevator.preload(this);
+    Laser.preload(this);
     EffectsManager.preload(this);
 
     // Preload global SFX assets (footsteps, climb, jump, drag, etc.)

@@ -2,8 +2,6 @@
   "blocks": [
     {
       "id": "andar1_a",
-      "x": 720,
-      "y": 896,
       "title": "Registros do apagão",
       "date": "17/11, 12h25",
       "theme": "Operação da rede",
@@ -28,8 +26,6 @@
     },
     {
       "id": "andar1_b",
-      "x": 250,
-      "y": 896,
       "title": "Registros da operação",
       "date": "17/11, 07h00",
       "theme": "Operação da rede",
@@ -54,8 +50,6 @@
     },
     {
       "id": "andar1_c",
-      "x": 620,
-      "y": 896,
       "title": "Comunicados internos",
       "date": "17/11, 12h20",
       "theme": "Institucional",
@@ -80,8 +74,6 @@
     },
     {
       "id": "andar2_a",
-      "x": 740,
-      "y": 672,
       "title": "Instrução revisada",
       "date": "17/11, 12h40",
       "theme": "Relatório para Rodrigo",
@@ -106,8 +98,6 @@
     },
     {
       "id": "andar2_b",
-      "x": 620,
-      "y": 672,
       "title": "Rascunho da instrução",
       "date": "17/11, 12h35",
       "theme": "Relatório para Rodrigo",
@@ -132,8 +122,6 @@
     },
     {
       "id": "andar2_c",
-      "x": 680,
-      "y": 672,
       "title": "Interpretação da Sof-IA",
       "date": "17/11, 12h31",
       "theme": "Hospitais prioritários",
@@ -158,8 +146,6 @@
     },
     {
       "id": "andar3_a",
-      "x": 740,
-      "y": 448,
       "title": "Protocolo de restabelecimento",
       "date": "17/11, 13h05",
       "theme": "Recuperação",
@@ -185,8 +171,6 @@
     },
     {
       "id": "andar3_b",
-      "x": 620,
-      "y": 448,
       "title": "Material de apoio",
       "date": "17/11, 12h50",
       "theme": "Recuperação",
@@ -212,8 +196,6 @@
     },
     {
       "id": "andar3_c",
-      "x": 680,
-      "y": 448,
       "title": "Diretriz do sistema",
       "date": "17/11, 13h02",
       "theme": "Recuperação",

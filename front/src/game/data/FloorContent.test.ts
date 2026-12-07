@@ -194,9 +194,14 @@ describe("floor content", () => {
     expect(raw.poweredOffLines?.length).toBeGreaterThan(0);
   });
 
-  it("every variant matches a switch, charger or battery of its terminal on the map", () => {
-    const onMap = answersOnMap("level_01");
-    for (const floor of [floor01(), floor02(), floor03()]) {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s: every variant matches a switch, charger or battery of its terminal on the map", (levelId) => {
+    const onMap = answersOnMap(levelId);
+    for (const raw of loadLevelFloors(levelId)) {
+      const floor = raw as Partial<RawFloor> & { terminal: string };
+      if (!floor.variants) continue;
       const answers = floor.variants.map((v) => v.answer).sort();
       expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
     }

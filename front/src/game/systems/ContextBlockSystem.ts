@@ -4,16 +4,14 @@ import { EventBus } from "../../shared/events/event-bus";
 import type { BackpackState } from "../../shared/events/game-events";
 import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { LayoutConfig } from "../constants/LayoutConfig";
-import type {
-  ContextBlockData,
-  ContextBlocksContent,
-} from "../data/ContextBlockContent";
+import type { ContextBlockData } from "../data/ContextBlockContent";
 import {
   BACKPACK_LOAD,
   PLAYER_ASSETS,
   PLAYER_PHYSICS,
 } from "../objects/PlayerConfig";
 import { ContextBackpack, dropSpot } from "./contextBackpack";
+import type { PlacedContextBlock } from "./contextBlockSpots";
 import { type HintTarget, hintKeyRise } from "./HintKeySystem";
 
 /** Provisional art: a folder of 14x12 texels, drawn once per game. */
@@ -54,6 +52,9 @@ interface PlacedBlock {
   sprite: Phaser.GameObjects.Image;
   /** The floor it rests on. The sprite is above it while it falls. */
   restY: number;
+  /** Its spot on the map, in world px, where a laser hit puts it back. */
+  homeX: number;
+  homeY: number;
 }
 
 /** The map's tile layers a dropped block checks. */
@@ -80,7 +81,6 @@ function hasTile(
  */
 export class ContextBlockSystem {
   private readonly scene: Phaser.Scene;
-  private readonly mapScale: number;
   private readonly terrain: DropTerrain;
   private readonly onWeightChanged: (weight: number) => void;
   private readonly backpack = new ContextBackpack();
@@ -90,24 +90,25 @@ export class ContextBlockSystem {
 
   constructor(
     scene: Phaser.Scene,
-    content: ContextBlocksContent,
+    blocks: readonly PlacedContextBlock[],
     mapScale: number,
     terrain: DropTerrain,
     onWeightChanged: (weight: number) => void,
   ) {
     this.scene = scene;
-    this.mapScale = mapScale;
     this.terrain = terrain;
     this.onWeightChanged = onWeightChanged;
     ContextBlockSystem.ensureTexture(scene);
-    this.placed = content.blocks.map((data) => ({
+    this.placed = blocks.map(({ data, x, y }) => ({
       data,
       sprite: scene.add
-        .image(data.x * mapScale, data.y * mapScale, TEXTURE_KEY)
+        .image(x, y, TEXTURE_KEY)
         .setOrigin(0.5, 1)
         .setScale(mapScale)
         .setDepth(BLOCK_DEPTH),
-      restY: data.y * mapScale,
+      restY: y,
+      homeX: x,
+      homeY: y,
     }));
     this.sync();
   }
@@ -184,8 +185,8 @@ export class ContextBlockSystem {
   }
 
   /**
-   * Puts every carried block back on its spot from the level content, as
-   * after a laser hit. Blocks on the ground stay where they are.
+   * Puts every carried block back on its spot on the map, as after a laser
+   * hit. Blocks on the ground stay where they are.
    */
   returnCarried() {
     for (const data of [...this.backpack.blocks]) {
@@ -193,10 +194,8 @@ export class ContextBlockSystem {
       const block = this.placed.find((p) => p.data === data);
       if (!block) continue;
       this.scene.tweens.killTweensOf(block.sprite);
-      block.restY = data.y * this.mapScale;
-      block.sprite
-        .setPosition(data.x * this.mapScale, block.restY)
-        .setVisible(true);
+      block.restY = block.homeY;
+      block.sprite.setPosition(block.homeX, block.homeY).setVisible(true);
     }
     this.sync();
   }

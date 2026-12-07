@@ -102,6 +102,10 @@ import { BadgeSystem } from "../systems/BadgeSystem";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
 import { ContextBlockSystem } from "../systems/ContextBlockSystem";
 import {
+  parseContextBlockSpots,
+  placeContextBlocks,
+} from "../systems/contextBlockSpots";
+import {
   type FloorPuzzleHooks,
   FloorPuzzleSystem,
 } from "../systems/FloorPuzzleSystem";
@@ -2354,8 +2358,9 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Places the level's context blocks. Invalid content leaves the level
-   * without them, and the HUD without the backpack.
+   * Places the level's context blocks on the map's `ContextBlock` objects.
+   * Invalid content leaves the level without them, and the HUD without the
+   * backpack. A block no object places is not drawn.
    */
   private createContextBlocks(mapData: MapData) {
     useGameUIStore.getState().setBackpack(null);
@@ -2368,9 +2373,27 @@ export class Game extends Scene implements GameDataAccessor {
       console.error("[Game] Invalid context blocks:", result.errors);
       return;
     }
+    const { placed, unplaced, strays } = placeContextBlocks(
+      result.content.blocks,
+      parseContextBlockSpots(
+        Object.values(mapData.objectLayers),
+        this.mapScale,
+      ),
+    );
+    // A block without a spot just isn't drawn, so name it.
+    for (const id of unplaced) {
+      console.warn(
+        `[Game] Context block "${id}" has no ContextBlock object on the map, so it is not placed`,
+      );
+    }
+    for (const name of strays) {
+      console.warn(
+        `[Game] ContextBlock "${name}" places no block: its block property is missing, names no block of the content, or names one already placed`,
+      );
+    }
     this.contextBlocks = new ContextBlockSystem(
       this,
-      result.content,
+      placed,
       this.mapScale,
       {
         walls: mapData.colliders,

@@ -14,8 +14,6 @@ function loadContextBlocks(levelId: string): unknown {
 
 const BLOCK = {
   id: "A",
-  x: 10,
-  y: 20,
   title: "Prioridades de religamento",
   date: "17/11, 21h40",
   theme: "Serviços essenciais",
@@ -37,7 +35,7 @@ describe("parseContextBlocks", () => {
 
   it("refuses two blocks with the same id", () => {
     const result = parseContextBlocks({
-      blocks: [BLOCK, { ...BLOCK, x: 30 }],
+      blocks: [BLOCK, { ...BLOCK, title: "Outro título" }],
     });
     expect(result.ok).toBe(false);
   });

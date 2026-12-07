@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
+import { ConsentBanner } from "@/components/ConsentBanner";
+import { ConsentPreferencesButton } from "@/components/ConsentPreferencesButton";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidade · DesconfIA",
@@ -48,7 +50,8 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
  * cookie inventory, and nothing else. The facts come from the code and from
  * `docs/tecnico/dicionario-de-dados.md`. Fields in brackets are facts only
  * the Bolder or the client know, and stay visible until legal review fills
- * them in. Change the text together with the behavior it describes.
+ * them in. Change the text together with the behavior it describes. It
+ * mounts the banner, which the "Mudar minhas escolhas" button reopens.
  */
 export default function PrivacyPage() {
   return (
@@ -64,6 +67,7 @@ export default function PrivacyPage() {
         boxSizing: "border-box",
       }}
     >
+      <ConsentBanner />
       <h1>Aviso de privacidade e cookies</h1>
       <p>
         <strong>
@@ -205,9 +209,7 @@ export default function PrivacyPage() {
         preferências de áudio. A medição e o diagnóstico começam desligados e só
         ligam se você aceitar.
       </p>
-      <button type="button" data-cc="show-preferencesModal">
-        Mudar minhas escolhas
-      </button>
+      <ConsentPreferencesButton />
 
       <p style={{ marginTop: 32 }}>
         Vigência: [DATA EM QUE O TEXTO FOR PUBLICADO EM PRODUÇÃO]. Uma mudança

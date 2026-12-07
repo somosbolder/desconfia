@@ -79,7 +79,7 @@ A preparação é um PR comum para a `develop`.
    ```
 
 5. Rode o workflow CD Production na aba Actions, com a `main` selecionada
-6. Acompanhe o deploy no Coolify até o container do front ficar saudável
+6. Espere a VPS trocar o front e o back. Ela confere a imagem `main` a cada 5 minutos. Os logs estão em [Logs](../README.md#logs)
 
 ### Depois
 

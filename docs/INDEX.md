@@ -36,7 +36,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [tecnico/dicionario-de-dados.md](./tecnico/dicionario-de-dados.md) | Tabelas do Postgres do back, colunas, origem de cada valor e retenção proposta | Repositório (#270) |
 | [tecnico/backup-postgres.md](./tecnico/backup-postgres.md) | Backup e restauração do Postgres de homologação e produção, com o teste feito com dados fictícios | Repositório (#311) |
 | [tecnico/indicadores-do-dashboard.md](./tecnico/indicadores-do-dashboard.md) | Rota de indicadores do dashboard, filtros e o denominador de cada métrica | Repositório (#274) |
-| [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub e foi para a VPS da Contabo, em uma página | Repositório |
+| [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub para a VPS da Contabo e por que voltou, em uma página | Repositório |
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Como trabalhar no repositório | Repositório |

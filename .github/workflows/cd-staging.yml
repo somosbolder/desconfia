@@ -84,26 +84,3 @@ jobs:
             ${{ env.BACK_IMAGE }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.BACK_IMAGE }}:develop
 
-  deploy:
-    needs: build-and-push
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
-    steps:
-      - name: Trigger Coolify staging deploy
-        env:
-          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_STAGING }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-        run: |
-          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
-            echo "::error::COOLIFY_WEBHOOK_URL_STAGING or COOLIFY_TOKEN is not configured."
-            echo "To enable staging deployments:"
-            echo "1. Open your Coolify dashboard and go to the staging app settings."
-            echo "2. Copy the Webhook URL for automatic deployments."
-            echo "3. Go to Keys & Tokens > API Tokens and create a new token with Deploy permissions."
-            echo "4. In this GitHub repository, go to Settings > Secrets and variables > Actions."
-            echo "5. Create Repository Secrets named COOLIFY_WEBHOOK_URL_STAGING and COOLIFY_TOKEN."
-            exit 1
-          fi
-          echo "Triggering staging deployment with tag: ${{ needs.build-and-push.outputs.image_tag }}"
-          # --fail-with-body fails the step on an HTTP error and prints Coolify's reply.
-          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK_URL" \
-            -H "Authorization: Bearer $COOLIFY_TOKEN"

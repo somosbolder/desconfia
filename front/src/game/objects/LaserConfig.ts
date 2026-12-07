@@ -12,7 +12,8 @@ export const LASER = {
 
   /**
    * Values for the Tiled properties a laser leaves out. Times in ms, the
-   * range in map px, as in Tiled.
+   * range in map px, as in Tiled. The range runs from the canon's muzzle to
+   * the end of the beam, where the receptor's face sits.
    */
   DEFAULTS: {
     onMs: 1500,
@@ -21,6 +22,28 @@ export const LASER = {
     warningMs: 500,
     direction: "right",
     range: 64,
+    /** A receptor at the end of the beam. Without one, the beam hits a wall. */
+    receptor: false,
+  },
+
+  /**
+   * The canon at the emitter and the receptor at the end of the beam, as
+   * paths under `assets/`. Lasers to the left and up mirror these.
+   */
+  SPRITES: {
+    CANON_RIGHT: {
+      key: "laser_canon_right",
+      path: "laser/laser_canon_right.png",
+    },
+    CANON_DOWN: { key: "laser_canon_down", path: "laser/laser_canon_down.png" },
+    RECEPTOR_LEFT: {
+      key: "laser_receptor_left",
+      path: "laser/laser_receptor_left.png",
+    },
+    RECEPTOR_UP: {
+      key: "laser_receptor_up",
+      path: "laser/laser_receptor_up.png",
+    },
   },
 
   /**

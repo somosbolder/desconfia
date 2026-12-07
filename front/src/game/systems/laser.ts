@@ -1,6 +1,6 @@
 // Rules of the lasers from Tiled, without Phaser: the properties of a
-// `Laser` object, its cycle of on and off, the area of its beam, where Marli
-// respawns and which laser hits her.
+// `Laser` object, its cycle of on and off, the area of its beam, how its
+// canon and receptor sit, where Marli respawns and which laser hits her.
 
 import type * as Phaser from "phaser";
 import { LASER } from "../objects/LaserConfig";
@@ -9,6 +9,14 @@ import { TiledUtils } from "../utils/TiledUtils";
 export type LaserDirection = "up" | "down" | "left" | "right";
 
 const DIRECTIONS: readonly LaserDirection[] = ["up", "down", "left", "right"];
+
+/** The step along the beam for each direction, on screen axes. */
+export const DIRECTION_VECTORS = {
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+  down: { x: 0, y: 1 },
+  up: { x: 0, y: -1 },
+} as const satisfies Record<LaserDirection, { x: number; y: number }>;
 
 /** How a laser behaves, as set in Tiled. Times in ms, the range in map px. */
 export interface LaserSettings {
@@ -20,6 +28,8 @@ export interface LaserSettings {
   warningMs: number;
   direction: LaserDirection;
   range: number;
+  /** A receptor at the end of the beam. */
+  receptor: boolean;
 }
 
 export type LaserPhase = "off" | "warning" | "on";
@@ -45,7 +55,7 @@ export function readLaserSettings(
       `[Laser] "${obj.name}" has an invalid ${name}: ${String(raw)}`,
     );
   const number = (
-    name: Exclude<keyof typeof defaults, "direction">,
+    name: Exclude<keyof typeof defaults, "direction" | "receptor">,
     valid: (value: number) => boolean,
   ): number => {
     const raw = TiledUtils.getProperty(obj, name);
@@ -64,6 +74,11 @@ export function readLaserSettings(
     warn("direction", rawDirection);
   }
 
+  const rawReceptor = TiledUtils.getProperty(obj, "receptor");
+  if (rawReceptor !== undefined && typeof rawReceptor !== "boolean") {
+    warn("receptor", rawReceptor);
+  }
+
   const positive = (value: number) => value > 0;
   const notNegative = (value: number) => value >= 0;
   return {
@@ -73,6 +88,51 @@ export function readLaserSettings(
     warningMs: number("warningMs", notNegative),
     direction: direction ?? defaults.direction,
     range: number("range", positive),
+    receptor:
+      typeof rawReceptor === "boolean" ? rawReceptor : defaults.receptor,
+  };
+}
+
+/** How a laser's image sits on its beam. */
+export interface LaserSprite {
+  /** The image, from `LASER.SPRITES`. */
+  sprite: keyof typeof LASER.SPRITES;
+  /** The point of the image, once flipped, that sits on the beam. */
+  originX: number;
+  originY: number;
+  flipX: boolean;
+  flipY: boolean;
+}
+
+/**
+ * The canon and the receptor of a laser that fires toward `direction`. The
+ * canon sits behind the emitter, its muzzle on it. The receptor sits past
+ * the end of the beam, its face on the end. Both center on the beam's line.
+ * Lasers to the left and up mirror the art for right and down.
+ */
+export function laserSprites(direction: LaserDirection): {
+  canon: LaserSprite;
+  receptor: LaserSprite;
+} {
+  const along = DIRECTION_VECTORS[direction];
+  const horizontal = along.y === 0;
+  const flipX = direction === "left";
+  const flipY = direction === "up";
+  return {
+    canon: {
+      sprite: horizontal ? "CANON_RIGHT" : "CANON_DOWN",
+      originX: 0.5 + along.x / 2,
+      originY: 0.5 + along.y / 2,
+      flipX,
+      flipY,
+    },
+    receptor: {
+      sprite: horizontal ? "RECEPTOR_LEFT" : "RECEPTOR_UP",
+      originX: 0.5 - along.x / 2,
+      originY: 0.5 - along.y / 2,
+      flipX,
+      flipY,
+    },
   };
 }
 

@@ -13,7 +13,10 @@ export interface DesconfiaTestApi {
    * of game time.
    */
   placeMarli(objectName: string): Promise<void>;
-  /** Tiled name of the right switch, charger or battery. Null on floor 4. */
+  /**
+   * Tiled name of the right switch, charger or battery. On a floor without a
+   * challenge, its switch, or null when it has none.
+   */
   challengeAnswer(floor: number): string | null;
   /**
    * Starts the floor's mission when needed, solves its challenge without

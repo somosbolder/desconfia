@@ -275,8 +275,8 @@ export class MariaGuideSystem {
 
   /**
    * Closing the intro hands the mission out, which unlocks the puzzle. On a
-   * floor without a challenge the terminal turns on right away, so Maria
-   * goes straight to the repair spot.
+   * floor without a challenge or switch the terminal turns on right away, so
+   * Maria goes straight to the repair spot.
    */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;

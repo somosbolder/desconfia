@@ -123,7 +123,7 @@ gh run watch <id> -R $R --exit-status
 
 A execução certa é a que tem `headSha` igual ao commit de merge. Se a lista ainda não mostra essa execução, consulte de novo. O `gh run watch` passa de dois minutos, então rode em segundo plano.
 
-O CD termina antes do Coolify trocar o container. Em 2026-10-23, produção ainda serviu a versão anterior por cinco minutos depois do CD verde. Por isso, `200` em `/game` não prova o deploy.
+O CD só publica as imagens. A VPS confere a imagem `main` a cada 5 minutos e troca o container depois, então produção pode servir a versão anterior por até 5 minutos depois do CD verde. Por isso, `200` em `/game` não prova o deploy.
 
 O passo termina quando produção serve a versão nova:
 

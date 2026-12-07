@@ -148,7 +148,7 @@ Os testes rodam um de cada vez. O Chromium desenha o jogo com a placa de vídeo,
 
 ## Verificações do CI
 
-O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, nos runners self-hosted descritos em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
+O CI roda `typecheck`, `lint`, `build` e `test` em todo PR, nessa ordem, nos runners do GitHub descritos em [Runner do CI](./docs/tecnico/arquitetura.md#runner-do-ci). O PR só entra com o CI verde.
 
 Dois checks rodam junto. O `Branch policy` confere o nome da branch e a base do PR. O `Docs policy` falha quando o PR muda código sem mudar a documentação, como explica a seção [Documentação no PR](./docs/CONTRIBUTING.md#documentação-no-pr) do CONTRIBUTING.
 
@@ -158,15 +158,15 @@ O Husky roda `typecheck` e Biome no commit, e `lint` e `test` no push. O push fa
 
 ## Deploy
 
-Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e a do back em `ghcr.io/bolder42/desconfia-back`, depois disparam o deploy no Coolify por webhook. As duas imagens saem no mesmo job, uma depois da outra, porque todo build de imagem na VPS divide o mesmo teto de 4 GB. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. O job de build não tem limite de tempo próprio. Um build sem cache, depois de mudar dependências ou um Dockerfile, pode passar de 30 minutos entre as duas imagens e a gravação do cache. Se o job cai durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e a do back em `ghcr.io/bolder42/desconfia-back`. As duas imagens saem no mesmo job, uma depois da outra, para que um runner próprio pequeno, escolhido pela variable `RUNNER_LABELS`, nunca construa duas ao mesmo tempo. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. O job de build não tem limite de tempo próprio. Um build sem cache, depois de mudar dependências ou um Dockerfile, pode passar de 30 minutos entre as duas imagens e a gravação do cache. Se o job cai durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
 
 Os Compose de homologação e produção sobem cinco serviços: `cloudflared`, `nginx`, `front`, `back` e `postgres`. O nginx manda `/api/v1/` para o back e o resto para o front. Ele não espera o back para subir. Se o back cair, o jogo continua no ar e `/api/v1/` responde 502 até o back voltar.
 
-O back roda as migrations pendentes toda vez que o container sobe, antes de abrir a porta. Não existe passo manual de migration no deploy. Se uma migration falha, o container sai com erro e o health check não passa. O erro aparece no log do serviço `back` no Coolify.
+O back roda as migrations pendentes toda vez que o container sobe, antes de abrir a porta. Não existe passo manual de migration no deploy. Se uma migration falha, o container sai com erro e o health check não passa. O erro aparece no log do serviço `back`, como mostra [Logs](#logs).
 
-O health check do back chama `/api/v1/health` a cada 10 segundos, com 60 segundos de tolerância no início para as migrations. O do Postgres usa `pg_isready`. O Coolify lê os dois do Compose. O Postgres não publica porta e só o back fala com ele, pela rede `backend`. Os dados ficam no volume `postgres_data`. Backup e restauração estão em [backup-postgres.md](./docs/tecnico/backup-postgres.md).
+O health check do back chama `/api/v1/health` a cada 10 segundos, com 60 segundos de tolerância no início para as migrations. O do Postgres usa `pg_isready`. O Postgres não publica porta e só o back fala com ele, pela rede `backend`. Os dados ficam no volume `postgres_data`. Backup e restauração estão em [backup-postgres.md](./docs/tecnico/backup-postgres.md).
 
-Cada recurso do Coolify precisa destas variáveis, além das que já existiam:
+Cada ambiente precisa destas variáveis, além das que já existiam:
 
 | Variável | Obrigatória | Padrão | Uso |
 |---|---|---|---|
@@ -195,19 +195,41 @@ O back fica também na rede `frontend`, para o front chamá-lo pelo `BACKEND_INT
 
 Trocar `POSTGRES_PASSWORD` depois do primeiro deploy não muda a senha do banco, porque o Postgres só lê a variável ao criar o volume. A troca exige `ALTER USER` no banco antes do novo deploy.
 
-Cada CD roda um deploy por vez. O deploy em andamento nunca é interrompido, e só o run mais recente espera na fila. A regra completa está em [Fila de jobs](./docs/tecnico/arquitetura.md#fila-de-jobs).
+Cada CD roda uma publicação por vez. A publicação em andamento nunca é interrompida, e só o run mais recente espera na fila. A regra completa está em [Fila de jobs](./docs/tecnico/arquitetura.md#fila-de-jobs).
+
+### Como o deploy acontece
+
+O CD não chama a VPS. O deploy acontece quando a imagem da branch é publicada no GHCR. A VPS confere a cada 5 minutos se a imagem mudou e atualiza o front e o back sozinha. A homologação segue as imagens `develop`, e a produção segue as imagens `main`.
+
+O CD verde não prova o deploy. A versão nova pode levar até 5 minutos para entrar no ar depois do CD.
+
+### Logs
+
+Os logs ficam na VPS, no journal de cada serviço. Para entrar na VPS:
+
+```bash
+ssh <usuário do servidor>@<IP do servidor>
+```
+
+Para ver o log de um serviço:
+
+```bash
+journalctl --user -u desconfia-<dev|prod>-<back|front|nginx|postgres>
+```
+
+Use `dev` para a homologação e `prod` para a produção. Por exemplo, `journalctl --user -u desconfia-prod-back` mostra o back de produção. Com `-f`, o log segue ao vivo.
 
 ### Homologação
 
-Todo merge na `develop` roda o `cd-staging.yml`. Ele publica as imagens como `desconfia-front:develop`, `desconfia-back:develop` e as mesmas com o sufixo `-<sha curto>`, e chama o webhook de homologação do Coolify. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
+Todo merge na `develop` roda o `cd-staging.yml`. Ele publica as imagens como `desconfia-front:develop`, `desconfia-back:develop` e as mesmas com o sufixo `-<sha curto>`. A VPS pega as imagens `develop` na conferência seguinte. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
 
-A homologação roda no recurso `desconfia-staging` do projeto `desconfia` no Coolify, criado na [#72](https://github.com/bolder42/desconfia/issues/72), e abre em https://staging.desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-staging` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o hostname público do túnel aponta para `http://nginx:80`. O passo de deploy falha se o Coolify responder com erro, e o log do passo mostra a resposta.
+A homologação abre em https://staging.desconf-ia.com. Os serviços dela na VPS têm o prefixo `desconfia-dev-`.
 
 ### Produção
 
-Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica as imagens como `desconfia-front:main`, `desconfia-back:main` e as mesmas com o sufixo `-<sha curto>`, e falha se for disparado de outra branch. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
+Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica as imagens como `desconfia-front:main`, `desconfia-back:main` e as mesmas com o sufixo `-<sha curto>`, e falha se for disparado de outra branch. A VPS pega as imagens `main` na conferência seguinte. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](./docs/VERSIONING.md).
 
-A produção roda no recurso `desconfia-production` do projeto `desconfia` no Coolify e abre em https://desconf-ia.com. O `cloudflared` do recurso conecta ao túnel `desconfia-production` da conta do Cloudflare com o token da variável `CLOUDFLARE_TUNNEL_TOKEN`, e o túnel publica `desconf-ia.com` e `www.desconf-ia.com` em `http://nginx:80`. O CD Production chama o webhook do recurso pelo secret `COOLIFY_WEBHOOK_URL_PRODUCTION`.
+A produção abre em https://desconf-ia.com. Os serviços dela na VPS têm o prefixo `desconfia-prod-`.
 
 ### Login com Google
 

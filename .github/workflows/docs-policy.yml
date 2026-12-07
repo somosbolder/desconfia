@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   docs-policy:
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

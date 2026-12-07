@@ -103,7 +103,7 @@ O proxy do Next, que até o Next 15 se chamava middleware, fica em `front/src/pr
 
 ### Consentimento
 
-O banner de cookies usa o `vanilla-cookieconsent` e aparece antes do jogo, em `front/src/components/ConsentBanner.tsx`. A escolha fica no cookie `cc_cookie` por 182 dias e pode mudar em `/privacidade`.
+O banner de cookies usa o `vanilla-cookieconsent` e aparece antes do jogo, em `front/src/components/ConsentBanner.tsx`. Ele aparece só em `/game`, que também é a rota do link de convite, e em `/privacidade`. O painel da instituição, o login, o cadastro e as outras telas da instituição não mostram o banner. A escolha fica no cookie `cc_cookie` por 182 dias e pode mudar em `/privacidade`.
 
 | Categoria | Id | O que libera |
 |---|---|---|

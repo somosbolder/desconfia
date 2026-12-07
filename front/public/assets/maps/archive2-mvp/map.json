@@ -138,6 +138,63 @@
                  "width":0,
                  "x":672,
                  "y":768
+                }, 
+                {
+                 "height":0,
+                 "id":208,
+                 "name":"CT_4",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar2_a"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":88,
+                 "y":544
+                }, 
+                {
+                 "height":0,
+                 "id":209,
+                 "name":"CT_5",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar2_b"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":324,
+                 "y":592
+                }, 
+                {
+                 "height":0,
+                 "id":210,
+                 "name":"CT_6",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar2_c"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":568,
+                 "y":544
                 }],
          "opacity":1,
          "type":"objectgroup",

@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-and-push:
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       packages: write
@@ -74,9 +74,10 @@ jobs:
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
-      # Runs after the front, not in a parallel job, because every image build
-      # on the VPS shares the same 4 GB ceiling. The back image takes no build
-      # args, and only the cache tag differs between environments.
+      # Runs after the front, not in a parallel job, so a small self-hosted
+      # runner picked with RUNNER_LABELS never builds two images at once. The
+      # back image takes no build args, and only the cache tag differs between
+      # environments.
       - name: Build and push back image
         uses: docker/build-push-action@v5
         with:
@@ -91,7 +92,7 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","linux","desconfia"]') }}
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
     steps:
       - name: Trigger Coolify production deploy
         env:

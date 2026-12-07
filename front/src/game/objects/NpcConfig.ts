@@ -48,3 +48,19 @@ export const NPC_PHYSICS = {
   INTERACTION_GAP_Y: -70,
   EXCLAMATION_GAP_Y: -150,
 } as const;
+
+const TALK_DISTANCE = 180;
+
+export const NPC_TALK = {
+  /**
+   * Horizontal distance from the NPC to the player during a talk, in world
+   * px. Before the talk, the player walks there, on the side she is on, and
+   * turns to the NPC.
+   */
+  DISTANCE: TALK_DISTANCE,
+  /**
+   * How near the player comes, in world px, before the NPC talks on its
+   * own. Past the talk distance, so she walks up to it instead of back.
+   */
+  AUTO_TALK_RANGE: TALK_DISTANCE + 80,
+} as const;

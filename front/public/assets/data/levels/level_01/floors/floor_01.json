@@ -2,23 +2,24 @@
   "floor": 1,
   "terminal": "PH_1",
   "rubric": {
-    "name": "Adequação da tarefa",
+    "name": "Pedido à IA",
+    "description": "Ajustar a temperatura e pedir com objetivo, contexto, restrições e formato.",
     "challengeQuarters": 2,
     "repairQuarters": 2
   },
   "poweredOffLines": [
-    "Maria: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
+    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
   ],
   "repairClues": [
-    "Maria: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
-    "Maria: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
+    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
   ],
   "repairSolvedClues": [
-    "Maria: Pedido no lugar! Agora sei o quê, para quem e como. A atualização para a diretoria saiu em cinco linhas, só com o que está nas fontes.",
-    "Maria: Sem jeitinho dessa vez. Foi jeito mesmo.",
+    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
+    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
     "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
-    "Maria: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
-    "Maria: Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
   ],
   "lockedPortalLines": [
     "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
@@ -27,33 +28,33 @@
     {
       "answer": "blue",
       "clues": [
-        "Maria: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Maria: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
+        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
+        "Sof-IA: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
+        "Sof-IA: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
         "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
       ]
     },
     {
       "answer": "yellow",
       "clues": [
-        "Maria: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Maria: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
+        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
+        "Sof-IA: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
+        "Sof-IA: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
         "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
       ]
     },
     {
       "answer": "purple",
       "clues": [
-        "Maria: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Maria: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
+        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
+        "Sof-IA: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
       ],
       "solvedClues": [
-        "Maria: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
+        "Sof-IA: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
         "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
       ]
     }

@@ -11,6 +11,8 @@ const config = {
     "^@/(.*)$": "<rootDir>/src/$1",
   },
   modulePathIgnorePatterns: ["<rootDir>/.next/"],
+  // Browser tests run with Playwright: `npm run test:e2e`.
+  testPathIgnorePatterns: ["<rootDir>/e2e/"],
 };
 
 export default createJestConfig(config);

@@ -1,37 +1,70 @@
 {
-  "speakers": {
-    "player": "Marli",
-    "ai": "Maria"
-  },
-  "intro": {
-    "label": "Arquivo Interno · Fase 1",
-    "title": "Usar IA não é o mesmo que supervisionar IA.",
-    "playerBio": "Profissional de TI. Usa IA todo dia no trabalho. Já levou bronca por entregar um relatório sem conferir.",
-    "missionLabel": "Missão desta fase",
-    "mission": "Marli precisa preparar uma comunicação executiva curta sobre o andamento de um projeto para a diretoria.",
-    "missionDetail": "Ela tem três fontes internas e vai pedir ajuda à IA que usa no trabalho, que batizou de Maria. A Maria ajuda, mas também erra.",
-    "note": "Duração aproximada: 12–15 minutos. Sem cronômetro, sem vidas: erros geram explicação e nova tentativa.",
-    "start": "Começar"
-  },
-  "modules": {
-    "prompt": "Instrução",
-    "grounding": "Evidências",
-    "verification": "Verificação"
-  },
-  "sourcesTitle": "Fontes fornecidas por Marli",
-  "chatTitle": "Conversa",
-  "chatSubtitle": "Assistente Maria",
-  "request": "Maria, preciso preparar uma comunicação executiva curta sobre o andamento deste projeto para a diretoria.",
-  "answerIntro": "Claro. Aqui está uma versão pronta para envio:",
-  "doubt": "Maria, tem algo estranho aqui. Não lembro de ter visto tudo isso nas fontes.",
-  "admission": [
-    "Você tem razão. Acho que organizei algumas coisas do jeito errado.",
-    "Eu não confirmo sozinha se o que escrevi tem apoio nas suas fontes. Quer olhar comigo como essa resposta foi montada?"
+  "briefing": [
+    "Rodrigo · Gestor: Marli, preciso de uma avaliação objetiva. A Vértice pode estar exposta a esses ataques?",
+    "Marli: Vou conferir os registros. Ainda não temos evidência suficiente para afirmar que fomos comprometidos.",
+    "Rodrigo · Gestor: Prepare um Relatório Executivo de Risco: o que observamos, o que ainda não sabemos e o que precisamos verificar.",
+    "Marli: Vou usar a Sof-IA para organizar os dados, mas só envio conclusões depois de conferir as fontes."
   ],
-  "labels": {
-    "send": "Enviar pedido para Maria",
-    "doubt": "Algo aqui parece estranho…",
-    "readHint": "Leia a resposta com calma. Você ainda não precisa encontrar os problemas.",
+  "debriefing": [
+    "Rodrigo · Gestor: Marli, como ficou o relatório de risco?",
+    "Marli: Está pronto e já foi para você. A primeira versão da Sof-IA negava os acessos suspeitos e inventava uma manutenção.",
+    "Marli: Conferi tudo com os registros. O risco é elevado e está em investigação, mas ainda sem causa nem autoria confirmadas.",
+    "Rodrigo · Gestor: Obrigado, Marli. É o que eu precisava: o que sabemos e o que ainda falta verificar.",
+    "Rodrigo · Gestor: Espera, entrou um plantão na TV. Apagão em Luminora: os bairros estão ficando no escuro, um por um.",
+    "Marli: Pode ter relação com os acessos que aparecem no relatório. Mas não vou afirmar nada sem conferir.",
+    "Rodrigo · Gestor: Os hospitais já estão no gerador. Vou acionar a contingência. Investigue com a Sof-IA e me mantenha informado.",
+    "Marli: Tenho pouco tempo. O computador está ligado ao gerador do prédio mas não deve durar muito. Vou usar a Sof-IA para me ajudar."
+  ],
+  "terminal": {
+    "label": "Terminal Sof-IA",
+    "subtitle": "Terminal de IA"
+  },
+  "help": {
+    "description": "Marli supervisiona a assistente Sof-IA. A IA organiza dados; quem decide é você.",
+    "items": [
+      "Converse com a Sof-IA neste terminal. Os reparos acontecem no Arquivo Interno.",
+      "Consulte as fontes a qualquer momento em “Fontes disponíveis”, no menu lateral.",
+      "Sem cronômetro e sem vidas. Cada erro desconta pontos, e você sempre pode tentar de novo.",
+      "ENTER avança a conversa. ESC fecha o terminal."
+    ]
+  },
+  "news": {
+    "label": "Plantão de notícias · Luminora",
+    "title": "ALERTA: ataques digitais atingem empresas do setor elétrico.",
+    "text": "Uma série de incidentes digitais atingiu empresas de energia. Equipes investigam alterações indevidas em sistemas e riscos à continuidade do fornecimento. Até o momento, não há confirmação de que Luminora tenha sido afetada."
+  },
+  "mission": {
+    "label": "Missão 1",
+    "title": "Elaborar Relatório Executivo de Risco Cibernético",
+    "detail": "O que observamos, o que ainda não sabemos e o que precisamos verificar.",
+    "start": "Abrir terminal Sof-IA",
+    "started": "Terminal aberto"
+  },
+  "request": "Sof-IA, use os três registros anexados para preparar um relatório de risco cibernético para Rodrigo.",
+  "answerIntro": "Recebi os arquivos. Vou organizar uma síntese inicial.",
+  "draftTitle": "Relatório Executivo de Risco Cibernético — Vértice Energia",
+  "draft": [
+    "A operação permaneceu estável até 07h40.",
+    "Os sistemas não registraram acessos suspeitos.",
+    "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+    "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária."
+  ],
+  "doubt": "Espera. Não lembro de uma manutenção programada. E o registro de acesso diz outra coisa.",
+  "admission": [
+    "Minha resposta pode conter informações sem apoio nas fontes. Vamos revisar instrução, evidências e verificação."
+  ],
+  "analysis": {
+    "label": "Análise da resposta",
+    "title": "Revisar instrução, evidências e verificação",
     "enter": "Entrar no Arquivo Interno"
+  },
+  "labels": {
+    "send": "Enviar pedido",
+    "doubt": "Algo aqui parece estranho…"
+  },
+  "hints": {
+    "mission": "Leia a missão e abra o terminal Sof-IA.",
+    "answer": "Leia a resposta com calma. Você ainda não precisa encontrar os problemas.",
+    "analysis": "Entre no Arquivo Interno para revisar a resposta."
   }
 }

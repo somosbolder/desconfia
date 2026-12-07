@@ -60,6 +60,7 @@ function loadContent(): RepairContentBundle {
       ),
     );
   const result = parseRepairContent({
+    frame: read("../terminal"),
     sources: read("sources"),
     prompt: read("prompt"),
     grounding: read("grounding"),
@@ -70,32 +71,68 @@ function loadContent(): RepairContentBundle {
   return result.content;
 }
 
+type Progress = {
+  answers: Record<string, string | undefined>;
+  locked: string[];
+};
+
+function renderGrounding(content: RepairContentBundle) {
+  render(
+    <GroundingRepair
+      instanceId="PH_2"
+      content={content}
+      onAttempt={jest.fn()}
+      onSolved={jest.fn()}
+    />,
+  );
+}
+
+/** Every row shares the fake Embla, so a pick reaches every carousel. */
+function pick(snap: number) {
+  selectedSnap = snap;
+  act(() => {
+    for (const fire of selectHandlers) fire();
+  });
+}
+
+function progress(): Progress {
+  return useGameUIStore.getState().repairProgress.PH_2 as Progress;
+}
+
 describe("GroundingRepair carousel", () => {
   beforeEach(() => {
     useGameUIStore.getState().resetRepairs();
+    optionsSeen.length = 0;
+    selectHandlers.length = 0;
   });
 
   it("keeps the carousel options stable after a pick, so Embla does not reinit", () => {
-    render(
-      <GroundingRepair
-        instanceId="PH_2"
-        content={loadContent()}
-        onAttempt={jest.fn()}
-        onSolved={jest.fn()}
-      />,
-    );
+    renderGrounding(loadContent());
     const startIndexes = new Set(optionsSeen.map((o) => o.startIndex));
 
-    selectedSnap = 0;
-    act(() => {
-      for (const fire of selectHandlers) fire();
-    });
+    pick(0);
 
-    const answers = useGameUIStore.getState().repairProgress.PH_2 as Record<
-      string,
-      string | undefined
-    >;
-    expect(Object.values(answers).some(Boolean)).toBe(true);
+    expect(Object.values(progress().answers).some(Boolean)).toBe(true);
     expect(new Set(optionsSeen.map((o) => o.startIndex))).toEqual(startIndexes);
+  });
+
+  it("a locked claim keeps its answer when its carousel reports a pick", () => {
+    const content = loadContent();
+    const [open, ...locked] = content.grounding.claims;
+    if (!open) throw new Error("no claims");
+    useGameUIStore.getState().setRepairProgress("PH_2", {
+      answers: Object.fromEntries(locked.map((c) => [c.id, c.answer])),
+      locked: locked.map((c) => c.id),
+    });
+    renderGrounding(content);
+
+    // The first slide is the first target, which no locked claim answers.
+    pick(0);
+
+    const { answers } = progress();
+    expect(answers[open.id]).toBe(content.grounding.targets[0]?.id);
+    for (const claim of locked) {
+      expect(answers[claim.id]).toBe(claim.answer);
+    }
   });
 });

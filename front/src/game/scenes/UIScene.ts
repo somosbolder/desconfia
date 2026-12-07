@@ -5,12 +5,11 @@ import { createId } from "@/lib/createId";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
-import { Actions } from "../constants/KeyBindings";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { SceneNames } from "../constants/SceneNames";
 import type { QuestManager } from "../objects/QuestManager";
 import { CallbackRegistry } from "../systems/CallbackRegistry";
-import { onKeyDown, registerScene } from "../systems/InputManager";
+import { registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
@@ -42,7 +41,6 @@ export class UIScene extends Scene {
     this.callbackRegistry.setupListeners();
 
     this.setupEventListeners();
-    this.setupKeyboardListeners();
     registerScene(this);
 
     this.layout();
@@ -51,42 +49,46 @@ export class UIScene extends Scene {
   private setupEventListeners() {
     const gameScene = this.scene.get(SceneNames.GAME) as unknown as Game;
 
-    gameScene.events.on(
-      GameEvents.SHOW_DIALOGUE_REQUEST,
-      (
-        lines: string[],
-        onComplete?: () => void,
-        worldPosition?: { x: number; y: number },
-      ) => {
-        const callbackId = createId();
-        if (onComplete) {
-          this.callbackRegistry.registerDialogue(callbackId, onComplete);
-        }
+    const onDialogueRequest = (
+      lines: string[],
+      onComplete?: () => void,
+      // Null when the other speakers have no place in the world: their
+      // lines show at the top of the screen. Missing, the bubble points
+      // at Marli.
+      worldPosition?: { x: number; y: number } | null,
+    ) => {
+      const callbackId = createId();
+      if (onComplete) {
+        this.callbackRegistry.registerDialogue(callbackId, onComplete);
+      }
 
-        const pos = worldPosition ?? {
-          x: gameScene.player.x,
-          y: gameScene.player.y,
-        };
-
-        this.dialogueEndHandled = false;
-        gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
-        this.time.delayedCall(
-          LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-          () => {
-            EventBus.emit("dialogue:show", {
-              lines,
-              callbackId,
-              worldPosition: pos,
-              // Marli's lines point at her, wherever the rest points. The
-              // dialogue froze her, so she stays put while it lasts.
-              speakerPositions: {
-                [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
-              },
+      const pos =
+        worldPosition === null
+          ? undefined
+          : (worldPosition ?? {
+              x: gameScene.player.x,
+              y: gameScene.player.y,
             });
-          },
-        );
-      },
-    );
+
+      this.dialogueEndHandled = false;
+      gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
+      this.time.delayedCall(
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
+        () => {
+          EventBus.emit("dialogue:show", {
+            lines,
+            callbackId,
+            worldPosition: pos,
+            // Marli's lines point at her, wherever the rest points. The
+            // dialogue froze her, so she stays put while it lasts.
+            speakerPositions: {
+              [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
+            },
+          });
+        },
+      );
+    };
+    gameScene.events.on(GameEvents.SHOW_DIALOGUE_REQUEST, onDialogueRequest);
 
     gameScene.events.on(
       GameEvents.SHOW_CONFIRMATION_REQUEST,
@@ -195,16 +197,16 @@ export class UIScene extends Scene {
       this.callbackRegistry.cleanup();
 
       if (gameScene?.events) {
-        gameScene.events.off(GameEvents.SHOW_DIALOGUE_REQUEST);
+        // Only this scene's handler: the Game scene also listens, to keep
+        // each floor's lines for the terminal history. Every Game restart
+        // relaunches this scene, which shuts it down first.
+        gameScene.events.off(
+          GameEvents.SHOW_DIALOGUE_REQUEST,
+          onDialogueRequest,
+        );
         gameScene.events.off(GameEvents.SHOW_CONFIRMATION_REQUEST);
         gameScene.events.off(GameEvents.SHOW_BADGE_TOAST);
       }
-    });
-  }
-
-  private setupKeyboardListeners() {
-    onKeyDown(this, Actions.TOGGLE_BADGE_GALLERY, () => {
-      EventBus.emit("ui:badge-gallery-toggle", { open: true });
     });
   }
 

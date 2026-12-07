@@ -10,6 +10,7 @@ describe("ProgressionManager", () => {
     totalStars: 0,
     completedLevels: {},
     clues: {},
+    aiTokens: {},
   };
 
   beforeEach(() => {
@@ -37,6 +38,15 @@ describe("ProgressionManager", () => {
         clues: {
           "clue-1": { unlockedAt: "2024-01-01", levelId: "level-1" },
         },
+        aiTokens: {
+          "level-1": {
+            version: 1,
+            balance: 3,
+            collected: 6,
+            spent: 3,
+            completedAt: "2024-01-01",
+          },
+        },
       };
       manager.hydrate(snapshot);
       expect(manager.getState()).toEqual(snapshot);
@@ -54,6 +64,7 @@ describe("ProgressionManager", () => {
         totalStars: 10,
         completedLevels: {},
         clues: {},
+        aiTokens: {},
       };
       manager.hydrate(snapshot);
       expect(manager.emit).toHaveBeenCalledWith(
@@ -168,6 +179,73 @@ describe("ProgressionManager", () => {
         ProgressionEvents.PROGRESSION_UPDATED,
         manager.getState(),
       );
+    });
+  });
+
+  describe("recordAiTokens", () => {
+    it("saves the balance a level ended with", () => {
+      manager.recordAiTokens("level-1", { collected: 6, spent: 3 }, "t1");
+      expect(manager.getState().aiTokens?.["level-1"]).toEqual({
+        version: 1,
+        balance: 3,
+        collected: 6,
+        spent: 3,
+        completedAt: "t1",
+      });
+      expect(manager.aiTokenBalance("level-1")).toBe(3);
+    });
+
+    it("keeps the best run on a replay", () => {
+      manager.recordAiTokens("level-1", { collected: 6, spent: 3 }, "t1");
+      manager.recordAiTokens("level-1", { collected: 4, spent: 3 }, "t2");
+      expect(manager.aiTokenBalance("level-1")).toBe(3);
+      manager.recordAiTokens("level-1", { collected: 6, spent: 1 }, "t3");
+      expect(manager.getState().aiTokens?.["level-1"]?.completedAt).toBe("t3");
+      expect(manager.aiTokenBalance("level-1")).toBe(5);
+    });
+
+    it("emits PROGRESSION_UPDATED event", () => {
+      manager.recordAiTokens("level-1", { collected: 2, spent: 0 }, "t1");
+      expect(manager.emit).toHaveBeenCalledWith(
+        ProgressionEvents.PROGRESSION_UPDATED,
+        manager.getState(),
+      );
+    });
+
+    it("gives 0 for a level with no record", () => {
+      expect(manager.aiTokenBalance("level-1")).toBe(0);
+    });
+  });
+
+  describe("hydrate with AI tokens", () => {
+    it("drops records of another version or with bad counts", () => {
+      manager.hydrate({
+        ...DEFAULT_STATE,
+        aiTokens: {
+          good: {
+            version: 1,
+            balance: 2,
+            collected: 2,
+            spent: 0,
+            completedAt: "t",
+          },
+          future: {
+            version: 2,
+            balance: 9,
+            collected: 9,
+            spent: 0,
+            completedAt: "t",
+          },
+          negative: {
+            version: 1,
+            balance: -1,
+            collected: 0,
+            spent: 1,
+            completedAt: "t",
+          },
+        } as unknown as UserProgressState["aiTokens"],
+      });
+      expect(Object.keys(manager.getState().aiTokens ?? {})).toEqual(["good"]);
     });
   });
 });

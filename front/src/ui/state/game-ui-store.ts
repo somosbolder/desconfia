@@ -23,7 +23,16 @@ export interface ToastEntry {
 }
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
-import type { LevelResult } from "@/shared/events/game-events";
+import type {
+  AiTokenShortfallData,
+  AiTokensData,
+  BackpackBlock,
+  BackpackState,
+  CutsceneData,
+  LevelResult,
+  MissionClockData,
+  PlayerFloorData,
+} from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 
@@ -31,6 +40,13 @@ export interface ActiveRepair {
   instanceId: string;
   kind: RepairKind;
   content: RepairContentBundle;
+  /** Lines said on the terminal's floor so far, oldest first. */
+  history: string[];
+  /**
+   * Context blocks inserted in the terminal when it opened. Only the Fase 2
+   * block terminals read them.
+   */
+  blocks?: readonly BackpackBlock[];
 }
 
 export interface LevelTransition {
@@ -67,9 +83,13 @@ export interface CollectibleEntry {
 }
 
 export interface GameUIState {
-  sidebarOpen: boolean;
+  /** The loading screen covers the game. */
+  loading: boolean;
+  /** The pause menu is open, and the game waits behind it. */
+  pauseOpen: boolean;
+  /** The level is a phase, which the pause menu can leave for the office. */
+  isPhase: boolean;
   gameStarted: boolean;
-  levelInfo: { title: string; location: string; shortlocation: string } | null;
   stars: number;
   totalStars: number;
   score: number;
@@ -89,15 +109,31 @@ export interface GameUIState {
   levelResult: LevelResult | null;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
+  /** The countdown of a timed level, or null when the level has none. */
+  missionClock: MissionClockData | null;
+  /** The clock ran out and the Game Over panel is showing. */
+  gameOver: boolean;
+  /** What Marli carries, or null in a level without context blocks. */
+  backpack: BackpackState | null;
+  backpackOpen: boolean;
+  /** Marli's AI tokens, or null in a level without them. */
+  aiTokens: AiTokensData | null;
+  /** Tokens missing for the elevator up from Marli's floor, or null. */
+  aiTokenShortfall: AiTokenShortfallData | null;
+  /** The floor Marli is on, or null in a level without floors. */
+  playerFloor: PlayerFloorData | null;
+  /**
+   * The full-screen video before the level, or null when none shows.
+   * `playing` turns true once the loading screen is gone.
+   */
+  cutscene: (CutsceneData & { playing: boolean }) | null;
 
-  setSidebarOpen: (open: boolean) => void;
-  toggleSidebar: () => void;
+  setLoading: (loading: boolean) => void;
+  setPauseOpen: (open: boolean) => void;
+  setIsPhase: (isPhase: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
   endGame: () => void;
-  setLevelInfo: (
-    info: { title: string; location: string; shortlocation: string } | null,
-  ) => void;
   setStars: (current: number, total: number) => void;
   setScore: (score: number) => void;
   setMissions: (missions: MissionProgress[]) => void;
@@ -132,14 +168,29 @@ export interface GameUIState {
   openLevelResult: (result: LevelResult) => void;
   closeLevelResult: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
+  /** Drops one terminal's progress, so its panel starts over. */
+  clearRepairProgress: (instanceId: string) => void;
   resetRepairs: () => void;
+  setMissionClock: (clock: MissionClockData | null) => void;
+  openGameOver: () => void;
+  closeGameOver: () => void;
+  setBackpack: (backpack: BackpackState | null) => void;
+  openBackpack: () => void;
+  closeBackpack: () => void;
+  setAiTokens: (aiTokens: AiTokensData | null) => void;
+  setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
+  setPlayerFloor: (floor: PlayerFloorData | null) => void;
+  openCutscene: (cutscene: CutsceneData) => void;
+  playCutscene: () => void;
+  closeCutscene: () => void;
 }
 
 export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
-    sidebarOpen: false,
+    loading: true,
+    pauseOpen: false,
+    isPhase: false,
     gameStarted: false,
-    levelInfo: null,
     stars: 0,
     totalStars: 0,
     score: 0,
@@ -156,9 +207,18 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     levelTransition: null,
     levelResult: null,
     repairProgress: {},
+    missionClock: null,
+    gameOver: false,
+    backpack: null,
+    backpackOpen: false,
+    aiTokens: null,
+    aiTokenShortfall: null,
+    playerFloor: null,
+    cutscene: null,
 
-    setSidebarOpen: (open) => set({ sidebarOpen: open }),
-    toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+    setLoading: (loading) => set({ loading }),
+    setPauseOpen: (open) => set({ pauseOpen: open }),
+    setIsPhase: (isPhase) => set({ isPhase }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
       const { gameStarted } = get();
@@ -173,15 +233,13 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         // into the next level load (missions, collectibles, panels).
         set({
           gameStarted: false,
-          sidebarOpen: false,
+          pauseOpen: false,
           score: 0,
           missions: [],
           collectibles: [],
-          levelInfo: null,
         });
       }
     },
-    setLevelInfo: (info) => set({ levelInfo: info }),
     setStars: (current, total) => set({ stars: current, totalStars: total }),
     setScore: (score) => set({ score }),
     setMissions: (missions) => set({ missions }),
@@ -311,6 +369,32 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },
       })),
+    clearRepairProgress: (instanceId) =>
+      set((s) => {
+        const { [instanceId]: _dropped, ...rest } = s.repairProgress;
+        return { repairProgress: rest };
+      }),
     resetRepairs: () => set({ activeRepair: null, repairProgress: {} }),
+    setMissionClock: (clock) => set({ missionClock: clock }),
+    openGameOver: () => set({ gameOver: true }),
+    closeGameOver: () => set({ gameOver: false }),
+    // A level without a backpack has nothing to show open.
+    setBackpack: (backpack) =>
+      set((s) => ({
+        backpack,
+        backpackOpen: backpack !== null && s.backpackOpen,
+      })),
+    openBackpack: () => set({ backpackOpen: true }),
+    closeBackpack: () => set({ backpackOpen: false }),
+    setAiTokens: (aiTokens) => set({ aiTokens }),
+    setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),
+    setPlayerFloor: (playerFloor) => set({ playerFloor }),
+    openCutscene: (cutscene) =>
+      set({ cutscene: { ...cutscene, playing: false } }),
+    playCutscene: () =>
+      set((s) =>
+        s.cutscene ? { cutscene: { ...s.cutscene, playing: true } } : s,
+      ),
+    closeCutscene: () => set({ cutscene: null }),
   };
 });

@@ -32,14 +32,6 @@ export interface GameResumeData {
   reason: string;
 }
 
-export interface SidebarToggleData {
-  open: boolean;
-}
-
-export interface BadgeGalleryToggleData {
-  open: boolean;
-}
-
 export interface BadgeUnlockedData {
   badgeId: string;
   badgeName: string;
@@ -71,6 +63,10 @@ export interface ToastShowData {
 export interface DialogueShowData {
   lines: string[];
   callbackId: string;
+  /**
+   * Where the bubble points. Without it, the lines of a speaker without a
+   * place in `speakerPositions` show at the top of the screen, with no tail.
+   */
   worldPosition?: { x: number; y: number };
   /**
    * Where the bubble points for the lines of a given speaker, by the name
@@ -123,11 +119,62 @@ export interface LevelTransitionEventData {
   targetLevelId: string;
 }
 
+/** One piece of information of a context block. */
+export interface BlockSnippet {
+  /** Stable key: the repair terminals and their progress use it. */
+  id: string;
+  /** Short name over the text, like a file name. */
+  label?: string;
+  text: string;
+}
+
+/** A context block as the backpack and the repair terminals show it. */
+export interface BackpackBlock {
+  id: string;
+  title: string;
+  date: string;
+  theme: string;
+  weight: number;
+  snippets: BlockSnippet[];
+  source?: string;
+}
+
+/** What Marli carries, and the weight she carries without losing her jump. */
+export interface BackpackState {
+  blocks: BackpackBlock[];
+  weight: number;
+  capacity: number;
+}
+
+/** The AI tokens Marli has: those she collected, less those Sof-IA spent. */
+export interface AiTokensData {
+  balance: number;
+}
+
+/**
+ * Tokens still missing on a floor whose elevator up asks for them, and the
+ * floor that elevator goes to.
+ */
+export interface AiTokenShortfallData {
+  missing: number;
+  toFloor: number;
+}
+
+/** The floor Marli is on, out of the floors the level has. */
+export interface PlayerFloorData {
+  floor: number;
+  total: number;
+}
+
 /** One rubric dimension of the result panel, in points out of its weight. */
 export interface RubricResult {
   name: string;
+  /** What the floor assessed, in one plain line. */
+  description: string;
   points: number;
   maxPoints: number;
+  /** Errors on the floor challenge and on its repair. */
+  errors: number;
 }
 
 /** What the result panel shows once the level is complete. */
@@ -146,10 +193,37 @@ export interface RepairAttemptData extends RepairEventData {
   choice?: string;
 }
 
+/** The countdown of a timed level, sent when the shown second changes. */
+export interface MissionClockData {
+  remainingMs: number;
+  /** At or below the first critical-time alert. */
+  critical: boolean;
+}
+
+/** A full-screen video the Game scene plays before the level starts. */
+export interface CutsceneData {
+  /** Path the browser loads the video from. */
+  src: string;
+  /** The game's audio is muted, so the video plays without sound. */
+  muted: boolean;
+}
+
 export interface GameEventMap {
   "game:ready": { userId: string };
   "game:started": undefined;
   "game:ended": undefined;
+  /** The loading screen went away, so the player sees the level now. */
+  "loading:hidden": undefined;
+  /** The level loaded. Every level but the office is a phase. */
+  "level:started": { levelId: string; isPhase: boolean };
+  /** The pause menu confirmed going back to the office. */
+  "pause:leave-level": undefined;
+  /** A full-screen video is ready behind the loading screen. */
+  "cutscene:open": CutsceneData;
+  /** The loading screen is gone, so the video starts. */
+  "cutscene:play": undefined;
+  /** The video ended, was skipped or failed to load. */
+  "cutscene:complete": undefined;
   "game:pause-requested": GamePauseData;
   "game:resume-requested": GameResumeData;
   "player:stars-changed": StarsChangedData;
@@ -160,7 +234,6 @@ export interface GameEventMap {
   };
   "collectible:item-collected": ItemCollectedData;
   "collectible:collectibles-sync": CollectiblesSyncData;
-  "sidebar:toggled": SidebarToggleData;
   "ui:toast-show": ToastShowData;
   "ui:sound-badge-unlock": undefined;
   "ui:sound-level-complete": undefined;
@@ -172,7 +245,6 @@ export interface GameEventMap {
   "dialogue:queue-cleared": undefined;
   "dialogue:camera-sync": DialogueCameraSyncData;
   "canvas:viewport-changed": CanvasViewportData;
-  "ui:badge-gallery-toggle": BadgeGalleryToggleData;
   "badge:unlocked": BadgeUnlockedData;
   "progression:updated": UserProgressState;
   "intro:start": { levelId: string; config: IntroConfig };
@@ -190,4 +262,19 @@ export interface GameEventMap {
   "level-transition:confirm": LevelTransitionEventData;
   "level-result:open": LevelResult;
   "level-result:confirm": undefined;
+  /** Null when the level has no clock. */
+  "mission-clock:changed": MissionClockData | null;
+  "game-over:open": undefined;
+  "game-over:retry": undefined;
+  "backpack:changed": BackpackState;
+  "backpack:open": undefined;
+  "backpack:close": undefined;
+  /** The player dropped this block from the open backpack. */
+  "backpack:drop": { blockId: string };
+  /** Null on a level without AI tokens. */
+  "ai-tokens:changed": AiTokensData | null;
+  /** Null when the elevator up from Marli's floor asks for nothing more. */
+  "ai-tokens:shortfall": AiTokenShortfallData | null;
+  /** Null on a level without floors. */
+  "player:floor-changed": PlayerFloorData | null;
 }

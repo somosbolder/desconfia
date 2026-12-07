@@ -8,8 +8,15 @@ import type {
   SupervisionContent,
   VerificationContent,
 } from "@/shared/repairs/content";
+import { SofiaAvatar } from "@/ui/terminal/TerminalParts";
 
-import { Feedback, RepairButton, RepairHeader } from "./primitives";
+import {
+  Feedback,
+  RepairButton,
+  RepairControls,
+  RepairHeader,
+  RepairStage,
+} from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
 import {
   cursorOutline,
@@ -68,7 +75,7 @@ const fixedSx = {
 } as const;
 
 /**
- * Maria's response, segment by segment. Flaws are marked, except the first
+ * Sof-IA's response, segment by segment. Flaws are marked, except the first
  * `revealed` ones, which show their revised text instead.
  */
 function ResponseText({
@@ -82,7 +89,7 @@ function ResponseText({
   return (
     <Box component="p" sx={{ m: 0, fontSize: "0.9rem", lineHeight: 1.7 }}>
       {segments.map((segment) => {
-        if (!segment.flaw) return `${segment.text} `;
+        if (segment.verdict === "confere") return `${segment.text} `;
         const fixed = flawIndex < revealed && segment.fixed;
         flawIndex += 1;
         return (
@@ -92,7 +99,7 @@ function ResponseText({
                 {segment.fixed}
               </Box>
             ) : (
-              <Box component="mark" data-flaw={segment.flaw} sx={flawSx}>
+              <Box component="mark" data-flaw={segment.verdict} sx={flawSx}>
                 {segment.text}
               </Box>
             )}{" "}
@@ -104,10 +111,10 @@ function ResponseText({
 }
 
 /**
- * Last terminal of the archive. The player reads Maria's response with the
+ * Last terminal of the archive. The player reads Sof-IA's response with the
  * flaws found in the Verification and decides what happens to it. Only one
  * decision is right; a wrong one shows why and counts an error. The right
- * one takes the player back to the chat, where Maria sends the revised
+ * one takes the player back to the chat, where Sof-IA sends the revised
  * response, as in the prototype.
  */
 export function SupervisionRepair({
@@ -165,7 +172,7 @@ function DecisionStage({
   onRegister: (choice: string) => boolean;
 }) {
   const { decisions } = supervision;
-  // The last wrong decision registered: what Maria comments on.
+  // The last wrong decision registered: what Sof-IA comments on.
   const [wrongId, setWrongId] = useState<string | null>(null);
   // Changes on every wrong decision, so the shake replays.
   const [wrongTick, setWrongTick] = useState(0);
@@ -211,13 +218,15 @@ function DecisionStage({
   });
 
   return (
-    <StageLayout>
-      <RepairHeader
-        terminal={supervision.terminal}
-        title={supervision.title}
-        instructions={supervision.instructions}
-      />
-
+    <RepairStage
+      header={
+        <RepairHeader
+          terminal={supervision.terminal}
+          title={supervision.title}
+          instructions={supervision.instructions}
+        />
+      }
+    >
       <Box
         component="section"
         aria-label={supervision.responseLabel}
@@ -293,6 +302,8 @@ function DecisionStage({
                   alignItems: "flex-start",
                   justifyContent: "flex-start",
                   textAlign: "left",
+                  // A button keeps the browser font unless told otherwise.
+                  fontFamily: REPAIR_FONTS.sans,
                   borderRadius: REPAIR_RADIUS.md,
                   border: "1px solid",
                   p: 2,
@@ -330,7 +341,7 @@ function DecisionStage({
                   component="span"
                   sx={{
                     mt: 0.5,
-                    fontSize: "0.75rem",
+                    fontSize: "0.8125rem",
                     color: rc("mutedForeground"),
                   }}
                 >
@@ -357,7 +368,7 @@ function DecisionStage({
           {supervision.confirmLabel}
         </RepairButton>
       </StageFooter>
-    </StageLayout>
+    </RepairStage>
   );
 }
 
@@ -373,7 +384,7 @@ function ChatReturn({
   onFinish: () => void;
 }) {
   const chat = supervision.chatReturn;
-  const flaws = segments.filter((s) => s.flaw).length;
+  const flaws = segments.filter((s) => s.verdict !== "confere").length;
   const [revealed, setRevealed] = useState(animate ? 0 : flaws);
   const done = revealed >= flaws;
   const answerFeedback = supervision.decisions.find(
@@ -401,20 +412,22 @@ function ChatReturn({
   });
 
   return (
-    <StageLayout>
-      <Box
-        sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-        }}
-      >
-        <RepairHeader terminal={chat.label} title={chat.title} />
-        <MariaModules speaker={chat.speaker} modules={chat.modules} />
-      </Box>
-
+    <RepairStage
+      header={
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <RepairHeader terminal={chat.label} title={chat.title} />
+          <AiModules speaker={chat.speaker} modules={chat.modules} />
+        </Box>
+      }
+    >
       <ChatBubble speaker={chat.speaker}>
         <p>{chat.revisedIntro}</p>
         <Box
@@ -446,26 +459,7 @@ function ChatReturn({
           {chat.finishLabel}
         </RepairButton>
       </StageFooter>
-    </StageLayout>
-  );
-}
-
-function StageLayout({ children }: { children: ReactNode }) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        // Lets the panel shrink inside the modal and scroll on short screens.
-        minHeight: 0,
-        flexDirection: "column",
-        gap: 2.5,
-        overflowY: "auto",
-        pr: 5,
-        pb: 0.5,
-      }}
-    >
-      {children}
-    </Box>
+    </RepairStage>
   );
 }
 
@@ -487,17 +481,7 @@ function StageFooter({
       }}
     >
       {children}
-      <Box
-        component="p"
-        sx={{
-          m: 0,
-          fontFamily: REPAIR_FONTS.mono,
-          fontSize: "0.65rem",
-          color: rc("mutedForeground"),
-        }}
-      >
-        {controls}
-      </Box>
+      <RepairControls controls={controls} />
     </Box>
   );
 }
@@ -527,8 +511,8 @@ function ChatBubble({
   );
 }
 
-/** Maria with one light per repaired module, all on at the end. */
-function MariaModules({
+/** Sof-IA with one light per repaired module, all on at the end. */
+function AiModules({
   speaker,
   modules,
 }: {
@@ -537,28 +521,7 @@ function MariaModules({
 }) {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-      <Box
-        sx={{
-          display: "grid",
-          placeItems: "center",
-          width: 48,
-          height: 48,
-          flexShrink: 0,
-          borderRadius: "50%",
-          border: `1px solid ${rc("primary", 0.5)}`,
-          bgcolor: rc("primary", 0.1),
-        }}
-      >
-        <Box
-          sx={{
-            width: 20,
-            height: 20,
-            transform: "rotate(45deg)",
-            borderRadius: REPAIR_RADIUS.sm,
-            bgcolor: rc("primary"),
-          }}
-        />
-      </Box>
+      <SofiaAvatar />
       <Box>
         <Box
           component="p"

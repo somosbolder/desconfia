@@ -6,7 +6,7 @@
 >
 > **Status na origem:** pronto para aprovação de produto (Ana), com riscos não testados registrados.
 >
-> **Atualização de 25/09:** a [narrativa da Marli](../design/narrativa.md) substituiu a persona Rafael e o cenário "Quality Gate" de comunicação executiva descritos abaixo. Continuam valendo o resultado de aprendizagem, a rubrica e o escopo. O fluxo do jogador e os eventos de instrumentação desta página são do cenário antigo e serão refeitos na [#43](https://github.com/bolder42/desconfia/issues/43) e na [#35](https://github.com/bolder42/desconfia/issues/35).
+> **Atualização de 25/09:** a [narrativa da Marli](../design/narrativa.md) substituiu a persona Rafael e o cenário "Quality Gate" de comunicação executiva descritos abaixo. Continuam valendo o resultado de aprendizagem, a rubrica e o escopo. O fluxo do jogador desta página é do cenário antigo e será refeito na [#43](https://github.com/bolder42/desconfia/issues/43). A seção [Instrumentação](#instrumentação) foi refeita na [#35](https://github.com/bolder42/desconfia/issues/35) e descreve os eventos que o jogo envia hoje.
 >
 > Este briefing é mais recente que o [PRD de escopo](./prd-escopo.md) e prevalece onde os dois divergem: **uma fase só** (não 2 ou 3), **sem login obrigatório** e **sem leaderboard** no MVP.
 
@@ -69,18 +69,109 @@ O feedback explica o erro, mostra o sinal que dava para ter observado e permite 
 
 ## Instrumentação
 
-| Evento | O que comprova |
-|---|---|
-| `phase_started` | Início da fase |
-| `delegability_decided` | Decisão sobre uso de IA |
-| `brief_submitted` | Brief enviado e campos preenchidos |
-| `issue_flagged` | Tipo de falha e ordem de identificação |
-| `justification_submitted` | Decisão e evidência selecionadas |
-| `feedback_viewed` | Feedback consultado |
-| `retry_started` | Nova tentativa após erro |
-| `phase_completed` | Pontuação, tentativas e tempo total |
+> Refeita na [#35](https://github.com/bolder42/desconfia/issues/35), em 05/11/2026. Não vem do briefing da #27.
 
-Não registrar texto livre do usuário nem informação corporativa. Só ações e resultados.
+Cada evento do jogo vai para a API do DesconfIA, que alimenta o dashboard institucional, e para o PostHog, que fica para diagnóstico técnico. O envio à API veio na [#273](https://github.com/bolder42/desconfia/issues/273). O código fica em `front/src/game/systems/AnalyticsSystem.ts`, que é o único lugar que envia eventos do jogo.
+
+### Envio à API
+
+O front manda cada evento em `POST /api/v1/events`, na mesma origem. O nginx encaminha `/api/v1/` para o back, e o cookie `gp_distinct_id` vai junto. O corpo de cada evento leva:
+
+| Campo | Conteúdo |
+|---|---|
+| `eventId` | uuid v4 gerado no navegador, um por evento |
+| `sessionId` | uuid v4 da sessão de jogo, guardado no `sessionStorage`. Recarregar a página mantém a sessão, e uma aba nova começa outra |
+| `type` | O nome do evento, como na tabela abaixo |
+| `schemaVersion` | `1` |
+| `contentVersion` | Versão do conteúdo da fase, na constante `CONTENT_VERSION` de `AnalyticsSystem.ts`. Hoje é `fase1-2026.11` |
+| `timestamp` | Hora do navegador, em ISO 8601 |
+| `metadata` | As propriedades do evento, as mesmas que vão ao PostHog |
+
+Na API, `clue_id`, `decision`, `rating` e `laser_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
+
+O evento entra numa fila no `localStorage` antes da primeira tentativa. A fila fica em `front/src/lib/gameEventsApi.ts`:
+
+- Uma resposta `2xx` tira o evento da fila. Um `4xx` também tira, menos o `429`, porque o mesmo corpo vai falhar de novo
+- Falha de rede, `5xx` e `429` deixam o evento na fila. A nova tentativa espera 2 segundos e dobra a cada falha, até 5 minutos
+- A nova tentativa manda o mesmo corpo, com o mesmo `eventId`. O back ignora um `eventId` que já tem, então um evento reenviado conta uma vez só
+- A fila guarda até 200 eventos e descarta os mais antigos. Um evento com mais de 7 dias ou com 20 falhas sai da fila
+- A fila é enviada ao carregar o jogo, quando a rede volta e no `pagehide`, com `sendBeacon`
+
+O início e a conclusão da fase, com `step = level`, saem uma vez por sessão de jogo, para a API e para o PostHog.
+
+O proxy do Next, que até o Next 15 se chamava middleware, fica em `front/src/proxy.ts`. Ele grava o cookie `gp_distinct_id` depois que a pessoa aceita a medição do treinamento no banner de cookies. É um uuid v4, `HttpOnly`, `SameSite=Lax`, com validade de 400 dias. O back usa esse id como jogador anônimo.
+
+### Consentimento
+
+O banner de cookies usa o `vanilla-cookieconsent` e aparece antes do jogo, em `front/src/components/ConsentBanner.tsx`. Ele aparece só em `/game`, que também é a rota do link de convite, e em `/privacidade`. O painel da instituição, o login, o cadastro e as outras telas da instituição não mostram o banner. A escolha fica no cookie `cc_cookie` por 182 dias e pode mudar em `/privacidade`.
+
+| Categoria | Id | O que libera |
+|---|---|---|
+| Necessários | `necessary` | Progresso do jogo no navegador e a própria escolha. Sempre ligada |
+| Medição do treinamento | `measurement` | O cookie `gp_distinct_id` e o envio dos eventos à API |
+| Diagnóstico técnico | `analytics` | PostHog, com eventos, autocapture e replay |
+
+- Sem `measurement`, nenhum evento entra na fila nem vai à API, e o back descarta um evento que chegue sem esse aceite. Retirar o aceite esvazia a fila e apaga o `gp_distinct_id` por `DELETE /api/player`
+- Sem `analytics`, o PostHog inicia com a captura desligada e guarda o id só na memória
+- O texto de `/privacidade` ainda precisa da revisão da PO
+
+### O que o PostHog registra sozinho
+
+| Recurso | O que mostra |
+|---|---|
+| Session replay | A partida inteira: os painéis em React e o canvas do Phaser, a 15 quadros por segundo. Os campos de texto ficam mascarados |
+| Autocapture | Os cliques nos painéis em React, como evento `$autocapture`. Não enxerga o canvas |
+| Sessão e page view | Início, duração e fim da sessão, sem evento nosso |
+| Error Tracking | Erros de JS não tratados e falhas ao carregar o jogo, como `$exception` |
+| Web vitals | Tempo de carregamento da página |
+
+### Eventos do jogo
+
+Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verbo no presente. O que varia vai numa propriedade, nunca no nome. A progressão segue o modelo de jogos: cada etapa tem um início, tentativas e uma conclusão.
+
+| Evento | Quando dispara | Propriedades |
+|---|---|---|
+| `progression_start` | Uma etapa começa. O nível começa ao carregar o mapa do Arquivo Interno. O puzzle do andar começa na primeira conversa com a Maria ou na primeira tentativa. O reparo começa na primeira vez que o terminal abre | `level_id`, `step`, `floor` |
+| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo) |
+| `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating` |
+| `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
+| `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
+| `token_collect` | Cada token de IA que a Marli coleta no mapa | `level_id`, `floor`, `token_id`, `balance` |
+| `laser_hit` | Cada vez que um laser acerta a Marli e ela renasce | `level_id`, `floor`, `laser_id`, `hit_count` |
+
+### Propriedades
+
+| Propriedade | Valores |
+|---|---|
+| `level_id` | `level_01` na Fase 1. O escritório não é etapa e não envia progressão |
+| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision`. Os terminais da Fase 2 enviam `context`, `ambiguity` ou `protocol` |
+| `floor` | 1 a 4. Não existe quando `step` é `level` |
+| `attempt` | Número da tentativa naquela etapa, a partir de 1 |
+| `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |
+| `duration_ms` | Tempo da etapa, do `progression_start` ao `progression_complete` |
+| `decision` | Id da opção escolhida, nunca texto livre |
+| `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |
+| `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo |
+| `laser_id` | Nome do laser no Tiled, como `LZ_1`. Sem nome, o id do objeto no Tiled |
+| `hit_count` | Acertos de laser na fase até ali, contando o novo |
+| `environment` | `development`, `staging` ou `production`. O PostHog põe em todo evento |
+
+Nenhum evento leva texto digitado pelo jogador, nome ou e-mail. No PostHog, a pessoa é identificada pelo id pseudônimo de `/game?participante=P03` ou por um id anônimo. Na API, pelo id anônimo do cookie `gp_distinct_id`.
+
+### Critério de sucesso da fase
+
+A conclusão e a aprendizagem são medidas em separado.
+
+- **Conclusão:** a pessoa chega ao `progression_complete` com `step = level`. O funil vai do `progression_start` do nível ao `progression_complete` do nível, passando pelo `progression_complete` de cada andar.
+- **Indício de aprendizagem:** tentativas e erros por reparo, e se a decisão do `supervision_submit` está certa. Esses números mostram onde a pessoa travou, mas não provam que ela aprendeu. A aprendizagem é medida no teste de compreensão da [#110](https://github.com/bolder42/desconfia/issues/110), não nos eventos.
+
+### Como achar uma sessão no replay
+
+Filtre as gravações pelo evento e pela propriedade. Exemplos:
+
+- `progression_attempt` com `step = supervision` e `is_correct = false`: quem errou a decisão do andar 4
+- `progression_start` com `step = level` sem `progression_complete` com `step = level`: quem desistiu no meio da fase
+- `clue_open` com `open_count` maior que 3: quem pediu muita ajuda à Maria
 
 ## Decisões e hipóteses
 

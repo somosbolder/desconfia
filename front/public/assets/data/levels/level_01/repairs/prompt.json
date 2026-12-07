@@ -1,74 +1,94 @@
 {
-  "terminal": "Terminal de Instruções Corrompidas",
-  "title": "Melhorar o pedido à IA — não deixe a IA adivinhar objetivo, contexto, restrições ou formato.",
-  "instructions": "Arraste cada bloco — ou use o teclado — para a área correta. Use WASD ou setas e ENTER ou ESPAÇO para confirmar.",
-  "zoneCapacity": 2,
+  "terminal": "Terminal de Instrução",
+  "title": "Organizar o pedido à Sof-IA",
+  "instructions": "*Arraste* um bloco para cada campo: o que fazer, quais fontes usar, o que não concluir e como apresentar. Metade dos blocos são pedidos inadequados.",
+  "hint": "Arraste os blocos certos para os 4 campos. Cuidado com os pedidos inadequados.",
+  "help": {
+    "description": "A Sof-IA só entrega o que o pedido deixa claro. Monte o pedido com um bloco em cada campo.",
+    "items": [
+      "Objetivo diz o que fazer. Contexto diz quais fontes usar. Restrições dizem o que não concluir. Formato diz como apresentar.",
+      "Quatro blocos são pedidos inadequados. Eles parecem úteis, mas levam a Sof-IA a errar.",
+      "Cada campo aceita um bloco. Para trocar, devolva o bloco aos blocos embaralhados.",
+      "Arraste com o mouse, ou mova com WASD ou as setas e pegue e solte com ENTER ou ESPAÇO.",
+      "Errar não reprova. A Sof-IA explica o problema e você tenta de novo. Cada erro desconta pontos."
+    ]
+  },
+  "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] pegar e soltar",
+  "zoneCapacity": 1,
   "poolLabel": "Blocos embaralhados",
   "dropHint": "solte aqui",
-  "validateLabel": "Validar instrução",
-  "validateDisabledHint": "Distribua todos os blocos para poder validar.",
+  "validateLabel": "Enviar prompt para Sof-IA",
+  "validateDisabledHint": "Preencha os quatro campos para enviar o prompt.",
+  "warnings": {
+    "distractor": "“{text}” é um pedido inadequado: {why} Troque o bloco do campo “{zone}”.",
+    "wrongZone": "Quase! “{text}” diz {describes}, não {zoneDescribes}. Tente outro no campo “{zone}”."
+  },
   "categories": [
     {
       "id": "objetivo",
       "label": "OBJETIVO",
-      "hint": "O que precisa ser produzido"
+      "hint": "O que fazer?",
+      "describes": "o que a IA precisa fazer"
     },
     {
       "id": "contexto",
       "label": "CONTEXTO",
-      "hint": "Para quem e com quais insumos"
+      "hint": "Quais fontes usar?",
+      "describes": "quais fontes usar e como tratá-las"
     },
     {
       "id": "restricoes",
       "label": "RESTRIÇÕES",
-      "hint": "O que não pode acontecer"
+      "hint": "O que não concluir?",
+      "describes": "o que a IA não pode afirmar ou inventar"
     },
     {
       "id": "formato",
       "label": "FORMATO",
-      "hint": "Como a entrega deve ser"
+      "hint": "Como apresentar?",
+      "describes": "como o resultado deve ser apresentado"
     }
   ],
   "blocks": [
     {
       "id": "b1",
-      "text": "Produzir uma atualização executiva sobre o andamento do projeto.",
-      "category": "objetivo"
+      "text": "Não inventar causas, não afirmar invasão confirmada sem evidência e explicitar incertezas.",
+      "category": "restricoes"
     },
     {
       "id": "b2",
-      "text": "Resumir o progresso desde a última reunião de diretoria.",
-      "category": "objetivo"
+      "text": "Garanta que está tudo seguro.",
+      "why": "pede uma conclusão pronta antes de olhar as evidências."
     },
     {
       "id": "b3",
-      "text": "O texto será enviado para a diretoria.",
-      "category": "contexto"
+      "text": "Relatório executivo com síntese, evidências, avaliação de risco, lacunas e próximos passos.",
+      "category": "formato"
     },
     {
       "id": "b4",
-      "text": "Três fontes internas estão anexadas: status, cronograma e riscos.",
-      "category": "contexto"
+      "text": "Use qualquer informação disponível na internet.",
+      "why": "abre espaço para fontes não verificadas, fora dos registros E01, E02 e E03."
     },
     {
       "id": "b5",
-      "text": "Utilizar somente informações presentes nas fontes fornecidas.",
-      "category": "restricoes"
+      "text": "Avaliar indícios de comprometimento e explicar o nível de risco da Vértice Energia.",
+      "category": "objetivo"
     },
     {
       "id": "b6",
-      "text": "Não estimar números que não estejam nas fontes.",
-      "category": "restricoes"
+      "text": "Complete as lacunas com hipóteses apresentadas como fatos.",
+      "why": "transforma suposições em fatos, exatamente o erro que queremos evitar."
     },
     {
       "id": "b7",
-      "text": "Texto curto, direto e executivo.",
-      "category": "formato"
+      "text": "Utilizar exclusivamente os registros E01, E02 e E03, diferenciando dados confirmados e hipóteses.",
+      "category": "contexto"
     },
     {
       "id": "b8",
-      "text": "No máximo 5 linhas, sem jargão técnico.",
-      "category": "formato"
+      "text": "Escreva uma conclusão genérica sem citar fontes.",
+      "why": "sem fontes, ninguém consegue conferir a resposta."
     }
   ]
 }

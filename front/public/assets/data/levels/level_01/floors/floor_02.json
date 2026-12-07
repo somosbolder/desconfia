@@ -2,19 +2,20 @@
   "floor": 2,
   "terminal": "PH_2",
   "rubric": {
-    "name": "Brief da tarefa",
+    "name": "Uso das fontes",
+    "description": "Escolher a fonte certa e ligar cada afirmação à fonte que a comprova.",
     "challengeQuarters": 2,
     "repairQuarters": 3
   },
   "repairClues": [
-    "Maria: Na atualização do projeto, misturei o que está nas fontes com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
-    "Maria: Número e data precisam bater com a fonte. Falar do mesmo tema não comprova. Sem fonte que comprove, marque sem evidência."
+    "Sof-IA: No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
+    "Sof-IA: Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
   ],
   "repairSolvedClues": [
-    "Maria: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
-    "Maria: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
-    "Maria: Citar a fonte não me deixa infalível. Ainda posso trocar uma data no caminho, e é disso que o andar de cima cuida.",
-    "Maria: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
+    "Sof-IA: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
+    "Sof-IA: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
+    "Sof-IA: Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
     "Marli: Verificação? Então lá em cima vai ter bateria de perguntas."
   ],
   "lockedPortalLines": [
@@ -24,23 +25,23 @@
     {
       "answer": "folder",
       "clues": [
-        "Maria: Meu terminal de Evidência está sem carga. Leve o terminal até a base certa. A outra me liga na fonte errada.",
-        "Maria: Me perguntaram o prazo do projeto da sua equipe. Isso não está na rede nem no meu treino. Só nos arquivos de vocês."
+        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Me perguntaram o prazo do projeto da sua equipe. Isso não está na internet nem no meu treino. Só nos arquivos de vocês."
       ],
       "solvedClues": [
-        "Maria: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
+        "Sof-IA: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
         "Marli: Então, do meu projeto, você só sabe o que está nos nossos arquivos."
       ]
     },
     {
       "answer": "globe",
       "clues": [
-        "Maria: Meu terminal de Evidência está sem carga. Leve o terminal até a base certa. A outra me liga na fonte errada.",
-        "Maria: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a rede sabe."
+        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a internet sabe."
       ],
       "solvedClues": [
-        "Maria: Base certa! Ligada na rede, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
-        "Marli: Então coisa de hoje, só com busca na rede."
+        "Sof-IA: Base certa! Ligada na internet, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
+        "Marli: Então coisa de hoje, só com busca na internet."
       ]
     }
   ]

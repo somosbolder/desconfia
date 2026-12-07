@@ -3,104 +3,113 @@ import type { MissionDef } from "../types/GameDataTypes";
 /** Info keys a floor puzzle reports to its mission, keyed by floor number. */
 export interface FloorMission {
   missionId: string;
-  /** Collected by the floor's challenge. A floor without one has none. */
+  /**
+   * Collected when the floor's terminal powers on, by its challenge or its
+   * switch. A floor that powers on with the mission has none.
+   */
   poweredInfo?: string;
   repairedInfo: string;
 }
 
-const FLOOR_1 = {
-  missionId: "andar_1",
-  poweredInfo: "andar_1_terminal_ligado",
-  repairedInfo: "andar_1_terminal_consertado",
-} satisfies FloorMission;
-
-const FLOOR_2 = {
-  missionId: "andar_2",
-  poweredInfo: "andar_2_terminal_ligado",
-  repairedInfo: "andar_2_terminal_consertado",
-} satisfies FloorMission;
-
-const FLOOR_3 = {
-  missionId: "andar_3",
-  poweredInfo: "andar_3_terminal_ligado",
-  repairedInfo: "andar_3_terminal_consertado",
-} satisfies FloorMission;
-
-// No challenge: the terminal turns on when Maria hands the mission out.
-const FLOOR_4: FloorMission = {
-  missionId: "andar_4",
-  repairedInfo: "andar_4_decisao_registrada",
+/** Terminal of each floor with a challenge, as the HUD steps name it. */
+const CHALLENGE_TERMINALS: Record<number, string> = {
+  1: "Instrução",
+  2: "Evidência",
+  3: "Verificação",
 };
 
-export const FLOOR_MISSIONS: Record<number, FloorMission> = {
-  1: FLOOR_1,
-  2: FLOOR_2,
-  3: FLOOR_3,
-  4: FLOOR_4,
+/**
+ * Floor without a challenge. Its terminal turns on with a switch when the
+ * level has one there, and with the mission otherwise.
+ */
+const DECISION_FLOOR = 4;
+const DECISION_TERMINAL = "Supervisão";
+
+/**
+ * The four floors of an archive level. Mission ids and info keys start
+ * with the prefix, so two levels never share them. `decisionSwitch` says
+ * the map has a switch that turns the decision floor's terminal on.
+ */
+function archiveFloors(
+  prefix: string,
+  { decisionSwitch = false }: { decisionSwitch?: boolean } = {},
+): Record<number, FloorMission> {
+  const floors: Record<number, FloorMission> = {};
+  for (const floor of Object.keys(CHALLENGE_TERMINALS).map(Number)) {
+    floors[floor] = {
+      missionId: `${prefix}andar_${floor}`,
+      poweredInfo: `${prefix}andar_${floor}_terminal_ligado`,
+      repairedInfo: `${prefix}andar_${floor}_terminal_consertado`,
+    };
+  }
+  floors[DECISION_FLOOR] = {
+    missionId: `${prefix}andar_${DECISION_FLOOR}`,
+    ...(decisionSwitch && {
+      poweredInfo: `${prefix}andar_${DECISION_FLOOR}_terminal_ligado`,
+    }),
+    repairedInfo: `${prefix}andar_${DECISION_FLOOR}_decisao_registrada`,
+  };
+  return floors;
+}
+
+/** Floor missions per level id, keyed by floor number. */
+export const FLOOR_MISSIONS: Record<string, Record<number, FloorMission>> = {
+  level_01: archiveFloors("", { decisionSwitch: true }),
+  level_02: archiveFloors("fase_2_"),
 };
+
+const ALL_FLOORS = Object.values(FLOOR_MISSIONS).flatMap((floors) =>
+  Object.entries(floors).map(([floor, mission]) => ({
+    floor: Number(floor),
+    mission,
+  })),
+);
 
 /**
  * Required info keys per mission. A mission is completed once every key
  * is collected.
  */
-export const MissionRequirements: { id: string; requiredInfos: string[] }[] = [
-  FLOOR_1,
-  FLOOR_2,
-  FLOOR_3,
-  FLOOR_4,
-].map((floor) => ({
-  id: floor.missionId,
-  requiredInfos: [floor.poweredInfo, floor.repairedInfo].filter(
-    (info): info is string => info !== undefined,
-  ),
-}));
+export const MissionRequirements: { id: string; requiredInfos: string[] }[] =
+  ALL_FLOORS.map(({ mission }) => ({
+    id: mission.missionId,
+    requiredInfos: [mission.poweredInfo, mission.repairedInfo].filter(
+      (info): info is string => info !== undefined,
+    ),
+  }));
+
+function floorSteps(floor: number, mission: FloorMission): MissionDef["steps"] {
+  const terminal = CHALLENGE_TERMINALS[floor];
+  if (!terminal || !mission.poweredInfo) {
+    const decide = {
+      infoKey: mission.repairedInfo,
+      text: "Decidir o que fazer com o relatório da Sof-IA",
+    };
+    if (!mission.poweredInfo) return [decide];
+    return [
+      {
+        infoKey: mission.poweredInfo,
+        text: `Ligar o terminal de ${DECISION_TERMINAL}`,
+      },
+      decide,
+    ];
+  }
+  return [
+    { infoKey: mission.poweredInfo, text: `Religar o terminal de ${terminal}` },
+    {
+      infoKey: mission.repairedInfo,
+      text: `Consertar o terminal de ${terminal}`,
+    },
+  ];
+}
 
 /** Title and HUD steps per mission, keyed by mission id. */
-export const MissionRegistry: Record<string, MissionDef> = {
-  [FLOOR_1.missionId]: {
-    id: FLOOR_1.missionId,
-    title: "Andar 1",
-    steps: [
-      { infoKey: FLOOR_1.poweredInfo, text: "Religar o terminal de Instrução" },
-      {
-        infoKey: FLOOR_1.repairedInfo,
-        text: "Consertar o terminal de Instrução",
-      },
-    ],
-  },
-  [FLOOR_2.missionId]: {
-    id: FLOOR_2.missionId,
-    title: "Andar 2",
-    steps: [
-      { infoKey: FLOOR_2.poweredInfo, text: "Religar o terminal de Evidência" },
-      {
-        infoKey: FLOOR_2.repairedInfo,
-        text: "Consertar o terminal de Evidência",
-      },
-    ],
-  },
-  [FLOOR_3.missionId]: {
-    id: FLOOR_3.missionId,
-    title: "Andar 3",
-    steps: [
-      {
-        infoKey: FLOOR_3.poweredInfo,
-        text: "Religar o terminal de Verificação",
-      },
-      {
-        infoKey: FLOOR_3.repairedInfo,
-        text: "Consertar o terminal de Verificação",
-      },
-    ],
-  },
-  [FLOOR_4.missionId]: {
-    id: FLOOR_4.missionId,
-    title: "Andar 4",
-    steps: [
-      {
-        infoKey: FLOOR_4.repairedInfo,
-        text: "Decidir o que fazer com a resposta da Maria",
-      },
-    ],
-  },
-};
+export const MissionRegistry: Record<string, MissionDef> = Object.fromEntries(
+  ALL_FLOORS.map(({ floor, mission }) => [
+    mission.missionId,
+    {
+      id: mission.missionId,
+      title: `Andar ${floor}`,
+      steps: floorSteps(floor, mission),
+    },
+  ]),
+);

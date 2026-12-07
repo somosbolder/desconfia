@@ -8,7 +8,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GroundingContent } from "@/shared/repairs/content";
 
-import { RepairButton, RepairHeader, SourcesPanel } from "./primitives";
+import {
+  RepairButton,
+  RepairControls,
+  RepairHeader,
+  RepairStage,
+  SourcesPanel,
+} from "./primitives";
 import { takeKey, useRepairKeys } from "./RepairKeys";
 import {
   cursorOutline,
@@ -22,10 +28,27 @@ import { useRepairProgress } from "./useRepairProgress";
 import { type EmblaApi, useSlideOpacity } from "./useSlideOpacity";
 
 type Answers = Record<string, string | undefined>;
+/** The answer per claim, and the claims a check found right. Those lock. */
+interface Progress {
+  answers: Answers;
+  locked: string[];
+}
 type Slide = { key: string; label: string; target: string | undefined };
+type Claim = GroundingContent["claims"][number];
 
 /** Target that means "no source backs this claim". It gets the warning tone. */
 const NO_EVIDENCE_ID = "nenhuma";
+
+/** Why a wrong connection is wrong, by what the player picked. */
+function wrongReason(
+  content: GroundingContent,
+  claim: Claim,
+  picked: string | undefined,
+): string {
+  if (picked === NO_EVIDENCE_ID) return content.feedback.missingSource;
+  if (claim.answer === NO_EVIDENCE_ID) return content.feedback.noSource;
+  return content.feedback.wrongSource;
+}
 
 // Carousel order: the empty slide sits in the middle, so every row starts
 // without an answer.
@@ -43,7 +66,14 @@ function buildSlides(content: GroundingContent): Slide[] {
   ];
 }
 
-function slideTone(slide: Slide, center: boolean) {
+function slideTone(slide: Slide, center: boolean, locked: boolean) {
+  if (locked && center) {
+    return {
+      borderColor: rc("success"),
+      bgcolor: rc("success", 0.15),
+      color: rc("success"),
+    };
+  }
   if (slide.target === undefined) {
     return center
       ? {
@@ -89,12 +119,18 @@ const arrowSx = {
   color: rc("mutedForeground"),
   transition: "color 150ms, background-color 150ms",
   "&:hover": { bgcolor: rc("primary", 0.1), color: rc("primary") },
+  "&.Mui-disabled": { opacity: 0.3 },
 } as const;
 
+/**
+ * A row of sources that turns like a wheel. A locked row keeps its slide:
+ * its arrows are disabled, and the track takes no drag or click.
+ */
 function EvidenceCarousel({
   slides,
   startIndex,
   wrong,
+  locked,
   focused,
   onChange,
   onApi,
@@ -103,6 +139,7 @@ function EvidenceCarousel({
   slides: Slide[];
   startIndex: number;
   wrong: boolean;
+  locked: boolean;
   focused: boolean;
   onChange: (target: string | undefined) => void;
   onApi: (api: EmblaApi | undefined) => void;
@@ -146,7 +183,8 @@ function EvidenceCarousel({
 
   return (
     <Box
-      onPointerDownCapture={onInteract}
+      aria-disabled={locked || undefined}
+      onPointerDownCapture={locked ? undefined : onInteract}
       sx={{
         display: "flex",
         alignItems: "center",
@@ -158,6 +196,7 @@ function EvidenceCarousel({
     >
       <ButtonBase
         aria-label="Anterior"
+        disabled={locked}
         onClick={() => api?.scrollPrev()}
         sx={arrowSx}
       >
@@ -170,12 +209,22 @@ function EvidenceCarousel({
           overflow: "hidden",
           borderRadius: REPAIR_RADIUS.md,
           border: "1px solid",
-          borderColor: wrong ? rc("destructive") : rc("border"),
+          borderColor: wrong
+            ? rc("destructive")
+            : locked
+              ? rc("success")
+              : rc("border"),
           bgcolor: rc("surface"),
           ...(wrong && { animation: REPAIR_ANIMATIONS.shake }),
         }}
       >
-        <Box ref={emblaRef} sx={{ cursor: "grab" }}>
+        <Box
+          ref={emblaRef}
+          sx={{
+            cursor: locked ? "default" : "grab",
+            ...(locked && { pointerEvents: "none" }),
+          }}
+        >
           <Box sx={{ display: "flex", touchAction: "pan-y" }}>
             {track.map((slide, i) => {
               const center = i % slides.length === selected;
@@ -202,11 +251,11 @@ function EvidenceCarousel({
                       px: 0.5,
                       textAlign: "center",
                       fontFamily: REPAIR_FONTS.mono,
-                      fontSize: "0.62rem",
+                      fontSize: "0.75rem",
                       lineHeight: 1.25,
                       letterSpacing: "0.1em",
                       userSelect: "none",
-                      ...slideTone(slide, center),
+                      ...slideTone(slide, center, locked),
                     }}
                   >
                     {slide.label}
@@ -220,6 +269,7 @@ function EvidenceCarousel({
 
       <ButtonBase
         aria-label="Próximo"
+        disabled={locked}
         onClick={() => api?.scrollNext()}
         sx={arrowSx}
       >
@@ -240,15 +290,22 @@ export function GroundingRepair({
   const [slides] = useState(() => buildSlides(grounding));
   const emptyIndex = slides.findIndex((s) => s.target === undefined);
 
-  const [answers, setAnswers] = useRepairProgress<Answers>(
+  const [progress, setProgress] = useRepairProgress<Progress>(
     instanceId,
-    () => ({}),
+    () => ({ answers: {}, locked: [] }),
   );
+  const { answers, locked } = progress;
+  // Misses of the last check. A changed answer drops its miss.
   const [wrong, setWrong] = useState<string[]>([]);
 
-  // Keyboard cursor: 0..n-1 are the claims, n is the confirm button.
-  const [cursor, setCursor] = useState(0);
+  // Keyboard cursor: 0..n-1 are the claims, n is the confirm button. It
+  // stops on the claims still open, then on the button.
   const CONFIRM = claims.length;
+  const stops = [
+    ...claims.flatMap((c, i) => (locked.includes(c.id) ? [] : [i])),
+    CONFIRM,
+  ];
+  const [cursor, setCursor] = useState(() => stops[0] ?? CONFIRM);
   const apis = useRef<(EmblaApi | undefined)[]>([]);
   const nodes = useRef<(HTMLElement | null)[]>([]);
   const apiSetters = useRef<((api: EmblaApi | undefined) => void)[]>([]);
@@ -273,14 +330,19 @@ export function GroundingRepair({
       let fn = choosers.current.get(claimId);
       if (!fn) {
         fn = (target) => {
-          setAnswers((a) => ({ ...a, [claimId]: target }));
+          // A locked claim keeps its answer, whatever its carousel reports.
+          setProgress((p) =>
+            p.locked.includes(claimId)
+              ? p
+              : { ...p, answers: { ...p.answers, [claimId]: target } },
+          );
           setWrong((w) => w.filter((id) => id !== claimId));
         };
         choosers.current.set(claimId, fn);
       }
       return fn;
     },
-    [setAnswers],
+    [setProgress],
   );
 
   function check() {
@@ -290,22 +352,27 @@ export function GroundingRepair({
     onAttempt({ correct: misses.length === 0, wrongCount: misses.length });
     if (misses.length === 0) {
       onSolved();
-    } else {
-      setWrong(misses);
-      setCursor(claims.findIndex((c) => misses.includes(c.id)));
+      return;
     }
+    setWrong(misses);
+    // The right connections lock, so the next try only goes over the misses.
+    setProgress((p) => ({
+      ...p,
+      locked: claims.filter((c) => !misses.includes(c.id)).map((c) => c.id),
+    }));
+    setCursor(claims.findIndex((c) => misses.includes(c.id)));
   }
 
   useRepairKeys((e) => {
     const key = e.key.toLowerCase();
     if (key === "w" || key === "arrowup") {
       takeKey(e);
-      setCursor((c) => Math.max(0, c - 1));
+      setCursor((c) => stops.filter((s) => s < c).at(-1) ?? c);
       return true;
     }
     if (key === "s" || key === "arrowdown") {
       takeKey(e);
-      setCursor((c) => Math.min(CONFIRM, c + 1));
+      setCursor((c) => stops.find((s) => s > c) ?? c);
       return true;
     }
     if (key === "a" || key === "arrowleft") {
@@ -334,25 +401,20 @@ export function GroundingRepair({
   }, [cursor]);
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        // Lets the panel shrink inside the modal and scroll on short screens.
-        minHeight: 0,
-        flexDirection: "column",
-        gap: 2.5,
-        overflowY: "auto",
-        pr: 5,
-        pb: 0.5,
-      }}
+    <RepairStage
+      header={
+        <RepairHeader
+          terminal={grounding.terminal}
+          title={grounding.title}
+          instructions={grounding.instructions}
+        />
+      }
     >
-      <RepairHeader
-        terminal={grounding.terminal}
-        title={grounding.title}
-        instructions={grounding.instructions}
+      {/* Opens the source picked on the claim under the cursor. */}
+      <SourcesPanel
+        sources={content.sources}
+        follow={answers[claims[cursor]?.id ?? ""]}
       />
-
-      <SourcesPanel sources={content.sources} />
 
       <Box
         sx={{
@@ -367,6 +429,7 @@ export function GroundingRepair({
       >
         {claims.map((c, i) => {
           const isWrong = wrong.includes(c.id);
+          const isLocked = locked.includes(c.id);
           const answerIndex = slides.findIndex(
             (s) => s.target !== undefined && s.target === answers[c.id],
           );
@@ -374,6 +437,7 @@ export function GroundingRepair({
             <Box
               key={c.id}
               data-testid={`claim-${c.id}`}
+              data-locked={isLocked}
               ref={(el: HTMLElement | null) => {
                 nodes.current[i] = el;
               }}
@@ -394,7 +458,7 @@ export function GroundingRepair({
                 sx={{
                   m: 0,
                   textAlign: { xs: "center", sm: "left" },
-                  fontSize: "0.875rem",
+                  fontSize: "0.9375rem",
                   transition: "color 150ms",
                   color: isWrong ? rc("destructive") : rc("foreground"),
                 }}
@@ -405,11 +469,29 @@ export function GroundingRepair({
                 slides={slides}
                 startIndex={answerIndex >= 0 ? answerIndex : emptyIndex}
                 wrong={isWrong}
+                locked={isLocked}
                 focused={cursor === i}
                 onChange={chooser(c.id)}
                 onApi={apiSetter(i)}
                 onInteract={() => setCursor(i)}
               />
+              {(isLocked || isWrong) && (
+                <Box
+                  component="p"
+                  data-testid={`claim-feedback-${c.id}`}
+                  aria-live="polite"
+                  sx={{
+                    gridColumn: "1 / -1",
+                    m: 0,
+                    fontSize: "0.8125rem",
+                    color: isLocked ? rc("success") : rc("destructive"),
+                  }}
+                >
+                  {isLocked
+                    ? `✓ ${c.why}`
+                    : `✕ ${wrongReason(grounding, c, answers[c.id])}`}
+                </Box>
+              )}
             </Box>
           );
         })}
@@ -444,18 +526,8 @@ export function GroundingRepair({
             {grounding.confirmLabel}
           </RepairButton>
         </Box>
-        <Box
-          component="p"
-          sx={{
-            m: 0,
-            fontFamily: REPAIR_FONTS.mono,
-            fontSize: "0.65rem",
-            color: rc("mutedForeground"),
-          }}
-        >
-          {grounding.controls}
-        </Box>
+        <RepairControls controls={grounding.controls} />
       </Box>
-    </Box>
+    </RepairStage>
   );
 }

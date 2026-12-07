@@ -1,114 +1,130 @@
-import type { Scene } from "phaser";
 import posthog from "posthog-js";
-import { GameEventType } from "../types/AnalyticsTypes";
-import type { ScoringPayload } from "../types/ScoringTypes";
+import { createId } from "@/lib/createId";
+import { type GameEventMetadata, sendGameEvent } from "@/lib/gameEventsApi";
+import { claimOncePerSession, getGameSessionId } from "@/lib/gameSession";
+import {
+  type ClueOpen,
+  GameEventType,
+  type LaserHit,
+  type ProgressionAttempt,
+  type ProgressionComplete,
+  type ProgressionWhere,
+  type SupervisionSubmit,
+  type TokenCollect,
+} from "../types/AnalyticsTypes";
 
 /**
- * Module-level, not per-instance: `LevelCinematic.ts` restarts the GAME
- * scene per level, and a new `AnalyticsSystem` is constructed on every
- * `create()`. Before this guard, `setupAbandonmentTracking()` ran (and
- * attached a `beforeunload` listener) once per level, and the listener was
- * never removed — so listeners accumulated and SESSION_END fired once per
- * level, not once per session.
+ * Version of the game content the events refer to. Change it when the
+ * content of a phase changes in a way the dashboard must tell apart.
  */
-let abandonmentTrackingInstalled = false;
+export const CONTENT_VERSION = "fase1-2026.11";
 
-/** Test-only: resets the module-level installation guard between tests. */
-export function __resetAbandonmentTrackingForTests(): void {
-  abandonmentTrackingInstalled = false;
+/** Version of the event body the API takes. */
+const SCHEMA_VERSION = 1;
+
+/** Properties the API takes only as ids: `^[a-z0-9_-]{1,64}$`. */
+const ID_PROPERTIES = new Set(["clue_id", "decision", "rating", "laser_id"]);
+const MAX_DURATION_MS = 86_400_000;
+
+/**
+ * Turns a value into an id the API takes. The Tiled spot names are in
+ * upper case and the rating has accents, as in `HS_1_P` and `ótimo`.
+ */
+export function toEventId(value: string): string {
+  const id = value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_")
+    .slice(0, 64);
+  return id || "unknown";
 }
 
-export class AnalyticsSystem {
-  private scene: Scene;
-
-  constructor(scene: Scene) {
-    this.scene = scene;
-  }
-
-  // The PostHog distinct id identifies the player, and PostHog stamps the
-  // time. SESSION_END goes out while the page unloads, where only sendBeacon
-  // survives.
-  public track(type: GameEventType, metadata?: Record<string, unknown>) {
-    posthog.capture(
-      type,
-      metadata ?? {},
-      type === GameEventType.SESSION_END
-        ? { transport: "sendBeacon" }
-        : undefined,
-    );
-  }
-
-  public trackLevelEvent(
-    type:
-      | GameEventType.LEVEL_STARTED
-      | GameEventType.LEVEL_COMPLETED
-      | GameEventType.LEVEL_FAILED,
-    levelId: string,
-    metadata?: Record<string, unknown>,
-  ) {
-    this.track(type, {
-      levelId,
-      ...metadata,
-    });
-  }
-
-  public trackGameStarted(levelId: string, levelNumber: number) {
-    this.track(GameEventType.GAME_STARTED, { levelId, levelNumber });
-  }
-
-  /** The time spent counts from the start of the level's score. */
-  public trackLevelCompleted(
-    levelId: string,
-    levelNumber: number,
-    result: Pick<
-      ScoringPayload,
-      "startedAt" | "totalQuarters" | "totalStars" | "rating"
-    >,
-    completedAt: number = Date.now(),
-  ) {
-    this.trackLevelEvent(GameEventType.LEVEL_COMPLETED, levelId, {
-      levelNumber,
-      score: result.totalQuarters,
-      stars: result.totalStars,
-      rating: result.rating,
-      timeSpentMs: completedAt - new Date(result.startedAt).getTime(),
-    });
-  }
-
-  /**
-   * Installs at most once per page load (module guard above). SESSION_END
-   * goes out once, on whichever of `pagehide` or `beforeunload` fires first.
-   * `beforeunload` alone is unreliable on iOS Safari, so both are wired.
-   *
-   * Hiding the tab is not wired: switching tabs is not the end of a session.
-   * Session duration comes from PostHog's own session tracking.
-   *
-   * Deliberately does NOT hook Phaser's scene SHUTDOWN event (see
-   * Game.ts's SESSION_END capture), which fires on every level transition.
-   */
-  public setupAbandonmentTracking() {
-    if (typeof window === "undefined") return;
-    if (abandonmentTrackingInstalled) return;
-    abandonmentTrackingInstalled = true;
-
-    let sent = false;
-
-    const finish = (reason: string) => {
-      if (sent) return;
-      sent = true;
-
-      let levelId: string | undefined;
-      try {
-        levelId = this.scene.registry.get("currentLevelId");
-      } catch {
-        // Registry can be unavailable if the owning scene was already
-        // destroyed by the time this fires. Non-fatal, just omit it.
+function toMetadata(properties: Record<string, unknown>): GameEventMetadata {
+  const metadata: GameEventMetadata = {};
+  for (const [key, value] of Object.entries(properties)) {
+    if (value === undefined || value === null) continue;
+    if (ID_PROPERTIES.has(key)) {
+      metadata[key] = toEventId(String(value));
+    } else if (key === "duration_ms") {
+      // The API refuses a duration over a day, so a longer one goes without it.
+      const duration = Math.round(Number(value));
+      if (duration >= 0 && duration <= MAX_DURATION_MS) {
+        metadata[key] = duration;
       }
-
-      this.track(GameEventType.SESSION_END, { reason, lastLevelId: levelId });
-    };
-
-    window.addEventListener("beforeunload", () => finish("browser_close"));
-    window.addEventListener("pagehide", () => finish("pagehide"));
+    } else if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      metadata[key] = value;
+    }
   }
+  return metadata;
 }
+
+function track(type: GameEventType, properties: Record<string, unknown>) {
+  // PostHog stays for technical diagnosis, like replays and funnels.
+  posthog.capture(type, properties);
+  sendGameEvent({
+    eventId: createId(),
+    sessionId: getGameSessionId(),
+    type,
+    schemaVersion: SCHEMA_VERSION,
+    contentVersion: CONTENT_VERSION,
+    timestamp: new Date().toISOString(),
+    metadata: toMetadata(properties),
+  });
+}
+
+/** The start and the completion of a phase go out once per game session. */
+function firstInSession(type: GameEventType, where: ProgressionWhere) {
+  if (where.step !== "level") return true;
+  return claimOncePerSession(`${type}:${where.level_id}`);
+}
+
+/**
+ * The only place the game sends events. Each event goes to the DesconfIA
+ * API, which feeds the dashboard, and to PostHog, which records the session,
+ * page views, clicks on the React panels and errors on its own.
+ *
+ * Properties hold ids and counts, never what the player typed.
+ */
+export const analytics = {
+  /** A level, a floor puzzle or a repair starts. Send it once per step. */
+  start(where: ProgressionWhere) {
+    if (!firstInSession(GameEventType.PROGRESSION_START, where)) return;
+    track(GameEventType.PROGRESSION_START, { ...where });
+  },
+
+  /** One try at a puzzle or a repair. */
+  attempt(where: ProgressionWhere, result: ProgressionAttempt) {
+    track(GameEventType.PROGRESSION_ATTEMPT, { ...where, ...result });
+  },
+
+  /** A level, a floor puzzle or a repair is done. Send it once per step. */
+  complete(where: ProgressionWhere, result: ProgressionComplete = {}) {
+    if (!firstInSession(GameEventType.PROGRESSION_COMPLETE, where)) return;
+    track(GameEventType.PROGRESSION_COMPLETE, { ...where, ...result });
+  },
+
+  /** A talk with Maria on a floor, which counts as asking for a clue. */
+  clueOpen(properties: ClueOpen) {
+    track(GameEventType.CLUE_OPEN, { ...properties });
+  },
+
+  /** The player's decision in the supervision repair. */
+  supervisionSubmit(properties: SupervisionSubmit) {
+    track(GameEventType.SUPERVISION_SUBMIT, { ...properties });
+  },
+
+  /** Marli picked an AI token up on the map. */
+  tokenCollect(properties: TokenCollect) {
+    posthog.capture(GameEventType.TOKEN_COLLECT, { ...properties });
+  },
+
+  /** A laser hit Marli, who respawns. */
+  laserHit(properties: LaserHit) {
+    track(GameEventType.LASER_HIT, { ...properties });
+  },
+};

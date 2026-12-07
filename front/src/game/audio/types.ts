@@ -6,11 +6,15 @@ export type SfxKey =
   | "sfx.player.footstep"
   | "sfx.player.jump"
   | "sfx.player.land"
+  | "sfx.phone.ring"
   | "sfx.puzzle.success"
   | "sfx.puzzle.failure"
+  | "sfx.timer.alert"
   | "sfx.badge.unlock"
   | "sfx.level.complete"
-  | "sfx.star.earned";
+  | "sfx.star.earned"
+  | "sfx.score.gained"
+  | "sfx.token.collect";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */

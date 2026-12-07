@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
       "env": [
         "NEXT_PUBLIC_POSTHOG_KEY",
         "NEXT_PUBLIC_POSTHOG_HOST",
@@ -22,7 +22,14 @@
     "dev": {
       "persistent": true,
       "cache": false,
-      "passThroughEnv": ["RESPONSIVEVOICE_API_KEY"]
+      "passThroughEnv": [
+        "RESPONSIVEVOICE_API_KEY",
+        "RESPONSIVEVOICE_API_URL",
+        "BACKEND_INTERNAL_URL",
+        "AUTH_SECRET",
+        "AUTH_GOOGLE_ID",
+        "AUTH_GOOGLE_SECRET"
+      ]
     }
   }
 }

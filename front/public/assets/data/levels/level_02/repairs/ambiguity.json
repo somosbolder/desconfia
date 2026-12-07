@@ -1,0 +1,81 @@
+{
+  "terminal": "Terminal de Clareza",
+  "title": "Completar a instrução",
+  "instructions": "A instrução da Marli tem três expressões vagas. *Arraste* para cada espaço o trecho que completa a forma abaixo dele sem deixar dúvida.",
+  "hint": "Cada forma pede um trecho. Só a formulação exata fecha a forma.",
+  "help": {
+    "description": "Uma instrução vaga pode ser lida de mais de um jeito. A forma só fecha com a formulação objetiva e verificável.",
+    "items": [
+      "Cada expressão marcada na instrução tem uma forma incompleta: quadrado, triângulo ou círculo.",
+      "Arraste um trecho para um dos três espaços acima da instrução. Cada espaço leva o trecho para a forma abaixo dele.",
+      "No CONFIRMA, cada trecho tenta fechar a forma do seu espaço. A peça de outra forma não encaixa.",
+      "Trechos parecidos têm peças parecidas, mas só a formulação exata completa a forma.",
+      "Arraste com o mouse, ou mova com WASD ou as setas e coloque ou tire com ENTER ou ESPAÇO.",
+      "Errar não reprova. A Sof-IA explica o problema e você tenta de novo. Cada erro desconta pontos."
+    ]
+  },
+  "controls": "[WASD] ou [↑↓←→] mover · [ENTER] / [ESPAÇO] colocar e tirar",
+  "blocks": ["andar2_a", "andar2_b", "andar2_c"],
+  "answer": "andar2_a",
+  "labels": {
+    "blocks": "Blocos inseridos",
+    "emptySlot": "Espaço para um bloco de contexto",
+    "noBlocks": "Sem contexto, eu só adivinho.",
+    "foreignBlock": "Este bloco é de outro andar e não responde a este pedido.",
+    "placed": "No espaço",
+    "confirm": "CONFIRMA",
+    "confirmDisabledHint": "Preencha os três espaços antes de confirmar.",
+    "conclude": "CONCLUIR"
+  },
+  "success": {
+    "title": "Instrução clara",
+    "body": "Solicitação compreendida. O relatório preliminar foi preparado com os critérios definidos."
+  },
+  "request": "Sof-IA, destaque as unidades críticas e os últimos alertas para Rodrigo.",
+  "shapes": [
+    { "shape": "square", "cut": 0.4, "expression": "unidades críticas" },
+    { "shape": "triangle", "cut": 0.45, "expression": "últimos alertas" },
+    { "shape": "circle", "cut": 0.25, "expression": "para Rodrigo" }
+  ],
+  "dropHint": "Arraste um trecho para este espaço",
+  "mismatch": {
+    "title": "Ainda há ambiguidade",
+    "body": "Uma forma não fechou. Uma expressão vaga deixa a Sof-IA escolher a leitura."
+  },
+  "misplaced": "Este trecho responde a outra expressão da instrução.",
+  "pieces": {
+    "andar2_a.unidades": { "shape": "square", "cut": 0.4 },
+    "andar2_a.alertas": { "shape": "triangle", "cut": 0.45 },
+    "andar2_a.entrega": { "shape": "circle", "cut": 0.25 },
+    "andar2_b.unidades": {
+      "shape": "square",
+      "cut": 0.32,
+      "feedback": "\"Mais importantes\" depende de quem lê. A instrução precisa dizer quais unidades."
+    },
+    "andar2_b.alertas": {
+      "shape": "triangle",
+      "cut": 0.36,
+      "feedback": "\"Mais recentes\" não diz o período. Diga de que horário a que horário."
+    },
+    "andar2_b.entrega": {
+      "shape": "circle",
+      "cut": 0.21,
+      "feedback": "Um resumo rápido não diz o que Rodrigo precisa receber nem como separar fato de suposição."
+    },
+    "andar2_c.unidades": {
+      "shape": "square",
+      "cut": 0.2,
+      "feedback": "Foi assim que a Sof-IA leu \"unidades críticas\". O pedido era sobre as subestações que falharam."
+    },
+    "andar2_c.alertas": {
+      "shape": "triangle",
+      "cut": 0.25,
+      "feedback": "Foi assim que a Sof-IA leu \"últimos alertas\". O pedido era sobre os alertas do apagão."
+    },
+    "andar2_c.entrega": {
+      "shape": "circle",
+      "cut": 0.125,
+      "feedback": "Sem fontes, Rodrigo não consegue verificar nada. O relatório precisa mostrar de onde vem cada fato."
+    }
+  }
+}

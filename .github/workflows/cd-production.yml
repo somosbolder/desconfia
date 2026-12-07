@@ -6,10 +6,17 @@ on:
 env:
   REGISTRY: ghcr.io
   FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
+  BACK_IMAGE: ghcr.io/bolder42/desconfia-back
+
+# One deploy at a time. A running deploy is never cancelled, and only the newest
+# waiting run stays queued, so an older commit never deploys after a newer one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   build-and-push:
-    runs-on: [self-hosted, linux, desconfia]
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       packages: write
@@ -21,7 +28,6 @@ jobs:
       # Production deploys only from main. Without this, "Run workflow" would
       # deploy whatever branch is selected, and it defaults to develop.
       # Failing here, instead of skipping the job, makes a wrong run visible.
-      # `deploy` needs this job, so it stops too.
       - name: Require main
         env:
           REF: ${{ github.ref }}
@@ -56,6 +62,10 @@ jobs:
           context: .
           file: ./front/Dockerfile
           push: true
+          # Layer cache in GHCR, one tag per environment because the build args
+          # differ. The prune and deps stages only rerun when package-lock.json changes.
+          cache-from: type=registry,ref=${{ env.FRONT_IMAGE }}:buildcache-production
+          cache-to: type=registry,ref=${{ env.FRONT_IMAGE }}:buildcache-production,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
           tags: |
             ${{ env.FRONT_IMAGE }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.FRONT_IMAGE }}:main
@@ -63,26 +73,19 @@ jobs:
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
-  deploy:
-    needs: build-and-push
-    runs-on: [self-hosted, linux, desconfia]
-    steps:
-      - name: Trigger Coolify production deploy
-        env:
-          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL_PRODUCTION }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-        run: |
-          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_TOKEN" ]; then
-            echo "::error::COOLIFY_WEBHOOK_URL_PRODUCTION or COOLIFY_TOKEN is not configured."
-            echo "To enable production deployments:"
-            echo "1. Open your Coolify dashboard and go to the production app settings."
-            echo "2. Copy the Webhook URL for automatic deployments."
-            echo "3. Go to Keys & Tokens > API Tokens and create a new token with Deploy permissions."
-            echo "4. In this GitHub repository, go to Settings > Secrets and variables > Actions."
-            echo "5. Create Repository Secrets named COOLIFY_WEBHOOK_URL_PRODUCTION and COOLIFY_TOKEN."
-            exit 1
-          fi
-          echo "Triggering production deployment with tag: ${{ needs.build-and-push.outputs.image_tag }}"
-          # --fail-with-body fails the step on an HTTP error and prints Coolify's reply.
-          curl --fail-with-body -sS -X POST "$COOLIFY_WEBHOOK_URL" \
-            -H "Authorization: Bearer $COOLIFY_TOKEN"
+      # Runs after the front, not in a parallel job, so a small self-hosted
+      # runner picked with RUNNER_LABELS never builds two images at once. The
+      # back image takes no build args, and only the cache tag differs between
+      # environments.
+      - name: Build and push back image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./back/Dockerfile
+          push: true
+          cache-from: type=registry,ref=${{ env.BACK_IMAGE }}:buildcache-production
+          cache-to: type=registry,ref=${{ env.BACK_IMAGE }}:buildcache-production,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          tags: |
+            ${{ env.BACK_IMAGE }}:${{ steps.vars.outputs.image_tag }}
+            ${{ env.BACK_IMAGE }}:main
+

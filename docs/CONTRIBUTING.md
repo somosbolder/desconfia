@@ -221,7 +221,7 @@ O template em `.github/pull_request_template.md` já traz as seções do corpo: 
 - Cada tipo de issue pede o que precisa. Quando escrever critérios de aceite, eles precisam ser verificáveis ("os marcadores aparecem em ordem de 1 a 5 com o nome completo do local", não "a UI está melhor")
 - **Task que faz parte de um trabalho maior é sub-issue do épico**, não uma issue solta
 - **Assignee é quem executa.** Quem aprova ou revisa fica descrito no corpo
-- **Target date só com data combinada.** Preencha Start date e Target date apenas quando houver uma data exata. Estimativas de intervalo ("05–13/10, proposta") ficam no corpo até virarem compromisso
+- **O assignee define as datas no refinamento.** Quem assume o card preenche Start date e Target date no refinamento, junto com Size e label. Card sem as duas datas não passa na [triagem](#triagem). Se o trabalho começar em outro dia, o assignee atualiza a Start date
 - **Priority** segue a prioridade combinada no refinamento
 - **Size** é o esforço estimado em dias de trabalho. XS vai até meio dia, S até 1 dia e M de 2 a 3 dias. L e XL ficam para épicos, porque task maior que M não passa na [triagem](#triagem)
 - **Entrega com prazo é milestone.** Os épicos agrupam as tasks por tema dentro da milestone. O prazo fica na milestone, não no corpo do épico
@@ -251,7 +251,7 @@ Cada coluna do ISS Board tem uma regra de entrada e uma de saída. Card que não
 |---|---|---|
 | Backlog | Card novo, com título e objetivo. Limite de 30 cards | É priorizado em uma daily ou planning |
 | Refinement | Foi priorizado | Passa na [triagem](#triagem) |
-| Ready | Passou na triagem. A coluna fica ordenada por prioridade | O assignee começa o trabalho e preenche a Start date |
+| Ready | Passou na triagem. A coluna fica ordenada por prioridade | O assignee começa o trabalho e confere a Start date |
 | In Progress | Tem assignee e Start date. Limite de 3 cards | Abre o PR, ou entrega o documento ou fluxo |
 | Product & Design Review | Entrega que não é código, ou que precisa do aceite de produto | É aprovada |
 | In Code Review | PR aberto com `Closes #N`. Limite de 5 cards | O PR é mergeado |
@@ -262,7 +262,9 @@ Cada coluna do ISS Board tem uma regra de entrada e uma de saída. Card que não
 Um card só sai de Refinement para Ready quando cumpre tudo abaixo:
 
 - Uma pessoa assumiu o card como assignee e fez o refinamento
-- Tem Target date combinada
+- Tem Start date e Target date definidas pelo assignee
+- Tem Size
+- Tem a label da área que toca
 - O título segue o padrão desta seção
 - Os critérios de aceite são verificáveis
 - Está ligado a um épico ou a uma milestone

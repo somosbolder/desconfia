@@ -15,7 +15,7 @@ DC_STAGING = -f compose.staging.yaml
 DC_PROD    = -f compose.production.yaml
 
 # Mount points of the dev node_modules volumes. Docker creates missing ones as root.
-DEV_MOUNTS = node_modules front/node_modules
+DEV_MOUNTS = node_modules front/node_modules back/node_modules
 
 # Host user the dev containers run as, so files on the bind mount keep the host owner.
 # Rootless Docker maps container root to the host user, so the container runs as root there.
@@ -32,7 +32,7 @@ endif
 .DEFAULT_GOAL := help
 
 # --- Phony Declarations ---
-.PHONY: install setup sync local-all local-front development-up development-front development-down development-build development-build-front development-logs development-ps development-shell-front development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test clean deep-clean clean-images help up down logs
+.PHONY: install setup sync local-all local-front development-up development-front development-back development-down development-build development-build-front development-build-back development-logs development-ps development-shell-front development-shell-back development-restart development-reset staging-up staging-down staging-logs staging-ps staging-shell-front production-up production-down production-logs production-ps production-shell-front production-build lint test test-e2e db-migrate db-migrate-create db-migrate-revert clean deep-clean clean-images help up down logs
 
 # =============================================================================
 # Setup & Installation
@@ -50,7 +50,7 @@ setup: install ## Initial project setup
 sync: ## Reinstall node_modules (fix conflicts)
 	@echo "Syncing node_modules..."
 	@echo "Removing existing node_modules..."
-	@rm -rf node_modules front/node_modules
+	@rm -rf node_modules front/node_modules back/node_modules
 	@echo "Reinstalling with $(PKG)..."
 	@$(PKG) ci
 	@echo "Sync complete. node_modules are now aligned with host."
@@ -77,6 +77,10 @@ development-front: ## Start ONLY front via Docker
 	@mkdir -p $(DEV_MOUNTS)
 	@$(DC) $(DC_DEV) up --build front -d
 
+development-back: ## Start ONLY back and Postgres via Docker
+	@mkdir -p $(DEV_MOUNTS)
+	@$(DC) $(DC_DEV) up --build back -d
+
 development-down: ## Stop dev containers
 	@$(DC) $(DC_DEV) down
 
@@ -86,6 +90,9 @@ development-build: ## Build all dev images
 development-build-front: ## Build front dev image
 	@$(DC) $(DC_DEV) build front
 
+development-build-back: ## Build back dev image
+	@$(DC) $(DC_DEV) build back
+
 development-logs: ## Follow dev container logs
 	@$(DC) $(DC_DEV) logs -f
 
@@ -94,6 +101,9 @@ development-ps: ## List dev containers
 
 development-shell-front: ## Shell into front container
 	@$(DC) $(DC_DEV) exec front sh
+
+development-shell-back: ## Shell into back container
+	@$(DC) $(DC_DEV) exec back sh
 
 development-restart: ## Restart dev containers
 	@$(DC) $(DC_DEV) restart
@@ -153,6 +163,23 @@ lint: ## Run Biome (lint + format)
 
 test: ## Run tests via Turbo
 	@$(PKG) run test
+
+test-e2e: ## Run browser smoke tests against the game started by make up
+	@$(PKG) run test:e2e --workspace front
+
+# =============================================================================
+# Database
+# =============================================================================
+
+db-migrate: ## Run pending migrations in the dev back container
+	@$(DC) $(DC_DEV) exec back sh -c "cd /app/back && npm run migration:run"
+
+db-migrate-create: ## Create an empty migration (NAME=MigrationName)
+	@if [ -z "$(NAME)" ]; then echo "Usage: make db-migrate-create NAME=MigrationName"; exit 1; fi
+	@$(DC) $(DC_DEV) exec back sh -c "cd /app/back && npm run migration:create -- src/core/database/migrations/$(NAME)"
+
+db-migrate-revert: ## Revert the last migration in the dev back container
+	@$(DC) $(DC_DEV) exec back sh -c "cd /app/back && npm run migration:revert"
 
 # =============================================================================
 # Cleanup

@@ -76,4 +76,27 @@ describe("createGamePersistence", () => {
       expect.objectContaining({ currentLevel: 2, totalStars: 3 }),
     );
   });
+
+  it("keeps the AI tokens a level ended with", async () => {
+    const persistence = createGamePersistence({ actorId: "guest-1" });
+    const aiTokens = {
+      level_01: {
+        version: 1 as const,
+        balance: 3,
+        collected: 6,
+        spent: 3,
+        completedAt: "2026-11-27T00:00:00.000Z",
+      },
+    };
+
+    await persistence.saveProgress({
+      currentLevel: 2,
+      totalStars: 3,
+      completedLevels: {},
+      clues: {},
+      aiTokens,
+    });
+
+    expect((await persistence.loadProgress())?.aiTokens).toEqual(aiTokens);
+  });
 });

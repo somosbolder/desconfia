@@ -5,6 +5,7 @@
 //  control the Player object must be defined here.
 // ============================================================
 
+import type { SfxKey } from "../audio/types";
 import { LayoutConfig } from "../constants/LayoutConfig";
 
 // ------------------------------------------------------------
@@ -95,6 +96,18 @@ export const PLAYER_ASSETS = {
     frameWidth: 48,
     frameHeight: 44,
   },
+  ANSWER_PHONE_SPRITESHEET: {
+    key: "player_answer_phone",
+    path: "player/animations/marli_answer_phone.png",
+    frameWidth: 68,
+    frameHeight: 68,
+  },
+  PHONE_IDLE_SPRITESHEET: {
+    key: "player_phone_idle",
+    path: "player/animations/marli_answer_phone_idle.png",
+    frameWidth: 68,
+    frameHeight: 68,
+  },
   SOUNDS: {},
 } as const;
 
@@ -159,6 +172,13 @@ export const PLAYER_PHYSICS = {
   IDLE_FOOT_PADDING: 0,
 
   /**
+   * Transparent padding below the character's feet in the phone call
+   * frames. marli_answer_phone.png and marli_answer_phone_idle.png draw her
+   * 46px tall on a 68px canvas, with 11 empty rows above and below her.
+   */
+  PHONE_FOOT_PADDING: 11,
+
+  /**
    * Shifts the sprite 1px lower relative to the foot-anchored hitbox so the
    * character reads as standing on top of platforms rather than floating.
    */
@@ -196,6 +216,39 @@ export const PLAYER_MOVEMENT = {
 
   /** Maximum distance to grab an item */
   GRAB_DISTANCE: 80,
+
+  /**
+   * Speed of the walk up to an NPC before a talk, in px/s. About the top
+   * speed of her own walk.
+   */
+  APPROACH_SPEED: 580,
+
+  /**
+   * Game time after which that walk ends where she is, in ms. A wall or a
+   * long fall can keep her from the spot.
+   */
+  APPROACH_TIMEOUT_MS: 3000,
+} as const;
+
+// ------------------------------------------------------------
+// BACKPACK LOAD
+// ------------------------------------------------------------
+export const BACKPACK_LOAD = {
+  /** Weight Marli carries without losing her full jump. */
+  CAPACITY: 1,
+
+  /**
+   * Walk speed and jump height by weight carried, as a share of the
+   * unloaded ones. A weight past the last entry uses the last. Starting
+   * values of the Fase 2 proposal: the full jump climbs about 2 tiles, the
+   * one with 2 blocks about 1.2 and the one with 3 about 0.7.
+   */
+  BY_WEIGHT: [
+    { speed: 1, jumpHeight: 1 },
+    { speed: 0.9, jumpHeight: 1 },
+    { speed: 0.75, jumpHeight: 0.6 },
+    { speed: 0.6, jumpHeight: 0.35 },
+  ],
 } as const;
 
 // ------------------------------------------------------------
@@ -250,7 +303,7 @@ export const PLAYER_ANIMS = {
   JUMP: {
     key: "jump",
     spritesheet: PLAYER_ASSETS.JUMP_SPRITESHEET.key,
-    frames: [1, 2, 3, 4, 5, 6, 7, 8],
+    frames: [1, 2, 3, 4, 5, 6, 7],
     frameRate: 10,
     repeat: 0,
   },
@@ -307,7 +360,7 @@ export const PLAYER_ANIMS = {
   IDLE_SOUTH: {
     key: "idle_south",
     spritesheet: PLAYER_ASSETS.IDLE_SOUTH_SPRITESHEET.key,
-    frames: [0, 1, 2, 3, 4, 5, 6, 7],
+    frames: [0, 1, 2, 3],
     frameRate: 4,
     repeat: -1,
   },
@@ -339,8 +392,39 @@ export const PLAYER_ANIMS = {
     repeat: -1,
   },
 
+  /**
+   * Phone call. She takes the phone out of her pocket up to her ear, and
+   * the same frames backwards put it away. The first frame matches her
+   * idle and the last one the loop she keeps while she talks.
+   */
+  ANSWER_PHONE: {
+    key: "answer_phone",
+    spritesheet: PLAYER_ASSETS.ANSWER_PHONE_SPRITESHEET.key,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    frameRate: 10,
+    repeat: 0,
+  },
+  PHONE_IDLE: {
+    key: "phone_idle",
+    spritesheet: PLAYER_ASSETS.PHONE_IDLE_SPRITESHEET.key,
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    frameRate: 8,
+    repeat: -1,
+  },
+
   /** Initial animation on player creation */
   INITIAL_ANIM: "idle",
+} as const;
+
+// ------------------------------------------------------------
+// PHONE CALL
+// ------------------------------------------------------------
+export const PLAYER_PHONE = {
+  /** Her ringtone, which loops until she answers. */
+  RING_SOUND: "sfx.phone.ring" satisfies SfxKey,
+
+  /** Volume of the ringtone, as a share of the SFX volume. */
+  RING_VOLUME: 0.15,
 } as const;
 
 // ------------------------------------------------------------

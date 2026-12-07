@@ -1,8 +1,8 @@
 import type * as Phaser from "phaser";
-import posthog from "posthog-js";
 
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
+import { ELEVATOR } from "../objects/ElevatorConfig";
 import type { Npc } from "../objects/Npc";
 import type { Portal } from "../objects/Portal";
 import { type QuestManager, QuestStatus } from "../objects/QuestManager";
@@ -22,11 +22,17 @@ interface GuideFloor {
 }
 
 /**
+ * What Sof-IA says on a floor while its portal up asks for more AI tokens
+ * than the player collected, or undefined when it asks for none.
+ */
+export type TokenWarning = (floor: number) => string[] | undefined;
+
+/**
  * Maria in place of the floor labels. She hands each floor's mission out,
  * gives its clues, and moves between the `HologramSpot` points of the map
  * as the floor goes on: from the puzzle spot to the repair spot once the
- * terminal powers on, then up to the next floor when the player comes out
- * of a portal there.
+ * terminal powers on, then up to the next floor while the player's elevator
+ * travels there.
  */
 export class MariaGuideSystem {
   private scene: Phaser.Scene;
@@ -40,6 +46,9 @@ export class MariaGuideSystem {
   /** Lines at this stage the player has not heard yet. */
   private news = true;
   private introduced = false;
+  private tokenWarning: TokenWarning | null = null;
+  /** Where she stands beside each elevator that asked for tokens. */
+  private besideSpots = new Map<Portal, HologramSpot>();
 
   constructor(
     scene: Phaser.Scene,
@@ -115,7 +124,7 @@ export class MariaGuideSystem {
   start(fromFloor?: number) {
     this.npc.setTalkHandler(() => this.talk());
     this.questManager.on("info-collected", this.onInfoCollected, this);
-    this.scene.events.on(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.on(GameEvents.PORTAL_ENTERED, this.onPortalEntered, this);
 
     if (fromFloor !== undefined) {
       const index = this.floors.findIndex(
@@ -150,6 +159,69 @@ export class MariaGuideSystem {
     this.npc.appear();
   }
 
+  /** Where Sof-IA learns that a floor's portal up asks for tokens. */
+  setTokenWarning(warning: TokenWarning) {
+    this.tokenWarning = warning;
+  }
+
+  /**
+   * Sof-IA comes beside an elevator that refused the player for lack of
+   * tokens, on the elevator's floor, and calls `onArrive` with where she
+   * stands once she can talk. That floor becomes hers, so a ride up takes
+   * her along. Returns false when the floor has no spot to copy, so the
+   * caller speaks from the elevator. While she moves, it returns true and
+   * does nothing, which swallows repeated presses.
+   */
+  comeToPortal(
+    portal: Portal,
+    onArrive: (at: { x: number; y: number }) => void,
+  ): boolean {
+    const index = this.floors.findIndex(
+      ({ puzzle }) => puzzle.floor === portal.floor,
+    );
+    const floor = this.floors[index];
+    const anchor =
+      floor && spotFor(floor.spots, "done", floor.puzzle.dockedCharger());
+    if (!floor || !anchor) return false;
+    if (!this.npc.isAvailable()) return true;
+
+    // Only the test shortcut leaves her on another floor: what she had to
+    // say there no longer applies.
+    if (index !== this.current) {
+      this.current = index;
+      this.news = false;
+    }
+    this.stage = this.stageOf(floor);
+    this.refresh();
+
+    const spot = this.besideSpot(portal, anchor);
+    const at = { x: spot.x, y: spot.y };
+    if (spot === this.spot) {
+      onArrive(at);
+      return true;
+    }
+    this.spot = spot;
+    this.npc.moveTo(spot.x, spot.y, () => onArrive(at));
+    return true;
+  }
+
+  /**
+   * A copy of the floor's spot, left of the elevator. It keeps the spot's
+   * name, so the talks there count as clues at that spot.
+   */
+  private besideSpot(portal: Portal, anchor: HologramSpot): HologramSpot {
+    const cached = this.besideSpots.get(portal);
+    if (cached) return cached;
+    const spot = { ...anchor, x: portal.x - ELEVATOR.SOFIA_BESIDE_X };
+    this.besideSpots.set(portal, spot);
+    return spot;
+  }
+
+  /** The floor Maria is on, where what is said now belongs. */
+  currentFloor(): number | undefined {
+    return this.floor()?.puzzle.floor;
+  }
+
   private floor(): GuideFloor | undefined {
     return this.floors[this.current];
   }
@@ -175,14 +247,10 @@ export class MariaGuideSystem {
     const stage = this.stage;
     const intro =
       stage === "intro" && !this.introduced ? this.npc.getIntroLines() : [];
-    const lines = puzzle.lines(stage, this.news, intro);
+    const lines =
+      this.tokenLines(floor, stage) ?? puzzle.lines(stage, this.news, intro);
     if (lines.length === 0) return;
 
-    posthog.capture("npc_interacted", {
-      npc_id: this.npc.getName(),
-      mission_id: puzzle.missionId,
-      quest_status: stage,
-    });
     puzzle.trackClueOpened(this.spot?.name ?? this.npc.getName());
 
     this.scene.events.emit(
@@ -194,9 +262,21 @@ export class MariaGuideSystem {
   }
 
   /**
+   * Once a floor is done and its last lines heard, Sof-IA's talk there is the
+   * token warning while the floor's portal up asks for more tokens.
+   */
+  private tokenLines(
+    floor: GuideFloor,
+    stage: GuideStage,
+  ): string[] | undefined {
+    if (stage !== "done" || this.news) return undefined;
+    return this.tokenWarning?.(floor.puzzle.floor);
+  }
+
+  /**
    * Closing the intro hands the mission out, which unlocks the puzzle. On a
-   * floor without a challenge the terminal turns on right away, so Maria
-   * goes straight to the repair spot.
+   * floor without a challenge or switch the terminal turns on right away, so
+   * Maria goes straight to the repair spot.
    */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;
@@ -227,10 +307,13 @@ export class MariaGuideSystem {
   }
 
   /**
-   * Maria goes up with the player, once her floor is done and the player
-   * comes out of a portal on the next floor.
+   * Sof-IA goes up with the player, once her floor is done and the player's
+   * elevator leaves for the next floor. `ELEVATOR.SOFIA_DELAY_MS` after the
+   * camera leaves, she disappears, then appears on the next floor, so the
+   * player sees her show up there. The player rides meanwhile, so she
+   * cannot talk from her old spot.
    */
-  private onPortalExited(portal: Portal) {
+  private onPortalEntered(_from: Portal, portal: Portal) {
     const floor = this.floor();
     const next = this.floors[this.current + 1];
     if (!floor || !next || portal.floor !== next.puzzle.floor) return;
@@ -239,7 +322,10 @@ export class MariaGuideSystem {
     this.current += 1;
     this.stage = this.stageOf(next);
     this.news = true;
-    this.moveTo(spotFor(next.spots, this.stage, next.puzzle.dockedCharger()));
+    const spot = spotFor(next.spots, this.stage, next.puzzle.dockedCharger());
+    this.scene.time.delayedCall(ELEVATOR.SOFIA_DELAY_MS, () =>
+      this.moveTo(spot),
+    );
     this.refresh();
   }
 
@@ -271,6 +357,10 @@ export class MariaGuideSystem {
 
   destroy() {
     this.questManager.off("info-collected", this.onInfoCollected, this);
-    this.scene.events.off(GameEvents.PORTAL_EXITED, this.onPortalExited, this);
+    this.scene.events.off(
+      GameEvents.PORTAL_ENTERED,
+      this.onPortalEntered,
+      this,
+    );
   }
 }

@@ -9,6 +9,7 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Crédito: `DesconfIA, equipe do DesconfIA, CC BY 4.0`
 - Arquivos:
   - `assets/badges/primeira-manutencao.png`, a insígnia de conclusão da Fase 1
+  - `assets/npcs/maria/sof-ia_avatar.png`, o avatar da Sof-IA no terminal do escritório
   - `favicon.ico`, o ícone da mariposa na aba do navegador
 
 ## Assets de terceiros adicionados no DesconfIA
@@ -27,6 +28,14 @@ A equipe do DesconfIA produziu estes arquivos e os licencia sob [CC BY 4.0](http
 - Uso: música em loop no arquivo, a fase `level_01`
 - Crédito: `Suspense Sci Fi Underscore Music Loop por Cyberwave-Orchestra`
 - Fonte: https://pixabay.com/pt/music/ambiente-suspense-sci-fi-underscore-music-loop-300215/
+- Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
+
+### Telephone Electronic SFX
+
+- Arquivo: `assets/sound/sfx/phone.ring.mp3`
+- Uso: toque do celular da Marli quando o Rodrigo liga, no escritório
+- Crédito: `Telephone Electronic SFX por Sdanezis`
+- Fonte: https://pixabay.com/sound-effects/film-special-effects-telephone-electronic-sfx-317343/
 - Licença: [Pixabay Content License](https://pixabay.com/service/license-summary/)
 
 ## Assets herdados do gameplate

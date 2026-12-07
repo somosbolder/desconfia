@@ -1,73 +1,104 @@
 import { z } from "zod";
 
+import { type RepairSources, sourcesSchema } from "../repairs/content";
 import {
-  type RepairSources,
-  sourcesSchema,
-  verificationContentSchema,
-} from "../repairs/content";
+  type TerminalFrame,
+  terminalFrameSchema,
+  terminalHelpSchema,
+} from "../terminal/content";
 
-// Conversation with the AI that the office computer opens before a level.
-// The lines live in public/assets/data/levels/<level>/chat.json. The sources
-// and the AI's answer come from the level's repair files, so the
-// verification terminal questions the same answer the player read here.
+// The office around a level: Rodrigo's briefing, the Sof-IA terminal the
+// computer opens, and Rodrigo's call once Marli is back from the level. The lines and Sof-IA's draft live in
+// public/assets/data/levels/<level>/chat.json. The draft repeats the
+// verification segments, as the archive verifies this same answer. The
+// terminal reads the frame and the sources the repairs read, set in
+// LevelConfig.
+
+/** A line written as "Speaker: text". */
+const speakerLineSchema = z
+  .string()
+  .regex(/^[^:]+: .+$/, "starts with the speaker's name and a colon");
 
 export const aiChatContentSchema = z.object({
-  speakers: z.object({ player: z.string(), ai: z.string() }),
-  /** Screen before the conversation: who the player is and the mission. */
-  intro: z.object({
+  /**
+   * Rodrigo and Marli talk in the office before the computer, once per run.
+   * Only the chat of the first level the computer leads to has it. The
+   * "Histórico da missão" panel lists the same lines.
+   */
+  briefing: z.array(speakerLineSchema).min(1).optional(),
+  /**
+   * Rodrigo calls again once Marli is back from the level, once per run.
+   * Without it, no call plays on the way back.
+   */
+  debriefing: z.array(speakerLineSchema).min(1).optional(),
+  /** Name of the terminal: its label for screen readers, and the header. */
+  terminal: z.object({ label: z.string(), subtitle: z.string() }),
+  help: terminalHelpSchema,
+  /** News alert at the top of the conversation, above the mission card. */
+  news: z.object({
     label: z.string(),
     title: z.string(),
-    playerBio: z.string(),
-    missionLabel: z.string(),
-    mission: z.string(),
-    missionDetail: z.string(),
-    note: z.string(),
+    text: z.string(),
+  }),
+  /** Card the conversation opens on. Its button starts the chat. */
+  mission: z.object({
+    label: z.string(),
+    title: z.string(),
+    detail: z.string(),
     start: z.string(),
+    started: z.string(),
   }),
-  /** Labels of the avatar lights, one per repair terminal. */
-  modules: z.object({
-    prompt: z.string(),
-    grounding: z.string(),
-    verification: z.string(),
-  }),
-  sourcesTitle: z.string(),
-  chatTitle: z.string(),
-  chatSubtitle: z.string(),
   request: z.string(),
   answerIntro: z.string(),
+  draftTitle: z.string(),
+  /** Sof-IA's flawed first answer, one paragraph per line. */
+  draft: z.array(z.string()).min(1),
   doubt: z.string(),
   admission: z.array(z.string()).min(1),
-  labels: z.object({
-    send: z.string(),
-    doubt: z.string(),
-    readHint: z.string(),
+  /** Card that closes the chat. Its button leads to the level. */
+  analysis: z.object({
+    label: z.string(),
+    title: z.string(),
     enter: z.string(),
+  }),
+  /** The player's replies, offered in the bottom bar. */
+  labels: z.object({ send: z.string(), doubt: z.string() }),
+  /** Bottom bar text at the steps without a reply to send. */
+  hints: z.object({
+    mission: z.string(),
+    answer: z.string(),
+    analysis: z.string(),
   }),
 });
 
 export type AiChatContent = z.infer<typeof aiChatContentSchema>;
 
 export interface AiChatBundle {
+  frame: TerminalFrame;
   chat: AiChatContent;
   sources: RepairSources;
-  /** The AI's answer, one sentence per verification segment. */
-  answer: string[];
+  /**
+   * Lines the "Histórico da missão" panel lists. Without it, the chat's
+   * `briefing`.
+   */
+  history?: readonly string[];
 }
 
-export type AiChatFiles = Record<"chat" | "sources" | "verification", unknown>;
+/** The raw JSON of the three files a conversation reads. */
+export type AiChatFiles = Record<"frame" | "chat" | "sources", unknown>;
 
 /**
- * Validates the raw JSON of the conversation and of the repair files it
- * borrows from. Returns the issues instead of throwing, so a broken file
- * leaves the computer usable without the conversation.
+ * Validates the raw JSON of the conversation and of its sources. Returns
+ * the issues instead of throwing, so a broken file leaves the computer
+ * usable without the conversation.
  */
 export function parseAiChat(
   raw: AiChatFiles,
 ): { ok: true; content: AiChatBundle } | { ok: false; errors: string[] } {
   const results = {
+    frame: terminalFrameSchema.safeParse(raw.frame),
     chat: aiChatContentSchema.safeParse(raw.chat),
     sources: sourcesSchema.safeParse(raw.sources),
-    verification: verificationContentSchema.safeParse(raw.verification),
   };
 
   const errors = Object.entries(results).flatMap(([file, result]) =>
@@ -80,9 +111,9 @@ export function parseAiChat(
 
   if (
     errors.length > 0 ||
+    !results.frame.success ||
     !results.chat.success ||
-    !results.sources.success ||
-    !results.verification.success
+    !results.sources.success
   ) {
     return { ok: false, errors };
   }
@@ -90,9 +121,9 @@ export function parseAiChat(
   return {
     ok: true,
     content: {
+      frame: results.frame.data,
       chat: results.chat.data,
       sources: results.sources.data.sources,
-      answer: results.verification.data.segments.map((s) => s.text),
     },
   };
 }

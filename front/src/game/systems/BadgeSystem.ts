@@ -1,5 +1,4 @@
 import type { Scene } from "phaser";
-import posthog from "posthog-js";
 import type { GamePersistence } from "@/lib/persistence/gamePersistence";
 import { EventBus } from "../../shared/events/event-bus";
 import { GameEvents } from "../constants/GameEvents";
@@ -92,13 +91,6 @@ export class BadgeSystem {
     void this.persistence.sendBadgeEarnedEvent({
       badgeId: badge.id,
       badgeName: badge.name,
-    });
-
-    posthog.capture("badge_earned", {
-      badge_id: badge.id,
-      badge_name: badge.name,
-      level_id: this.scene.registry.get("currentLevelId"),
-      is_guest: true,
     });
   }
 

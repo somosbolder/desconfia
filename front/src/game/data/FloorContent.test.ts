@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { floorOf, parseTokenSpots, tokensUpTo } from "../systems/aiTokens";
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
@@ -18,10 +19,17 @@ function loadLevelFloors(levelId: string): unknown[] {
 
 type RawFloor = {
   terminal: string;
-  rubric: { name: string; challengeQuarters?: number; repairQuarters: number };
+  rubric: {
+    name: string;
+    description: string;
+    challengeQuarters?: number;
+    repairQuarters: number;
+  };
   poweredOffLines?: string[];
   carryingPortalLines?: string[];
   lockedPortalLines?: string[];
+  tokenCost?: number;
+  tokenPortalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
   variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
@@ -31,6 +39,7 @@ const LINE_KEYS = [
   "poweredOffLines",
   "carryingPortalLines",
   "lockedPortalLines",
+  "tokenPortalLines",
   "repairClues",
   "repairSolvedClues",
   "clues",
@@ -78,11 +87,38 @@ function parseFloorOk(raw: unknown) {
 }
 
 type TiledObject = {
+  id?: number;
+  name?: string;
   type: string;
+  x?: number;
+  y?: number;
   properties?: { name: string; value: unknown }[];
 };
 
-/** The mark of a charger or battery. A charger with none holds the socket. */
+function mapObjects(levelId: string): TiledObject[] {
+  const path = LEVEL_REGISTRY[levelId]?.map.json ?? "";
+  const map = JSON.parse(
+    readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
+  ) as { layers: { objects?: TiledObject[] }[] };
+  return map.layers.flatMap((layer) => layer.objects ?? []);
+}
+
+/**
+ * Each floor's line in map px, as the game finds it: the first tile edge at
+ * or below a portal of that floor.
+ */
+function mapFloorLines(levelId: string, tileSize = 16) {
+  const lines = new Map<number, number>();
+  for (const obj of mapObjects(levelId)) {
+    const floor = obj.properties?.find((p) => p.name === "floor")?.value;
+    if (obj.type !== "Portal" || typeof floor !== "number") continue;
+    const floorY = Math.ceil((obj.y ?? 0) / tileSize) * tileSize;
+    if (!lines.has(floor)) lines.set(floor, floorY);
+  }
+  return [...lines].map(([floor, floorY]) => ({ floor, floorY }));
+}
+
+/** The mark of a charger or battery. A charger with none holds the fixed terminal. */
 function optionalMark(obj: TiledObject): string | undefined {
   const mark = obj.properties?.find((p) => p.name === "mark")?.value;
   return typeof mark === "string" && mark !== "" ? mark : undefined;
@@ -126,9 +162,9 @@ describe("floor content", () => {
     }
   });
 
-  it("level_01 lines are Maria's or Marli's", () => {
-    // A misspelled name would show on the line and leave the bubble on Maria.
-    const speaker = new RegExp(`^(Maria|${PLAYER_NAME}): `);
+  it("level_01 lines are Sof-IA's or Marli's", () => {
+    // A misspelled name would show on the line and leave the bubble on Sof-IA.
+    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
     for (const raw of loadLevelFloors("level_01")) {
       for (const line of floorLines(raw as RawLines)) {
         expect(line).toMatch(speaker);
@@ -224,6 +260,7 @@ describe("floor content", () => {
     "repairClues",
     "repairSolvedClues",
     "carryingPortalLines",
+    "tokenPortalLines",
   ])("rejects a line in %s longer than the dialogue shows", (field) => {
     const result = parseFloorContent({
       ...floor01(),
@@ -256,13 +293,78 @@ describe("floor content", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("floor 4 has no challenge, only the clues that hand its mission out", () => {
+  it("floor 4 has no challenge, only one switch that powers its terminal on", () => {
     const result = parseFloorContent(floor04());
     if (!result.ok) throw new Error(result.errors.join("\n"));
     expect(result.content.floor).toBe(4);
     expect(hasChallenge(result.content)).toBe(false);
     expect(hasChallenge(parseFloorOk(floor01()))).toBe(true);
-    expect(answersOnMap("level_01").get(floor04().terminal)).toBeUndefined();
+    const terminal = floor04().terminal;
+    const switches = mapObjects("level_01").filter(
+      (obj) =>
+        obj.type === "Switch" &&
+        obj.properties?.some(
+          (p) => p.name === "placeholder_id" && p.value === terminal,
+        ),
+    );
+    expect(switches).toHaveLength(1);
+  });
+
+  it("floor 4 costs 3 AI tokens, and Sof-IA says so before she spends them", () => {
+    const four = floor04();
+    expect(parseFloorOk(four).tokenCost).toBe(3);
+    expect(four.clues.at(-1)).toMatch(/^Sof-IA: .*\b3\b.*tokens/);
+  });
+
+  it("floor 3 says why its portal up asks for the tokens of floor 4", () => {
+    const lines = floor03().tokenPortalLines ?? [];
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
+    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+  });
+
+  it("rejects a token cost that is not a positive whole number", () => {
+    for (const tokenCost of [0, -1, 1.5]) {
+      expect(parseFloorContent({ ...floor04(), tokenCost }).ok).toBe(false);
+    }
+  });
+
+  it("level_02 floor 4 costs 3 AI tokens, and floor 3 says why", () => {
+    const [, , three, four] = loadLevelFloors("level_02") as RawFloor[];
+    expect(parseFloorOk(four).tokenCost).toBe(3);
+    const lines = three.tokenPortalLines ?? [];
+    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
+    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+  });
+
+  it.each([
+    ["level_01", 2],
+    ["level_02", 2],
+  ])("%s's map has %i AI tokens on each of floors 1 to 3", (levelId, each) => {
+    const lines = mapFloorLines(levelId);
+    const spots = parseTokenSpots([{ objects: mapObjects(levelId) }], 1);
+    const perFloor = new Map<number | undefined, number>();
+    for (const spot of spots) {
+      const floor = floorOf(spot.y, lines);
+      perFloor.set(floor, (perFloor.get(floor) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(perFloor)).toEqual({ 1: each, 2: each, 3: each });
+    expect(new Set(spots.map((spot) => spot.name)).size).toBe(spots.length);
+  });
+
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s puts enough AI tokens below each floor to pay its terminal", (levelId) => {
+    const lines = mapFloorLines(levelId);
+    const spots = parseTokenSpots([{ objects: mapObjects(levelId) }], 1);
+    for (const raw of loadLevelFloors(levelId)) {
+      const content = parseFloorOk(raw);
+      if (content.tokenCost === undefined) continue;
+      expect(
+        tokensUpTo(spots, lines, content.floor - 1),
+      ).toBeGreaterThanOrEqual(content.tokenCost);
+    }
   });
 
   it("weighs level_01 as the rubric, 20 quarters over the 4 floors", () => {
@@ -277,11 +379,18 @@ describe("floor content", () => {
         r.repairQuarters,
       ]),
     ).toEqual([
-      [0, "Adequação da tarefa", 2, 2],
-      [1, "Brief da tarefa", 2, 3],
-      [2, "Avaliação da resposta", 2, 5],
-      [3, "Decisão e justificativa", 0, 4],
+      [0, "Pedido à IA", 2, 2],
+      [1, "Uso das fontes", 2, 3],
+      [2, "Conferência da resposta", 2, 5],
+      [3, "Decisão final", 0, 4],
     ]);
+  });
+
+  it("explains every level_01 rubric in one line", () => {
+    for (const raw of loadLevelFloors("level_01")) {
+      const { description } = floorRubric(parseFloorOk(raw));
+      expect(description).toMatch(/^[^\n]+\.$/);
+    }
   });
 
   it("scores a challenge only on a floor with variants", () => {

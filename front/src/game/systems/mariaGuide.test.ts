@@ -66,7 +66,8 @@ describe("guideLines", () => {
     floor: 1,
     terminal: "PH_1",
     rubric: {
-      name: "Adequação da tarefa",
+      name: "Pedido à IA",
+      description: "Ajustar a temperatura e pedir com clareza.",
       challengeQuarters: 2,
       repairQuarters: 2,
     },

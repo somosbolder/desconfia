@@ -6,7 +6,7 @@ import { ToastItem, ToastNotification } from "./ToastNotification";
 beforeEach(() => {
   useGameUIStore.setState({
     toasts: [],
-    sidebarOpen: false,
+    pauseOpen: false,
     gameStarted: false,
     stars: 0,
     totalStars: 0,

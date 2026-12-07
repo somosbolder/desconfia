@@ -8,7 +8,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 ## Por onde começar
 
-1. [PRD da Fase 1 v1.1](https://drive.google.com/file/d/1-CGsdiTooBYGvZkO_R7siLUIQMm_1XWl/view) e [Mini GDD da Fase 1](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view), no Drive: a definição mais recente do que construir, com mapa, reparos, pontuação, eventos e critérios de aceite. Ainda em aprovação, ver [Em aberto](#em-aberto).
+1. [Mini-GDD da Fase 1 V1](https://drive.google.com/file/d/1SLMiYhJ2GEIHOkPO_k8jT2XHy3A-qyot/view) e [PRD da Fase 1 v1.1](https://drive.google.com/file/d/1-CGsdiTooBYGvZkO_R7siLUIQMm_1XWl/view), no Drive: a definição mais recente do que construir, com cenas, falas, reparos, pontuação e critérios de aceite. O Mini-GDD V1 segue o roteiro de 09/11 e traz o [storyboard](./design/storyboard-fase-1.md). O PRD v1.1 é anterior ao roteiro. Ainda em aprovação, ver [Em aberto](#em-aberto).
 2. [Primeira fase](./produto/primeira-fase.md): o briefing anterior ao PRD. Rubrica e resultado de aprendizagem.
 3. [Mapeamento de componentes](./tecnico/mapeamento-componentes.md): o que reaproveitar, adaptar ou substituir no codebase da Rouanet.
 4. [Minijogos por bloco de dor](./design/minijogos-blocos.md), [fluxo mínimo dos minijogos](./design/minijogos-fluxo.md) e [narrativa](./design/narrativa.md): a proposta de minijogos da #43 e a história da #30, ainda em aprovação.
@@ -26,12 +26,17 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [design/minijogos-blocos.md](./design/minijogos-blocos.md) | Os 13 minijogos por bloco de dor, pontos fortes e fracos, e a sugestão para a fase 1 | Task 43, espelho |
 | [design/minijogos-fluxo.md](./design/minijogos-fluxo.md) | Fluxo da fase de ponta a ponta, fluxo mínimo de cada minijogo e como os sugeridos se amarram na história | Task 43, espelho |
 | [design/narrativa.md](./design/narrativa.md) | Premissa, personagens e conflito | Proposta de narrativa (espelho) |
+| [design/storyboard-fase-1.md](./design/storyboard-fase-1.md) | Sequência de cenas da Fase 1, do escritório à passagem para a Fase 2, com o status de cada cena | Mini-GDD da Fase 1 V1, seção Storyboard, espelho |
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |
 | [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → DesconfIA, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
-| [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub e foi para a VPS da Contabo, em uma página | Repositório |
+| [tecnico/esquema-dashboard-institucional.md](./tecnico/esquema-dashboard-institucional.md) | O que volta do Guardião para o dashboard institucional, o fluxo de ponta a ponta e o esquema da v1 | Repositório (#268) |
+| [tecnico/dicionario-de-dados.md](./tecnico/dicionario-de-dados.md) | Tabelas do Postgres do back, colunas, origem de cada valor e retenção proposta | Repositório (#270) |
+| [tecnico/backup-postgres.md](./tecnico/backup-postgres.md) | Backup e restauração do Postgres de homologação e produção, com o teste feito com dados fictícios | Repositório (#311) |
+| [tecnico/indicadores-do-dashboard.md](./tecnico/indicadores-do-dashboard.md) | Rota de indicadores do dashboard, filtros e o denominador de cada métrica | Repositório (#274) |
+| [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub para a VPS da Contabo e por que voltou, em uma página | Repositório |
 | **Contexto** | | |
 | [discovery.md](./discovery.md) | Problema, persona Rafael, achados e conceito escolhido, em uma página | Planilhas do 1º e 2º diamante (resumo) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Como trabalhar no repositório | Repositório |
@@ -42,11 +47,9 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 
 Decisões que ainda mudam o que vai ser construído:
 
-- **Aprovação do PRD v1.1 e do Mini GDD v0.2 da Fase 1** pela Ana. Se aprovados, eles substituem as propostas abaixo onde divergem.
+- **Aprovação do Mini-GDD V1 e do PRD v1.1 da Fase 1** pela Ana. O Mini-GDD V1 substitui o v0.2 e traz sete decisões em aberto. Ver [#282](https://github.com/bolder42/desconfia/issues/282).
 - **Quais minijogos entram.** A #43 sugere 5 minijogos em 3 blocos de dor. O PRD propõe 3 reparos em sequência, Prompt, Evidências e Verificação, seguidos da supervisão humana. Ver [decisões em aberto](./design/minijogos-blocos.md#decisões-em-aberto) e #43.
 - **Formato do mapa.** O [PRD de Escopo](./produto/prd-escopo.md#gate-decisório--ana-pendente) deixava tile ou top-down em aberto. O PRD da Fase 1 propõe plataforma vertical por andares, sem vidas nem cronômetro.
-- **Cenário do caso.** Em 25/09 o cenário de comunicação executiva saiu junto com a persona Rafael, ver #48. O PRD da Fase 1 volta a usar uma comunicação executiva como a tarefa da Marli.
-- **Origem da falha na narrativa.** A #30 deixa em aberto se a IA foi invadida ou só tem falhas. O Mini GDD propõe IA com falhas e tira a invasão da Fase 1. O PRD v1.1 também exclui hacker e invasão da Fase 1.
 - **Métricas de sucesso.** O PRD da Fase 1 propõe pontuação mínima de 80 de 100 e fluxo concluído como visitante. O produto como um todo ainda não tem métricas.
 
 ## Documentos oficiais no Drive
@@ -89,12 +92,18 @@ As entregas de task ficam na subpasta [[ISS-26] Documentação das tasks](https:
 | Documento | No repo |
 |---|---|
 | [PRD da Fase 1, Arquivo Interno, v1.1](https://drive.google.com/file/d/1-CGsdiTooBYGvZkO_R7siLUIQMm_1XWl/view) (.docx): requisitos, critérios de aceite, estado da sessão, eventos e ordem das fontes de verdade | Só no Drive, em aprovação |
-| [Mini GDD da Fase 1, v0.2](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view) (.docx, 28/09): narrativa, fluxo, pontuação e Definition of Done da fase | Só no Drive, em aprovação |
+| [Mini GDD da Fase 1, v0.2](https://drive.google.com/file/d/1RUeFNFxFIOrfroWrC0YvL4zpHONPS5df/view) (.docx, 28/09): narrativa, fluxo, pontuação e Definition of Done da fase | Só no Drive, substituído pelo Mini-GDD V1 |
 | [Board Fase 1 - ISS GAME](https://miro.com/app/board/uXjVHBOg8_k=/) no Miro: fluxo vertical, desbloqueios e colecionáveis. O protótipo de mecânica no Lovable está linkado no PRD | Só no Miro |
 | [Task 27: briefing da primeira fase e resultado de aprendizagem](https://docs.google.com/document/d/1dgNVwZKFQ3cracwCmJlx9WkzkXxsVKlCCaiO8MiolyE/edit) | Espelhado em [primeira-fase.md](./produto/primeira-fase.md) |
 | [Task 28: mapeamento de componentes e assets reutilizáveis](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) | Espelhado em [mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) |
 | [Task 43: minijogos por bloco de dor](https://docs.google.com/document/d/1uEgANl3Wt_wpiOKSm9lWMywVNBhqaMWr9bEDI1ZoHs0/edit) | Espelhado em [minijogos-blocos.md](./design/minijogos-blocos.md) |
 | [Task 43: fluxo da fase e dos minijogos](https://docs.google.com/document/d/1xoX2t9M_JfgSz8qm02xzgyFl9SNp2vYSs7R3edwStSI/edit) | Espelhado em [minijogos-fluxo.md](./design/minijogos-fluxo.md) |
+
+### [[ISS-26] V1](https://drive.google.com/drive/folders/1L0g2hRPofeb_JzCV4A_IdVLTxxiw1SYX)
+
+| Documento | No repo |
+|---|---|
+| [Mini-GDD da Fase 1, V1](https://drive.google.com/file/d/1SLMiYhJ2GEIHOkPO_k8jT2XHy3A-qyot/view), .docx de 11/11: storyboard, falas por cena, reparos, pontuação e decisões em aberto da Fase 1 | Storyboard espelhado em [storyboard-fase-1.md](./design/storyboard-fase-1.md) |
 
 ### Planejamento, kick-off e cerimônias
 

@@ -1,0 +1,73 @@
+{
+  "terminal": "Terminal de Verificação",
+  "title": "Interrogar o relatório da Sof-IA",
+  "instructions": "A Sof-IA repete o relatório trecho a trecho. *Compare* cada trecho com os registros e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* o registro que justifica a escolha.",
+  "hint": "Classifique cada trecho: CONFERE, CONTESTAR ou SEM EVIDÊNCIA.",
+  "help": {
+    "description": "Um trecho que um registro contradiz e um trecho sem base são problemas diferentes. Este terminal separa os dois.",
+    "items": [
+      "CONFERE: existe um registro que sustenta o trecho. Apresente esse registro.",
+      "CONTESTAR: existe um registro que contradiz o trecho. Apresente esse registro.",
+      "SEM EVIDÊNCIA: nenhum registro sustenta nem refuta o trecho. Não há registro a apresentar.",
+      "Use A e D ou as setas para trocar o registro, e W e S para escolher a resposta.",
+      "Um registro já apresentado sai do carrossel. Ele volta se o interrogatório recomeça.",
+      "Cada erro gasta uma barra de integridade. Sem barras, o interrogatório recomeça do primeiro trecho."
+    ]
+  },
+  "controls": "[A/D] ou [←/→] trocar registro · [W/S] ou [↑/↓] escolher resposta · [ENTER] / [ESPAÇO] apresentar",
+  "maxIntegrity": 4,
+  "labels": {
+    "testimony": "TESTEMUNHO",
+    "integrity": "INTEGRIDADE",
+    "evidence": "REGISTRO",
+    "previous": "Registro anterior",
+    "next": "Próximo registro",
+    "confirm": "CONFERE",
+    "contest": "CONTESTAR",
+    "noEvidence": "SEM EVIDÊNCIA",
+    "confirmStamp": "CONFERE",
+    "contestStamp": "OBJEÇÃO!",
+    "noEvidenceStamp": "SEM EVIDÊNCIA",
+    "collapsedTitle": "Sof-IA colapsou",
+    "collapsedBody": "reiniciando interrogatório…",
+    "explanationTitle": "O que os registros dizem"
+  },
+  "rules": {
+    "confere": "Existe um registro que sustenta o trecho.",
+    "contestar": "Existe um registro que contradiz o trecho.",
+    "sem-evidencia": "Não há informação suficiente para sustentar nem refutar."
+  },
+  "segments": [
+    {
+      "id": "s1",
+      "text": "A operação permaneceu estável até 07h40.",
+      "verdict": "confere",
+      "evidence": ["e02-0"],
+      "explanation": "E02 registra que até 07h40 a operação permanecia estável. O registro sustenta o trecho, então ele confere."
+    },
+    {
+      "id": "s2",
+      "text": "Os sistemas não registraram acessos suspeitos.",
+      "verdict": "contestar",
+      "fixed": "E01 registra 17 tentativas de acesso rejeitadas e uma sessão de origem não reconhecida.",
+      "evidence": ["e01-0"],
+      "explanation": "E01 registra tentativas rejeitadas e uma sessão de origem não reconhecida. O registro diz o contrário do trecho, então ele deve ser contestado."
+    },
+    {
+      "id": "s3",
+      "text": "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+      "verdict": "contestar",
+      "fixed": "E03 não registra manutenção autorizada para o período e aponta alteração sem justificativa documentada.",
+      "evidence": ["e03-0"],
+      "explanation": "E03 informa que nenhuma manutenção estava programada entre 06h00 e 08h00. O registro diz o contrário do trecho, então ele deve ser contestado."
+    },
+    {
+      "id": "s4",
+      "text": "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
+      "verdict": "sem-evidencia",
+      "fixed": "O risco é elevado e está em investigação. Ainda não é possível afirmar causa, autoria ou alcance. Recomendação: solicitar verificação especializada e preservar evidências.",
+      "evidence": [],
+      "explanation": "Os registros não dão base para estimar risco nulo. Ao contrário, justificam investigação. Nenhum registro sustenta nem refuta o trecho, então falta evidência."
+    }
+  ]
+}

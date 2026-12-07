@@ -8,7 +8,11 @@ import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
 import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
 import { UI_LAYERS } from "@/ui/theme/tokens";
 
-import { type RepairKeyHandler, RepairKeysProvider } from "./RepairKeys";
+import {
+  type RepairKeyHandler,
+  RepairKeysProvider,
+  useCapturedKeys,
+} from "./RepairKeys";
 import {
   REPAIR_ANIMATIONS,
   REPAIR_FONTS,
@@ -17,18 +21,7 @@ import {
   rc,
 } from "./repairTokens";
 
-// Keys that would scroll the page if their default ran.
-const SCROLL_KEYS = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  " ",
-  "PageUp",
-  "PageDown",
-  "Home",
-  "End",
-]);
+const PANEL_HEIGHT = "min(94%, max(85%, 620px))";
 
 export interface RepairModalProps {
   label: string;
@@ -56,26 +49,10 @@ export function RepairModal({
   const viewport = useCanvasViewport();
   const handlerRef = useRef<RepairKeyHandler | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useCapturedKeys(handlerRef, onClose);
 
   useEffect(() => {
     panelRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      e.stopPropagation();
-      const consumed = handlerRef.current?.(e) ?? false;
-      if (consumed) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCloseRef.current?.();
-        return;
-      }
-      if (SCROLL_KEYS.has(e.key)) e.preventDefault();
-    };
-
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, []);
 
   return (
@@ -100,10 +77,12 @@ export function RepairModal({
           tabIndex={-1}
           sx={{
             position: "relative",
-            width: "80%",
+            // 80% x 85% of the canvas, with a floor so the smallest supported
+            // screen, 1366x768, still fits the content without much scrolling.
+            width: "min(94%, max(80%, 1000px))",
             ...(fitContent
-              ? { height: "auto", maxHeight: "85%" }
-              : { height: "85%" }),
+              ? { height: "auto", maxHeight: PANEL_HEIGHT }
+              : { height: PANEL_HEIGHT }),
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",

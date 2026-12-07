@@ -1,39 +1,86 @@
+import type { RepairKind } from "@/shared/repairs/content";
+
+/**
+ * The game's PostHog events. Names follow PostHog's `object_action`, in
+ * snake_case with a present-tense verb. What varies goes in a property,
+ * never in the name. The tracking plan is in `docs/produto/primeira-fase.md`.
+ */
 export enum GameEventType {
-  GAME_STARTED = "game.started",
-  GAME_PAUSED = "game.paused",
-  GAME_RESUMED = "game.resumed",
-  SESSION_END = "session.end",
-
-  LEVEL_STARTED = "level.started",
-  LEVEL_COMPLETED = "level.completed",
-  LEVEL_FAILED = "level.failed",
-  LEVEL_RESTARTED = "level.restarted",
-
-  STAR_COLLECTED = "star.collected",
-  CLUE_USED = "clue.used",
-  CLUE_UNLOCKED = "clue.unlocked",
-  PROGRESSION_UPDATED = "progression.updated",
-
-  // Provisional names until the Phase 1 event list (#35) is defined.
-  REPAIR_STARTED = "repair.started",
-  REPAIR_ATTEMPTED = "repair.attempted",
-  REPAIR_COMPLETED = "repair.completed",
-  CLUE_OPENED = "clue.opened",
-  FLOOR_PUZZLE_ATTEMPTED = "floor_puzzle.attempted",
-  FLOOR_PUZZLE_COMPLETED = "floor_puzzle.completed",
-  SUPERVISION_SUBMITTED = "supervision.submitted",
-
-  BADGE_EARNED = "badge.earned",
-  BADGE_VIEWED = "badge.viewed",
-
-  EVENT_LOGGED = "event.logged",
+  PROGRESSION_START = "progression_start",
+  PROGRESSION_ATTEMPT = "progression_attempt",
+  PROGRESSION_COMPLETE = "progression_complete",
+  CLUE_OPEN = "clue_open",
+  SUPERVISION_SUBMIT = "supervision_submit",
+  TOKEN_COLLECT = "token_collect",
+  LASER_HIT = "laser_hit",
 }
 
-export interface LevelEventMetadata {
-  levelId: string;
-  levelNumber?: number;
+/** The part of the game a progression event is about. */
+export type ProgressionStep = "level" | "puzzle" | RepairKind;
+
+/**
+ * Where a progression event happens. A level has no floor. A puzzle or a
+ * repair always has one.
+ */
+export type ProgressionWhere =
+  | { level_id: string; step: "level" }
+  | {
+      level_id: string;
+      step: Exclude<ProgressionStep, "level">;
+      floor: number;
+    };
+
+export interface ProgressionAttempt {
+  /** 1 on the first try at this step. */
+  attempt: number;
+  is_correct: boolean;
+  /** Wrong items in this try, for repairs that check several at once. */
+  wrong_item_count?: number;
+}
+
+export interface ProgressionComplete {
+  attempt_count?: number;
+  error_count?: number;
+  duration_ms?: number;
+  /** Level only: the score in quarter stars, the stars and the rating. */
   score?: number;
   stars?: number;
-  timeSpentMs?: number;
-  attempts?: number;
+  rating?: string;
+}
+
+export interface ClueOpen {
+  level_id: string;
+  floor: number;
+  clue_id: string;
+  /** How many times the player talked to Maria on this floor so far. */
+  open_count: number;
+}
+
+export interface SupervisionSubmit {
+  level_id: string;
+  floor: number;
+  /** The id of the option the player picked, never free text. */
+  decision: string;
+  is_correct: boolean;
+  error_count: number;
+}
+
+export interface TokenCollect {
+  level_id: string;
+  /** Missing only for a token below every floor line, a map error. */
+  floor?: number;
+  /** The token's Tiled name, or its Tiled id when it has none. */
+  token_id: string;
+  /** AI tokens Marli has, this one included. */
+  balance: number;
+}
+
+export interface LaserHit {
+  level_id: string;
+  /** Missing only for a hit below every floor line, a map error. */
+  floor?: number;
+  /** The laser's Tiled name, or its Tiled id when it has none. */
+  laser_id: string;
+  /** Laser hits in the level so far, this one included. */
+  hit_count: number;
 }

@@ -6,6 +6,12 @@ import type { NpcConfig } from "../objects/Npc";
  */
 export interface IPlayerState {
   isInDialogue: boolean;
+  /** She walks up to an NPC before a talk, so her interactions wait. */
+  readonly isApproaching: boolean;
+  /** She is held still, as when a level opens, so her interactions wait. */
+  isHeld: boolean;
+  /** E collects a context block in reach before any other interaction. */
+  readonly hasContextBlockInReach: boolean;
 }
 
 /**

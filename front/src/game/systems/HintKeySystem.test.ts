@@ -37,6 +37,23 @@ describe("nearestHintTarget", () => {
     expect(nearestHintTarget([plain, socket], 0, 0, false)).toBe(plain);
   });
 
+  it("prefers a target that takes priority over a closer one", () => {
+    const lever = target({ x: 10 });
+    const block = target({ x: 80, takesPriority: true });
+    expect(nearestHintTarget([block, lever], 0, 0)).toBe(block);
+    expect(nearestHintTarget([lever, block], 0, 0)).toBe(block);
+  });
+
+  it("skips a target that takes priority when out of its reach", () => {
+    const lever = target({ x: 10 });
+    const block = target({
+      x: 80,
+      takesPriority: true,
+      interactionDistance: 50,
+    });
+    expect(nearestHintTarget([lever, block], 0, 0)).toBe(lever);
+  });
+
   it("shows nothing while carrying when no socket is in reach", () => {
     expect(nearestHintTarget([target({ x: 10 })], 0, 0, true)).toBeNull();
   });

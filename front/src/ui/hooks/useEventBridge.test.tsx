@@ -41,7 +41,7 @@ describe("useEventBridge", () => {
   beforeEach(() => {
     useGameUIStore.setState({
       gameStarted: false,
-      sidebarOpen: false,
+      pauseOpen: false,
       stars: 0,
       totalStars: 0,
       missions: [],
@@ -75,10 +75,10 @@ describe("useEventBridge", () => {
     expect(useGameUIStore.getState().gameStarted).toBe(true);
   });
 
-  it("should set gameStarted and sidebarOpen to false when game:ended event is emitted", async () => {
+  it("should set gameStarted and pauseOpen to false when game:ended event is emitted", async () => {
     useGameUIStore.setState({
       gameStarted: true,
-      sidebarOpen: true,
+      pauseOpen: true,
       missions: [
         {
           missionId: "m1",
@@ -102,25 +102,9 @@ describe("useEventBridge", () => {
       EventBus.emit("game:ended", undefined);
     });
     expect(useGameUIStore.getState().gameStarted).toBe(false);
-    expect(useGameUIStore.getState().sidebarOpen).toBe(false);
+    expect(useGameUIStore.getState().pauseOpen).toBe(false);
     expect(useGameUIStore.getState().missions).toEqual([]);
     expect(useGameUIStore.getState().collectibles).toEqual([]);
-  });
-
-  it("should update sidebarOpen when sidebar:toggled event is emitted", async () => {
-    renderHook(() => useEventBridge());
-    await flushEffects();
-    expect(useGameUIStore.getState().sidebarOpen).toBe(false);
-
-    await act(async () => {
-      EventBus.emit("sidebar:toggled", { open: true });
-    });
-    expect(useGameUIStore.getState().sidebarOpen).toBe(true);
-
-    await act(async () => {
-      EventBus.emit("sidebar:toggled", { open: false });
-    });
-    expect(useGameUIStore.getState().sidebarOpen).toBe(false);
   });
 
   it("should sync stars when player:stars-changed event is emitted", async () => {

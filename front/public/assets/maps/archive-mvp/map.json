@@ -1036,7 +1036,7 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":625,
+                 "x":635,
                  "y":206.108404184415
                 }, 
                 {
@@ -1060,7 +1060,7 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":364,
+                 "x":427,
                  "y":206.108404184415
                 }],
          "opacity":1,
@@ -1389,45 +1389,6 @@
                  "width":0,
                  "x":754,
                  "y":348
-                }, 
-                {
-                 "height":0,
-                 "id":131,
-                 "name":"T_6",
-                 "opacity":1,
-                 "point":true,
-                 "rotation":0,
-                 "type":"Token",
-                 "visible":true,
-                 "width":0,
-                 "x":504,
-                 "y":440
-                }, 
-                {
-                 "height":0,
-                 "id":132,
-                 "name":"T_6",
-                 "opacity":1,
-                 "point":true,
-                 "rotation":0,
-                 "type":"Token",
-                 "visible":true,
-                 "width":0,
-                 "x":532,
-                 "y":440
-                }, 
-                {
-                 "height":0,
-                 "id":133,
-                 "name":"T_6",
-                 "opacity":1,
-                 "point":true,
-                 "rotation":0,
-                 "type":"Token",
-                 "visible":true,
-                 "width":0,
-                 "x":556,
-                 "y":440
                 }],
          "offsetx":-1,
          "offsety":4,
@@ -1772,7 +1733,7 @@
                  "type":"Charger",
                  "visible":true,
                  "width":0,
-                 "x":410.666666666666,
+                 "x":473.666666666666,
                  "y":224
                 }],
          "opacity":1,

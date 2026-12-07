@@ -2,27 +2,27 @@
   "floor": 2,
   "terminal": "PH_2",
   "rubric": {
-    "name": "Uso das fontes",
-    "description": "Escolher a fonte certa e ligar cada afirmação à fonte que a comprova.",
+    "name": "Pedido à IA",
+    "description": "Ajustar a temperatura e pedir com objetivo, contexto, restrições e formato.",
     "challengeQuarters": 2,
-    "repairQuarters": 3
+    "repairQuarters": 2
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Evidência está sem energia. Fale comigo para saber qual circuito religar."
+    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
   ],
   "repairClues": [
-    "Sof-IA: No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
-    "Sof-IA: Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
+    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
+    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
   ],
   "repairSolvedClues": [
-    "Sof-IA: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
-    "Sof-IA: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
-    "Sof-IA: Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
-    "Marli: Verificação? Então lá em cima vai ter bateria de perguntas."
+    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
+    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
+    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
+    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
+    "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "variants": [
     {

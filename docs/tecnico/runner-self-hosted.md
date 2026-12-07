@@ -15,8 +15,11 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - **12/11.** A fila do runner acumula CD Staging de commits antigos. Os workflows ganham `concurrency` e a variable `RUNNER_LABELS`, que manda os jobs a outro runner
 - **12/11.** A VPS ganha os runners `contabo-desconfia-2` e `contabo-desconfia-3`, para que Branch policy e Docs policy não esperem atrás de CI e CD
 - **12/11.** O CD Staging, que levava 5 minutos em 22/10, chega a 17. O build da imagem batia no teto de memória e ia para o swap. Os tetos sobem, e o build da imagem passa a usar cache no GHCR
+- **07/12.** Os serviços migram do Coolify da VPS antiga para uma VPS nova. Os workflows voltam aos runners do GitHub, e o CD deixa de chamar o webhook do Coolify
 
-## Como os runners estão montados
+## Como os runners da VPS antiga estavam montados
+
+Esta seção descreve os runners como estavam de 07/10 a 07/12. Ela fica como referência para os runners próprios da VPS separada.
 
 - São três runners, `contabo-desconfia`, `contabo-desconfia-2` e `contabo-desconfia-3`, todos com a label `desconfia`
 - Estão registrados só no repositório `bolder42/desconfia`
@@ -29,8 +32,10 @@ A saída foi manter o GitHub Actions e trocar só a máquina onde os jobs rodam.
 - Somados, os tetos de memória ficam em 7 GB. O `system.slice`, onde rodam o Coolify e a produção, tem `MemoryLow=1536M`. Se a memória faltar, o kernel tira do CI antes de tirar da produção
 - Um job que bate no teto não falha. O kernel manda parte da memória dele para o swap, e o job fica mais lento
 
-O preço dessa solução é a concentração. CI, deploy e homologação dividem a mesma VPS, e se ela cair os três param juntos. A manutenção do runner também passa a ser do time. Se o build começar a pesar na máquina, o plano da [#148](https://github.com/bolder42/desconfia/issues/148) é mover os runners para uma VPS só deles.
+O preço dessa solução era a concentração. CI, deploy e homologação dividiam a mesma VPS, e se ela caísse os três paravam juntos. A manutenção do runner também era do time.
 
-Se a VPS cair, a variable `RUNNER_LABELS` manda os jobs aos runners do GitHub até ela voltar. Esses runners são cobrados. O passo a passo está em [Trocar de runner](./arquitetura.md#trocar-de-runner).
+## A volta aos runners do GitHub
 
-Os comandos para ver logs e reiniciar os runners estão em [Runner do CI](./arquitetura.md#runner-do-ci).
+Em 07/12, os serviços saíram do Coolify da VPS antiga para uma VPS nova, que atualiza o front e o back sozinha quando o CD publica a imagem da branch. Os runners ficaram na VPS antiga, então os workflows passaram a rodar no `ubuntu-latest` do GitHub. Esses runners são cobrados da organização.
+
+Os runners próprios vão voltar numa VPS separada, como previa a [#148](https://github.com/bolder42/desconfia/issues/148). A variable `RUNNER_LABELS` manda os jobs para eles. O passo a passo está em [Trocar de runner](./arquitetura.md#trocar-de-runner).

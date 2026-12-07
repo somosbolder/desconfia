@@ -298,13 +298,21 @@ describe("floor content", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("floor 4 has no challenge, only the clues that hand its mission out", () => {
+  it("floor 4 has no challenge, only one switch that powers its terminal on", () => {
     const result = parseFloorContent(floor04());
     if (!result.ok) throw new Error(result.errors.join("\n"));
     expect(result.content.floor).toBe(4);
     expect(hasChallenge(result.content)).toBe(false);
     expect(hasChallenge(parseFloorOk(floor01()))).toBe(true);
-    expect(answersOnMap("level_01").get(floor04().terminal)).toBeUndefined();
+    const terminal = floor04().terminal;
+    const switches = mapObjects("level_01").filter(
+      (obj) =>
+        obj.type === "Switch" &&
+        obj.properties?.some(
+          (p) => p.name === "placeholder_id" && p.value === terminal,
+        ),
+    );
+    expect(switches).toHaveLength(1);
   });
 
   it("floor 4 costs 3 AI tokens, and Sof-IA says so before she spends them", () => {

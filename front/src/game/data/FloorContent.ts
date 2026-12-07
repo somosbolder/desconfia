@@ -3,8 +3,9 @@ import { z } from "zod";
 import type { FloorRubric } from "../objects/ScoreManager";
 
 // Content of a floor puzzle: what Maria says on the floor and the answer
-// her clues point to. A floor without a challenge has no answer, and its
-// terminal powers on as soon as Maria hands the mission out. The text lives in
+// her clues point to. A floor without a challenge has no answer. Its terminal
+// powers on when the player flips the floor's switch, or as soon as Maria
+// hands the mission out when the floor has no switch. The text lives in
 // public/assets/data/levels/<level>/floors/*.json; this file only defines
 // the shape.
 
@@ -59,8 +60,9 @@ export const floorContentSchema = z
     /** What a portal up says while the floor's terminal is not repaired. */
     lockedPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
-     * AI tokens Sof-IA spends to turn this floor's terminal on. The portal up
-     * to this floor only takes the player who collected at least this many.
+     * AI tokens Sof-IA spends to turn this floor's terminal on, when its
+     * switch is flipped or, without one, when the mission starts. The portal
+     * up to this floor only takes the player who collected at least this many.
      */
     tokenCost: z.number().int().positive().optional(),
     /**
@@ -70,7 +72,8 @@ export const floorContentSchema = z
     tokenPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
      * What Maria says to hand the mission out on a floor without a
-     * challenge, in place of a variant's clues.
+     * challenge, in place of a variant's clues. With a switch on the floor,
+     * they tell the player to flip it.
      */
     clues: z.array(dialogueLine).min(1).optional(),
     /**

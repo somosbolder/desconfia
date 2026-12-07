@@ -130,8 +130,10 @@ interface SlotEntry {
  * charger, the player carries the right battery of several to it. The
  * switches, chargers and socket only answer once Maria hands the floor's
  * mission out. The right switch color, charger mark or battery mark is
- * drawn once per level load from the variants of the floor's JSON. A floor without variants has no challenge: its terminal
- * powers on as soon as the mission starts.
+ * drawn once per level load from the variants of the floor's JSON. A floor
+ * without variants has no challenge. Its terminal powers on when the player
+ * flips one of its switches, which scores nothing and counts no error.
+ * Without a switch, it powers on as soon as the mission starts.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -227,7 +229,7 @@ export class FloorPuzzleSystem {
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
     this.terminal.isLocked = true;
 
-    if (!this.variant) {
+    if (!this.variant && this.switches.length === 0) {
       this.scene.events.on(
         GameEvents.MISSION_STATUS_CHANGED,
         this.openIfStarted,
@@ -298,7 +300,8 @@ export class FloorPuzzleSystem {
     const rawScale = TiledUtils.getProperty(obj, "scale");
     const scaled = TiledUtils.scaleCoords(obj, mapScale);
     const color = switchColor(texture);
-    const correct = color === this.variant?.answer;
+    // On a floor without a challenge, any switch powers the terminal on.
+    const correct = this.variant ? color === this.variant.answer : true;
     const sheet = switchSheet(color, correct);
     this.ensureAnim(sheet);
 
@@ -795,6 +798,13 @@ export class FloorPuzzleSystem {
 
   private flip(entry: SwitchEntry) {
     if (this.solved || entry.busy) return;
+    // Without a challenge, the switch only powers the terminal on, and the
+    // token spend shows over it, where the player is.
+    if (!this.variant) {
+      entry.sprite.play(this.ensureAnim(entry.sheet));
+      this.open({ x: entry.sprite.x, y: spriteTop(entry.sprite) });
+      return;
+    }
     this.recordAttempt(entry.correct);
 
     if (entry.correct) {
@@ -875,24 +885,33 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * On a floor without a challenge, the terminal turns on once the mission
-   * starts. Nothing is scored: the floor's points come from the repair.
+   * On a floor without a challenge or switch, the terminal turns on once the
+   * mission starts.
    */
   private openIfStarted() {
     if (this.variant || this.solved || !this.isStarted()) return;
+    this.open();
+  }
+
+  /**
+   * Turns the terminal of a floor without a challenge on. Nothing is scored:
+   * the floor's points come from the repair. `spendAt` is where the token
+   * spend shows, over the terminal by default.
+   */
+  private open(spendAt?: { x: number; y: number }) {
     this.solved = true;
     this.collectInfo(this.mission?.poweredInfo);
-    this.turnTerminalOn();
+    this.turnTerminalOn(spendAt);
   }
 
   /**
    * Lights up the charger under a fixed terminal, plays the kiosk's power-on
    * animation, then unlocks its repair.
    */
-  private turnTerminalOn() {
+  private turnTerminalOn(spendAt?: { x: number; y: number }) {
     const terminal = this.terminal;
     if (!terminal) return;
-    this.spendTokenCost(terminal);
+    this.spendTokenCost(terminal, spendAt);
     const slot = this.slot;
     slot?.base.setTexture(slot.socket ? CHARGER_BATTERY_ON : CHARGER_ON);
     const unlock = () =>
@@ -928,7 +947,9 @@ export class FloorPuzzleSystem {
   solveForDev() {
     if (this.solved) return;
     if (!this.variant) {
-      this.openIfStarted();
+      const power = this.switches[0];
+      if (power) this.flip(power);
+      else this.openIfStarted();
       return;
     }
     const charger = this.chargers.find((entry) => entry.correct);
@@ -986,14 +1007,22 @@ export class FloorPuzzleSystem {
     });
   }
 
-  /** Sof-IA pays the floor's token cost as its terminal turns on. */
-  private spendTokenCost(terminal: PlaceholderInstance) {
+  /**
+   * Sof-IA pays the floor's token cost as its terminal turns on. The spend
+   * shows at `spendAt`, or over the terminal.
+   */
+  private spendTokenCost(
+    terminal: PlaceholderInstance,
+    spendAt?: { x: number; y: number },
+  ) {
     const cost = this.content.tokenCost;
     if (cost === undefined) return;
     const sprite = this.terminalSprite();
-    const at = sprite
-      ? { x: sprite.x, y: spriteTop(sprite) }
-      : { x: terminal.area.centerX, y: terminal.area.top };
+    const at =
+      spendAt ??
+      (sprite
+        ? { x: sprite.x, y: spriteTop(sprite) }
+        : { x: terminal.area.centerX, y: terminal.area.top });
     this.hooks.spendAiTokens(cost, at);
   }
 

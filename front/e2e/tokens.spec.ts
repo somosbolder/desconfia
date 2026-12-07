@@ -3,13 +3,18 @@ import {
   aiTokenCounter,
   collectAiTokens,
   expect,
+  expectStepDone,
   levelContent,
   lineText,
+  objectiveStep,
   placeMarli,
+  pressE,
   pressUp,
   test,
   waitForGameReady,
 } from "./fixtures";
+
+const POWER_STEP = "Ligar o terminal de Supervisão";
 
 interface FloorFile {
   clues?: string[];
@@ -20,7 +25,7 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-test("the floor-3 elevator asks for 3 AI tokens, and Sof-IA spends them on floor 4", async ({
+test("the floor-3 elevator asks for 3 AI tokens, and the floor-4 switch spends them", async ({
   page,
 }) => {
   // Two rides, Sof-IA's move to the elevator and her floor-4 talk.
@@ -61,13 +66,20 @@ test("the floor-3 elevator asks for 3 AI tokens, and Sof-IA spends them on floor
     await expect(firstClue).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 30_000 });
 
-  // Her last line spends the tokens, as the Supervisão terminal turns on.
+  // Her talk leaves the Supervisão terminal off, and the tokens unspent.
   const lastClue = page.getByText(lineText(floor4.clues?.at(-1) ?? ""), {
     exact: true,
   });
   await advanceDialogue(page, lastClue);
   await page.keyboard.press("Space");
   await expect(lastClue).toBeHidden();
+  await expect(counter).toHaveText("x 3");
+  await expect(objectiveStep(page, POWER_STEP)).toBeVisible();
+
+  // The switch turns the terminal on, and Sof-IA spends the tokens.
+  await placeMarli(page, "SW_4");
+  await pressE(page);
+  await expectStepDone(page, POWER_STEP);
   await expect(counter).toHaveText("x 0");
 });
 

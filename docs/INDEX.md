@@ -132,3 +132,4 @@ Registro de gestão do projeto. Nada disso está reproduzido no repositório.
 - **Espelho de documento do Drive** começa com um bloco `>` que traz o link do original, a data de referência e a frase "o Drive prevalece". Se o original mudar, atualize o espelho no mesmo PR que usar a mudança.
 - **Documento novo no Drive:** adicione uma linha na tabela da pasta certa em [Documentos oficiais no Drive](#documentos-oficiais-no-drive), mesmo que ele não seja espelhado.
 - **Decisão tomada:** tire o item de [Em aberto](#em-aberto) e registre a decisão no documento que ela afeta.
+

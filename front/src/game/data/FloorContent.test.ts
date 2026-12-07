@@ -339,7 +339,7 @@ describe("floor content", () => {
 
   it.each([
     ["level_01", 2],
-    ["level_02", 1],
+    ["level_02", 2],
   ])("%s's map has %i AI tokens on each of floors 1 to 3", (levelId, each) => {
     const lines = mapFloorLines(levelId);
     const spots = parseTokenSpots([{ objects: mapObjects(levelId) }], 1);

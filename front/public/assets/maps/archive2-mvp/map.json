@@ -79,6 +79,74 @@
         }, 
         {
          "draworder":"topdown",
+         "id":34,
+         "name":"Context",
+         "objects":[
+                {
+                 "height":0,
+                 "id":190,
+                 "name":"CT_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_a"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":624,
+                 "y":768
+                }, 
+                {
+                 "height":0,
+                 "id":191,
+                 "name":"CT_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_b"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":648,
+                 "y":768
+                }, 
+                {
+                 "height":0,
+                 "id":192,
+                 "name":"CT_3",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"block",
+                         "type":"string",
+                         "value":"andar1_c"
+                        }],
+                 "rotation":0,
+                 "type":"ContextBlock",
+                 "visible":true,
+                 "width":0,
+                 "x":672,
+                 "y":768
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "id":25,
          "name":"Switch",
          "objects":[
@@ -92,7 +160,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_1"
+                         "value":"PH_2"
                         }, 
                         {
                          "name":"texture",
@@ -104,7 +172,7 @@
                  "visible":true,
                  "width":0,
                  "x":318,
-                 "y":896
+                 "y":672
                 }, 
                 {
                  "height":0,
@@ -116,7 +184,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_1"
+                         "value":"PH_2"
                         }, 
                         {
                          "name":"texture",
@@ -128,7 +196,7 @@
                  "visible":true,
                  "width":0,
                  "x":365,
-                 "y":896
+                 "y":672
                 }, 
                 {
                  "height":0,
@@ -140,7 +208,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_1"
+                         "value":"PH_2"
                         }, 
                         {
                          "name":"texture",
@@ -152,7 +220,7 @@
                  "visible":true,
                  "width":0,
                  "x":413,
-                 "y":896
+                 "y":672
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -211,9 +279,9 @@
             0, 0, 0, 0, 0, 0, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0, 109, 110, 111, 112, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 267, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 267, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 329, 0, 267, 0, 0, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 267, 0, 0, 0, 0, 329, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 299, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 299, 0, 0, 0, 0, 304, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 336, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 331, 0, 0, 0, 0, 336, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363, 0, 0, 0, 0, 368, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -281,6 +349,55 @@
                  "visible":true,
                  "width":0,
                  "x":216.137252135227,
+                 "y":839.70896172777
+                }, 
+                {
+                 "height":0,
+                 "id":181,
+                 "name":"S_0",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"beamAngle",
+                         "type":"float",
+                         "value":40
+                        }, 
+                        {
+                         "name":"beamFade",
+                         "type":"float",
+                         "value":40
+                        }, 
+                        {
+                         "name":"color",
+                         "type":"color",
+                         "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
+                         "name":"intensity",
+                         "type":"float",
+                         "value":3.5
+                        }, 
+                        {
+                         "name":"radius",
+                         "type":"float",
+                         "value":140
+                        }, 
+                        {
+                         "name":"turnsPerSecond",
+                         "type":"float",
+                         "value":0.7
+                        }],
+                 "rotation":0,
+                 "type":"Siren",
+                 "visible":true,
+                 "width":0,
+                 "x":72.137252135227,
                  "y":839.70896172777
                 }, 
                 {
@@ -477,7 +594,7 @@
                  "visible":true,
                  "width":0,
                  "x":344.137252135227,
-                 "y":839.70896172777
+                 "y":807.70896172777
                 }, 
                 {
                  "height":0,
@@ -869,6 +986,40 @@
                 }, 
                 {
                  "height":0,
+                 "id":180,
+                 "name":"L_0",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"color",
+                         "type":"color",
+                         "value":"#ffff2a1a"
+                        }, 
+                        {
+                         "name":"floor",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
+                         "name":"intensity",
+                         "type":"float",
+                         "value":3
+                        }, 
+                        {
+                         "name":"radius",
+                         "type":"float",
+                         "value":42
+                        }],
+                 "rotation":0,
+                 "type":"Light",
+                 "visible":true,
+                 "width":0,
+                 "x":72.127923241032,
+                 "y":839.825257807214
+                }, 
+                {
+                 "height":0,
                  "id":154,
                  "name":"L_4",
                  "opacity":1,
@@ -1001,7 +1152,7 @@
                  "visible":true,
                  "width":0,
                  "x":344.150688904947,
-                 "y":840.19920204955
+                 "y":808.19920204955
                 }, 
                 {
                  "height":0,
@@ -1295,15 +1446,15 @@
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 162, 162, 162, 163, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 161, 163, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          "height":58,
@@ -1412,7 +1563,7 @@
                  "type":"",
                  "visible":true,
                  "width":0,
-                 "x":210.269792370667,
+                 "x":46.269792370667,
                  "y":880.041036728334
                 }],
          "opacity":1,
@@ -1429,7 +1580,7 @@
                 {
                  "height":0,
                  "id":87,
-                 "name":"PH_1",
+                 "name":"PH_2",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1441,7 +1592,7 @@
                         {
                          "name":"id",
                          "type":"string",
-                         "value":"contexto"
+                         "value":"ambiguidade"
                         }, 
                         {
                          "name":"scale",
@@ -1463,12 +1614,12 @@
                  "visible":true,
                  "width":0,
                  "x":480,
-                 "y":891
+                 "y":667
                 }, 
                 {
                  "height":0,
                  "id":88,
-                 "name":"PH_2",
+                 "name":"PH_1",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1485,7 +1636,7 @@
                         {
                          "name":"id",
                          "type":"string",
-                         "value":"ambiguidade"
+                         "value":"contexto"
                         }, 
                         {
                          "name":"pushable",
@@ -1506,8 +1657,8 @@
                  "type":"PlaceholderInstance",
                  "visible":true,
                  "width":0,
-                 "x":328,
-                 "y":672
+                 "x":391,
+                 "y":864
                 }, 
                 {
                  "height":0,
@@ -1603,60 +1754,12 @@
                  "type":"Npc",
                  "visible":true,
                  "width":0,
-                 "x":286.787633790877,
-                 "y":878.108404184415
+                 "x":254.825136454418,
+                 "y":758.781747461636
                 }, 
                 {
                  "height":0,
                  "id":102,
-                 "name":"HS_1_P",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"placeholder_id",
-                         "type":"string",
-                         "value":"PH_1"
-                        }, 
-                        {
-                         "name":"step",
-                         "type":"string",
-                         "value":"puzzle"
-                        }],
-                 "rotation":0,
-                 "type":"HologramSpot",
-                 "visible":true,
-                 "width":0,
-                 "x":286.787633790877,
-                 "y":878.108404184415
-                }, 
-                {
-                 "height":0,
-                 "id":103,
-                 "name":"HS_1_R",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"placeholder_id",
-                         "type":"string",
-                         "value":"PH_1"
-                        }, 
-                        {
-                         "name":"step",
-                         "type":"string",
-                         "value":"repair"
-                        }],
-                 "rotation":0,
-                 "type":"HologramSpot",
-                 "visible":true,
-                 "width":0,
-                 "x":436,
-                 "y":878.108404184415
-                }, 
-                {
-                 "height":0,
-                 "id":104,
                  "name":"HS_2_P",
                  "opacity":1,
                  "point":true,
@@ -1675,13 +1778,61 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":496,
+                 "x":286.787633790877,
                  "y":654.108404184415
                 }, 
                 {
                  "height":0,
+                 "id":103,
+                 "name":"HS_2_R",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_2"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"repair"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":436,
+                 "y":654.108404184415
+                }, 
+                {
+                 "height":0,
+                 "id":104,
+                 "name":"HS_1_P",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"placeholder_id",
+                         "type":"string",
+                         "value":"PH_1"
+                        }, 
+                        {
+                         "name":"step",
+                         "type":"string",
+                         "value":"puzzle"
+                        }],
+                 "rotation":0,
+                 "type":"HologramSpot",
+                 "visible":true,
+                 "width":0,
+                 "x":99,
+                 "y":878.108404184415
+                }, 
+                {
+                 "height":0,
                  "id":105,
-                 "name":"HS_2_R_CH_1",
+                 "name":"HS_1_R_CH_1",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1693,7 +1844,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_1"
                         }, 
                         {
                          "name":"step",
@@ -1704,13 +1855,13 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":216,
-                 "y":654.108404184415
+                 "x":282,
+                 "y":846.09375
                 }, 
                 {
                  "height":0,
                  "id":106,
-                 "name":"HS_2_R_CH_2",
+                 "name":"HS_1_R_CH_2",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1722,7 +1873,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_1"
                         }, 
                         {
                          "name":"step",
@@ -1733,8 +1884,8 @@
                  "type":"HologramSpot",
                  "visible":true,
                  "width":0,
-                 "x":432,
-                 "y":654.108404184415
+                 "x":414,
+                 "y":846.108404184
                 }, 
                 {
                  "height":0,
@@ -2091,13 +2242,13 @@
                  "type":"Token",
                  "visible":true,
                  "width":0,
-                 "x":520,
-                 "y":892
+                 "x":208.865923971465,
+                 "y":765.448646535718
                 }, 
                 {
                  "height":0,
                  "id":172,
-                 "name":"T_2",
+                 "name":"T_3",
                  "opacity":1,
                  "point":true,
                  "rotation":0,
@@ -2110,7 +2261,7 @@
                 {
                  "height":0,
                  "id":173,
-                 "name":"T_3",
+                 "name":"T_5",
                  "opacity":1,
                  "point":true,
                  "rotation":0,
@@ -2119,6 +2270,45 @@
                  "width":0,
                  "x":82,
                  "y":444
+                }, 
+                {
+                 "height":0,
+                 "id":189,
+                 "name":"T_2",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":560,
+                 "y":752
+                }, 
+                {
+                 "height":0,
+                 "id":193,
+                 "name":"T_4",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":732,
+                 "y":668
+                }, 
+                {
+                 "height":0,
+                 "id":194,
+                 "name":"T_6",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"Token",
+                 "visible":true,
+                 "width":0,
+                 "x":724,
+                 "y":440
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -2146,14 +2336,14 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_1"
                         }],
                  "rotation":0,
                  "type":"Charger",
                  "visible":true,
                  "width":0,
-                 "x":256,
-                 "y":672
+                 "x":318,
+                 "y":864
                 }, 
                 {
                  "height":0,
@@ -2170,14 +2360,14 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_1"
                         }],
                  "rotation":0,
                  "type":"Charger",
                  "visible":true,
                  "width":0,
-                 "x":392,
-                 "y":672
+                 "x":450,
+                 "y":864
                 }, 
                 {
                  "height":0,
@@ -2208,14 +2398,14 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_1"
+                         "value":"PH_2"
                         }],
                  "rotation":0,
                  "type":"Charger",
                  "visible":true,
                  "width":0,
                  "x":480,
-                 "y":896
+                 "y":672
                 }, 
                 {
                  "height":0,
@@ -2241,12 +2431,141 @@
          "visible":true,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":32,
+         "name":"MovingPlatforms",
+         "objects":[
+                {
+                 "height":0,
+                 "id":187,
+                 "name":"MP_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"distanceY",
+                         "type":"int",
+                         "value":-108
+                        }, 
+                        {
+                         "name":"image",
+                         "type":"file",
+                         "value":"..\/..\/misc\/moving_platform.png"
+                        }, 
+                        {
+                         "name":"mode",
+                         "type":"string",
+                         "value":"loop"
+                        }, 
+                        {
+                         "name":"speed",
+                         "type":"int",
+                         "value":60
+                        }],
+                 "rotation":0,
+                 "type":"MovingPlatform",
+                 "visible":true,
+                 "width":0,
+                 "x":145,
+                 "y":875
+                }, 
+                {
+                 "height":0,
+                 "id":188,
+                 "name":"MP_2",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"distanceY",
+                         "type":"int",
+                         "value":-68
+                        }, 
+                        {
+                         "name":"image",
+                         "type":"file",
+                         "value":"..\/..\/misc\/moving_platform.png"
+                        }, 
+                        {
+                         "name":"mode",
+                         "type":"string",
+                         "value":"loop"
+                        }, 
+                        {
+                         "name":"speed",
+                         "type":"int",
+                         "value":60
+                        }],
+                 "rotation":0,
+                 "type":"MovingPlatform",
+                 "visible":true,
+                 "width":0,
+                 "x":732,
+                 "y":856
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
+         "id":33,
+         "name":"Lasers",
+         "objects":[
+                {
+                 "height":0,
+                 "id":182,
+                 "name":"LZ_1",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"direction",
+                         "type":"string",
+                         "value":"right"
+                        }, 
+                        {
+                         "name":"offMs",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"range",
+                         "type":"float",
+                         "value":268
+                        }, 
+                        {
+                         "name":"receptor",
+                         "type":"bool",
+                         "value":true
+                        }, 
+                        {
+                         "name":"warningMs",
+                         "type":"int",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Laser",
+                 "visible":true,
+                 "width":0,
+                 "x":243.9266264385,
+                 "y":771.712799764019
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
         }],
- "nextlayerid":32,
- "nextobjectid":174,
+ "nextlayerid":35,
+ "nextobjectid":195,
  "orientation":"orthogonal",
  "renderorder":"right-down",
- "tiledversion":"1.12.1",
+ "tiledversion":"1.12.2",
  "tileheight":16,
  "tilesets":[
         {

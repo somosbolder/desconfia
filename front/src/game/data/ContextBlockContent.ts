@@ -3,7 +3,8 @@ import { z } from "zod";
 // Context blocks of a level: what Marli finds on each floor and carries in
 // her backpack. The text lives in
 // public/assets/data/levels/<level>/context_blocks.json; this file only
-// defines the shape.
+// defines the shape. Where each block rests comes from the map, in
+// systems/contextBlockSpots.ts.
 
 const snippetSchema = z.object({
   /** Stable key, unique in the level, as `<blockId>.<slug>`. */
@@ -14,10 +15,8 @@ const snippetSchema = z.object({
 });
 
 const contextBlockSchema = z.object({
+  /** The id a `ContextBlock` object of the map names in its `block` property. */
   id: z.string().min(1),
-  /** Where the block rests, in Tiled pixels: its center and its bottom. */
-  x: z.number(),
-  y: z.number(),
   title: z.string().min(1),
   /** The label the player compares, shown near the block and in the backpack. */
   date: z.string().min(1),

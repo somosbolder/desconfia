@@ -1,7 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import type { Session } from "next-auth";
+import * as CookieConsent from "vanilla-cookieconsent";
 
 const mockAuth = jest.fn();
+jest.mock("vanilla-cookieconsent", () => ({
+  run: jest.fn(() => Promise.resolve()),
+  acceptedCategory: jest.fn(() => false),
+}));
 jest.mock("next/navigation", () => ({ usePathname: () => "/institution" }));
 jest.mock("@/auth", () => ({ auth: () => mockAuth() }));
 jest.mock("next-auth/react", () => {
@@ -52,5 +57,14 @@ describe("InstitutionLayout", () => {
     expect(screen.getByText("Conteúdo do painel")).toBeInTheDocument();
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
     expect(screen.queryByLabelText("Carregando")).toBeNull();
+  });
+
+  it("does not show the game's cookie banner", async () => {
+    mockAuth.mockResolvedValue(session);
+
+    render(await InstitutionLayout({ children: <p>Conteúdo do painel</p> }));
+
+    expect(CookieConsent.run).not.toHaveBeenCalled();
+    expect(screen.queryByText("Antes de jogar")).toBeNull();
   });
 });

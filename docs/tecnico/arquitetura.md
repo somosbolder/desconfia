@@ -62,89 +62,11 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam por padrão nas labels `self-hosted`, `linux` e `desconfia`, em três runners registrados só no repositório `bolder42/desconfia`. O registro está na [#148](https://github.com/bolder42/desconfia/issues/148), e a troca dos nomes para `desconfia` está na [#186](https://github.com/bolder42/desconfia/issues/186). O motivo da troca para um runner self-hosted está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows de `.github/workflows/` rodam por padrão nos runners hospedados pelo GitHub, com a label `ubuntu-latest`. O `ubuntu-latest` já traz Docker, e o build das imagens usa o Buildx do próprio job. O Node vem do `actions/setup-node`, que guarda o cache do npm no cache do Actions.
 
-Os três runners têm a mesma label, e o GitHub manda cada job para o primeiro que estiver livre. Cada runner roda um job por vez, então a VPS roda até três jobs ao mesmo tempo. O segundo e o terceiro runner existem para que jobs curtos, como Branch policy e Docs policy, não esperem atrás de CI e CD.
+De 07/10 a 07/12, os jobs rodaram em três runners self-hosted na VPS antiga, a mesma do Coolify. Os serviços migraram para uma VPS nova, e o CI deixou de usar os runners da VPS antiga. O motivo da ida e da volta está em [runner-self-hosted.md](./runner-self-hosted.md).
 
-| Runner | Pasta | Serviço |
-|---|---|---|
-| `contabo-desconfia` | `/home/desconfia-runner/actions-runner` | `actions.runner.bolder42-desconfia.contabo-desconfia.service` |
-| `contabo-desconfia-2` | `/home/desconfia-runner/actions-runner-2` | `actions.runner.bolder42-desconfia.contabo-desconfia-2.service` |
-| `contabo-desconfia-3` | `/home/desconfia-runner/actions-runner-3` | `actions.runner.bolder42-desconfia.contabo-desconfia-3.service` |
-
-O que os três dividem:
-
-| Item | Valor |
-|---|---|
-| Máquina | VPS da Contabo, a mesma do Coolify e do Guardião da Cultura, com 4 vCPU e 7,8 GB de memória |
-| Usuário | `desconfia-runner`, sem sudo |
-| Docker | Rootless, do próprio `desconfia-runner`, em `unix:///run/user/1002/docker.sock` |
-| Limites dos runners | 3 núcleos e 3 GB de memória no `desconfia-runners.slice`, somados para os três |
-| Limites dos containers | 3 núcleos e 4 GB de memória no `user-1002.slice`, que só cobre o Docker rootless |
-| Piso da produção | `MemoryLow=1536M` no `system.slice` |
-| Prioridade de CPU | `CPUWeight=50` no `desconfia.slice` e no `user.slice`, contra 100 do `system.slice` |
-
-Os serviços dos runners rodam no slice `/etc/systemd/system/desconfia-runners.slice`. Pelo hífen no nome, o systemd o põe dentro do `desconfia.slice`. O limite vale para o slice inteiro, não para cada runner. Com três jobs pesados ao mesmo tempo, os três dividem os 3 núcleos e os 3 GB, e cada um fica mais lento.
-
-Cada serviço entra no slice por um drop-in `20-slice.conf` com `Slice=desconfia-runners.slice`. O serviço do `contabo-desconfia` também tem limite próprio de 3 núcleos e 5 GB, mas o teto de 3 GB do slice vale antes. Os serviços do `contabo-desconfia-2` e do `contabo-desconfia-3` não têm limite próprio. Eles têm só os drop-ins `10-rootless-docker.conf` e `20-slice.conf`.
-
-Os containers que os jobs sobem não ficam no `desconfia-runners.slice`. Eles rodam no Docker rootless, dentro do `user-1002.slice`, que tem o próprio limite. O CI roda direto no runner, no `desconfia-runners.slice`. O build da imagem do CD roda num container do Buildx, no `user-1002.slice`.
-
-Os tetos de memória foram ajustados para caber juntos na VPS:
-
-```bash
-systemctl set-property desconfia-runners.slice MemoryMax=3G
-systemctl set-property user-1002.slice MemoryMax=4G
-systemctl set-property system.slice MemoryLow=1536M
-```
-
-Somados, os tetos ficam em 7 GB, numa máquina de 7,8 GB. Um teto não reserva memória, e os dois slices só chegam ao pico juntos com três CIs e um CD no mesmo minuto. Fora do CI, a VPS usa menos de 1 GB de `anon`. O `MemoryLow` do `system.slice` protege a produção. Se a memória faltar, o kernel tira dos slices do CI antes. Os dois slices mantêm `CPUQuota=300%`.
-
-Um job que bate no teto de memória não falha. O kernel manda parte da memória dele para o swap, e o job fica mais lento. Em 12/11, com o teto de 2 GB no `user-1002.slice`, o build da imagem bateu no teto quase 59 mil vezes, e o CD Staging chegou a 17 minutos. A seção [Supervisão](#supervisão) mostra como conferir.
-
-O systemd só compara o peso de CPU entre slices do mesmo nível. No topo ficam o `system.slice`, o `user.slice` e o `desconfia.slice`. Por isso a prioridade foi ajustada nos slices do topo:
-
-```bash
-systemctl set-property desconfia.slice CPUWeight=50
-systemctl set-property user.slice CPUWeight=50
-```
-
-Com a CPU cheia, o `system.slice` fica com cerca de metade da CPU. Nele rodam a produção, o Coolify e o Docker do sistema. O CI divide a outra metade. O `desconfia-runners.slice` e o `user-1002.slice` também têm `CPUWeight=50`, mas esse peso só conta contra slices do mesmo nível e não muda a divisão com a produção.
-
-As sessões SSH de root também ficam no `user.slice`. Quando o CI estiver pesado, elas perdem prioridade e podem ficar lentas.
-
-O Docker rootless dá aos jobs um daemon separado. Os jobs não enxergam os containers do Coolify e do Guardião, que rodam no Docker do sistema. Os três runners usam o mesmo daemon.
-
-Os comandos abaixo rodam como root na VPS. O padrão `actions.runner.bolder42-desconfia.*` pega os três serviços.
-
-Para ver o estado dos três runners e do slice:
-
-```bash
-systemctl status 'actions.runner.bolder42-desconfia.*'
-systemctl status desconfia-runners.slice
-```
-
-Para acompanhar os logs dos três runners:
-
-```bash
-journalctl -u 'actions.runner.bolder42-desconfia.*' -f
-```
-
-Para reiniciar os três runners:
-
-```bash
-systemctl restart 'actions.runner.bolder42-desconfia.*'
-```
-
-Para ver ou reiniciar um runner só, troque o padrão pelo nome do serviço na tabela.
-
-Se um job falhar ao falar com o Docker, reinicie o Docker rootless. O reinício derruba os jobs que estiverem rodando nos três runners:
-
-```bash
-systemctl --user -M desconfia-runner@ restart docker.service
-```
-
-### Supervisão
+Os runners do GitHub são cobrados da organização. Os runners próprios vão voltar numa VPS separada, e a variable `RUNNER_LABELS` manda os jobs para eles. O passo a passo está em [Trocar de runner](#trocar-de-runner).
 
 Para ver os jobs que esperam runner:
 
@@ -152,51 +74,9 @@ Para ver os jobs que esperam runner:
 gh run list --status queued
 ```
 
-Para ver o uso de CPU e memória por slice, como root na VPS:
-
-```bash
-systemd-cgtop -d 3
-```
-
-O `systemd-cgtop` aceita no máximo um caminho. Sem argumento, ele mostra todos os slices, e os do CI aparecem como `desconfia.slice` e `user.slice`.
-
-Para saber se um slice está batendo no teto, confira os contadores `max` e `oom_kill` do `memory.events`. O `max` conta as vezes em que o kernel teve de tirar memória do slice. Se ele sobe durante um job, o job está mais lento do que poderia. O `oom_kill` acima de zero indica que o kernel matou um processo:
-
-```bash
-grep -E '^(max|oom_kill) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.events
-grep -E '^(max|oom_kill) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.events
-```
-
-Para ver quanto do slice já foi para o swap:
-
-```bash
-systemctl --no-pager show desconfia-runners.slice user-1002.slice -p MemoryCurrent -p MemorySwapCurrent -p MemoryMax
-```
-
-Antes de mudar um teto de memória, olhe o `anon` do slice durante um build. O número do `systemd-cgtop` inclui o cache de arquivos, que o kernel libera antes de matar um processo. O `anon` é a memória que os processos usam de fato:
-
-```bash
-grep -E '^(anon|file) ' /sys/fs/cgroup/desconfia.slice/desconfia-runners.slice/memory.stat
-grep -E '^(anon|file) ' /sys/fs/cgroup/user.slice/user-1002.slice/memory.stat
-```
-
-Medições de referência: um build do CI chegou a 2,3 GB num único runner. O `desconfia-runners.slice` chegou a 2,9 GB, contando o cache. O build da imagem do CD, sem cache de camadas, chegou a 3,6 GB no `user-1002.slice`.
-
-Para mudar um teto:
-
-```bash
-systemctl set-property <slice> MemoryMax=<valor>
-```
-
-Para ver os logs dos três runners:
-
-```bash
-journalctl -u 'actions.runner.bolder42-desconfia.*'
-```
-
 ### Fila de jobs
 
-Os workflows usam `concurrency` para não acumular runs velhos na fila e para nunca rodar dois deploys do mesmo ambiente ao mesmo tempo, mesmo com três runners livres.
+Os workflows usam `concurrency` para não acumular runs velhos na fila e para nunca rodar dois deploys do mesmo ambiente ao mesmo tempo, mesmo com vários runners livres.
 
 | Workflow | Grupo | Comportamento |
 |---|---|---|
@@ -208,13 +88,11 @@ No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit
 
 ### Trocar de runner
 
-O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para os runners da VPS.
+O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para o `ubuntu-latest` do GitHub.
 
-O valor é JSON. Para mandar os jobs aos runners hospedados pelo GitHub, crie a variable com o valor `"ubuntu-latest"`, com as aspas. Para voltar aos runners da VPS, apague a variable. Um array, como `["self-hosted","linux","desconfia"]`, também é aceito.
+Para voltar aos runners próprios, crie a variable com as labels deles. O valor é JSON, um array como `["self-hosted","linux","desconfia"]`. Para voltar aos runners do GitHub, apague a variable.
 
-Os runners do GitHub são cobrados da organização, e a cobrança foi o motivo da saída para o runner próprio. Use a variable só enquanto os runners da VPS estiverem fora do ar.
-
-Nenhum passo dos workflows depende dos runners da VPS. O `ubuntu-latest` já traz Docker, e o build da imagem usa o Buildx do próprio job, sem o Docker rootless. O passo de deploy chama o webhook do Coolify pela URL do secret. Num runner do GitHub, ele só funciona se essa URL abre pela internet.
+Nenhum passo dos workflows depende do tipo de runner. Um runner próprio precisa de Docker com Buildx para o build das imagens do CD. O CD constrói a imagem do front e depois a do back, no mesmo job, para que um runner pequeno nunca construa duas ao mesmo tempo.
 
 ## O que a importação traz e o que fica de fora
 
@@ -291,13 +169,13 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 - **Placeholder do mapa para terminal:** `REPAIR_BY_PLACEHOLDER_ID` em `front/src/game/data/RepairConfig.ts` liga a propriedade `id` do `PlaceholderInstance` ao terminal que ela abre
 - **Arte do terminal no mapa:** a propriedade `texture` do `PlaceholderInstance` define o sprite do terminal. As propriedades `alpha`, `scale` e `yOffset` ajustam o desenho. Sem `texture`, o jogo usa a textura de chave `<id>_ph`. Se a textura não foi carregada, o console mostra um aviso. O PH_1 usa `repair_terminal_turning_on`, cujo primeiro frame é o quiosque apagado
 - **Terminal empurrável:** com a propriedade `pushable`, o `PlaceholderInstance` vira um item que a Marli empurra com a tecla E. O ponto do Tiled marca onde a base do item fica no chão. A propriedade `bodyWidth` dá a largura da colisão em pixels da arte. O PH_2 usa `bodyWidth` 32, a largura do quiosque dentro do frame de 86px
-- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Sof-IA dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. O `tokenCost` diz quantos tokens de IA a Sof-IA gasta ao ligar o terminal do andar. O `tokenPortalLines` é a fala da Sof-IA ao lado do portal para o andar de cima enquanto o andar de cima custa mais tokens do que a Marli coletou. O andar logo abaixo de um andar com `tokenCost` precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Sof-IA entrega a missão. O terminal dele liga quando a missão começa. O `rubric` traz o nome da dimensão da rubrica que o andar pontua, a `description` com o que o andar avalia em uma linha de linguagem comum e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala, se cada variante tem o seu interruptor, carregador ou bateria no mapa e se o mapa tem tokens bastantes abaixo de cada andar com `tokenCost`
+- **Desafio do andar:** um JSON por andar em `front/public/assets/data/levels/<fase>/floors/`, listado em `floorPuzzles` no `LevelConfig.ts`. O formato está em `front/src/game/data/FloorContent.ts`. O JSON aponta o terminal que o desafio liga e traz uma variante por cor de interruptor, por marca de carregador ou por tipo de bateria, com as dicas que a Sof-IA dá. A cada carregamento da fase, o jogo sorteia uma variante, e a cor ou a marca dela é a certa. A fala do terminal apagado só vale para o terminal fixo, porque a tecla E segura o terminal empurrável. O `lockedPortalLines` é a fala do portal para o andar de cima enquanto o terminal do andar não está consertado. O `carryingPortalLines` é a fala de qualquer portal enquanto a Marli carrega uma bateria do andar, e todo andar com baterias precisa dele. O `tokenCost` diz quantos tokens de IA a Sof-IA gasta ao ligar o terminal do andar. O `tokenPortalLines` é a fala da Sof-IA ao lado do portal para o andar de cima enquanto o andar de cima custa mais tokens do que a Marli coletou. O andar logo abaixo de um andar com `tokenCost` precisa dele. Um andar sem desafio, como o andar 4, troca `variants` por `clues`, a fala com que a Sof-IA entrega a missão. Ele pode ter um interruptor com o `placeholder_id` do terminal. Nesse caso, o terminal liga quando a Marli aciona o interruptor, sem pontuar e sem contar erro. Sem interruptor, o terminal liga quando a missão começa. Na Fase 1, o andar 4 tem interruptor. Na Fase 2, ainda não tem. O `rubric` traz o nome da dimensão da rubrica que o andar pontua, a `description` com o que o andar avalia em uma linha de linguagem comum e quantos quartos de estrela valem o desafio, em `challengeQuarters`, e o reparo, em `repairQuarters`. Só um andar com `variants` tem `challengeQuarters`. Cada parte vale o máximo sem erro, um quarto a menos por erro e pelo menos um quarto depois de concluída. Na fase 1, os quatro andares somam 20 quartos, ou 5 estrelas, e cada quarto vale 5 dos 100 pontos da rubrica. Para trocar um texto, edite o JSON e rode `npm test`, que confere o formato, o limite de 144 caracteres por fala, se cada variante tem o seu interruptor, carregador ou bateria no mapa e se o mapa tem tokens bastantes abaixo de cada andar com `tokenCost`
 - **Interruptores e carregadores do andar:** o jogo encontra os objetos `Switch` e `Charger` do Tiled pela classe, em qualquer camada de objetos. Todos têm a propriedade `placeholder_id` com o nome do terminal do andar, como `PH_1`. O `texture` do interruptor, como `switch_blue`, define a cor dele. O `mark` do carregador, como `folder`, define a marca desenhada sobre a base. A marca é a imagem `charger_mark_<marca>.png`, do mesmo tamanho da base. O `Charger` sem `mark` é o carregador do terminal fixo do andar, que é posto em cima dele ao carregar a fase. Num andar sem baterias, como os andares 1 e 4, esse carregador é desenhado com `charger_base_off` e troca para `charger_base_on` quando o terminal liga. Sem a propriedade `scale`, esses objetos usam a escala do mapa
 - **Encaixe no carregador:** o terminal empurrável solto a menos de 150px de um carregador conta como tentativa. No carregador certo, o terminal encaixa, a base troca para `charger_base_on` e o terminal liga. No errado, a tela treme, o andar conta um erro e o terminal continua solto. Solto longe dos carregadores, nada acontece. Antes de a Sof-IA entregar a missão do andar, os interruptores e os carregadores não respondem. Enquanto a Marli segura o terminal, uma seta animada `arrow_indicator` pisca sobre cada carregador com marca, mesmo antes de a Sof-IA entregar a missão. A seta some quando ela solta o terminal
 - **Baterias e encaixe do andar:** o objeto `Battery` do Tiled tem `placeholder_id` e `mark`, que escolhe a imagem `battery_<marca>.png`, de 8x20 pixels. Sem a propriedade `scale`, a bateria fica da altura do encaixe. Num andar com baterias, o `Charger` sem `mark` tem o encaixe e é desenhado com `charger_base_battery_off`. O encaixe fica 27px à direita do ponto do carregador, com a base 4px acima dele, em pixels da arte
 - **Inserir a bateria:** a tecla E pega a bateria, e a tecla E de novo a solta. A bateria solta com os pés da Marli a menos de 150px do encaixe conta como tentativa. Na bateria errada, a tela treme, o andar conta um erro e a bateria salta para a direita. Na certa, ela fica presa no encaixe, a base troca para `charger_base_battery_on` e o terminal liga. Solta longe do encaixe, a bateria só cai. Com a bateria nas mãos, os portais recusam a Marli e a Sof-IA pede para soltá-la. Antes de a Sof-IA entregar a missão do andar, o encaixe não responde
 - **Mochila de contexto:** os blocos de contexto da fase ficam em `front/public/assets/data/levels/<fase>/context_blocks.json`, apontado por `contextBlocks` no `LevelConfig.ts`. O formato está em `front/src/game/data/ContextBlockContent.ts`. Cada bloco tem a posição em pixels do mapa, com `y` no chão, o título, a data, o tema, o peso, os trechos e uma fonte opcional. Cada trecho tem uma `id` única na fase, um `label` opcional e o texto. Hoje os andares 1 a 3 da `level_02` têm blocos. As posições nos andares 2 e 3 são provisórias. Ao alcance da tecla E, aparecem a tecla e a etiqueta do bloco, com o título, a data e o tema. A tecla E coleta o bloco. A tecla TAB, com a Marli no chão, abre a mochila sobre a tela e trava o jogo. A mochila mostra cada bloco carregado como um quadrado em forma de pasta, três por linha, e os trechos do bloco escolhido. O espaço livre até a capacidade aparece como um quadrado tracejado. A e D escolhem o bloco ao lado, W e S o da linha de cima ou de baixo. ENTER ou ESPAÇO soltam o bloco aos pés da Marli, e TAB ou ESC fecham. Se já houver um bloco ali, o bloco solto vai para o lado, primeiro o lado para onde ela olha. Ele não passa de uma parede nem de um vão. O bloco solto pode ser coletado de novo. O HUD mostra o peso sobre a capacidade, hoje 1. Acima dela, os quadrados ficam vermelhos e aparece o texto salto reduzido. O peso reduz a velocidade e a altura do salto pela tabela `BACKPACK_LOAD`, em `front/src/game/objects/PlayerConfig.ts`. A conta fica em `front/src/game/systems/contextBackpack.ts`. A mochila dura enquanto a cena dura. Ela volta vazia quando a fase recomeça. Quando o terminal de um andar é reparado, a mochila se esvazia. Os blocos desse andar que ficaram no chão também somem. Os blocos do andar são os que o `blocks` do JSON do terminal lista. Um bloco que some assim não volta
-- **Tokens de IA:** cada token é um ponto da classe `Token` no Tiled, em qualquer camada de objetos. A Fase 1 usa a camada `Tokens`, com dois tokens em cada um dos andares 1 a 3. A Fase 2 também usa a camada `Tokens`, com um token em cada um dos andares 1 a 3, nos pontos do `T_1`, do `T_3` e do `T_5` da Fase 1. O ponto marca o meio da base da moeda. A folha `front/public/assets/misc/token_spritesheet.png` tem 8 frames de 20x21px, e o frame 0 mostra a face da moeda. A moeda gira em loop, na escala do mapa. A Marli coleta o token ao encostar nele, sem tecla. O jogo toca o som `sfx.token.collect` e mostra `+1 token de IA` acima do token. O HUD mostra o saldo abaixo das estrelas, com a face da moeda e `x N`. O saldo soma os tokens herdados da fase anterior e os coletados na fase, menos os que a Sof-IA gastou. O portal para um andar com `tokenCost` só leva a Marli depois que os tokens herdados e os coletados na fase somam ao menos esse número. Uma placa acima do elevador mostra a moeda e `x c/r`, com essa soma e os tokens pedidos. A placa fica âmbar enquanto falta token. Com tokens bastantes, ela fica verde e mostra um sinal de confirmação. Nas Fases 1 e 2, o andar 4 custa 3 tokens, então o elevador do andar 3 pede 3. No andar de um elevador que pede tokens, enquanto faltam tokens, o HUD mostra abaixo do saldo um ícone de alerta e o texto `SALDO INSUFICIENTE: colete N tokens para subir ao andar M`. A regra fica em `tokenShortfall`. Quando o terminal do andar 4 liga, a Sof-IA gasta os 3 tokens, e o jogo mostra `-3 tokens de IA` acima dele. O elevador continua aberto depois do gasto, porque a soma de herdados e coletados nunca cai. Se o mapa tiver menos tokens no andar do portal e abaixo dele do que o portal pede, o jogo registra um erro no console e deixa o portal aberto. O saldo da fase segue entre os andares. O jogo grava o saldo só quando a fase termina, no progresso salvo, no campo `aiTokens`, separado das estrelas e das insígnias. Cada registro fica sob o id da fase e traz `version`, `balance`, `collected`, `spent` e `completedAt`. O `collected` conta os tokens herdados e os coletados naquela partida. O contrato está em `AiTokenLevelRecord`, em `front/src/game/types/ProgressionTypes.ts`, e o `version` muda quando o formato mudar. O `ProgressionManager` descarta um registro de outra versão ou com contagem inválida. Uma fase começa com o `balance` gravado da fase cujo `nextLevelId` aponta para ela. A Fase 1 começa com zero. Ao jogar de novo uma fase já concluída, o registro só muda se a nova partida terminar com mais tokens. Quando a fase recomeça, quando a Marli sai pela pausa ou quando a página recarrega no meio da fase, os tokens coletados nessa partida se perdem, e a fase volta a começar com o mesmo saldo herdado. Cada coleta envia o evento `token_collect` ao PostHog. O código está em `front/src/game/systems/AiTokenSystem.ts`, e as regras sem Phaser estão em `front/src/game/systems/aiTokens.ts`
+- **Tokens de IA:** cada token é um ponto da classe `Token` no Tiled, em qualquer camada de objetos. A Fase 1 usa a camada `Tokens`, com dois tokens em cada um dos andares 1 a 3. A Fase 2 também usa a camada `Tokens`, com um token em cada um dos andares 1 a 3, nos pontos do `T_1`, do `T_3` e do `T_5` da Fase 1. O ponto marca o meio da base da moeda. A folha `front/public/assets/misc/token_spritesheet.png` tem 8 frames de 20x21px, e o frame 0 mostra a face da moeda. A moeda gira em loop, na escala do mapa. A Marli coleta o token ao encostar nele, sem tecla. O jogo toca o som `sfx.token.collect` e mostra `+1 token de IA` acima do token. O HUD mostra o saldo abaixo das estrelas, com a face da moeda e `x N`. O saldo soma os tokens herdados da fase anterior e os coletados na fase, menos os que a Sof-IA gastou. O portal para um andar com `tokenCost` só leva a Marli depois que os tokens herdados e os coletados na fase somam ao menos esse número. Uma placa acima do elevador mostra a moeda e `x c/r`, com essa soma e os tokens pedidos. A placa fica âmbar enquanto falta token. Com tokens bastantes, ela fica verde e mostra um sinal de confirmação. Nas Fases 1 e 2, o andar 4 custa 3 tokens, então o elevador do andar 3 pede 3. No andar de um elevador que pede tokens, enquanto faltam tokens, o HUD mostra abaixo do saldo um ícone de alerta e o texto `SALDO INSUFICIENTE: colete N tokens para subir ao andar M`. A regra fica em `tokenShortfall`. Quando o terminal do andar 4 liga, a Sof-IA gasta os 3 tokens. Se um interruptor ligou o terminal, o jogo mostra `-3 tokens de IA` acima do interruptor. Senão, mostra acima do terminal. O elevador continua aberto depois do gasto, porque a soma de herdados e coletados nunca cai. Se o mapa tiver menos tokens no andar do portal e abaixo dele do que o portal pede, o jogo registra um erro no console e deixa o portal aberto. O saldo da fase segue entre os andares. O jogo grava o saldo só quando a fase termina, no progresso salvo, no campo `aiTokens`, separado das estrelas e das insígnias. Cada registro fica sob o id da fase e traz `version`, `balance`, `collected`, `spent` e `completedAt`. O `collected` conta os tokens herdados e os coletados naquela partida. O contrato está em `AiTokenLevelRecord`, em `front/src/game/types/ProgressionTypes.ts`, e o `version` muda quando o formato mudar. O `ProgressionManager` descarta um registro de outra versão ou com contagem inválida. Uma fase começa com o `balance` gravado da fase cujo `nextLevelId` aponta para ela. A Fase 1 começa com zero. Ao jogar de novo uma fase já concluída, o registro só muda se a nova partida terminar com mais tokens. Quando a fase recomeça, quando a Marli sai pela pausa ou quando a página recarrega no meio da fase, os tokens coletados nessa partida se perdem, e a fase volta a começar com o mesmo saldo herdado. Cada coleta envia o evento `token_collect` ao PostHog. O código está em `front/src/game/systems/AiTokenSystem.ts`, e as regras sem Phaser estão em `front/src/game/systems/aiTokens.ts`
 - **Sof-IA nos hologramas:** a Sof-IA é o objeto `Npc` do Tiled, com o `NPC1` do `npcs.json`. O `MariaGuideSystem`, em `front/src/game/systems/MariaGuideSystem.ts`, escolhe onde ela fica e o que ela diz a partir do JSON do andar. Cada ponto onde ela aparece é um objeto `HologramSpot` com a propriedade `placeholder_id` do terminal do andar. A propriedade `step` vale `puzzle` para o ponto da apresentação e do desafio, ou `repair` para o ponto do reparo. Num andar com carregadores, cada ponto `repair` tem a propriedade `charger` com o nome do carregador ao lado dele. Quando o terminal liga, a Sof-IA some do ponto do desafio e aparece no ponto do reparo. Num andar sem desafio, ela troca de ponto ao fim da fala que entrega a missão. Enquanto troca de ponto, ela não responde. Depois do reparo, ela fica no ponto do reparo até a Marli pegar o elevador para o andar de cima. Quando a câmera parte, a Sof-IA some do ponto antigo e aparece no andar de cima enquanto a câmera chega. As duas animações somam 1,3 s, e a viagem da câmera dura 1,5 s, então a Sof-IA termina de aparecer antes de as portas abrirem. A espera entre a partida da câmera e a troca de andar da Sof-IA fica em `ELEVATOR.SOFIA_DELAY_MS`, em `front/src/game/objects/ElevatorConfig.ts`. Com até 1,6 s de espera, a Sof-IA termina de aparecer antes de a Marli sair do elevador. Quando a animação de aparecer termina com a Sof-IA na tela, ela entrega a missão sozinha, mesmo com a Marli longe. Se a animação termina com a Marli ainda no elevador ou numa conversa, a Sof-IA espera a Marli ficar livre. Se a Sof-IA ainda está na tela nesse momento, ela fala. Fora da tela, ela espera a Marli chegar perto. Quando a fase abre com o círculo, vindo do escritório, a Sof-IA fica escondida por 400 ms e então começa a aparecer no ponto do andar 1, quando o círculo já chegou até ela. Essa espera fica em `SOFIA_APPEAR_DELAY_MS`, em `front/src/game/scenes/Game.ts`. A Sof-IA entrega a missão assim que termina de aparecer. Até a caminhada até a Sof-IA começar, a Marli fica parada e as teclas não respondem. Se a caminhada não começar até o círculo abrir, a Marli fica livre. O atalho de teste não tem círculo, e ela já começa no ponto. Quando o elevador recusa a Marli por falta de tokens de IA, a Sof-IA some do ponto dela e aparece à esquerda do elevador, na altura dos pontos do andar. A distância fica em `ELEVATOR.SOFIA_BESIDE_X`. Ela diz o `tokenPortalLines` do andar e fica ali. Enquanto ela troca de lugar, o elevador não chama a Sof-IA de novo. Enquanto faltar token, as conversas seguintes com ela no andar repetem essa fala. A primeira conversa depois do reparo ainda traz as falas de conclusão do andar
 - **Caminhada até a Sof-IA:** antes de cada conversa com a Sof-IA no Arquivo Interno, pela tecla E ou quando ela fala sozinha, a Marli anda até ficar a 180px dela e se vira para ela. A Marli para do lado em que está. Mais perto que isso, ela se afasta da Sof-IA. Enquanto anda, ela fica virada para onde anda, e se vira para a Sof-IA ao chegar. Durante a caminhada, as teclas e as outras interações não respondem. No ar, a Marli pousa antes de andar. Empurrando o terminal, ela conversa de onde está. Se a Sof-IA trocar de ponto durante a caminhada, a conversa não começa. A tecla E fala com a Sof-IA a até 130px. Sozinha, a Sof-IA começa a falar quando a Marli chega a 260px dela. Esse alcance passa da distância da conversa, então a Marli chega andando em vez de se afastar. Contra uma parede ou depois de 3 s, a caminhada para onde a Marli estiver, e a conversa começa dali. A caminhada é o `approach` do `Player`, e o ponto onde ela para sai do `approachSpot`, em `front/src/game/utils/Approach.ts`. A distância e o alcance ficam em `NPC_TALK`, em `front/src/game/objects/NpcConfig.ts`. A velocidade e o tempo máximo da caminhada ficam em `PLAYER_MOVEMENT`, em `front/src/game/objects/PlayerConfig.ts`
 - **Falas da Marli:** no Arquivo Interno, a Marli fala só dentro das conversas com a Sof-IA. Num JSON de andar ou no `npcs.json`, a fala que começa com `Marli: ` é dela, e o balão aponta para a Marli nessa fala. No `npcs.json`, as falas sem nome são da Sof-IA. As falas da Marli ficam nas listas que a Sof-IA diz uma vez: o `intro` e o `outro` do `npcs.json`, o `solvedClues` das variantes e o `clues` do andar 4. Também ficam no `repairSolvedClues`, a conversa que fecha o andar. O `clues` dos andares com desafio e o `repairClues` se repetem a cada conversa, então não levam fala da Marli. O nome dela fica em `PLAYER_NAME`, em `front/src/game/utils/DialogueSpeaker.ts`, e é o mesmo do `speakers.player` do `terminal.json`. O `npm test` confere que toda fala do Arquivo Interno começa com `Sof-IA: ` ou `Marli: `

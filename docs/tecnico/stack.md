@@ -35,7 +35,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | Testes no navegador | Playwright, só na máquina local. Veja [Testes no navegador](../../README.md#testes-no-navegador) | 1.64 |
 | Hooks de git | Husky + commitlint + lint-staged | |
 | Infra | Docker Compose, nginx, Cloudflare Tunnel em produção | |
-| CI/CD | GitHub Actions → GHCR → Coolify | |
+| CI/CD | GitHub Actions → GHCR → VPS | |
 
 A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md) e a seção 4 de [mapeamento-componentes.md](./mapeamento-componentes.md)) cita Next.js 14, React 18, Phaser 3.70, NestJS 10 e Jest 29. A Rouanet já migrou para as versões acima. Na divergência, vale esta tabela.
 
@@ -94,9 +94,9 @@ O passo a passo de produção está em [Liberação de instituições](../../REA
 
 **P.4. Qual banco?** O jogo não usa banco. O que ele guarda fica no localStorage do navegador. O dashboard institucional usa PostgreSQL 16 com TypeORM, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269).
 
-**P.5. Onde hospedar?** No Coolify da VPS da Contabo, a mesma do runner do CI. O CD publica as imagens do front e do back no GHCR e dispara o deploy por webhook, com homologação e produção separadas. Os Compose dos dois ambientes sobem o Postgres junto e expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
+**P.5. Onde hospedar?** Numa VPS própria. O CD publica as imagens do front e do back no GHCR, e a VPS confere a cada 5 minutos e atualiza o front e o back sozinha, com homologação e produção separadas. Até 07/12, o deploy rodava no Coolify da VPS antiga, na Contabo, por webhook. Os Compose dos dois ambientes sobem o Postgres junto e expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
 
-**P.6. Qual ferramental mínimo para ter CI desde o primeiro dia?** O que a base já tem: `npm ci`, `typecheck`, `lint` (Biome), `build` e `test` (Jest), nessa ordem, no GitHub Actions com Node 24.15.0, num runner self-hosted. Husky roda commitlint e typecheck no commit, e lint e testes no push.
+**P.6. Qual ferramental mínimo para ter CI desde o primeiro dia?** O que a base já tem: `npm ci`, `typecheck`, `lint` (Biome), `build` e `test` (Jest), nessa ordem, no GitHub Actions com Node 24.15.0, nos runners do GitHub. Husky roda commitlint e typecheck no commit, e lint e testes no push.
 
 ## Riscos
 

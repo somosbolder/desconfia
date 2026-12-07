@@ -135,7 +135,7 @@ flowchart LR
 | F1-05A | Andar 3: bateria na tomada | Marli sobe pelo portal e ouve a Sof-IA | Bateria certa na tomada | F1-06 | Feito |
 | F1-06 | Terminal de Verificação | E no terminal com bateria | Quatro trechos resolvidos. O portal para o andar 4 abre e leva a Marli com 3 tokens coletados | F1-06A, ou F1-06B com menos de 3 tokens | Difere. O jogo tem 4 trechos, com 1 que confere, como decidido na daily de 11/11. O roteiro tem 3 |
 | F1-06B | Elevador pede tokens | Seta para cima ou E no elevador do andar 3 com menos de 3 tokens | A Sof-IA aparece ao lado do elevador e diz que gastou os tokens dela. A Marli junta 3 tokens nos andares 1 a 3 e volta | F1-06A | Feito |
-| F1-06A | Andar 4 | Marli sobe pelo portal | Fim das 5 falas. A Sof-IA gasta 3 tokens e o terminal de Supervisão liga | F1-07 | Feito |
+| F1-06A | Andar 4 | Marli sobe pelo portal | Fim das 6 falas. A Marli sobe pelas plataformas e aciona o interruptor no alto do andar. A Sof-IA gasta 3 tokens e o terminal de Supervisão liga | F1-07 | Feito |
 | F1-07 | Terminal de Supervisão | E no terminal | Decisão REVISAR registrada | F1-07A | Feito |
 | F1-07A | Retorno ao chat | Decisão REVISAR | Botão "Concluir" | F1-07B | Difere. As correções aparecem sobre o relatório inicial. O roteiro pede tela dividida e o relatório revisado F1-CONT-03. Revisão na #290 |
 | F1-07B | Despedida da Sof-IA | Terminal fechado com a fase concluída | Fim das 3 falas, ou ESC | F1-07C | Feito |

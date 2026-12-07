@@ -2,30 +2,30 @@
   "floor": 1,
   "terminal": "PH_1",
   "rubric": {
-    "name": "Pedido à IA",
-    "description": "Ajustar a temperatura e pedir com objetivo, contexto, restrições e formato.",
+    "name": "Uso das fontes",
+    "description": "Escolher a fonte certa e ligar cada afirmação à fonte que a comprova.",
     "challengeQuarters": 2,
-    "repairQuarters": 2
+    "repairQuarters": 3
   },
   "repairClues": [
-    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
-    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    "Sof-IA: No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
+    "Sof-IA: Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
   ],
   "repairSolvedClues": [
-    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
-    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
-    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
-    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    "Sof-IA: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
+    "Sof-IA: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
+    "Sof-IA: Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
+    "Marli: Verificação? Então lá em cima vai ter bateria de perguntas."
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
+    "Marli: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "variants": [
     {
       "answer": "folder",
       "clues": [
-        "Sof-IA: Meu terminal de Instrução está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
         "Sof-IA: Me perguntaram o prazo do projeto da sua equipe. Isso não está na internet nem no meu treino. Só nos arquivos de vocês."
       ],
       "solvedClues": [
@@ -36,7 +36,7 @@
     {
       "answer": "globe",
       "clues": [
-        "Sof-IA: Meu terminal de Instrução está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
         "Sof-IA: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a internet sabe."
       ],
       "solvedClues": [

@@ -3,7 +3,10 @@ import type { MissionDef } from "../types/GameDataTypes";
 /** Info keys a floor puzzle reports to its mission, keyed by floor number. */
 export interface FloorMission {
   missionId: string;
-  /** Collected by the floor's challenge. A floor without one has none. */
+  /**
+   * Collected when the floor's terminal powers on, by its challenge or its
+   * switch. A floor that powers on with the mission has none.
+   */
   poweredInfo?: string;
   repairedInfo: string;
 }
@@ -15,14 +18,22 @@ const CHALLENGE_TERMINALS: Record<number, string> = {
   3: "Verificação",
 };
 
-/** Floor without a challenge: its terminal turns on with the mission. */
+/**
+ * Floor without a challenge. Its terminal turns on with a switch when the
+ * level has one there, and with the mission otherwise.
+ */
 const DECISION_FLOOR = 4;
+const DECISION_TERMINAL = "Supervisão";
 
 /**
  * The four floors of an archive level. Mission ids and info keys start
- * with the prefix, so two levels never share them.
+ * with the prefix, so two levels never share them. `decisionSwitch` says
+ * the map has a switch that turns the decision floor's terminal on.
  */
-function archiveFloors(prefix: string): Record<number, FloorMission> {
+function archiveFloors(
+  prefix: string,
+  { decisionSwitch = false }: { decisionSwitch?: boolean } = {},
+): Record<number, FloorMission> {
   const floors: Record<number, FloorMission> = {};
   for (const floor of Object.keys(CHALLENGE_TERMINALS).map(Number)) {
     floors[floor] = {
@@ -33,6 +44,9 @@ function archiveFloors(prefix: string): Record<number, FloorMission> {
   }
   floors[DECISION_FLOOR] = {
     missionId: `${prefix}andar_${DECISION_FLOOR}`,
+    ...(decisionSwitch && {
+      poweredInfo: `${prefix}andar_${DECISION_FLOOR}_terminal_ligado`,
+    }),
     repairedInfo: `${prefix}andar_${DECISION_FLOOR}_decisao_registrada`,
   };
   return floors;
@@ -40,7 +54,7 @@ function archiveFloors(prefix: string): Record<number, FloorMission> {
 
 /** Floor missions per level id, keyed by floor number. */
 export const FLOOR_MISSIONS: Record<string, Record<number, FloorMission>> = {
-  level_01: archiveFloors(""),
+  level_01: archiveFloors("", { decisionSwitch: true }),
   level_02: archiveFloors("fase_2_"),
 };
 
@@ -66,11 +80,17 @@ export const MissionRequirements: { id: string; requiredInfos: string[] }[] =
 function floorSteps(floor: number, mission: FloorMission): MissionDef["steps"] {
   const terminal = CHALLENGE_TERMINALS[floor];
   if (!terminal || !mission.poweredInfo) {
+    const decide = {
+      infoKey: mission.repairedInfo,
+      text: "Decidir o que fazer com o relatório da Sof-IA",
+    };
+    if (!mission.poweredInfo) return [decide];
     return [
       {
-        infoKey: mission.repairedInfo,
-        text: "Decidir o que fazer com o relatório da Sof-IA",
+        infoKey: mission.poweredInfo,
+        text: `Ligar o terminal de ${DECISION_TERMINAL}`,
       },
+      decide,
     ];
   }
   return [

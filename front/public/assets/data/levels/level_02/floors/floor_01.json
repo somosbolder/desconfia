@@ -7,9 +7,6 @@
     "challengeQuarters": 2,
     "repairQuarters": 2
   },
-  "poweredOffLines": [
-    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
-  ],
   "repairClues": [
     "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
     "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
@@ -26,36 +23,25 @@
   ],
   "variants": [
     {
-      "answer": "blue",
+      "answer": "folder",
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
+        "Sof-IA: Meu terminal de Instrução está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Me perguntaram o prazo do projeto da sua equipe. Isso não está na internet nem no meu treino. Só nos arquivos de vocês."
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
-        "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
+        "Sof-IA: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
+        "Marli: Então, do meu projeto, você só sabe o que está nos nossos arquivos."
       ]
     },
     {
-      "answer": "yellow",
+      "answer": "globe",
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
+        "Sof-IA: Meu terminal de Instrução está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
+        "Sof-IA: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a internet sabe."
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
-        "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
-      ]
-    },
-    {
-      "answer": "purple",
-      "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
-      ],
-      "solvedClues": [
-        "Sof-IA: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
-        "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
+        "Sof-IA: Base certa! Ligada na internet, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
+        "Marli: Então coisa de hoje, só com busca na internet."
       ]
     }
   ]

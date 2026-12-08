@@ -1,0 +1,320 @@
+import {
+  BossFight,
+  BossRoute,
+  bossBox,
+  bossSwitchNames,
+  namedObject,
+  readBossPatterns,
+  shuffledOrder,
+} from "./boss";
+
+/** A random source that returns `values` in turn, then 0. */
+function sequence(...values: number[]) {
+  return () => values.shift() ?? 0;
+}
+
+const square = {
+  name: "BossPathPattern1",
+  points: [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+    { x: 0, y: 100 },
+    { x: 0, y: 0 },
+  ],
+};
+
+const line = {
+  name: "BossPathPattern2",
+  points: [
+    { x: 0, y: 0 },
+    { x: 0, y: 50 },
+  ],
+};
+
+describe("readBossPatterns", () => {
+  beforeEach(() => jest.spyOn(console, "warn").mockImplementation(() => {}));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("scales a polygon to world px from its object's position and closes it", () => {
+    const [pattern] = readBossPatterns(
+      [
+        {
+          name: "BossPathPattern1",
+          objects: [
+            {
+              x: 10,
+              y: 20,
+              polygon: [
+                { x: 0, y: 0 },
+                { x: 5, y: 0 },
+                { x: 5, y: 5 },
+              ],
+            },
+          ],
+        },
+      ],
+      6,
+    );
+    expect(pattern.points).toEqual([
+      { x: 60, y: 120 },
+      { x: 90, y: 120 },
+      { x: 90, y: 150 },
+      { x: 60, y: 120 },
+    ]);
+  });
+
+  it("leaves a polyline open", () => {
+    const [pattern] = readBossPatterns(
+      [
+        {
+          name: "BossPathPattern1",
+          objects: [
+            {
+              x: 0,
+              y: 0,
+              polyline: [
+                { x: 0, y: 0 },
+                { x: 4, y: 0 },
+              ],
+            },
+          ],
+        },
+      ],
+      1,
+    );
+    expect(pattern.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+    ]);
+  });
+
+  it("orders the layers by their number, not by the map's order", () => {
+    const layer = (name: string) => ({
+      name,
+      objects: [
+        {
+          polyline: [
+            { x: 0, y: 0 },
+            { x: 1, y: 0 },
+          ],
+        },
+      ],
+    });
+    const patterns = readBossPatterns(
+      [
+        layer("BossPathPattern10"),
+        layer("Lasers"),
+        layer("BossPathPattern2"),
+        layer("BossPathPattern1"),
+        layer("BossPathPatternX"),
+      ],
+      1,
+    );
+    expect(patterns.map((pattern) => pattern.name)).toEqual([
+      "BossPathPattern1",
+      "BossPathPattern2",
+      "BossPathPattern10",
+    ]);
+  });
+
+  it("skips with a warning a layer without a path to follow", () => {
+    const patterns = readBossPatterns(
+      [
+        { name: "BossPathPattern1", objects: [{ x: 1, y: 1 }] },
+        {
+          name: "BossPathPattern2",
+          objects: [{ polygon: [{ x: 3, y: 3 }] }],
+        },
+      ],
+      1,
+    );
+    expect(patterns).toEqual([]);
+    expect(console.warn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("shuffledOrder", () => {
+  it("returns every index once", () => {
+    for (let run = 0; run < 20; run++) {
+      expect(shuffledOrder(3).sort()).toEqual([0, 1, 2]);
+    }
+  });
+
+  it("follows the random source", () => {
+    // Swaps 2 with 0, then 1 with 1.
+    expect(shuffledOrder(3, sequence(0, 0.99))).toEqual([2, 1, 0]);
+  });
+});
+
+describe("BossRoute", () => {
+  it("starts on the first point of the first pattern of the turn", () => {
+    const route = new BossRoute([square, line], sequence(0));
+    // [0, 1] swapped: the line runs first.
+    expect(route.pattern.name).toBe("BossPathPattern2");
+    expect(route.position()).toEqual({ x: 0, y: 0 });
+  });
+
+  it("moves the same distance along the path, around its corners", () => {
+    const route = new BossRoute([square], sequence());
+    expect(route.advance(40)).toEqual({ x: 40, y: 0 });
+    expect(route.advance(80)).toEqual({ x: 100, y: 20 });
+  });
+
+  it("runs each pattern once per turn, in a new order each turn", () => {
+    const at = (name: string, x: number) => ({
+      name,
+      points: [
+        { x, y: 0 },
+        { x: x + 10, y: 0 },
+      ],
+    });
+    // Turn 1 keeps [A, B, C]. Turn 2 swaps to [C, B, A], then to [B, C, A].
+    const route = new BossRoute(
+      [at("A", 0), at("B", 100), at("C", 200)],
+      sequence(0.99, 0.99, 0, 0),
+    );
+    const seen = [route.pattern.name];
+    // Both turns take 650 px, travel between the patterns included.
+    for (let step = 0; step < 645; step++) {
+      route.advance(1);
+      if (route.pattern.name !== seen[seen.length - 1]) {
+        seen.push(route.pattern.name);
+      }
+    }
+    expect(seen).toEqual(["A", "B", "C", "B", "C", "A"]);
+  });
+
+  it("goes straight to a pattern that starts elsewhere", () => {
+    const away = {
+      name: "BossPathPattern2",
+      points: [
+        { x: 300, y: 0 },
+        { x: 300, y: 100 },
+      ],
+    };
+    const route = new BossRoute([line, away], sequence(0.99));
+    // Down the line, then 50 of the 300 px to the next start.
+    route.advance(100);
+    expect(route.pattern.name).toBe("BossPathPattern2");
+    const at = route.position();
+    expect(at.x).toBeCloseTo(300 * (50 / Math.hypot(300, 50)));
+  });
+
+  it("goes past a point repeated in a row", () => {
+    const repeated = {
+      name: "BossPathPattern1",
+      points: [
+        { x: 0, y: 0 },
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+    };
+    const route = new BossRoute([repeated], sequence());
+    expect(route.advance(5)).toEqual({ x: 5, y: 0 });
+  });
+
+  it("needs a pattern", () => {
+    expect(() => new BossRoute([])).toThrow();
+  });
+});
+
+describe("BossFight", () => {
+  it("answers no switch before it begins", () => {
+    const fight = new BossFight(2, 3);
+    expect(fight.unlocked).toBeNull();
+    expect(fight.fire(0)).toBe(false);
+  });
+
+  it("lets only the unlocked switch fire, and the next one after the shot", () => {
+    const fight = new BossFight(2, 3);
+    fight.begin();
+    expect(fight.unlocked).toBe(0);
+    expect(fight.fire(1)).toBe(false);
+    expect(fight.fire(0)).toBe(true);
+    expect(fight.unlocked).toBeNull();
+    expect(fight.fire(0)).toBe(false);
+    expect(fight.endShot()).toBe(1);
+    expect(fight.fire(1)).toBe(true);
+    expect(fight.endShot()).toBe(0);
+  });
+
+  it("counts one hit per shot", () => {
+    const fight = new BossFight(2, 3);
+    fight.begin();
+    expect(fight.hit()).toBe(false);
+    fight.fire(0);
+    expect(fight.hit()).toBe(true);
+    expect(fight.hit()).toBe(false);
+    expect(fight.health).toBe(2);
+  });
+
+  it("is beaten by the last hit, which locks every switch", () => {
+    const fight = new BossFight(2, 2);
+    fight.begin();
+    fight.fire(0);
+    fight.hit();
+    fight.endShot();
+    fight.fire(1);
+    fight.hit();
+    expect(fight.beaten).toBe(true);
+    expect(fight.state).toBe("over");
+    expect(fight.endShot()).toBeNull();
+    expect(fight.unlocked).toBeNull();
+  });
+
+  it("ends without being beaten when the floor ends it", () => {
+    const fight = new BossFight(2, 3);
+    fight.begin();
+    fight.finish();
+    expect(fight.beaten).toBe(false);
+    expect(fight.fire(0)).toBe(false);
+  });
+});
+
+describe("bossBox", () => {
+  it("is the art centered on the boss, less the inset on each side", () => {
+    expect(bossBox(100, 50, 40, 20)).toEqual({
+      left: 80,
+      right: 120,
+      top: 40,
+      bottom: 60,
+    });
+    expect(bossBox(100, 50, 40, 20, 0.25)).toEqual({
+      left: 90,
+      right: 110,
+      top: 45,
+      bottom: 55,
+    });
+  });
+});
+
+describe("bossSwitchNames", () => {
+  it("collects the switches of every floor with a boss", () => {
+    const names = bossSwitchNames([
+      {},
+      {
+        boss: {
+          switches: [
+            { switch: "SW_5", laser: "LZ_8" },
+            { switch: "SW_4", laser: "LZ_9" },
+          ],
+          respawnPoint: "RP_4",
+        },
+      },
+    ]);
+    expect([...names]).toEqual(["SW_5", "SW_4"]);
+  });
+});
+
+describe("namedObject", () => {
+  it("finds an object by name and class in any layer", () => {
+    const point = { name: "RP_4", type: "RespawnPoint" };
+    const layers = [
+      { objects: [{ name: "RP_4", type: "Laser" }] },
+      { objects: [point] },
+    ];
+    expect(namedObject(layers, "RP_4", "RespawnPoint")).toBe(point);
+    expect(namedObject(layers, "RP_5", "RespawnPoint")).toBeUndefined();
+  });
+});

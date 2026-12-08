@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { floorOf, parseTokenSpots, tokensUpTo } from "../systems/aiTokens";
+import { readBossPatterns } from "../systems/boss";
 import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
@@ -95,12 +96,16 @@ type TiledObject = {
   properties?: { name: string; value: unknown }[];
 };
 
-function mapObjects(levelId: string): TiledObject[] {
+function mapLayers(levelId: string) {
   const path = LEVEL_REGISTRY[levelId]?.map.json ?? "";
   const map = JSON.parse(
     readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
-  ) as { layers: { objects?: TiledObject[] }[] };
-  return map.layers.flatMap((layer) => layer.objects ?? []);
+  ) as { layers: { name: string; objects?: TiledObject[] }[] };
+  return map.layers;
+}
+
+function mapObjects(levelId: string): TiledObject[] {
+  return mapLayers(levelId).flatMap((layer) => layer.objects ?? []);
 }
 
 /**
@@ -340,6 +345,40 @@ describe("floor content", () => {
     const lines = three.tokenPortalLines ?? [];
     for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
     expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+  });
+
+  it("level_02 floor 4 has a boss whose switches, lasers, respawn point and paths are on the map", () => {
+    const [, , , four] = loadLevelFloors("level_02");
+    const boss = parseFloorOk(four).boss;
+    if (!boss) throw new Error("level_02 floor 4 has no boss");
+    const objects = mapObjects("level_02");
+    const named = (name: string, type: string) =>
+      objects.find((obj) => obj.name === name && obj.type === type);
+
+    const point = named(boss.respawnPoint, "RespawnPoint");
+    expect(point).toBeDefined();
+    for (const entry of boss.switches) {
+      expect(named(entry.switch, "Switch")).toBeDefined();
+      // A shot that hits Marli sends her where the boss's touch does.
+      const laser = named(entry.laser, "Laser");
+      const respawn = laser?.properties?.find((p) => p.name === "respawnPoint");
+      expect(respawn?.value).toBe(point?.id);
+    }
+    const patterns = readBossPatterns(mapLayers("level_02"), 1);
+    expect(patterns.map((pattern) => pattern.name)).toEqual([
+      "BossPathPattern1",
+      "BossPathPattern2",
+      "BossPathPattern3",
+    ]);
+  });
+
+  it("rejects a boss on a floor with variants", () => {
+    const boss = {
+      switches: [{ switch: "SW_5", laser: "LZ_8" }],
+      respawnPoint: "RP_4",
+    };
+    expect(parseFloorContent({ ...floor01(), boss }).ok).toBe(false);
+    expect(parseFloorContent({ ...floor04(), boss }).ok).toBe(true);
   });
 
   it.each([

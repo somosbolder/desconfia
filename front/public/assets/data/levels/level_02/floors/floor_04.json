@@ -2,6 +2,13 @@
   "floor": 4,
   "terminal": "PH_4",
   "tokenCost": 3,
+  "boss": {
+    "switches": [
+      { "switch": "SW_5", "laser": "LZ_8" },
+      { "switch": "SW_4", "laser": "LZ_9" }
+    ],
+    "respawnPoint": "RP_4"
+  },
   "rubric": {
     "name": "Decisão final",
     "description": "Decidir se o relatório pode ser enviado como está.",

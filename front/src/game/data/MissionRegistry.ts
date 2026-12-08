@@ -4,8 +4,8 @@ import type { MissionDef } from "../types/GameDataTypes";
 export interface FloorMission {
   missionId: string;
   /**
-   * Collected when the floor's terminal powers on, by its challenge or its
-   * switch. A floor that powers on with the mission has none.
+   * Collected when the floor's terminal powers on, by its challenge, its
+   * switch or its boss. A floor that powers on with the mission has none.
    */
   poweredInfo?: string;
   repairedInfo: string;
@@ -19,20 +19,22 @@ const CHALLENGE_TERMINALS: Record<number, string> = {
 };
 
 /**
- * Floor without a challenge. Its terminal turns on with a switch when the
- * level has one there, and with the mission otherwise.
+ * Floor without a challenge. Its terminal turns on with a switch or once
+ * its boss is beaten, when the level has one there, and with the mission
+ * otherwise.
  */
 const DECISION_FLOOR = 4;
 const DECISION_TERMINAL = "Supervisão";
 
 /**
  * The four floors of an archive level. Mission ids and info keys start
- * with the prefix, so two levels never share them. `decisionSwitch` says
- * the map has a switch that turns the decision floor's terminal on.
+ * with the prefix, so two levels never share them. `gatedDecision` says
+ * the decision floor's terminal waits for the player: a switch to flip on
+ * level 1, a boss to beat on level 2.
  */
 function archiveFloors(
   prefix: string,
-  { decisionSwitch = false }: { decisionSwitch?: boolean } = {},
+  { gatedDecision = false }: { gatedDecision?: boolean } = {},
 ): Record<number, FloorMission> {
   const floors: Record<number, FloorMission> = {};
   for (const floor of Object.keys(CHALLENGE_TERMINALS).map(Number)) {
@@ -44,7 +46,7 @@ function archiveFloors(
   }
   floors[DECISION_FLOOR] = {
     missionId: `${prefix}andar_${DECISION_FLOOR}`,
-    ...(decisionSwitch && {
+    ...(gatedDecision && {
       poweredInfo: `${prefix}andar_${DECISION_FLOOR}_terminal_ligado`,
     }),
     repairedInfo: `${prefix}andar_${DECISION_FLOOR}_decisao_registrada`,
@@ -54,8 +56,8 @@ function archiveFloors(
 
 /** Floor missions per level id, keyed by floor number. */
 export const FLOOR_MISSIONS: Record<string, Record<number, FloorMission>> = {
-  level_01: archiveFloors("", { decisionSwitch: true }),
-  level_02: archiveFloors("fase_2_"),
+  level_01: archiveFloors("", { gatedDecision: true }),
+  level_02: archiveFloors("fase_2_", { gatedDecision: true }),
 };
 
 const ALL_FLOORS = Object.values(FLOOR_MISSIONS).flatMap((floors) =>

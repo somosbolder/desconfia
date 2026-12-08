@@ -21,7 +21,8 @@ export interface LaserSystemHooks {
  * her. The cycle counts the scene's frame time, so it stops while the game
  * is paused. A hit holds her, flashes her red and fades the screen out. In
  * the dark she moves to the respawn point at rest, the screen fades back
- * in and a ring grows around her before she moves again.
+ * in and a ring grows around her before she moves again. Others can send
+ * her back the same way, as the boss does when it touches her.
  */
 export class LaserSystem {
   private elapsedMs = 0;
@@ -69,10 +70,30 @@ export class LaserSystem {
   }
 
   private respawn(laser: Laser) {
-    this.respawning = true;
     this.hitCount += 1;
     this.hooks.onHit(laser, this.hitCount);
+    this.knockBack(() => this.hooks.respawnAt(laser));
+  }
 
+  /**
+   * Sends Marli back to `spot` the way a laser hit does, as when the boss
+   * touches her. It counts no laser hit. False, and nothing happens, while
+   * she cannot be hit or a hit is already taking her back.
+   */
+  sendBack(spot: { x: number; y: number }): boolean {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (this.respawning || !this.canBeHit(body)) return false;
+    this.knockBack(() => spot);
+    return true;
+  }
+
+  /**
+   * Holds her, flashes her red and fades the screen out. In the dark she
+   * moves at rest to the spot `spotFor` gives, and she moves again once the
+   * screen is back and the ring played.
+   */
+  private knockBack(spotFor: () => { x: number; y: number }) {
+    this.respawning = true;
     const player = this.player;
     const body = player.body as Phaser.Physics.Arcade.Body;
     player.isHeld = true;
@@ -87,7 +108,7 @@ export class LaserSystem {
       player.clearTint();
       camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.hooks.returnHeldItems();
-        const spot = this.hooks.respawnAt(laser);
+        const spot = spotFor();
         body.reset(spot.x, spot.y);
         body.setAllowGravity(true);
         // The camera follows her with a lag, so it jumps there in the dark.

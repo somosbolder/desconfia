@@ -5,7 +5,7 @@ import { useCallback } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import { RepairButton } from "@/ui/repairs/primitives";
-import { takeKey, useRepairKeys } from "@/ui/repairs/RepairKeys";
+import { takeKey, useJustOpened, useRepairKeys } from "@/ui/repairs/RepairKeys";
 import { RepairModal } from "@/ui/repairs/RepairModal";
 import { REPAIR_FONTS, rc } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
@@ -39,11 +39,12 @@ export function GameOverHost() {
 
 function GameOverPanel({ onRetry }: { onRetry: () => void }) {
   // Only ENTER: SPACE and E advance dialogues, and a press meant for one
-  // would skip the panel.
+  // would skip the panel. ENTER advances them too, so it waits a moment.
+  const justOpened = useJustOpened();
   useRepairKeys((e) => {
     if (e.key !== "Enter") return false;
     takeKey(e);
-    if (!e.repeat) onRetry();
+    if (!e.repeat && !justOpened.current) onRetry();
     return true;
   });
 

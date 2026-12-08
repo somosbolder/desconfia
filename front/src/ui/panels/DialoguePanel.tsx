@@ -273,7 +273,12 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
     if (!open) return;
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "e" || e.key === "E") {
+      if (
+        e.key === " " ||
+        e.key === "Enter" ||
+        e.key === "e" ||
+        e.key === "E"
+      ) {
         e.preventDefault();
         e.stopPropagation();
         handleAdvance();

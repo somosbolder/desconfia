@@ -1,0 +1,89 @@
+// ============================================================
+//  BOSS CONFIG
+//  The boss of a floor whose JSON has a `boss` block: its art,
+//  how it moves along the map's paths and how the lasers its
+//  switches fire beat it.
+// ============================================================
+
+import type { SfxKey } from "../audio/types";
+import { PLAYER_DAMAGE } from "./PlayerConfig";
+
+export const BOSS = {
+  /** A single image, as a path under `assets/`. */
+  TEXTURE: { key: "boss", path: "boss.png" },
+
+  /** World px per px of the art: 402x261, about Marli's height. */
+  SCALE: 3,
+
+  /** Along its paths, in map px per second: 5 tiles a second. */
+  SPEED: 80,
+
+  /** Laser hits that beat it. */
+  HEALTH: 3,
+
+  /** How long a switch keeps its laser on, in ms. */
+  LASER_ON_MS: 1000,
+
+  /**
+   * Object layers that hold its paths, each named this prefix and a number:
+   * BossPathPattern1, BossPathPattern2... Each turn runs all of them once, in
+   * a new random order.
+   */
+  PATTERN_LAYER_PREFIX: "BossPathPattern",
+
+  /**
+   * Share of the art cut from each side before its touch sends Marli back,
+   * so the tips of its wings and legs do not count. A beam hits the whole
+   * art.
+   */
+  CONTACT_INSET: 0.2,
+
+  /**
+   * Over Marli (20), so its touch reads, and under the lasers (21), so a
+   * beam reads as hitting it.
+   */
+  DEPTH: 20.5,
+
+  /** It fades in and grows from this share of its size where its path starts. */
+  APPEAR: {
+    MS: 600,
+    FROM_SCALE: 0.5,
+  },
+
+  HIT: {
+    /** The red of Marli's laser hit. */
+    TINT: PLAYER_DAMAGE.HIT_TINT,
+    /** It turns red this many times, red and back each this long, in ms. */
+    BLINKS: 3,
+    BLINK_MS: 90,
+    SHAKE_MS: 200,
+    SHAKE_INTENSITY: 0.006,
+    SOUND: "sfx.puzzle.success" satisfies SfxKey,
+    SOUND_VOLUME: 0.6,
+  },
+
+  DEFEAT: {
+    /** After its last blink, it grows and fades out, in ms. */
+    MS: 700,
+    TO_SCALE: 1.3,
+    SHAKE_MS: 400,
+    SHAKE_INTENSITY: 0.012,
+    SOUND: "sfx.star.earned" satisfies SfxKey,
+  },
+
+  SWITCH: {
+    /** Same reach as the floor switches, from Marli's feet to its base. */
+    RANGE: 120,
+    /** With the floor switches. */
+    DEPTH: 10,
+    /** A locked switch is drawn this dark. */
+    LOCKED_TINT: 0x555555,
+    /** Of the switch and arrow animations, as on the floor switches. */
+    FRAME_RATE: 10,
+    /** Bobs over the switch that answers E. */
+    ARROW_SHEET: "arrow_indicator",
+    /** Gap between the switch's top and the arrow, in px of the art. */
+    ARROW_GAP: 2,
+    ARROW_DEPTH: 12,
+  },
+} as const;

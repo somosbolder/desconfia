@@ -159,6 +159,16 @@ export class MariaGuideSystem {
     this.npc.appear();
   }
 
+  /**
+   * Maria disappears from her spot, as when a boss takes the floor, and
+   * shows up again at the next spot she moves to. `onGone` runs once she
+   * is hidden.
+   */
+  vanish(onGone?: () => void) {
+    this.spot = undefined;
+    this.npc.vanish(onGone);
+  }
+
   /** Where Sof-IA learns that a floor's portal up asks for tokens. */
   setTokenWarning(warning: TokenWarning) {
     this.tokenWarning = warning;
@@ -275,8 +285,9 @@ export class MariaGuideSystem {
 
   /**
    * Closing the intro hands the mission out, which unlocks the puzzle. On a
-   * floor without a challenge or switch the terminal turns on right away, so
-   * Maria goes straight to the repair spot.
+   * floor without a challenge, switch or boss the terminal turns on right
+   * away, so Maria goes straight to the repair spot. `MISSION_ACCEPTED` goes
+   * out once she took her spot, so a listener can send her away.
    */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;
@@ -284,11 +295,11 @@ export class MariaGuideSystem {
     if (stage === "intro" && missionId) {
       this.introduced = true;
       this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
-      this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
       this.stage = this.stageOf(floor);
       this.moveTo(
         spotFor(floor.spots, this.stage, floor.puzzle.dockedCharger()),
       );
+      this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
     }
     this.news = false;
     this.refresh();

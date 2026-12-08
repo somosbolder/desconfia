@@ -132,8 +132,10 @@ interface SlotEntry {
  * mission out. The right switch color, charger mark or battery mark is
  * drawn once per level load from the variants of the floor's JSON. A floor
  * without variants has no challenge. Its terminal powers on when the player
- * flips one of its switches, which scores nothing and counts no error.
- * Without a switch, it powers on as soon as the mission starts.
+ * flips one of its switches, which scores nothing and counts no error. A
+ * floor with a boss powers it on once the boss is beaten, and the boss's
+ * switches belong to the boss, whatever terminal they name. Without either,
+ * it powers on as soon as the mission starts.
  */
 export class FloorPuzzleSystem {
   private scene: Phaser.Scene;
@@ -159,6 +161,8 @@ export class FloorPuzzleSystem {
   private cluesOpened = 0;
   /** First talk with Maria on this floor, in ms, for the floor's duration. */
   private startedAt: number | null = null;
+  /** Tiled names of the switches a boss of the level fires its lasers with. */
+  private readonly bossSwitches: ReadonlySet<string>;
 
   constructor(
     scene: Phaser.Scene,
@@ -166,8 +170,10 @@ export class FloorPuzzleSystem {
     content: FloorContent,
     mission: FloorMission | undefined,
     hooks: FloorPuzzleHooks,
+    bossSwitches: ReadonlySet<string> = new Set(),
   ) {
     this.scene = scene;
+    this.bossSwitches = bossSwitches;
     this.placeholders = placeholders;
     this.content = content;
     this.mission = mission;
@@ -200,6 +206,7 @@ export class FloorPuzzleSystem {
     }
 
     for (const obj of this.objectsFor(objectLayers, "Switch")) {
+      if (this.bossSwitches.has(obj.name)) continue;
       this.registerSwitch(obj, mapScale);
     }
     // Only a floor with batteries has the socket. They come after the
@@ -229,7 +236,7 @@ export class FloorPuzzleSystem {
     // Locked but still drawn: the first frame of the sheet is the off kiosk.
     this.terminal.isLocked = true;
 
-    if (!this.variant && this.switches.length === 0) {
+    if (!this.variant && this.switches.length === 0 && !this.content.boss) {
       this.scene.events.on(
         GameEvents.MISSION_STATUS_CHANGED,
         this.openIfStarted,
@@ -885,8 +892,8 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * On a floor without a challenge or switch, the terminal turns on once the
-   * mission starts.
+   * On a floor without a challenge, switch or boss, the terminal turns on
+   * once the mission starts.
    */
   private openIfStarted() {
     if (this.variant || this.solved || !this.isStarted()) return;
@@ -902,6 +909,15 @@ export class FloorPuzzleSystem {
     this.solved = true;
     this.collectInfo(this.mission?.poweredInfo);
     this.turnTerminalOn(spendAt);
+  }
+
+  /**
+   * The floor's boss is beaten: its terminal turns on, and Sof-IA pays the
+   * floor's tokens over it.
+   */
+  powerOnAfterBoss() {
+    if (this.solved || !this.content.boss) return;
+    this.open();
   }
 
   /**

@@ -99,6 +99,12 @@ import {
   tokensUpTo,
 } from "../systems/aiTokens";
 import { BadgeSystem } from "../systems/BadgeSystem";
+import { BossSystem } from "../systems/BossSystem";
+import {
+  bossSwitchNames,
+  namedObject,
+  readBossPatterns,
+} from "../systems/boss";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
 import { ContextBlockSystem } from "../systems/ContextBlockSystem";
 import {
@@ -163,6 +169,7 @@ import type {
 import type { UserProgressState } from "../types/ProgressionTypes";
 import type { ScoringPayload } from "../types/ScoringTypes";
 import { resolveFollowOffsetY } from "../utils/CameraFraming";
+import { TiledUtils } from "../utils/TiledUtils";
 
 /** Black circle closing on one level and opening on the next, in ms. */
 const LEVEL_TRANSITION_IRIS_MS = 1500;
@@ -288,6 +295,8 @@ export class Game extends Scene implements GameDataAccessor {
   private lasers: Laser[] = [];
   private laserSystem: LaserSystem | null = null;
   private weightButtons: WeightButtonSystem | null = null;
+  /** The boss of a floor whose JSON has one, or null. */
+  private bossSystem: BossSystem | null = null;
   /** The map's `SpawnPoint`, in world px, where a laser hit respawns Marli. */
   private mapSpawn: { x: number; y: number } = {
     x: PLAYER_SPAWN.X,
@@ -382,6 +391,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.floorContents = [];
     this.floorPuzzles = [];
     this.mariaGuide = null;
+    this.bossSystem = null;
     this.floorDialogues.clear();
     this.contextBlocks = null;
     this.weightButtons = null;
@@ -868,6 +878,9 @@ export class Game extends Scene implements GameDataAccessor {
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
       this.createMariaGuide(Object.values(mapData.objectLayers));
+      // After the lasers and Maria, whom it sends away. Before the lighting,
+      // so the boss and its switches are lit like the rest of the map.
+      this.createBossFight(mapData);
       this.floorLines = floorLines(
         this.portals.map((portal) => ({
           floor: portal.floor,
@@ -994,6 +1007,7 @@ export class Game extends Scene implements GameDataAccessor {
           return kind ? [this.repairHintTarget(p, kind)] : [];
         }),
         ...this.floorPuzzles.flatMap((puzzle) => puzzle.hintTargets()),
+        ...(this.bossSystem?.hintTargets() ?? []),
         ...(this.contextBlocks?.hintTargets() ?? []),
         ...this.levelTransitions.map((spot) => ({
           x: spot.x,
@@ -1939,6 +1953,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
       for (const puzzle of this.floorPuzzles) puzzle.destroy();
+      // It takes the boss's life out of the HUD.
+      this.bossSystem?.destroy();
       this.contextBlocks?.destroy();
       this.aiTokens?.destroy();
       for (const gate of this.tokenGates) gate.label.destroy();
@@ -2059,6 +2075,8 @@ export class Game extends Scene implements GameDataAccessor {
    * repair.
    */
   private createFloorPuzzles(objectLayers: Phaser.Tilemaps.ObjectLayer[]) {
+    // The switches of a boss fire its lasers, whatever floor they name.
+    const bossSwitches = bossSwitchNames(this.floorContents);
     for (const content of this.floorContents) {
       const puzzle = new FloorPuzzleSystem(
         this,
@@ -2066,6 +2084,7 @@ export class Game extends Scene implements GameDataAccessor {
         content,
         FLOOR_MISSIONS[this.levelId]?.[content.floor],
         this.floorPuzzleHooks(),
+        bossSwitches,
       );
       if (puzzle.register(objectLayers)) {
         this.floorPuzzles.push(puzzle);
@@ -2300,6 +2319,91 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * The boss of the floor whose JSON has a `boss` block. It follows the
+   * map's `BossPathPattern` layers, and its switches fire the lasers its
+   * JSON names. Beating it turns the floor's terminal on. Without a name it
+   * needs, the floor has no boss and its terminal stays off, so the error
+   * names what is missing.
+   */
+  private createBossFight(mapData: MapData) {
+    const content = this.floorContents.find((entry) => entry.boss);
+    const boss = content?.boss;
+    if (!content || !boss) return;
+    const where = `[Game] Boss of floor ${content.floor}:`;
+    const layers = Object.values(mapData.objectLayers);
+    const puzzle = this.floorPuzzleOn(content.floor);
+    const missionId = puzzle?.missionId;
+    const laserSystem = this.laserSystem;
+    if (!puzzle || !missionId || !laserSystem) {
+      console.error(`${where} needs the floor's puzzle, mission and lasers`);
+      return;
+    }
+
+    const patterns = readBossPatterns(layers, this.mapScale);
+    const point = namedObject(layers, boss.respawnPoint, "RespawnPoint");
+    const switches = boss.switches.flatMap((entry) => {
+      const obj = namedObject(layers, entry.switch, "Switch");
+      const texture = obj && TiledUtils.getProperty(obj, "texture");
+      const laser = this.lasers.find((item) => item.laserId === entry.laser);
+      if (!obj || typeof texture !== "string" || !laser) {
+        console.error(
+          `${where} needs Switch "${entry.switch}" with a texture and Laser "${entry.laser}"`,
+        );
+        return [];
+      }
+      const rawScale = TiledUtils.getProperty(obj, "scale");
+      const { x, y } = TiledUtils.scaleCoords(obj, this.mapScale);
+      return [
+        {
+          name: entry.switch,
+          x,
+          y,
+          texture,
+          scale: rawScale !== undefined ? Number(rawScale) : this.mapScale,
+          laser,
+        },
+      ];
+    });
+    if (!point) {
+      console.error(`${where} no RespawnPoint "${boss.respawnPoint}"`);
+    }
+    if (patterns.length === 0) {
+      console.error(`${where} no BossPathPattern layer with a path`);
+    }
+    if (!point || patterns.length === 0) return;
+    if (switches.length < boss.switches.length) return;
+
+    const guide = this.mariaGuide;
+    this.bossSystem = new BossSystem(
+      this,
+      this.player,
+      {
+        missionId,
+        patterns,
+        switches,
+        respawn: respawnPosition(
+          point.id,
+          layers,
+          this.mapScale,
+          this.mapSpawn,
+        ),
+      },
+      {
+        dismissGuide: (done) => {
+          if (guide) guide.vanish(done);
+          else done();
+        },
+        sendPlayerBack: (spot) => {
+          laserSystem.sendBack(spot);
+        },
+        isFloorSolved: () => puzzle.isSolved(),
+        onDefeated: () => puzzle.powerOnAfterBoss(),
+      },
+      this.mapScale,
+    );
+  }
+
+  /**
    * Tells the HUD the floor Marli is on, when it changes. `y` is the middle
    * of her body, always between her floor's line and the one above.
    */
@@ -2525,6 +2629,8 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.activeRepair) return null;
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;
     const footY = body ? body.bottom : this.player.y;
+    const bossSwitch = this.bossSystem?.findInteraction(this.player.x, footY);
+    if (bossSwitch) return bossSwitch;
     for (const puzzle of this.floorPuzzles) {
       const interaction = puzzle.findInteraction(this.player.x, footY);
       if (interaction) return interaction;
@@ -3221,6 +3327,8 @@ export class Game extends Scene implements GameDataAccessor {
   update(_time: number, delta: number) {
     this.advanceMissionClock(delta);
     this.laserSystem?.update(delta);
+    // After the lasers, so a beam it meets is the one of this frame.
+    this.bossSystem?.update(delta);
 
     const NOMINAL_DT = 1000 / 60;
     const dtClamped = Math.min(delta, 50);

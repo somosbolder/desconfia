@@ -2343,11 +2343,10 @@ export class Game extends Scene implements GameDataAccessor {
     const point = namedObject(layers, boss.respawnPoint, "RespawnPoint");
     const switches = boss.switches.flatMap((entry) => {
       const obj = namedObject(layers, entry.switch, "Switch");
-      const texture = obj && TiledUtils.getProperty(obj, "texture");
       const laser = this.lasers.find((item) => item.laserId === entry.laser);
-      if (!obj || typeof texture !== "string" || !laser) {
+      if (!obj || !laser) {
         console.error(
-          `${where} needs Switch "${entry.switch}" with a texture and Laser "${entry.laser}"`,
+          `${where} needs Switch "${entry.switch}" and Laser "${entry.laser}"`,
         );
         return [];
       }
@@ -2358,7 +2357,6 @@ export class Game extends Scene implements GameDataAccessor {
           name: entry.switch,
           x,
           y,
-          texture,
           scale: rawScale !== undefined ? Number(rawScale) : this.mapScale,
           laser,
         },

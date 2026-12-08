@@ -1729,10 +1729,9 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.isInDialogue = true;
         this.player.setVelocity(0, 0);
       }
-      this.effects.setZoom(
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-      );
+      // The bubble opens right after this, and it reads the last sync to
+      // point at the speaker on its first frame.
+      this.syncDialogueCamera();
     });
 
     this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
@@ -1749,11 +1748,6 @@ export class Game extends Scene implements GameDataAccessor {
           }
         }
       });
-
-      this.effects.setZoom(
-        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-      );
     });
 
     // The scene instance and its emitter survive scene restarts, so every
@@ -3081,6 +3075,16 @@ export class Game extends Scene implements GameDataAccessor {
     EventBus.emit("game-over:open", undefined);
   }
 
+  /** Tells the dialogue bubble where the camera is, to point at the speaker. */
+  private syncDialogueCamera() {
+    const cam = this.cameras.main;
+    EventBus.emit("dialogue:camera-sync", {
+      worldViewX: cam.worldView.x,
+      worldViewY: cam.worldView.y,
+      zoom: cam.zoom,
+    });
+  }
+
   private checkDialogState() {
     if (
       !this.isDialogueOpen &&
@@ -3153,13 +3157,9 @@ export class Game extends Scene implements GameDataAccessor {
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
-      // The dialogue zoom shows the most of the world, so it sets the view.
-      const minZoom = Math.min(
-        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
-      );
-      const boundsX = cameraAxisBounds(worldWidth, cam.width / minZoom);
-      const boundsY = cameraAxisBounds(worldHeight, cam.height / minZoom);
+      const zoom = LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM;
+      const boundsX = cameraAxisBounds(worldWidth, cam.width / zoom);
+      const boundsY = cameraAxisBounds(worldHeight, cam.height / zoom);
       cam.setBounds(boundsX.start, boundsY.start, boundsX.size, boundsY.size);
       // Arcade Physics defaults world bounds to the base canvas size
       // (LayoutConfig.GAME.WIDTH/HEIGHT) unless set explicitly, which is far
@@ -3208,8 +3208,8 @@ export class Game extends Scene implements GameDataAccessor {
     const adjusted = 1 - (1 - 0.2) ** (dtClamped / NOMINAL_DT);
     this.cameras.main.lerp.set(adjusted, adjusted);
 
-    // Re-resolved every frame: the affordable offset depends on the live zoom
-    // (the dialogue tween moves it) and on the current frame's sprite height.
+    // Re-resolved every frame: the affordable offset depends on the current
+    // frame's sprite height.
     if (this.player) {
       this.cameras.main.followOffset.y = resolveFollowOffsetY(
         this.cameras.main,
@@ -3217,14 +3217,7 @@ export class Game extends Scene implements GameDataAccessor {
       );
     }
 
-    if (this.isDialogueOpen) {
-      const cam = this.cameras.main;
-      EventBus.emit("dialogue:camera-sync", {
-        worldViewX: cam.worldView.x,
-        worldViewY: cam.worldView.y,
-        zoom: cam.zoom,
-      });
-    }
+    if (this.isDialogueOpen) this.syncDialogueCamera();
 
     this.effects.updateScoreFeedback(
       this.player.x,

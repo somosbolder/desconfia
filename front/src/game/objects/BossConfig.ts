@@ -76,8 +76,20 @@ export const BOSS = {
     RANGE: 120,
     /** With the floor switches. */
     DEPTH: 10,
-    /** A locked switch is drawn this dark. */
-    LOCKED_TINT: 0x555555,
+    /**
+     * The art of every boss switch, whatever its Tiled `texture`: the red
+     * lever that turns gray as it fires.
+     */
+    SHEET: {
+      key: "switch_red_to_gray",
+      path: "misc/switch/switch_red_to_gray.png",
+      frameWidth: 32,
+      frameHeight: 20,
+    },
+    /** The frame a switch rests on while it answers E. */
+    READY_FRAME: 0,
+    /** The frame it rests on while it does not, after it fired or locked. */
+    SPENT_FRAME: 3,
     /** Of the switch and arrow animations, as on the floor switches. */
     FRAME_RATE: 10,
     /** Bobs over the switch that answers E. */

@@ -29,6 +29,7 @@ function fakeObject(x: number, y: number) {
     displayWidth: 100,
     displayHeight: 60,
     tinted: false,
+    frame: 0 as number | string,
     setOrigin: () => obj,
     setScale: () => obj,
     setDepth: () => obj,
@@ -50,7 +51,10 @@ function fakeObject(x: number, y: number) {
       obj.tinted = false;
       return obj;
     }),
-    setFrame: jest.fn(() => obj),
+    setFrame: jest.fn((frame: number | string) => {
+      obj.frame = frame;
+      return obj;
+    }),
     play: jest.fn(() => obj),
     stop: jest.fn(() => obj),
     destroy: jest.fn(),
@@ -152,7 +156,6 @@ function setup(solved = false) {
         name: "SW_5",
         x: 900,
         y: 576,
-        texture: "switch_blue",
         scale: 6,
         laser: lasers[0] as unknown as Laser,
       },
@@ -160,7 +163,6 @@ function setup(solved = false) {
         name: "SW_4",
         x: 3900,
         y: 576,
-        texture: "switch_blue",
         scale: 6,
         laser: lasers[1] as unknown as Laser,
       },
@@ -230,7 +232,9 @@ describe("BossSystem", () => {
     }
     expect(world.boss.visible).toBe(false);
     expect(press(world, 900)).toBe(false);
-    expect(world.sw5.setTint).toHaveBeenCalledWith(BOSS.SWITCH.LOCKED_TINT);
+    expect(world.sw5.frame).toBe(BOSS.SWITCH.SPENT_FRAME);
+    expect(world.sw4.frame).toBe(BOSS.SWITCH.SPENT_FRAME);
+    expect(world.sw5.setTint).not.toHaveBeenCalled();
   });
 
   it("shows up once Sof-IA is gone, then the left switch answers", () => {
@@ -250,7 +254,8 @@ describe("BossSystem", () => {
     });
     expect(world.system.findInteraction(3900, 576)).toBeNull();
     expect(world.system.findInteraction(900, 576)).not.toBeNull();
-    expect(world.sw5.clearTint).toHaveBeenCalled();
+    expect(world.sw5.frame).toBe(BOSS.SWITCH.READY_FRAME);
+    expect(world.sw4.frame).toBe(BOSS.SWITCH.SPENT_FRAME);
   });
 
   it("ignores the mission of another floor", () => {
@@ -285,7 +290,8 @@ describe("BossSystem", () => {
     world.system.update(BOSS.LASER_ON_MS - 1);
     expect(press(world, 3900)).toBe(false);
     world.system.update(1);
-    expect(world.sw5.setFrame).toHaveBeenCalledWith(0);
+    expect(world.sw5.frame).toBe(BOSS.SWITCH.SPENT_FRAME);
+    expect(world.sw4.frame).toBe(BOSS.SWITCH.READY_FRAME);
     expect(press(world, 3900)).toBe(true);
     expect(world.lasers[1].fire).toHaveBeenCalled();
   });

@@ -9,7 +9,6 @@ import { BOSS } from "../objects/BossConfig";
 import type { Laser } from "../objects/Laser";
 import type { Player } from "../objects/Player";
 import { BossFight, type BossPattern, BossRoute, bossBox } from "./boss";
-import { switchColor, switchSheet } from "./floorPuzzle";
 import type { HintTarget } from "./HintKeySystem";
 import { boxesOverlap } from "./laser";
 
@@ -20,8 +19,6 @@ export interface BossSwitchSpot {
   /** Where it stands, the bottom center of its art, in world px. */
   x: number;
   y: number;
-  /** Its Tiled `texture`, such as "switch_blue". */
-  texture: string;
   scale: number;
   laser: Laser;
 }
@@ -54,7 +51,6 @@ export interface BossSystemHooks {
 
 interface SwitchEntry {
   spot: BossSwitchSpot;
-  sheet: string;
   sprite: Phaser.GameObjects.Sprite;
   /** Bobs over the switch while it answers E. */
   arrow: Phaser.GameObjects.Sprite | null;
@@ -111,9 +107,8 @@ export class BossSystem {
   /** Origin at the base, so the Tiled point is where the switch stands. */
   private drawSwitch(spot: BossSwitchSpot): SwitchEntry {
     const { SWITCH } = BOSS;
-    const sheet = switchSheet(switchColor(spot.texture), true);
     const sprite = this.scene.add
-      .sprite(spot.x, spot.y, sheet, 0)
+      .sprite(spot.x, spot.y, SWITCH.SHEET.key, SWITCH.SPENT_FRAME)
       .setOrigin(0.5, 1)
       .setScale(spot.scale)
       .setDepth(SWITCH.DEPTH);
@@ -130,7 +125,7 @@ export class BossSystem {
           .setDepth(SWITCH.ARROW_DEPTH)
           .setVisible(false)
       : null;
-    return { spot, sheet, sprite, arrow };
+    return { spot, sprite, arrow };
   }
 
   /** Maria handed the floor's mission out, unless the floor is done already. */
@@ -192,7 +187,7 @@ export class BossSystem {
         this.onHit();
       }
       this.shotLeftMs -= delta;
-      if (this.shotLeftMs <= 0) this.endShot(shot.switch);
+      if (this.shotLeftMs <= 0) this.endShot();
     }
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -248,22 +243,19 @@ export class BossSystem {
     }));
   }
 
-  /** The switch turns green and its laser fires. */
+  /** The lever turns gray and the switch's laser fires. */
   private fire(index: number) {
     if (!this.fight.fire(index)) return;
     const entry = this.switches[index];
     entry.spot.laser.fire(BOSS.LASER_ON_MS);
     this.shotLeftMs = BOSS.LASER_ON_MS;
-    entry.sprite.play(this.ensureAnim(entry.sheet, 0));
+    entry.sprite.play(this.ensureAnim(BOSS.SWITCH.SHEET.key, 0));
     this.refreshSwitches();
   }
 
-  /** The laser is off: its switch turns back, and the next one answers. */
-  private endShot(index: number) {
+  /** The laser is off: the next switch answers. */
+  private endShot() {
     this.fight.endShot();
-    const { sprite } = this.switches[index];
-    sprite.stop();
-    sprite.setFrame(0);
     this.refreshSwitches();
   }
 
@@ -326,16 +318,17 @@ export class BossSystem {
   }
 
   /**
-   * The switch that answers and the one firing keep their colors. The others
-   * are drawn dark. The arrow bobs over the one that answers.
+   * The switch that answers rests on its red lever, under the bobbing
+   * arrow. The one firing plays to the gray lever, and the others rest on
+   * it.
    */
   private refreshSwitches() {
+    const { READY_FRAME, SPENT_FRAME } = BOSS.SWITCH;
     const { unlocked, shot } = this.fight;
     this.switches.forEach((entry, index) => {
-      if (index === unlocked || index === shot?.switch) {
-        entry.sprite.clearTint();
-      } else {
-        entry.sprite.setTint(BOSS.SWITCH.LOCKED_TINT);
+      if (index !== shot?.switch) {
+        entry.sprite.stop();
+        entry.sprite.setFrame(index === unlocked ? READY_FRAME : SPENT_FRAME);
       }
       const arrow = entry.arrow;
       const show = index === unlocked;

@@ -10,8 +10,7 @@ import { LayoutConfig } from "../constants/LayoutConfig";
  * Two consequences bite us:
  *
  * - the offset is in world pixels, so the same value frames the player
- *   differently at every zoom level (and the dialogue zoom tween changes the
- *   zoom mid-game);
+ *   differently at every zoom level;
  * - the offset is spent out of the half-view that sits *below* the focal
  *   point (`camera.height / zoom / 2`). Once it eats more than that half-view
  *   has to spare, the ground the player stands on drops below the bottom edge

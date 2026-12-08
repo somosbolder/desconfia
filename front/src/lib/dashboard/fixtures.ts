@@ -75,6 +75,31 @@ export function buildMetrics(
       { groupSlug: "equipe-vendas", players: 25, insufficient: false },
       { groupSlug: "rh-lideranca", players: 6, insufficient: true },
     ],
+    recommendations: [
+      {
+        challengeId: "F1-INSTR",
+        step: "prompt",
+        phase: "level_01",
+        level: "reinforce",
+        rule: "R2",
+        indicators: [
+          { key: "retryRate", value: 0.45, comparison: "gte", threshold: 0.4 },
+        ],
+        reason: "Pessoas com retry de 45%, no limiar ou acima de 40%.",
+        action:
+          "Reforce prompt estruturado e ambiguidade com prática guiada. Oficina de escrita de instruções.",
+      },
+      {
+        challengeId: "F1-SUP",
+        step: "supervision",
+        phase: "level_01",
+        level: "insufficient",
+        rule: "R0",
+        indicators: [],
+        reason: "Dados insuficientes para recomendar.",
+        action: "Dados insuficientes para recomendar.",
+      },
+    ],
     ...overrides,
   };
 }

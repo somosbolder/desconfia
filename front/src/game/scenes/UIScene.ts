@@ -72,21 +72,16 @@ export class UIScene extends Scene {
 
       this.dialogueEndHandled = false;
       gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
-      this.time.delayedCall(
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-        () => {
-          EventBus.emit("dialogue:show", {
-            lines,
-            callbackId,
-            worldPosition: pos,
-            // Marli's lines point at her, wherever the rest points. The
-            // dialogue froze her, so she stays put while it lasts.
-            speakerPositions: {
-              [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
-            },
-          });
+      EventBus.emit("dialogue:show", {
+        lines,
+        callbackId,
+        worldPosition: pos,
+        // Marli's lines point at her, wherever the rest points. The
+        // dialogue froze her, so she stays put while it lasts.
+        speakerPositions: {
+          [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
         },
-      );
+      });
     };
     gameScene.events.on(GameEvents.SHOW_DIALOGUE_REQUEST, onDialogueRequest);
 
@@ -116,17 +111,12 @@ export class UIScene extends Scene {
         this.dialogueEndHandled = false;
         this.isConfirmationPending = true;
         gameScene.events.emit(GameEvents.DIALOGUE_STARTED);
-        this.time.delayedCall(
-          LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-          () => {
-            EventBus.emit("dialogue:confirm", {
-              message,
-              speakerName,
-              callbackId,
-              worldPosition: pos,
-            });
-          },
-        );
+        EventBus.emit("dialogue:confirm", {
+          message,
+          speakerName,
+          callbackId,
+          worldPosition: pos,
+        });
       },
     );
 

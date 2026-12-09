@@ -106,6 +106,8 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
       { key: "sfx.boss.orb_impact", path: "sound/sfx/boss.orb_impact.mp3" },
       // A switch of the boss fires its laser.
       { key: "sfx.boss.laser_fire", path: "sound/sfx/boss.laser_fire.mp3" },
+      // A beam hits the boss, over the laser's hum.
+      { key: "sfx.boss.hit", path: "sound/sfx/boss.hit.mp3" },
     ],
   },
 };

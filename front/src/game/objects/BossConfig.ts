@@ -204,8 +204,10 @@ export const BOSS = {
     BLINK_MS: 90,
     SHAKE_MS: 200,
     SHAKE_INTENSITY: 0.006,
-    SOUND: "sfx.puzzle.success" satisfies SfxKey,
-    SOUND_VOLUME: 0.6,
+    /** A short glitchy crack that reads over the hum of the laser. */
+    SOUND: "sfx.boss.hit" satisfies SfxKey,
+    /** The file is mixed at its level already. */
+    SOUND_VOLUME: 1,
   },
 
   DEFEAT: {

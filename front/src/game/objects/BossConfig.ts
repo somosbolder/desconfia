@@ -94,6 +94,10 @@ export const BOSS = {
     DEPTH: 20.75,
     /** Its sparks: white and the yellows of the drill's art. */
     SPARK_TINTS: [0xffffff, 0xfefbbc, 0xfdf781, 0xfcf55f],
+    /** Once per volley, as the eight drills leave. */
+    LAUNCH_SOUND: "sfx.boss.drill_launch" satisfies SfxKey,
+    /** A drill stopped by a wall or by Marli, a variation at random. */
+    IMPACT_SOUND: "sfx.boss.drill_impact" satisfies SfxKey,
   },
 
   /**
@@ -110,6 +114,10 @@ export const BOSS = {
     SPEED: DRILL_SPEED * 2,
     /** Its sparks: white and the pinks of the orb's art. */
     SPARK_TINTS: [0xffffff, 0xffc5ea, 0xff94d8, 0xff76cc],
+    /** As it leaves the boss's eyes. */
+    LAUNCH_SOUND: "sfx.boss.orb_launch" satisfies SfxKey,
+    /** A wall or Marli stopped it. */
+    IMPACT_SOUND: "sfx.boss.orb_impact" satisfies SfxKey,
   },
 
   /**

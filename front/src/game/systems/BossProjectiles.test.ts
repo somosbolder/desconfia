@@ -1,9 +1,15 @@
 import type * as Phaser from "phaser";
 
+import { AudioManager } from "../audio";
 import { BOSS } from "../objects/BossConfig";
 import { BossProjectiles, type ProjectileSparks } from "./BossProjectiles";
 import type { Box } from "./laser";
 
+jest.mock("../audio", () => ({
+  AudioManager: { playSfx: jest.fn() },
+}));
+
+const IMPACT_SOUND = BOSS.PROJECTILE.IMPACT_SOUND;
 const MAP_SCALE = 6;
 /** World px a drill flies in a second. */
 const SPEED = BOSS.PROJECTILE.SPEED * MAP_SCALE;
@@ -85,6 +91,10 @@ function setup() {
   return { projectiles, sprites, hooks, state, sparks };
 }
 
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
 describe("BossProjectiles", () => {
   it("throws a drill each of eight ways from the edges of the box, turned toward its way", () => {
     const { projectiles, sprites } = setup();
@@ -121,6 +131,11 @@ describe("BossProjectiles", () => {
     expect(sparks.drill.burst).toHaveBeenCalledWith(up.x, up.y);
     expect(sparks.orb.burst).not.toHaveBeenCalled();
     expect(up.destroy).toHaveBeenCalledTimes(1);
+    // One impact for each drill the ceiling has stopped.
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(
+      sparks.drill.burst.mock.calls.length,
+    );
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(IMPACT_SOUND);
 
     const y = up.y;
     projectiles.update(1000);
@@ -153,6 +168,7 @@ describe("BossProjectiles", () => {
       sprites[RIGHT].y,
     );
     expect(sprites[RIGHT].x).toBeLessThan(300);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(IMPACT_SOUND);
 
     projectiles.update(1000);
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
@@ -176,6 +192,8 @@ describe("BossProjectiles", () => {
     projectiles.throwVolley(BOX);
     projectiles.burstAll();
     expect(sparks.drill.burst).toHaveBeenCalledTimes(8);
+    // Eight impacts at once would drown the end of the fight.
+    expect(AudioManager.playSfx).not.toHaveBeenCalled();
     for (const sprite of sprites) {
       expect(sparks.drill.burst).toHaveBeenCalledWith(sprite.x, sprite.y);
       expect(sprite.destroy).toHaveBeenCalledTimes(1);
@@ -250,6 +268,8 @@ describe("BossProjectiles orb", () => {
     expect(sparks.orb.burst).toHaveBeenCalledWith(orb.x, orb.y);
     expect(sparks.drill.burst).not.toHaveBeenCalled();
     expect(orb.destroy).toHaveBeenCalledTimes(1);
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(1);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(BOSS.ORB.IMPACT_SOUND);
 
     projectiles.update(1000);
     expect(sparks.orb.burst).toHaveBeenCalledTimes(1);
@@ -263,6 +283,7 @@ describe("BossProjectiles orb", () => {
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
     expect(sparks.orb.burst).toHaveBeenCalledTimes(1);
     expect(sprites[0].x).toBeLessThan(300);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(BOSS.ORB.IMPACT_SOUND);
 
     projectiles.update(1000);
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
@@ -288,6 +309,7 @@ describe("BossProjectiles orb", () => {
     projectiles.throwOrb({ x: 10, y: 20 });
     projectiles.burstAll();
     expect(sparks.orb.burst).toHaveBeenCalledWith(10, 20);
+    expect(AudioManager.playSfx).not.toHaveBeenCalled();
     expect(sprites[0].destroy).toHaveBeenCalledTimes(1);
   });
 });

@@ -89,6 +89,22 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
       key: "music.level_02.main",
       path: "sound/music/suspense-sci-fi.mp3",
     },
+    // The attacks of the floor 4 boss.
+    sfx: [
+      { key: "sfx.boss.drill_launch", path: "sound/sfx/boss.drill_launch.mp3" },
+      {
+        key: "sfx.boss.drill_impact",
+        paths: [
+          "sound/sfx/boss.drill_impact_1.mp3",
+          "sound/sfx/boss.drill_impact_2.mp3",
+          "sound/sfx/boss.drill_impact_3.mp3",
+          "sound/sfx/boss.drill_impact_4.mp3",
+        ],
+        avoidRepeat: true,
+      },
+      { key: "sfx.boss.orb_launch", path: "sound/sfx/boss.orb_launch.mp3" },
+      { key: "sfx.boss.orb_impact", path: "sound/sfx/boss.orb_impact.mp3" },
+    ],
   },
 };
 

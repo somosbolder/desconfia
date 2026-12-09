@@ -503,8 +503,13 @@ describe("BossSystem", () => {
 
     showAttackFrame(world, false);
     expect(world.thrown()).toHaveLength(0);
+    expect(AudioManager.playSfx).not.toHaveBeenCalled();
     showAttackFrame(world, true);
     expect(world.thrown()).toHaveLength(8);
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(1);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(
+      BOSS.PROJECTILE.LAUNCH_SOUND,
+    );
     // The first one leaves upward from the middle of the art's top side.
     expect(world.thrown()[0]).toMatchObject({ x, y: y - 30, rotation: 0 });
 
@@ -565,8 +570,12 @@ describe("BossSystem", () => {
     for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
     expect(useGameUIStore.getState().bossHealth?.remaining).toBe(0);
 
+    jest.mocked(AudioManager.playSfx).mockClear();
     showAttackFrame(world, true);
     expect(world.thrown()).toHaveLength(0);
+    expect(AudioManager.playSfx).not.toHaveBeenCalledWith(
+      BOSS.PROJECTILE.LAUNCH_SOUND,
+    );
   });
 
   it("breaks its drills in flight into sparks when the floor is solved another way", () => {
@@ -618,8 +627,12 @@ describe("BossSystem", () => {
     const before = world.thrown().length;
     showAttackFrame(world, false, AIM);
     expect(world.thrown()).toHaveLength(before);
+    expect(AudioManager.playSfx).not.toHaveBeenCalledWith(
+      BOSS.ORB.LAUNCH_SOUND,
+    );
     showAttackFrame(world, true, AIM);
     expect(world.thrown()).toHaveLength(before + 1);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(BOSS.ORB.LAUNCH_SOUND);
     const orb = world.thrown()[before];
     expect(orb).toMatchObject({ texture: BOSS.ORB.TEXTURE.key, x, y: launchY });
 

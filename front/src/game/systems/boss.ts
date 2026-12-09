@@ -1,7 +1,8 @@
 // Rules of a floor's boss, without Phaser: the paths it follows from the
 // map's BossPathPattern layers, the random order of each turn, where it is
-// along them, the fight with the switches that fire the lasers, and the
-// drills of its attack.
+// along them, the fight with the switches that fire the lasers, the drills
+// of its multi attack, the aim of its orb and how the orb's sparks bounce on
+// the map's tiles.
 
 import type { FloorContent } from "../data/FloorContent";
 import { BOSS } from "../objects/BossConfig";
@@ -371,6 +372,71 @@ export function volleyShots(box: Box): VolleyShot[] {
 export function attackDelay(random: () => number = Math.random): number {
   const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
   return MIN_DELAY_MS + random() * (MAX_DELAY_MS - MIN_DELAY_MS);
+}
+
+/** The boss's attacks: eight drills, or one orb at Marli. */
+export type BossAttack = "multi" | "aim";
+
+/**
+ * The way from `from` to `to`, one unit long. Straight down when they are
+ * the same point.
+ */
+export function aimDirection(from: Point, to: Point): Point {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return { x: 0, y: 1 };
+  return { x: dx / length, y: dy / length };
+}
+
+/** The map's tiles a spark of the orb bounces on, in world px. */
+export interface SparkTerrain {
+  /** A tile of the collision layers: solid on every side. */
+  isSolid(x: number, y: number): boolean;
+  /** A tile of the one-way platforms: solid only from above. */
+  isPlatform(x: number, y: number): boolean;
+}
+
+/** A spark after this frame's move: where it is and its speed, in world px. */
+export interface SparkMotion {
+  x: number;
+  y: number;
+  velocityX: number;
+  velocityY: number;
+}
+
+/**
+ * Takes back the part of the spark's last move, `step` seconds at its
+ * speed, that took it into a tile, one axis at a time, sideways first. It
+ * bounces off with `bounce` of its speed on that axis. A collision tile
+ * stops it on every side. A one-way platform stops it only as it falls
+ * onto the platform's top from above. Each landing keeps `friction` of its
+ * sideways speed, so a spark at rest stops sliding.
+ */
+export function bounceOnTiles(
+  spark: SparkMotion,
+  step: number,
+  terrain: SparkTerrain,
+  bounce: number,
+  friction: number,
+) {
+  const fromX = spark.x - spark.velocityX * step;
+  const fromY = spark.y - spark.velocityY * step;
+  if (terrain.isSolid(spark.x, fromY)) {
+    spark.x = fromX;
+    spark.velocityX *= -bounce;
+  }
+
+  const falling = spark.velocityY > 0;
+  const blocked =
+    terrain.isSolid(spark.x, spark.y) ||
+    (falling &&
+      terrain.isPlatform(spark.x, spark.y) &&
+      !terrain.isPlatform(spark.x, fromY));
+  if (!blocked) return;
+  spark.y = fromY;
+  spark.velocityY *= -bounce;
+  if (falling) spark.velocityX *= friction;
 }
 
 /** Tiled names of the switches a boss of the level fires its lasers with. */

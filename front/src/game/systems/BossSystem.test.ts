@@ -14,9 +14,11 @@ jest.mock("../audio", () => ({
 }));
 
 const FLAP = `${BOSS.SHEET.key}_anim`;
-const ATTACK = `${BOSS.MULTI_ATTACK.SHEET.key}_anim`;
+const MULTI = `${BOSS.MULTI_ATTACK.SHEET.key}_anim`;
+const AIM = `${BOSS.AIM_ATTACK.SHEET.key}_anim`;
 const BURST = `${BOSS.PROJECTILE.BURST_SHEET.key}_anim`;
 const MISSION = "fase_2_andar_4";
+const MAP_SCALE = 6;
 const RESPAWN = { x: 3576, y: 1224 };
 /** Across the whole path of the boss, so any shot hits it. */
 const BEAM_ACROSS: Box = { left: -5000, right: 5000, top: -10, bottom: 10 };
@@ -25,12 +27,13 @@ const BEAM_AWAY: Box = { left: -5000, right: 5000, top: 900, bottom: 910 };
 
 type Listener = (...args: never[]) => void;
 
-/** A chainable game object, with the size the boss, switches and drills need. */
-function fakeObject(x: number, y: number) {
+/** A chainable game object, with the size the boss, switches and shots need. */
+function fakeObject(x: number, y: number, texture: string) {
   const listeners: { event: string; fn: Listener; once: boolean }[] = [];
   const obj = {
     x,
     y,
+    texture,
     visible: true,
     displayWidth: 100,
     displayHeight: 60,
@@ -89,18 +92,35 @@ function fakeObject(x: number, y: number) {
   return obj;
 }
 
+/** The emitter of the orb's sparks. */
+function fakeEmitter() {
+  const emitter = {
+    setDepth: () => emitter,
+    addParticleProcessor: jest.fn(),
+    explode: jest.fn(),
+    destroy: jest.fn(),
+  };
+  return emitter;
+}
+
 function fakeScene() {
   const handlers: { event: string; fn: (...args: never[]) => void }[] = [];
   const tweens: { delay?: number; onComplete: () => void }[] = [];
   const sprites: ReturnType<typeof fakeObject>[] = [];
+  const emitters: ReturnType<typeof fakeEmitter>[] = [];
   const camera = { shake: jest.fn() };
   const animKeys = new Set<string>();
   const scene = {
     add: {
-      sprite: (x: number, y: number) => {
-        const sprite = fakeObject(x, y);
+      sprite: (x: number, y: number, texture: string) => {
+        const sprite = fakeObject(x, y, texture);
         sprites.push(sprite);
         return sprite;
+      },
+      particles: () => {
+        const emitter = fakeEmitter();
+        emitters.push(emitter);
+        return emitter;
       },
     },
     textures: { exists: () => true },
@@ -131,7 +151,7 @@ function fakeScene() {
       (handler.fn as (...a: unknown[]) => void)(...args);
     }
   };
-  return { scene, emit, tweens, sprites, camera, handlers };
+  return { scene, emit, tweens, sprites, emitters, camera, handlers, animKeys };
 }
 
 function fakeLaser(laserId: string) {
@@ -162,6 +182,7 @@ function setup(solved = false) {
     }),
     sendPlayerBack: jest.fn(),
     isSolid: (x, y) => state.solid(x, y),
+    isPlatform: () => false,
     isFloorSolved: () => state.solved,
     onDefeated: jest.fn(),
   };
@@ -199,13 +220,13 @@ function setup(solved = false) {
     player as unknown as Player,
     config,
     hooks,
-    6,
+    MAP_SCALE,
   );
   const [boss, sw5, , sw4] = world.sprites;
   const guideLeaves = () => guideGone?.();
-  // Every sprite made after the boss and its switches is a drill.
+  // Every sprite made after the boss and its switches is a drill or an orb.
   const before = world.sprites.length;
-  const drills = () => world.sprites.slice(before);
+  const thrown = () => world.sprites.slice(before);
   return {
     ...world,
     system,
@@ -217,7 +238,7 @@ function setup(solved = false) {
     sw5,
     sw4,
     guideLeaves,
-    drills,
+    thrown,
   };
 }
 
@@ -252,13 +273,27 @@ function startAttack(world: ReturnType<typeof setup>) {
   world.system.update(BOSS.MULTI_ATTACK.MAX_DELAY_MS);
 }
 
-/** A frame of the attack shows. The last one throws the drills. */
-function showAttackFrame(world: ReturnType<typeof setup>, isLast: boolean) {
+/**
+ * A frame of the attack `key` shows, the multi attack unless told. The last
+ * one throws its drills or its orb.
+ */
+function showAttackFrame(
+  world: ReturnType<typeof setup>,
+  isLast: boolean,
+  key: string = MULTI,
+) {
   world.boss.emit(
     Phaser.Animations.Events.ANIMATION_UPDATE,
-    { key: ATTACK },
+    { key },
     { isLast },
   );
+}
+
+/** The multi attack throws, then the boss moves until the aimed one starts. */
+function startAim(world: ReturnType<typeof setup>) {
+  startAttack(world);
+  showAttackFrame(world, true);
+  startAttack(world);
 }
 
 describe("BossSystem", () => {
@@ -438,10 +473,10 @@ describe("BossSystem", () => {
     begin(world);
     const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
     world.system.update(MIN_DELAY_MS - 1);
-    expect(world.boss.play).not.toHaveBeenCalledWith(ATTACK);
+    expect(world.boss.play).not.toHaveBeenCalledWith(MULTI);
 
     world.system.update(MAX_DELAY_MS - MIN_DELAY_MS + 1);
-    expect(world.boss.play).toHaveBeenLastCalledWith(ATTACK);
+    expect(world.boss.play).toHaveBeenLastCalledWith(MULTI);
     expect(world.boss.chain).toHaveBeenCalledWith(FLAP);
   });
 
@@ -455,11 +490,11 @@ describe("BossSystem", () => {
     expect(world.boss.y).toBe(y);
 
     showAttackFrame(world, false);
-    expect(world.drills()).toHaveLength(0);
+    expect(world.thrown()).toHaveLength(0);
     showAttackFrame(world, true);
-    expect(world.drills()).toHaveLength(8);
+    expect(world.thrown()).toHaveLength(8);
     // The first one leaves upward from the middle of the art's top side.
-    expect(world.drills()[0]).toMatchObject({ x, y: y - 30, rotation: 0 });
+    expect(world.thrown()[0]).toMatchObject({ x, y: y - 30, rotation: 0 });
 
     world.system.update(100);
     expect(world.boss.x).not.toBe(x);
@@ -479,7 +514,7 @@ describe("BossSystem", () => {
     });
     world.system.update(200);
     expect(world.hooks.sendPlayerBack).toHaveBeenCalledWith(RESPAWN);
-    expect(world.drills()[2].play).toHaveBeenCalledWith(BURST);
+    expect(world.thrown()[2].play).toHaveBeenCalledWith(BURST);
   });
 
   it("bursts its drills on a wall", () => {
@@ -489,7 +524,7 @@ describe("BossSystem", () => {
     showAttackFrame(world, true);
     world.state.solid = () => true;
     world.system.update(16);
-    for (const drill of world.drills()) {
+    for (const drill of world.thrown()) {
       expect(drill.play).toHaveBeenCalledWith(BURST);
     }
     expect(world.hooks.sendPlayerBack).not.toHaveBeenCalled();
@@ -501,8 +536,8 @@ describe("BossSystem", () => {
     startAttack(world);
     showAttackFrame(world, true);
     for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
-    expect(world.drills()).toHaveLength(8);
-    for (const drill of world.drills()) {
+    expect(world.thrown()).toHaveLength(8);
+    for (const drill of world.thrown()) {
       expect(drill.play).toHaveBeenCalledWith(BURST);
     }
   });
@@ -515,7 +550,7 @@ describe("BossSystem", () => {
     expect(useGameUIStore.getState().bossHealth?.remaining).toBe(0);
 
     showAttackFrame(world, true);
-    expect(world.drills()).toHaveLength(0);
+    expect(world.thrown()).toHaveLength(0);
   });
 
   it("bursts its drills in flight when the floor is solved another way", () => {
@@ -525,9 +560,103 @@ describe("BossSystem", () => {
     showAttackFrame(world, true);
     world.state.solved = true;
     world.system.update(16);
-    for (const drill of world.drills()) {
+    for (const drill of world.thrown()) {
       expect(drill.play).toHaveBeenCalledWith(BURST);
     }
+  });
+
+  it("takes turns between its attacks, the multi one first", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    expect(world.boss.play).toHaveBeenLastCalledWith(MULTI);
+    showAttackFrame(world, true);
+
+    startAttack(world);
+    expect(world.boss.play).toHaveBeenLastCalledWith(AIM);
+    expect(world.boss.chain).toHaveBeenLastCalledWith(FLAP);
+    showAttackFrame(world, true, AIM);
+
+    startAttack(world);
+    expect(world.boss.play).toHaveBeenLastCalledWith(MULTI);
+  });
+
+  it("stands still while it aims, then throws one orb from between its eyes toward Marli", () => {
+    const world = setup();
+    begin(world);
+    startAim(world);
+    const { x, y } = world.boss;
+    world.system.update(500);
+    expect(world.boss.x).toBe(x);
+    expect(world.boss.y).toBe(y);
+
+    const launchY = y + BOSS.AIM_ATTACK.LAUNCH.y * BOSS.SCALE;
+    // To the right of the eyes, on their height, clear of the boss's touch.
+    Object.assign(world.player.body, {
+      left: x + 400,
+      right: x + 420,
+      top: launchY - 40,
+      bottom: launchY + 40,
+    });
+    const before = world.thrown().length;
+    showAttackFrame(world, false, AIM);
+    expect(world.thrown()).toHaveLength(before);
+    showAttackFrame(world, true, AIM);
+    expect(world.thrown()).toHaveLength(before + 1);
+    const orb = world.thrown()[before];
+    expect(orb).toMatchObject({ texture: BOSS.ORB.TEXTURE.key, x, y: launchY });
+
+    world.system.update(100);
+    expect(orb.x).toBeCloseTo(x + (BOSS.ORB.SPEED * MAP_SCALE) / 10);
+    expect(orb.y).toBeCloseTo(launchY);
+    expect(world.boss.x).not.toBe(x);
+  });
+
+  it("sends Marli back to the respawn point when the orb reaches her", () => {
+    const world = setup();
+    begin(world);
+    startAim(world);
+    const { x, y } = world.boss;
+    Object.assign(world.player.body, {
+      left: x + 400,
+      right: x + 420,
+      top: y - 40,
+      bottom: y + 60,
+    });
+    showAttackFrame(world, true, AIM);
+    world.system.update(1000);
+    expect(world.hooks.sendPlayerBack).toHaveBeenCalledWith(RESPAWN);
+    expect(world.emitters[0].explode).toHaveBeenCalledTimes(1);
+  });
+
+  it("breaks the orb into sparks on a wall", () => {
+    const world = setup();
+    begin(world);
+    startAim(world);
+    showAttackFrame(world, true, AIM);
+    const orb = world.thrown().at(-1);
+    world.state.solid = () => true;
+    world.system.update(16);
+    expect(world.emitters).toHaveLength(1);
+    expect(world.emitters[0].explode).toHaveBeenCalledWith(
+      BOSS.ORB.SPARKS.COUNT,
+      orb?.x,
+      orb?.y,
+    );
+    expect(orb?.destroy).toHaveBeenCalledTimes(1);
+    expect(world.hooks.sendPlayerBack).not.toHaveBeenCalled();
+  });
+
+  it("throws the orb at once without the aimed attack's art", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
+    world.animKeys.delete(AIM);
+    const before = world.thrown().length;
+    startAttack(world);
+    expect(world.boss.play).not.toHaveBeenCalledWith(AIM);
+    expect(world.thrown()).toHaveLength(before + 1);
   });
 
   it("lets go of the scene and the HUD on destroy", () => {
@@ -538,7 +667,7 @@ describe("BossSystem", () => {
     world.system.destroy();
     expect(world.handlers).toHaveLength(0);
     expect(world.boss.destroy).toHaveBeenCalled();
-    for (const drill of world.drills()) {
+    for (const drill of world.thrown()) {
       expect(drill.destroy).toHaveBeenCalled();
     }
     expect(useGameUIStore.getState().bossHealth).toBeNull();

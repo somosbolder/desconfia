@@ -331,13 +331,15 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
     COLLECTIBLES: [],
   },
   level_02: {
-    // The boss of floor 4, its attack and its switches.
+    // The boss of floor 4, its attacks and its switches.
     OTHERS: [
       ...ARCHIVE_ASSETS,
       { ...BOSS.SHEET },
       { ...BOSS.MULTI_ATTACK.SHEET },
+      { ...BOSS.AIM_ATTACK.SHEET },
       { ...BOSS.PROJECTILE.TEXTURE },
       { ...BOSS.PROJECTILE.BURST_SHEET },
+      { ...BOSS.ORB.TEXTURE },
       { ...BOSS.SWITCH.SHEET },
     ],
     COLLECTIBLES: [],

@@ -1,13 +1,16 @@
 import { BOSS } from "../objects/BossConfig";
 import {
+  aimDirection,
   attackDelay,
   BossFight,
   BossRoute,
   bossBox,
   bossSwitchNames,
+  bounceOnTiles,
   drillRotation,
   namedObject,
   readBossPatterns,
+  type SparkTerrain,
   shuffledOrder,
   volleyShots,
 } from "./boss";
@@ -354,6 +357,102 @@ describe("attackDelay", () => {
     expect(attackDelay(() => 0)).toBe(MIN_DELAY_MS);
     expect(attackDelay(() => 0.5)).toBe((MIN_DELAY_MS + MAX_DELAY_MS) / 2);
     expect(attackDelay(() => 0.999)).toBeLessThan(MAX_DELAY_MS);
+  });
+});
+
+describe("aimDirection", () => {
+  it("points from one point to the other, one unit long", () => {
+    const way = aimDirection({ x: 10, y: 20 }, { x: 40, y: 60 });
+    expect(way.x).toBeCloseTo(0.6);
+    expect(way.y).toBeCloseTo(0.8);
+    expect(Math.hypot(way.x, way.y)).toBeCloseTo(1);
+  });
+
+  it("points straight down when both points are the same", () => {
+    expect(aimDirection({ x: 5, y: 5 }, { x: 5, y: 5 })).toEqual({
+      x: 0,
+      y: 1,
+    });
+  });
+});
+
+describe("bounceOnTiles", () => {
+  const BOUNCE = 0.5;
+  const FRICTION = 0.8;
+  /** Steps of 0.1 s, so each move is a tenth of the speed. */
+  const STEP = 0.1;
+  /** Tiles where the predicates say, none by default. */
+  function terrain({
+    solid = (_x: number, _y: number) => false,
+    platform = (_x: number, _y: number) => false,
+  } = {}): SparkTerrain {
+    return { isSolid: solid, isPlatform: platform };
+  }
+  /** A spark that just moved `STEP` s at its speed, to `x`, `y`. */
+  function spark(x: number, y: number, velocityX: number, velocityY: number) {
+    return { x, y, velocityX, velocityY };
+  }
+  const floorBelow100 = terrain({ solid: (_x, y) => y >= 100 });
+
+  it("leaves a spark in open air as it is", () => {
+    const moved = spark(50, 50, 30, 40);
+    bounceOnTiles(moved, STEP, terrain(), BOUNCE, FRICTION);
+    expect(moved).toEqual(spark(50, 50, 30, 40));
+  });
+
+  it("puts a spark that fell into the ground back, bouncing up and slowing its slide", () => {
+    // From y 95 to y 105, into the ground.
+    const moved = spark(50, 105, 20, 100);
+    bounceOnTiles(moved, STEP, floorBelow100, BOUNCE, FRICTION);
+    expect(moved.x).toBe(50);
+    expect(moved.y).toBeCloseTo(95);
+    expect(moved.velocityY).toBeCloseTo(-50);
+    expect(moved.velocityX).toBeCloseTo(16);
+  });
+
+  it("bounces a spark down off a ceiling, keeping its slide", () => {
+    const ceiling = terrain({ solid: (_x, y) => y < 0 });
+    // From y 5 to y -5, into the ceiling.
+    const moved = spark(50, -5, 20, -100);
+    bounceOnTiles(moved, STEP, ceiling, BOUNCE, FRICTION);
+    expect(moved.y).toBeCloseTo(5);
+    expect(moved.velocityY).toBeCloseTo(50);
+    expect(moved.velocityX).toBe(20);
+  });
+
+  it("bounces a spark back off a wall at its side", () => {
+    const wall = terrain({ solid: (x) => x >= 100 });
+    // From x 95 to x 105, into the wall, while falling.
+    const moved = spark(105, 50, 100, 10);
+    bounceOnTiles(moved, STEP, wall, BOUNCE, FRICTION);
+    expect(moved.x).toBeCloseTo(95);
+    expect(moved.velocityX).toBeCloseTo(-50);
+    expect(moved.y).toBe(50);
+    expect(moved.velocityY).toBe(10);
+  });
+
+  /** A one-way platform tile from y 100 to y 200. */
+  const platform = terrain({ platform: (_x, y) => y >= 100 && y < 200 });
+
+  it("lands a spark that falls onto a one-way platform from above", () => {
+    const moved = spark(50, 105, 0, 100);
+    bounceOnTiles(moved, STEP, platform, BOUNCE, FRICTION);
+    expect(moved.y).toBeCloseTo(95);
+    expect(moved.velocityY).toBeCloseTo(-50);
+  });
+
+  it("lets a spark rise through a one-way platform", () => {
+    // From y 205 to y 195, up into the platform from below.
+    const moved = spark(50, 195, 0, -100);
+    bounceOnTiles(moved, STEP, platform, BOUNCE, FRICTION);
+    expect(moved).toEqual(spark(50, 195, 0, -100));
+  });
+
+  it("lets a spark fall on through a one-way platform it entered from the side", () => {
+    // Already within the platform's row, and still falling.
+    const moved = spark(50, 160, 30, 100);
+    bounceOnTiles(moved, STEP, platform, BOUNCE, FRICTION);
+    expect(moved).toEqual(spark(50, 160, 30, 100));
   });
 });
 

@@ -11,6 +11,7 @@ import type { Player } from "../objects/Player";
 import { BossProjectiles } from "./BossProjectiles";
 import {
   attackDelay,
+  type BossAttack,
   BossFight,
   type BossPattern,
   BossRoute,
@@ -18,6 +19,7 @@ import {
 } from "./boss";
 import type { HintTarget } from "./HintKeySystem";
 import { boxesOverlap } from "./laser";
+import { OrbSparks } from "./OrbSparks";
 
 /** A switch of the boss and the laser it fires, as the scene found them. */
 export interface BossSwitchSpot {
@@ -52,9 +54,15 @@ export interface BossSystemHooks {
   sendPlayerBack(spot: { x: number; y: number }): void;
   /**
    * Whether a tile of the map's collision layers is at `x`, `y`, in world
-   * px. The drills of its attack burst there.
+   * px. The drills and the orb of its attacks burst there, and the orb's
+   * sparks bounce off it.
    */
   isSolid(x: number, y: number): boolean;
+  /**
+   * Whether a tile of the map's one-way platforms is at `x`, `y`, in world
+   * px. The orb's sparks land on it.
+   */
+  isPlatform(x: number, y: number): boolean;
   /** Whether the floor's terminal is on, as when the test API solves it. */
   isFloorSolved(): boolean;
   /** The last hit beat the boss, and it is gone. */
@@ -80,11 +88,15 @@ const BLINK_TOTAL_MS = BOSS.HIT.BLINKS * 2 * BOSS.HIT.BLINK_MS;
  * once the laser is off. A beam that crosses the boss hits it once per shot
  * and blinks it red. The last hit beats it, and the scene turns the floor's
  * terminal on. Its touch sends Marli back to the respawn point. Every 5 to
- * 9 s along its paths, it stops and plays its attack. The attack's last
- * frame throws a drill each of eight ways, and the boss moves on at once. A
- * drill bursts on the map's collision layers and on Marli, whom it sends
- * back like its touch. Everything counts the scene's frame time, so it
- * stops while the game is paused.
+ * 9 s along its paths, it stops and plays an attack, the multi attack and
+ * the aimed attack in turn, the multi one first. The multi attack's last
+ * frame throws a drill each of eight ways. The aimed attack's last frame
+ * throws one orb from between its eyes toward Marli. The boss moves on at
+ * once. A drill or an orb bursts on the map's collision layers and on
+ * Marli, whom it sends back like its touch. The orb breaks into sparks that
+ * bounce on the collision layers and land on the one-way platforms.
+ * Everything counts the scene's frame time, so it stops while the game is
+ * paused.
  */
 export class BossSystem {
   private readonly fight: BossFight;
@@ -92,9 +104,10 @@ export class BossSystem {
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly switches: SwitchEntry[];
   private readonly projectiles: BossProjectiles;
-  /** Keys of its flapping loop and of its attack. */
+  /** Keys of its flapping loop and of its two attacks. */
   private readonly flapAnim: string;
-  private readonly attackAnim: string;
+  private readonly multiAnim: string;
+  private readonly aimAnim: string;
   /** Whether Maria's talk already brought it. */
   private summoned = false;
   /** Game time left of the shot's laser, in ms. */
@@ -103,8 +116,10 @@ export class BossSystem {
   private blinkLeftMs = 0;
   /** Game time it still moves before its next attack, in ms. */
   private attackLeftMs = 0;
-  /** Whether it stands still, playing its attack. */
-  private casting = false;
+  /** The attack it stands still for, playing its animation, or null. */
+  private casting: BossAttack | null = null;
+  /** The attack its next stop plays. */
+  private nextAttack: BossAttack = "multi";
   private destroyed = false;
 
   constructor(
@@ -122,12 +137,17 @@ export class BossSystem {
       .setScale(BOSS.SCALE)
       .setDepth(BOSS.DEPTH)
       .setVisible(false);
-    const { MULTI_ATTACK, PROJECTILE } = BOSS;
+    const { MULTI_ATTACK, AIM_ATTACK, PROJECTILE } = BOSS;
     this.flapAnim = this.ensureAnim(BOSS.SHEET.key, -1, BOSS.FRAME_RATE);
-    this.attackAnim = this.ensureAnim(
+    this.multiAnim = this.ensureAnim(
       MULTI_ATTACK.SHEET.key,
       0,
       MULTI_ATTACK.FRAME_RATE,
+    );
+    this.aimAnim = this.ensureAnim(
+      AIM_ATTACK.SHEET.key,
+      0,
+      AIM_ATTACK.FRAME_RATE,
     );
     this.sprite.play(this.flapAnim);
     this.sprite.on(
@@ -147,6 +167,14 @@ export class BossSystem {
         PROJECTILE.BURST_SHEET.key,
         0,
         PROJECTILE.BURST_FRAME_RATE,
+      ),
+      new OrbSparks(
+        scene,
+        {
+          isSolid: (x, y) => hooks.isSolid(x, y),
+          isPlatform: (x, y) => hooks.isPlatform(x, y),
+        },
+        mapScale,
       ),
     );
     this.switches = setup.switches.map((spot) => this.drawSwitch(spot));
@@ -237,7 +265,7 @@ export class BossSystem {
       if (this.shotLeftMs <= 0) this.endShot();
     }
 
-    // Drills in flight end their way even once the fight is over.
+    // Drills and orbs in flight end their way even once the fight is over.
     this.projectiles.update(delta);
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -261,41 +289,57 @@ export class BossSystem {
   }
 
   /**
-   * It stands where it is and plays its attack, then flaps again. Without
-   * the attack's art, the drills leave at once.
+   * It stands where it is and plays its next attack, then flaps again. The
+   * attack after it is the other one. Without the attack's art, its drills
+   * or its orb leave at once.
    */
   private cast() {
-    this.casting = true;
-    if (!this.scene.anims.exists(this.attackAnim)) {
+    const attack = this.nextAttack;
+    this.casting = attack;
+    this.nextAttack = attack === "multi" ? "aim" : "multi";
+    const anim = attack === "multi" ? this.multiAnim : this.aimAnim;
+    if (!this.scene.anims.exists(anim)) {
       this.release();
       return;
     }
-    this.sprite.play(this.attackAnim);
+    this.sprite.play(anim);
     this.sprite.chain(this.flapAnim);
   }
 
   /**
    * Phaser tells every frame it shows, even when a long frame skips some,
-   * so the attack's last frame always throws.
+   * so an attack's last frame always throws.
    */
   private onFrame(
     anim: Phaser.Animations.Animation,
     frame: Phaser.Animations.AnimationFrame,
   ) {
-    if (anim.key === this.attackAnim && frame.isLast) this.release();
+    const attacking = anim.key === this.multiAnim || anim.key === this.aimAnim;
+    if (attacking && frame.isLast) this.release();
   }
 
   /**
-   * The drills leave from the edges of its art, and it moves on until the
-   * next attack. An attack that the end of the fight cut short throws
-   * nothing.
+   * The multi attack's drills leave from the edges of its art, and the aimed
+   * attack's orb from between its eyes. It moves on until the next attack.
+   * An attack that the end of the fight cut short throws nothing.
    */
   private release() {
-    if (!this.casting) return;
-    this.casting = false;
+    const attack = this.casting;
+    if (!attack) return;
+    this.casting = null;
     if (this.fight.state !== "fighting") return;
-    this.projectiles.throwVolley(this.box(0));
+    if (attack === "multi") this.projectiles.throwVolley(this.box(0));
+    else this.projectiles.throwOrb(this.launchPoint());
     this.attackLeftMs = attackDelay();
+  }
+
+  /** Between its eyes, where the orb leaves, in world px. */
+  private launchPoint() {
+    const { LAUNCH } = BOSS.AIM_ATTACK;
+    return {
+      x: this.sprite.x + LAUNCH.x * BOSS.SCALE,
+      y: this.sprite.y + LAUNCH.y * BOSS.SCALE,
+    };
   }
 
   /** The boss's art less `inset` of its size on each side, in world px. */
@@ -381,8 +425,8 @@ export class BossSystem {
 
   /**
    * It stops where the last beam caught it, blinks, then grows and fades
-   * out. Its drills in flight burst. Once it is gone, the scene turns the
-   * terminal on.
+   * out. Its drills and orbs in flight burst. Once it is gone, the scene
+   * turns the terminal on.
    */
   private defeat() {
     this.projectiles.burstAll();
@@ -408,7 +452,8 @@ export class BossSystem {
 
   /**
    * The terminal turned on without the fight, as through the test API: the
-   * boss leaves at once, its drills in flight burst and the switches lock.
+   * boss leaves at once, its drills and orbs in flight burst and the
+   * switches lock.
    */
   private standDown() {
     this.fight.finish();

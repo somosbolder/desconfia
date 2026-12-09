@@ -29,7 +29,8 @@ export const BOSS = {
 
   /**
    * Every so often along its paths, it stops, plays this attack and throws
-   * a drill each of eight ways once its last frame shows.
+   * a drill each of eight ways once its last frame shows. It takes turns
+   * with the aimed attack, and comes first.
    */
   MULTI_ATTACK: {
     /** Seven frames side by side, as a path under `assets/`. */
@@ -49,7 +50,28 @@ export const BOSS = {
     MAX_DELAY_MS: 9000,
   },
 
-  /** The drills of its attack. */
+  /**
+   * Its other attack, on the multi attack's timer: it stops, plays this and
+   * throws one orb at Marli once its last frame shows.
+   */
+  AIM_ATTACK: {
+    /** Eight frames side by side, as a path under `assets/`. */
+    SHEET: {
+      key: "boss_aim_attack",
+      path: "boss/boss_aim_attack.png",
+      frameWidth: 134,
+      frameHeight: 87,
+    },
+    /** Eight frames at 10 a second: the orb leaves 700 ms after it stops. */
+    FRAME_RATE: 10,
+    /**
+     * Where the orb leaves, between its eyes, from the middle of its art, in
+     * px of the art.
+     */
+    LAUNCH: { x: 0, y: 4.5 },
+  },
+
+  /** The drills of its multi attack. */
   PROJECTILE: {
     /** Its tip points up, as a path under `assets/`. */
     TEXTURE: { key: "boss_projectile", path: "boss/boss_projectile.png" },
@@ -72,6 +94,41 @@ export const BOSS = {
     MAX_FLIGHT_MS: 10000,
     /** Over the boss (20.5), so it reads as thrown, and under the lasers (21). */
     DEPTH: 20.75,
+  },
+
+  /**
+   * The orb of its aimed attack. It flies like a drill, with the drill's
+   * step, longest flight and depth, and breaks into sparks where it stops.
+   */
+  ORB: {
+    /** As a path under `assets/`. */
+    TEXTURE: {
+      key: "boss_projectile_orb",
+      path: "boss/boss_projectile_orb.png",
+    },
+    /** In map px per second: as fast as a drill. */
+    SPEED: 120,
+    /** Fall with gravity and bounce on the map's tiles, then fade. */
+    SPARKS: {
+      /** Made at run time: a white px the tints color. */
+      TEXTURE: "boss_orb_spark",
+      /** Side of a spark, in px of the boss's art. */
+      SIZE: 2,
+      /** Sparks of one orb. */
+      COUNT: 14,
+      /** Any way, in map px per second. */
+      SPEED: { min: 40, max: 120 },
+      /** In map px per second squared, lighter than Marli's 750. */
+      GRAVITY: 500,
+      /** In ms. A spark fades out over it. */
+      LIFESPAN: { min: 800, max: 1400 },
+      /** Share of its speed a spark keeps as it bounces off a tile. */
+      BOUNCE: 0.45,
+      /** Share of its sideways speed a spark keeps each time it lands. */
+      FRICTION: 0.7,
+      /** White and the pinks of the orb's art. */
+      TINTS: [0xffffff, 0xffc5ea, 0xff94d8, 0xff76cc],
+    },
   },
 
   /** Laser hits that beat it. */

@@ -88,4 +88,13 @@ jest.mock("phaser", () => ({
       ANIMATION_COMPLETE_KEY: "animationcomplete-",
     },
   },
+  GameObjects: {
+    Particles: {
+      ParticleProcessor: class {
+        active = true;
+        update() {}
+        destroy() {}
+      },
+    },
+  },
 }));

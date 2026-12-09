@@ -10,6 +10,7 @@ import {
   type Rider,
   type RideState,
   readPlatformImage,
+  readPlatformOneWay,
   readPlatformPath,
   standsOn,
   stepPlatform,
@@ -33,7 +34,12 @@ function tiledPlatform(
     height: 8,
     properties: Object.entries(properties).map(([name, value]) => ({
       name,
-      type: typeof value === "number" ? "float" : "string",
+      type:
+        typeof value === "number"
+          ? "float"
+          : typeof value === "boolean"
+            ? "bool"
+            : "string",
       value,
     })),
   } as Phaser.Types.Tilemaps.TiledObject;
@@ -81,6 +87,8 @@ function simulate(platformPath: PlatformPath, dt: number, seconds: number) {
   return { samples, speeds, x, y };
 }
 
+const { oneWay: DEFAULT_ONE_WAY, ...PATH_DEFAULTS } = MOVING_PLATFORM.DEFAULTS;
+
 describe("readPlatformPath", () => {
   it("reads every property from Tiled", () => {
     const obj = tiledPlatform({
@@ -102,9 +110,7 @@ describe("readPlatformPath", () => {
   });
 
   it("takes the config default for each missing property", () => {
-    expect(readPlatformPath(tiledPlatform({}))).toEqual(
-      MOVING_PLATFORM.DEFAULTS,
-    );
+    expect(readPlatformPath(tiledPlatform({}))).toEqual(PATH_DEFAULTS);
   });
 
   it("reads properties stored as an object, as Phaser may hand them", () => {
@@ -127,8 +133,29 @@ describe("readPlatformPath", () => {
       startDelayMs: -10,
       mode: "bounce",
     });
-    expect(readPlatformPath(obj)).toEqual(MOVING_PLATFORM.DEFAULTS);
+    expect(readPlatformPath(obj)).toEqual(PATH_DEFAULTS);
     expect(warn).toHaveBeenCalledTimes(5);
+    warn.mockRestore();
+  });
+});
+
+describe("readPlatformOneWay", () => {
+  it("is one-way without the property", () => {
+    expect(DEFAULT_ONE_WAY).toBe(true);
+    expect(readPlatformOneWay(tiledPlatform({}))).toBe(true);
+  });
+
+  it("reads the property from Tiled", () => {
+    expect(readPlatformOneWay(tiledPlatform({ oneWay: false }))).toBe(false);
+    expect(readPlatformOneWay(tiledPlatform({ oneWay: true }))).toBe(true);
+  });
+
+  it("falls back to the default and warns on a value that is not a bool", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    expect(readPlatformOneWay(tiledPlatform({ oneWay: "no" }))).toBe(
+      DEFAULT_ONE_WAY,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
 });
@@ -318,12 +345,20 @@ describe("stepRide", () => {
   const inAir: Box = { left: 140, right: 160, top: 200, bottom: 260 };
 
   function platform(overrides: Partial<RiddenPlatform> = {}): RiddenPlatform {
-    return { box: platformBox, lastVelocityX: 90, velocityY: 0, ...overrides };
+    return {
+      box: platformBox,
+      lastVelocityX: 90,
+      velocityY: 0,
+      oneWay: false,
+      previousTop: platformBox.top,
+      ...overrides,
+    };
   }
 
   function rider(box: Box, overrides: Partial<Rider> = {}): Rider {
     return {
       box,
+      previousBottom: box.bottom,
       blocked: { down: false, left: false, right: false },
       falls: true,
       ...overrides,
@@ -402,6 +437,24 @@ describe("stepRide", () => {
     const step = stepRide(flying, rider(onTop), [platform()], DT);
     expect(step.state.momentumX).toBe(0);
     expect(step.shiftX).toBe(0);
+  });
+
+  it("does not catch her jumping up through a one-way platform", () => {
+    const rising = rider(onTop, { previousBottom: onTop.bottom + 20 });
+    expect(stepRide(start, rising, [platform({ oneWay: true })], DT)).toEqual({
+      state: start,
+      velocityY: null,
+      shiftX: 0,
+    });
+    const solid = platform({ velocityY: -120 });
+    expect(stepRide(start, rising, [solid], DT).velocityY).toBe(-120);
+  });
+
+  it("carries her on a one-way platform she landed on", () => {
+    const oneWay = platform({ oneWay: true, velocityY: -120 });
+    const landing = rider(onTop, { previousBottom: onTop.bottom - 10 });
+    expect(stepRide(start, landing, [oneWay], DT).velocityY).toBe(-120);
+    expect(stepRide(start, rider(onTop), [oneWay], DT).velocityY).toBe(-120);
   });
 
   it("carries her as far in the air at 30 and at 60 steps per second", () => {

@@ -26,8 +26,9 @@ export type PlatformLook =
  * A platform from Tiled that moves along a straight path and back. Its body
  * is immovable and has no gravity, and it moves by velocity, so Arcade
  * resolves its collisions with Marli. The body covers the platform as
- * drawn: the image at the map's scale, or the stand-in rectangle.
- * `MovingPlatformSystem` steps it.
+ * drawn: the image at the map's scale, or the stand-in rectangle. A
+ * `oneWay` platform collides only on its top, so it never pushes Marli
+ * from the side or from below. `MovingPlatformSystem` steps it.
  */
 export class MovingPlatform
   extends Phaser.GameObjects.Image
@@ -57,6 +58,7 @@ export class MovingPlatform
     look: PlatformLook,
     path: PlatformPath,
     scale: number,
+    readonly oneWay: boolean,
   ) {
     const hasImage = "textureKey" in look;
     super(
@@ -79,6 +81,11 @@ export class MovingPlatform
     scene.physics.add.existing(this);
     this.body.setImmovable(true);
     this.body.setAllowGravity(false);
+    if (oneWay) {
+      this.body.checkCollision.down = false;
+      this.body.checkCollision.left = false;
+      this.body.checkCollision.right = false;
+    }
 
     this.track = platformTrack(path, scale);
     this.pathState = initialPlatformState(path);
@@ -92,6 +99,10 @@ export class MovingPlatform
 
   get velocityY(): number {
     return this.body.velocity.y;
+  }
+
+  get previousTop(): number {
+    return this.body.prev.y;
   }
 
   /**

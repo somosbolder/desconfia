@@ -7,7 +7,7 @@
       { "switch": "SW_5", "laser": "LZ_8" },
       { "switch": "SW_4", "laser": "LZ_9" }
     ],
-    "respawnPoint": "RP_4"
+    "respawnPoint": "RP_5"
   },
   "rubric": {
     "name": "Decisão final",

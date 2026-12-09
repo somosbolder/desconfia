@@ -1,4 +1,9 @@
-import type { ChallengeMetrics, DashboardMetrics } from "./types";
+import type {
+  BenchmarkSide,
+  ChallengeMetrics,
+  DashboardBenchmark,
+  DashboardMetrics,
+} from "./types";
 
 function challenge(
   id: ChallengeMetrics["id"],
@@ -69,6 +74,89 @@ export function buildMetrics(
     groups: [
       { groupSlug: "equipe-vendas", players: 25, insufficient: false },
       { groupSlug: "rh-lideranca", players: 6, insufficient: true },
+    ],
+    ...overrides,
+  };
+}
+
+/** A side of the retry comparison with enough players to show it. */
+export function benchmarkSide(
+  started: number,
+  counts: [number, number, number, number],
+  firstTryCorrect: number,
+): BenchmarkSide {
+  const attempted = counts.reduce((sum, n) => sum + n, 0);
+  const playersWithRetry = attempted - counts[0];
+  const buckets = ["1", "2", "3", "4+"] as const;
+  return {
+    started,
+    insufficient: false,
+    attempted,
+    firstTryCorrect,
+    firstTryRate: firstTryCorrect / attempted,
+    playersWithRetry,
+    retryRate: playersWithRetry / started,
+    distribution: buckets.map((attempts, index) => ({
+      attempts,
+      players: counts[index],
+      rate: counts[index] / attempted,
+    })),
+  };
+}
+
+/** A side the back hid, with fewer than 10 players. */
+export function hiddenSide(started: number | null = null): BenchmarkSide {
+  return {
+    started,
+    insufficient: true,
+    attempted: null,
+    firstTryCorrect: null,
+    firstTryRate: null,
+    playersWithRetry: null,
+    retryRate: null,
+    distribution: [],
+  };
+}
+
+/** A `GET /dashboard/benchmark` answer for tests. */
+export function buildBenchmark(
+  overrides: Partial<DashboardBenchmark> = {},
+): DashboardBenchmark {
+  return {
+    filters: { from: "2026-10-20", to: "2026-11-18", group: null, phase: null },
+    generatedAt: "2026-11-18T15:00:00.000Z",
+    minimum: 10,
+    institution: { players: 42, insufficient: false },
+    overall: { players: 380, insufficient: false },
+    challenges: [
+      {
+        id: "F1-INSTR",
+        step: "prompt",
+        phase: "level_01",
+        institution: benchmarkSide(40, [16, 12, 6, 4], 16),
+        overall: benchmarkSide(360, [170, 100, 50, 20], 160),
+      },
+      {
+        id: "F1-EVID",
+        step: "grounding",
+        phase: "level_01",
+        institution: benchmarkSide(36, [20, 10, 4, 2], 20),
+        overall: benchmarkSide(330, [200, 80, 30, 10], 195),
+      },
+      {
+        id: "F1-VERIF",
+        step: "verification",
+        phase: "level_01",
+        institution: benchmarkSide(33, [3, 10, 15, 5], 3),
+        overall: benchmarkSide(300, [30, 90, 130, 40], 28),
+      },
+      {
+        id: "F1-SUP",
+        step: "supervision",
+        phase: "level_01",
+        institution: hiddenSide(7),
+        overall: benchmarkSide(290, [250, 30, 8, 2], 250),
+      },
     ],
     ...overrides,
   };

@@ -46,3 +46,9 @@ export function phaseLabel(phase: string): string {
   const match = /^level_(\d{2})$/.exec(phase);
   return match ? `Fase ${Number(match[1])}` : phase;
 }
+
+/** `2026-11-18` becomes "18/11/2026". */
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split("-");
+  return `${date}/${month}/${year}`;
+}

@@ -1,7 +1,7 @@
 "use client";
 
-import { Box, Grid, Skeleton, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { Box, Button, Grid, Skeleton, Typography } from "@mui/material";
+import { type ReactNode, useEffect, useState } from "react";
 import { ChallengeTable } from "@/components/dashboard/ChallengeTable";
 import { DashboardState } from "@/components/dashboard/DashboardState";
 import { FilterBar } from "@/components/dashboard/FilterBar";
@@ -12,8 +12,12 @@ import {
 import { GroupSelect } from "@/components/dashboard/GroupSelect";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { RateCard } from "@/components/dashboard/RateCard";
+import { RetryComparison } from "@/components/dashboard/RetryComparison";
 import { Section } from "@/components/dashboard/Section";
-import { fetchDashboardMetrics } from "@/lib/dashboard/api";
+import {
+  fetchDashboardBenchmark,
+  fetchDashboardMetrics,
+} from "@/lib/dashboard/api";
 import {
   formatCount,
   formatDateTime,
@@ -22,6 +26,7 @@ import {
 } from "@/lib/dashboard/format";
 import { INDICATOR_HELP } from "@/lib/dashboard/indicators";
 import type {
+  DashboardBenchmark,
   DashboardMetrics,
   DateRange,
   FunnelStepMetrics,
@@ -181,9 +186,72 @@ function SampleLine({ metrics }: { metrics: DashboardMetrics }) {
 }
 
 /**
+ * The retry comparison of #388, with its own request and states, so a slow
+ * or failed comparison never hides the indicators above it.
+ */
+function BenchmarkSection({
+  data,
+  loading,
+  error,
+  onRetry,
+}: {
+  data: DashboardBenchmark | null;
+  loading: boolean;
+  error: Error | null;
+  onRetry: () => void;
+}) {
+  let content: ReactNode;
+  if (loading) {
+    content = (
+      <Skeleton
+        variant="rounded"
+        height={240}
+        aria-label="Carregando a comparação"
+      />
+    );
+  } else if (error) {
+    content = (
+      <Box role="status">
+        <Typography variant="body2" sx={{ mb: 1, color: "text.secondary" }}>
+          Não foi possível carregar a comparação.
+        </Typography>
+        <Button variant="outlined" onClick={onRetry}>
+          Carregar a comparação de novo
+        </Button>
+      </Box>
+    );
+  } else if (!data) {
+    content = null;
+  } else if (data.institution.players === 0) {
+    content = (
+      <Typography
+        role="status"
+        variant="body2"
+        sx={{ color: "text.secondary" }}
+      >
+        Nenhuma pessoa da sua instituição jogou neste recorte, então não há o
+        que comparar.
+      </Typography>
+    );
+  } else {
+    content = <RetryComparison benchmark={data} />;
+  }
+
+  return (
+    <Section
+      title="Tentativas: sua instituição e o geral"
+      description={INDICATOR_HELP.benchmark}
+    >
+      {content}
+    </Section>
+  );
+}
+
+/**
  * Summary of the institutional dashboard. Every number comes from
- * `GET /dashboard/metrics` on the back, through the BFF. No card reads
- * PostHog. The period and group filters re-run the request.
+ * `GET /dashboard/metrics` and `GET /dashboard/benchmark` on the back,
+ * through the BFF. No card reads PostHog. The period and group filters
+ * re-run both requests.
  */
 export default function InstitutionDashboardPage() {
   const [dateRange, setDateRange] = useState<DateRange>({ type: "30d" });
@@ -200,6 +268,11 @@ export default function InstitutionDashboardPage() {
     valid,
   );
   const groupOptions = useGroupOptions(data);
+  const benchmark = useAsyncData(
+    () => fetchDashboardBenchmark({ from, to, group }),
+    [from, to, group],
+    valid,
+  );
 
   return (
     <Box sx={{ maxWidth: 1200 }}>
@@ -244,6 +317,13 @@ export default function InstitutionDashboardPage() {
       >
         {data ? <Indicators metrics={data} /> : null}
       </DashboardState>
+
+      <BenchmarkSection
+        data={benchmark.data}
+        loading={benchmark.loading}
+        error={benchmark.error}
+        onRetry={benchmark.retry}
+      />
     </Box>
   );
 }

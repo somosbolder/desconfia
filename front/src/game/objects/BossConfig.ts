@@ -178,6 +178,25 @@ export const BOSS = {
   },
 
   HIT: {
+    /** Four glitched frames side by side, as a path under `assets/`. */
+    SHEET: {
+      key: "boss_hit",
+      path: "boss/boss_hit.png",
+      frameWidth: 134,
+      frameHeight: 87,
+    },
+    /**
+     * It stops on its path this long after a hit, in ms, and its hit sheet
+     * plays `PLAYS` times over it. A hit cuts its attack short.
+     */
+    STAGGER_MS: 800,
+    PLAYS: 2,
+    /**
+     * It sways side to side while it stops, at most this far from where it
+     * stopped, in px of the art, a sway each `MS`. The sway dies out by the
+     * end, so it moves on from where it stopped.
+     */
+    SWAY: { PX: 4, MS: 200 },
     /** The red of Marli's laser hit. */
     TINT: PLAYER_DAMAGE.HIT_TINT,
     /** It turns red this many times, red and back each this long, in ms. */

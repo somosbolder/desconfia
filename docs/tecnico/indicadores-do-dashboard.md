@@ -10,6 +10,7 @@
 - Taxas são frações de 0 a 1. Quando o denominador é zero, a taxa é `null`.
 - Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges` e `funnel` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
 - Num escopo com 10 jogadores ou mais, uma fase ou um desafio com menos de 10 jogadores que começaram vem com `insufficient: true`. A linha mantém `started` e leva `null` em todos os outros números.
+- `GET /api/v1/dashboard/benchmark` compara as tentativas por desafio da instituição com as de todas as pessoas que jogaram, da issue [#388](https://github.com/bolder42/desconfia/issues/388). As regras estão em [Comparação com o geral](#comparação-com-o-geral).
 - O código fica em `back/src/modules/dashboard`. O SQL está em `dashboard-metrics.sql.ts`.
 
 ## Filtros
@@ -102,6 +103,51 @@ Ordem fixa: início da fase, os quatro desafios e a conclusão da fase. A fase �
 | `level_01:complete` | `completed` da fase |
 
 Um desafio ou uma fase com menos de 10 jogadores que começaram leva `null` em `players`, como em `phases` e `challenges`. O início da fase mostra sempre quantos começaram.
+
+## Comparação com o geral
+
+`GET /api/v1/dashboard/benchmark` aceita os mesmos filtros e exige o mesmo token de `/metrics`. Ela põe lado a lado, por desafio, as tentativas da instituição e as de todas as pessoas que jogaram o DesconfIA. O serviço fica em `dashboard-benchmark.service.ts`.
+
+### Os dois lados
+
+| Lado | Quem entra | Filtros |
+|---|---|---|
+| `institution` | Os eventos da instituição do token, como em `/metrics` | Período, fase e grupo |
+| `overall` | Todos os eventos com consentimento de medição, de qualquer instituição ou sem convite, inclusive os da própria instituição | Período e fase. Grupo não se aplica, porque grupos só existem dentro de uma instituição |
+
+O lado `overall` é a única consulta do módulo sem o filtro `"institutionSlug" = $1`. Ela usa o slug só para marcar quais jogadores são da instituição, e a resposta leva só contagens. Nenhum slug de instituição ou de grupo sai do back.
+
+### Retry
+
+A definição é a mesma de `/metrics` e da tabela de diagnóstico, validada na [#364](https://github.com/bolder42/desconfia/issues/364):
+
+- Tentativa é uma linha de `progression_attempt` do desafio. As tentativas de uma pessoa somam todas as sessões dela no período.
+- Retry é ter 2 ou mais tentativas no desafio. `retryRate` é `playersWithRetry / started`.
+- Acerto de primeira é a tentativa `attempt = 1` mais antiga com `is_correct = true`. `firstTryRate` é `firstTryCorrect / attempted`.
+- Só conta quem tem `progression_start` do desafio no período.
+
+### Campos de cada lado
+
+| Campo | Definição |
+|---|---|
+| `started` | Pessoas com `progression_start` do desafio |
+| `attempted` | Pessoas da coorte com pelo menos uma tentativa |
+| `firstTryCorrect` e `firstTryRate` | Pessoas que acertaram de primeira, e a fração sobre `attempted` |
+| `playersWithRetry` e `retryRate` | Pessoas com 2 ou mais tentativas, e a fração sobre `started` |
+| `distribution` | Pessoas de `attempted` com 1, 2, 3 ou 4 ou mais tentativas. `rate` é sobre `attempted`. Quem começou e não tentou fica fora |
+
+`institution.players` e `overall.players` são as pessoas distintas de cada lado no período e na fase.
+
+### Amostra mínima
+
+- Lado `institution`: as regras de `/metrics`. Abaixo de 10 pessoas no recorte, todo desafio vem com `insufficient: true` e `started: null`. Um desafio com menos de 10 pessoas que começaram mantém só `started`.
+- Lado `overall`: precisa de 10 pessoas no total e de 10 pessoas de fora da instituição. Sem a segunda trava, subtrair os números da própria instituição revelaria os de menos de 10 pessoas de outro lugar. A mesma regra vale por desafio, com quem o começou. Abaixo disso, `overall.players`, `started` e todos os números vêm `null`.
+- Uma pessoa com eventos dentro e fora da instituição conta como da instituição.
+- Um lado insuficiente não esconde o outro.
+
+### Limitação conhecida
+
+O Reparo de Verificação manda uma tentativa por trecho avaliado. Uma partida sem nenhum erro aparece com várias tentativas e conta como retry, nos dois lados e em `/metrics`. A correção é a [#410](https://github.com/bolder42/desconfia/issues/410). O painel avisa isso no card do desafio.
 
 ## Decisões tomadas
 

@@ -148,6 +148,8 @@ export const BOSS = {
 
   /** How long a switch keeps its laser on, in ms. */
   LASER_ON_MS: 1000,
+  /** As a switch fires its laser. Its hum lasts `LASER_ON_MS`. */
+  LASER_SOUND: "sfx.boss.laser_fire" satisfies SfxKey,
 
   /**
    * Object layers that hold its paths, each named this prefix and a number:

@@ -18,7 +18,8 @@ export type SfxKey =
   | "sfx.boss.drill_launch"
   | "sfx.boss.drill_impact"
   | "sfx.boss.orb_launch"
-  | "sfx.boss.orb_impact";
+  | "sfx.boss.orb_impact"
+  | "sfx.boss.laser_fire";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */

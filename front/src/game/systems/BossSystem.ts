@@ -323,8 +323,13 @@ export class BossSystem {
     if (!attack) return;
     this.casting = null;
     if (this.fight.state !== "fighting") return;
-    if (attack === "multi") this.projectiles.throwVolley(this.box(0));
-    else this.projectiles.throwOrb(this.launchPoint());
+    if (attack === "multi") {
+      this.projectiles.throwVolley(this.box(0));
+      AudioManager.playSfx(BOSS.PROJECTILE.LAUNCH_SOUND);
+    } else {
+      this.projectiles.throwOrb(this.launchPoint());
+      AudioManager.playSfx(BOSS.ORB.LAUNCH_SOUND);
+    }
     this.attackLeftMs = attackDelay();
   }
 

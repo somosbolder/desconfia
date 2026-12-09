@@ -14,7 +14,11 @@ export type SfxKey =
   | "sfx.level.complete"
   | "sfx.star.earned"
   | "sfx.score.gained"
-  | "sfx.token.collect";
+  | "sfx.token.collect"
+  | "sfx.boss.drill_launch"
+  | "sfx.boss.drill_impact"
+  | "sfx.boss.orb_launch"
+  | "sfx.boss.orb_impact";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */

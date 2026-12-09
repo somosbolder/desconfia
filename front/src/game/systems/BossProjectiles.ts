@@ -1,5 +1,7 @@
 import type * as Phaser from "phaser";
 
+import { AudioManager } from "../audio";
+import type { SfxKey } from "../audio/types";
 import { BOSS } from "../objects/BossConfig";
 import type { BossSparks } from "./BossSparks";
 import { aimDirection, bossBox, type Point, volleyShots } from "./boss";
@@ -25,6 +27,8 @@ interface Shot {
   sprite: Phaser.GameObjects.Sprite;
   /** What it breaks into where it stops. */
   sparks: BossSparks;
+  /** What it sounds like when a wall or Marli stops it. */
+  impactSound: SfxKey;
   /** Where it flies, one unit long. */
   direction: Point;
   /** In world px per second. */
@@ -74,6 +78,7 @@ export class BossProjectiles {
       this.flying.add({
         sprite,
         sparks: this.sparks.drill,
+        impactSound: PROJECTILE.IMPACT_SOUND,
         direction: shot.direction,
         speed: this.drillSpeed,
         // The drill's art points along its way.
@@ -100,6 +105,7 @@ export class BossProjectiles {
     this.flying.add({
       sprite,
       sparks: this.sparks.orb,
+      impactSound: BOSS.ORB.IMPACT_SOUND,
       direction: aimDirection(from, target),
       speed: this.orbSpeed,
       reach: sprite.displayWidth / 2,
@@ -140,11 +146,11 @@ export class BossProjectiles {
         sprite.y + direction.y * step,
       );
       if (this.frontInWall(shot)) {
-        this.burst(shot);
+        this.hit(shot);
         return;
       }
       if (this.onPlayer(sprite)) {
-        this.burst(shot);
+        this.hit(shot);
         this.hooks.onPlayerHit();
         return;
       }
@@ -169,6 +175,15 @@ export class BossProjectiles {
       bossBox(sprite.x, sprite.y, size, size),
       this.hooks.playerBody(),
     );
+  }
+
+  /**
+   * A wall or Marli stops it. Its sound plays here and not in `burst`, so
+   * the end of the fight does not play eight impacts at once.
+   */
+  private hit(shot: Shot) {
+    AudioManager.playSfx(shot.impactSound);
+    this.burst(shot);
   }
 
   /**

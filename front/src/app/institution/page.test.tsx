@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { buildMetrics } from "@/lib/dashboard/fixtures";
+import { buildBenchmark, buildMetrics } from "@/lib/dashboard/fixtures";
 import InstitutionDashboardPage from "./page";
 
 const fetchMock = jest.fn();
@@ -16,26 +16,53 @@ function respondWith(body: unknown, status = 200) {
   return { ok: status < 400, status, json: async () => body };
 }
 
+const METRICS = "/api/institution/dashboard/metrics";
+const BENCHMARK = "/api/institution/dashboard/benchmark";
+
+function pathOf(call: unknown[]): string {
+  return new URL(call[0] as string, "http://localhost").pathname;
+}
+
+/** The metrics requests only. The comparison has its own mock below. */
+function metricsCalls(): unknown[][] {
+  return fetchMock.mock.calls.filter((call) => pathOf(call) === METRICS);
+}
+
 function requestedQuery(call: number): Record<string, string> {
-  const url = new URL(fetchMock.mock.calls[call][0], "http://localhost");
-  expect(url.pathname).toBe("/api/institution/dashboard/metrics");
+  const url = new URL(metricsCalls()[call][0] as string, "http://localhost");
   return Object.fromEntries(url.searchParams);
 }
+
+/** Answers of the comparison, the next one first, then the default. */
+let benchmarkAnswers: ReturnType<typeof respondWith>[] = [];
 
 function pick(selectName: string, optionName: string | RegExp) {
   fireEvent.mouseDown(screen.getByRole("combobox", { name: selectName }));
   fireEvent.click(screen.getByRole("option", { name: optionName }));
 }
 
+const metricsMock = jest.fn();
+
 beforeEach(() => {
   fetchMock.mockReset();
+  metricsMock.mockReset();
+  benchmarkAnswers = [];
+  // The metrics answers stay on `metricsMock`, as before the comparison.
+  fetchMock.mockImplementation((url: string) => {
+    if (pathOf([url]) === BENCHMARK) {
+      return Promise.resolve(
+        benchmarkAnswers.shift() ?? respondWith(buildBenchmark()),
+      );
+    }
+    return metricsMock(url);
+  });
   global.fetch = fetchMock as unknown as typeof fetch;
 });
 
 describe("InstitutionDashboardPage", () => {
   it("shows a loading state until the metrics arrive", async () => {
     let resolve: (response: ReturnType<typeof respondWith>) => void = () => {};
-    fetchMock.mockReturnValue(
+    metricsMock.mockReturnValue(
       new Promise<ReturnType<typeof respondWith>>((r) => {
         resolve = r;
       }),
@@ -51,7 +78,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("shows the KPI cards, the challenges and the funnel", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
 
@@ -96,7 +123,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("gives every indicator one line explaining its calculation", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
 
@@ -118,7 +145,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("shows the empty state when nobody played in the period", async () => {
-    fetchMock.mockResolvedValue(
+    metricsMock.mockResolvedValue(
       respondWith(
         buildMetrics({
           sample: { players: 0, sessions: 0, insufficient: true, minimum: 10 },
@@ -137,7 +164,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("shows amostra insuficiente instead of the numbers", async () => {
-    fetchMock.mockResolvedValue(
+    metricsMock.mockResolvedValue(
       respondWith(
         buildMetrics({
           sample: { players: 6, sessions: 7, insufficient: true, minimum: 10 },
@@ -156,8 +183,8 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("shows an error with a retry that requests again", async () => {
-    fetchMock.mockResolvedValueOnce(respondWith({}, 502));
-    fetchMock.mockResolvedValueOnce(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValueOnce(respondWith({}, 502));
+    metricsMock.mockResolvedValueOnce(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
 
@@ -173,11 +200,11 @@ describe("InstitutionDashboardPage", () => {
     expect(
       await screen.findByRole("region", { name: "Jogadores únicos" }),
     ).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(metricsMock).toHaveBeenCalledTimes(2);
   });
 
   it("asks to log in again when the session ended", async () => {
-    fetchMock.mockResolvedValue(respondWith({}, 401));
+    metricsMock.mockResolvedValue(respondWith({}, 401));
 
     render(<InstitutionDashboardPage />);
 
@@ -188,7 +215,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("requests the last 30 days of the whole institution by default", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
     await screen.findByRole("region", { name: "Jogadores únicos" });
@@ -202,14 +229,14 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("requests again when the period changes", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
     await screen.findByRole("region", { name: "Jogadores únicos" });
 
     pick("Período", "Últimos 7 dias");
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(metricsMock).toHaveBeenCalledTimes(2));
     const query = requestedQuery(1);
     const days =
       (Date.parse(query.to) - Date.parse(query.from)) / (24 * 60 * 60 * 1000);
@@ -217,7 +244,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("waits for a complete custom period before requesting", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 
     render(<InstitutionDashboardPage />);
     await screen.findByRole("region", { name: "Jogadores únicos" });
@@ -226,19 +253,19 @@ describe("InstitutionDashboardPage", () => {
     fireEvent.change(screen.getByLabelText("De"), {
       target: { value: "2026-11-01" },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(metricsMock).toHaveBeenCalledTimes(1);
 
     fireEvent.change(screen.getByLabelText("Até"), {
       target: { value: "2026-11-10" },
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(metricsMock).toHaveBeenCalledTimes(2));
     expect(requestedQuery(1)).toEqual({ from: "2026-11-01", to: "2026-11-10" });
   });
 
   it("lists the groups of the response and requests again for one group", async () => {
-    fetchMock.mockResolvedValueOnce(respondWith(buildMetrics()));
-    fetchMock.mockResolvedValueOnce(
+    metricsMock.mockResolvedValueOnce(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValueOnce(
       respondWith(
         buildMetrics({
           filters: {
@@ -265,7 +292,7 @@ describe("InstitutionDashboardPage", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("option", { name: "equipe-vendas" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(metricsMock).toHaveBeenCalledTimes(2));
     expect(requestedQuery(1).group).toBe("equipe-vendas");
 
     await screen.findByRole("region", { name: "Jogadores únicos" });
@@ -275,5 +302,68 @@ describe("InstitutionDashboardPage", () => {
         name: "rh-lideranca (amostra insuficiente)",
       }),
     ).toBeInTheDocument();
+  });
+
+  describe("retry comparison", () => {
+    const sectionName = "Tentativas: sua instituição e o geral";
+
+    it("shows the comparison next to the indicators, with the same filters", async () => {
+      metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+
+      render(<InstitutionDashboardPage />);
+
+      const section = await screen.findByRole("region", { name: sectionName });
+      expect(
+        await within(section).findByRole("article", {
+          name: "Reparo de Instrução",
+        }),
+      ).toBeInTheDocument();
+      const benchmarkCall = fetchMock.mock.calls.find(
+        (call) => pathOf(call) === BENCHMARK,
+      );
+      const query = Object.fromEntries(
+        new URL(benchmarkCall?.[0] as string, "http://localhost").searchParams,
+      );
+      expect(query).toEqual(requestedQuery(0));
+    });
+
+    it("keeps the indicators when the comparison fails, and retries it", async () => {
+      metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+      benchmarkAnswers = [respondWith({}, 502)];
+
+      render(<InstitutionDashboardPage />);
+
+      expect(
+        await screen.findByText("Não foi possível carregar a comparação."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("region", { name: "Jogadores únicos" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Carregar a comparação de novo" }),
+      );
+
+      expect(
+        await screen.findByRole("article", { name: "Reparo de Instrução" }),
+      ).toBeInTheDocument();
+      expect(metricsMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("says there is nothing to compare when nobody of the institution played", async () => {
+      metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+      benchmarkAnswers = [
+        respondWith(
+          buildBenchmark({ institution: { players: 0, insufficient: true } }),
+        ),
+      ];
+
+      render(<InstitutionDashboardPage />);
+
+      expect(
+        await screen.findByText(/não há o que comparar/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("article")).toBeNull();
+    });
   });
 });

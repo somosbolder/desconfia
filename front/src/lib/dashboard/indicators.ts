@@ -45,4 +45,14 @@ export const INDICATOR_HELP = {
     "Mediana do tempo de resolução registrado na conclusão do desafio, entre quem concluiu.",
   funnel:
     "Pessoas distintas que chegaram a cada etapa. A porcentagem é sobre quem iniciou a fase.",
+  benchmark:
+    "Tentativas por desafio da sua instituição ao lado das de todas as pessoas que jogaram o DesconfIA no mesmo período e fase.",
+  benchmarkAttempts:
+    "Tentativa é cada resposta enviada num desafio. As tentativas de uma pessoa somam todas as partidas dela no período. A distribuição conta quem fez pelo menos uma tentativa.",
+  benchmarkRetry:
+    "Retry é ter 2 ou mais tentativas no mesmo desafio, a mesma definição da tabela de diagnóstico. Errar e tentar de novo faz parte do aprendizado. O número não é nota e não mede toda a competência de uma pessoa.",
+  benchmarkOverall:
+    "O geral inclui todas as pessoas que jogaram o DesconfIA no período, de qualquer instituição ou sem convite, inclusive as da sua. Ele não tem filtro de grupo e só aparece quando há pelo menos 10 pessoas de fora da sua instituição.",
+  benchmarkVerification:
+    "No Reparo de Verificação, cada trecho avaliado conta como uma tentativa. Por isso quem acerta tudo de primeira pode aparecer com retry. A correção está na issue #410.",
 } as const;

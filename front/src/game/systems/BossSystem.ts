@@ -17,6 +17,8 @@ import {
   type BossPattern,
   BossRoute,
   bossBox,
+  type Point,
+  staggerSway,
 } from "./boss";
 import type { HintTarget } from "./HintKeySystem";
 import { boxesOverlap } from "./laser";
@@ -104,16 +106,21 @@ export class BossSystem {
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly switches: SwitchEntry[];
   private readonly projectiles: BossProjectiles;
-  /** Keys of its flapping loop and of its two attacks. */
+  /** Keys of its flapping loop, of its two attacks and of its hit. */
   private readonly flapAnim: string;
   private readonly multiAnim: string;
   private readonly aimAnim: string;
+  private readonly hitAnim: string;
   /** Whether Maria's talk already brought it. */
   private summoned = false;
   /** Game time left of the shot's laser, in ms. */
   private shotLeftMs = 0;
   /** Game time left of the red blink, in ms. */
   private blinkLeftMs = 0;
+  /** Game time left of the stop after a hit, in ms. */
+  private staggerLeftMs = 0;
+  /** Where the last hit stopped it, on its path, in world px. */
+  private staggerAt: Point = { x: 0, y: 0 };
   /** Game time it still moves before its next attack, in ms. */
   private attackLeftMs = 0;
   /** The attack it stands still for, playing its animation, or null. */
@@ -149,6 +156,10 @@ export class BossSystem {
       0,
       AIM_ATTACK.FRAME_RATE,
     );
+    const { HIT } = BOSS;
+    this.hitAnim = this.ensureAnim(HIT.SHEET.key, HIT.PLAYS - 1, undefined, {
+      duration: HIT.STAGGER_MS / HIT.PLAYS,
+    });
     this.sprite.play(this.flapAnim);
     this.sprite.on(
       Phaser.Animations.Events.ANIMATION_UPDATE,
@@ -244,7 +255,8 @@ export class BossSystem {
     }
     if (this.blinkLeftMs > 0) this.stepBlink(delta);
 
-    if (fight.state === "fighting" && !this.casting) this.move(delta);
+    if (this.staggerLeftMs > 0) this.stepStagger(delta);
+    else if (fight.state === "fighting" && !this.casting) this.move(delta);
 
     const shot = fight.shot;
     if (shot) {
@@ -410,7 +422,42 @@ export class BossSystem {
     this.scene.cameras.main.shake(HIT.SHAKE_MS, HIT.SHAKE_INTENSITY);
     AudioManager.playSfx(HIT.SOUND, HIT.SOUND_VOLUME);
     this.syncHealth();
+    this.stagger();
     if (this.fight.beaten) this.defeat();
+  }
+
+  /**
+   * It stops where the beam caught it and plays its hit sheet, then flaps
+   * on. A hit cuts its attack short, and the same attack comes again after
+   * a new wait. Its last hit leaves it on the last glitched frame as it
+   * fades out.
+   */
+  private stagger() {
+    if (this.casting) {
+      this.nextAttack = this.casting;
+      this.casting = null;
+      this.attackLeftMs = attackDelay();
+    }
+    this.staggerLeftMs = BOSS.HIT.STAGGER_MS;
+    this.staggerAt = this.route.position();
+    if (!this.scene.anims.exists(this.hitAnim)) return;
+    // Drops the flap an attack cut short had chained.
+    this.sprite.chain();
+    this.sprite.play(this.hitAnim);
+    if (!this.fight.beaten) this.sprite.chain(this.flapAnim);
+  }
+
+  /** It sways about where it stopped, and is back there once the stop ends. */
+  private stepStagger(delta: number) {
+    const { STAGGER_MS, SWAY } = BOSS.HIT;
+    this.staggerLeftMs = Math.max(0, this.staggerLeftMs - delta);
+    const sway = staggerSway(
+      STAGGER_MS - this.staggerLeftMs,
+      STAGGER_MS,
+      SWAY.PX * BOSS.SCALE,
+      SWAY.MS,
+    );
+    this.sprite.setPosition(this.staggerAt.x + sway, this.staggerAt.y);
   }
 
   /** Red, then its own colors, `BOSS.HIT.BLINKS` times. */
@@ -459,6 +506,7 @@ export class BossSystem {
   private standDown() {
     this.fight.finish();
     this.blinkLeftMs = 0;
+    this.staggerLeftMs = 0;
     this.sprite.setVisible(false);
     this.projectiles.burstAll();
     this.refreshSwitches();
@@ -495,6 +543,8 @@ export class BossSystem {
     sheet: string,
     repeat: number,
     frameRate: number = BOSS.SWITCH.FRAME_RATE,
+    /** One play's length instead of the frame rate, whatever its frames. */
+    timing?: { duration: number },
   ): string {
     const key = `${sheet}_anim`;
     const { anims, textures } = this.scene;
@@ -502,7 +552,7 @@ export class BossSystem {
       anims.create({
         key,
         frames: anims.generateFrameNumbers(sheet),
-        frameRate,
+        ...(timing ?? { frameRate }),
         repeat,
       });
     }

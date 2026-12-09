@@ -1,8 +1,8 @@
 // Rules of a floor's boss, without Phaser: the paths it follows from the
 // map's BossPathPattern layers, the random order of each turn, where it is
 // along them, the fight with the switches that fire the lasers, the drills
-// of its multi attack, the aim of its orb and how the sparks of both bounce
-// on the map's tiles.
+// of its multi attack, the aim of its orb, how the sparks of both bounce
+// on the map's tiles and how it sways when a beam hits it.
 
 import type { FloorContent } from "../data/FloorContent";
 import { BOSS } from "../objects/BossConfig";
@@ -372,6 +372,22 @@ export function volleyShots(box: Box): VolleyShot[] {
 export function attackDelay(random: () => number = Math.random): number {
   const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
   return MIN_DELAY_MS + random() * (MAX_DELAY_MS - MIN_DELAY_MS);
+}
+
+/**
+ * How far to the side of where it stopped the boss sits, `elapsedMs` into a
+ * stagger `totalMs` long: a sway `amplitude` wide each way, one each
+ * `periodMs`, that dies out to 0 by the end.
+ */
+export function staggerSway(
+  elapsedMs: number,
+  totalMs: number,
+  amplitude: number,
+  periodMs: number,
+): number {
+  if (elapsedMs <= 0 || elapsedMs >= totalMs) return 0;
+  const fade = 1 - elapsedMs / totalMs;
+  return amplitude * Math.sin((2 * Math.PI * elapsedMs) / periodMs) * fade;
 }
 
 /** The boss's attacks: eight drills, or one orb at Marli. */

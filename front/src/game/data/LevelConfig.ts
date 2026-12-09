@@ -337,6 +337,7 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
       { ...BOSS.SHEET },
       { ...BOSS.MULTI_ATTACK.SHEET },
       { ...BOSS.AIM_ATTACK.SHEET },
+      { ...BOSS.HIT.SHEET },
       { ...BOSS.PROJECTILE.TEXTURE },
       { ...BOSS.ORB.TEXTURE },
       { ...BOSS.SWITCH.SHEET },

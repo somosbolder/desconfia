@@ -16,6 +16,7 @@ jest.mock("../audio", () => ({
 const FLAP = `${BOSS.SHEET.key}_anim`;
 const MULTI = `${BOSS.MULTI_ATTACK.SHEET.key}_anim`;
 const AIM = `${BOSS.AIM_ATTACK.SHEET.key}_anim`;
+const HIT = `${BOSS.HIT.SHEET.key}_anim`;
 const DRILL_TINTS = BOSS.PROJECTILE.SPARK_TINTS;
 const ORB_TINTS = BOSS.ORB.SPARK_TINTS;
 const MISSION = "fase_2_andar_4";
@@ -419,6 +420,49 @@ describe("BossSystem", () => {
     expect(world.boss.tinted).toBe(false);
   });
 
+  it("plays its hit sheet twice over its stop, in the stop's time", () => {
+    const world = setup();
+    const { STAGGER_MS, PLAYS } = BOSS.HIT;
+    expect(world.scene.anims.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: HIT,
+        duration: STAGGER_MS / PLAYS,
+        repeat: PLAYS - 1,
+      }),
+    );
+  });
+
+  it("stops when a beam hits it, sways about the spot, then moves on", () => {
+    const world = setup();
+    begin(world);
+    world.system.update(500);
+    world.lasers[0].beam = BEAM_ACROSS;
+    press(world, 900);
+    world.lasers[0].phase = "on";
+    world.system.update(16);
+    const x = world.boss.x;
+    expect(world.boss.play).toHaveBeenLastCalledWith(HIT);
+    expect(world.boss.chain).toHaveBeenLastCalledWith(FLAP);
+
+    world.lasers[0].phase = "off";
+    const { STAGGER_MS, SWAY } = BOSS.HIT;
+    const reach = SWAY.PX * BOSS.SCALE;
+    const seen: number[] = [];
+    for (let at = 0; at < STAGGER_MS - 50; at += 50) {
+      world.system.update(50);
+      seen.push(world.boss.x - x);
+      expect(world.boss.y).toBe(0);
+    }
+    expect(Math.max(...seen)).toBeGreaterThan(0);
+    expect(Math.min(...seen)).toBeLessThan(0);
+    for (const sway of seen) expect(Math.abs(sway)).toBeLessThanOrEqual(reach);
+
+    world.system.update(50);
+    expect(world.boss.x).toBe(x);
+    world.system.update(100);
+    expect(world.boss.x).toBeCloseTo(x + BOSS.SPEED * 6 * 0.1);
+  });
+
   it("is not hit by a beam that misses it", () => {
     const world = setup();
     begin(world);
@@ -436,6 +480,10 @@ describe("BossSystem", () => {
     expect(world.hooks.onDefeated).not.toHaveBeenCalled();
     expect(press(world, 900)).toBe(false);
     expect(press(world, 3900)).toBe(false);
+
+    // It stays on its hit sheet's last frame as it fades out.
+    expect(world.boss.play).toHaveBeenLastCalledWith(HIT);
+    expect(world.boss.chain).toHaveBeenLastCalledWith();
 
     world.tweens.shift()?.onComplete();
     expect(world.hooks.onDefeated).toHaveBeenCalledTimes(1);
@@ -580,6 +628,33 @@ describe("BossSystem", () => {
     expect(AudioManager.playSfx).not.toHaveBeenCalledWith(
       BOSS.PROJECTILE.LAUNCH_SOUND,
     );
+  });
+
+  it("has its attack cut short by a hit, then plays the same attack after a new wait", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    expect(world.boss.play).toHaveBeenLastCalledWith(MULTI);
+    world.lasers[0].beam = BEAM_ACROSS;
+    press(world, 900);
+    world.lasers[0].phase = "on";
+    world.system.update(16);
+    expect(world.boss.play).toHaveBeenLastCalledWith(HIT);
+    // Only the flap follows the hit, not the one the attack chained.
+    expect(world.boss.chain).toHaveBeenCalledWith();
+    expect(world.boss.chain).toHaveBeenLastCalledWith(FLAP);
+
+    showAttackFrame(world, true);
+    expect(world.thrown()).toHaveLength(0);
+
+    world.lasers[0].phase = "off";
+    world.system.update(BOSS.HIT.STAGGER_MS);
+    const { x } = world.boss;
+    world.system.update(BOSS.MULTI_ATTACK.MIN_DELAY_MS - 100);
+    expect(world.boss.x).not.toBe(x);
+    expect(world.boss.play).toHaveBeenLastCalledWith(HIT);
+    startAttack(world);
+    expect(world.boss.play).toHaveBeenLastCalledWith(MULTI);
   });
 
   it("breaks its drills in flight into sparks when the floor is solved another way", () => {

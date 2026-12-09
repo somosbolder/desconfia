@@ -12,6 +12,7 @@ import {
   readBossPatterns,
   type SparkTerrain,
   shuffledOrder,
+  staggerSway,
   volleyShots,
 } from "./boss";
 
@@ -357,6 +358,31 @@ describe("attackDelay", () => {
     expect(attackDelay(() => 0)).toBe(MIN_DELAY_MS);
     expect(attackDelay(() => 0.5)).toBe((MIN_DELAY_MS + MAX_DELAY_MS) / 2);
     expect(attackDelay(() => 0.999)).toBeLessThan(MAX_DELAY_MS);
+  });
+});
+
+describe("staggerSway", () => {
+  it("starts and ends where the boss stopped", () => {
+    expect(staggerSway(0, 800, 12, 200)).toBe(0);
+    expect(staggerSway(800, 800, 12, 200)).toBe(0);
+    expect(staggerSway(900, 800, 12, 200)).toBe(0);
+  });
+
+  it("sways to both sides within its amplitude", () => {
+    const sways = Array.from({ length: 79 }, (_, i) =>
+      staggerSway((i + 1) * 10, 800, 12, 200),
+    );
+    expect(Math.max(...sways)).toBeGreaterThan(6);
+    expect(Math.min(...sways)).toBeLessThan(-6);
+    for (const sway of sways) expect(Math.abs(sway)).toBeLessThanOrEqual(12);
+  });
+
+  it("dies out toward the end", () => {
+    // A quarter sway in, then the same point of a later sway.
+    const early = staggerSway(50, 800, 12, 200);
+    const late = staggerSway(650, 800, 12, 200);
+    expect(late).toBeGreaterThan(0);
+    expect(late).toBeLessThan(early / 2);
   });
 });
 

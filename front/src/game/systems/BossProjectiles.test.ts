@@ -1,12 +1,10 @@
-import * as Phaser from "phaser";
+import type * as Phaser from "phaser";
 
 import { BOSS } from "../objects/BossConfig";
-import { BossProjectiles } from "./BossProjectiles";
+import { BossProjectiles, type ProjectileSparks } from "./BossProjectiles";
 import type { Box } from "./laser";
-import type { OrbSparks } from "./OrbSparks";
 
 const MAP_SCALE = 6;
-const BURST = "boss_projectile_destroy_anim";
 /** World px a drill flies in a second. */
 const SPEED = BOSS.PROJECTILE.SPEED * MAP_SCALE;
 /** The longest move between two checks, in world px. */
@@ -31,7 +29,6 @@ const RIGHT = 2;
 /** A drill or an orb, chainable, the size of its art. */
 function fakeSprite(x: number, y: number, texture: string) {
   const orb = texture === BOSS.ORB.TEXTURE.key;
-  const listeners = new Map<string, () => void>();
   const sprite = {
     x,
     y,
@@ -49,23 +46,16 @@ function fakeSprite(x: number, y: number, texture: string) {
       sprite.y = ny;
       return sprite;
     },
-    play: jest.fn(() => sprite),
-    once: (event: string, fn: () => void) => {
-      listeners.set(event, fn);
-      return sprite;
-    },
-    /** An event of Phaser's, as when the burst ends. */
-    emit: (event: string) => {
-      const fn = listeners.get(event);
-      listeners.delete(event);
-      fn?.();
-    },
     destroy: jest.fn(),
   };
   return sprite;
 }
 
-function setup({ animated = true } = {}) {
+function fakeSparks() {
+  return { burst: jest.fn(), destroy: jest.fn() };
+}
+
+function setup() {
   const sprites: ReturnType<typeof fakeSprite>[] = [];
   const scene = {
     add: {
@@ -75,7 +65,6 @@ function setup({ animated = true } = {}) {
         return sprite;
       },
     },
-    anims: { exists: (key: string) => animated && key === BURST },
   };
   const state = {
     body: FAR,
@@ -86,13 +75,12 @@ function setup({ animated = true } = {}) {
     playerBody: () => state.body,
     onPlayerHit: jest.fn(),
   };
-  const sparks = { burst: jest.fn(), destroy: jest.fn() };
+  const sparks = { drill: fakeSparks(), orb: fakeSparks() };
   const projectiles = new BossProjectiles(
     scene as unknown as Phaser.Scene,
     hooks,
     MAP_SCALE,
-    BURST,
-    sparks as unknown as OrbSparks,
+    sparks as unknown as ProjectileSparks,
   );
   return { projectiles, sprites, hooks, state, sparks };
 }
@@ -108,7 +96,7 @@ describe("BossProjectiles", () => {
   });
 
   it("flies straight at its speed through what is neither a wall nor Marli", () => {
-    const { projectiles, sprites } = setup();
+    const { projectiles, sprites, sparks } = setup();
     projectiles.throwVolley(BOX);
     projectiles.update(500);
     const flown = SPEED / 2;
@@ -116,76 +104,62 @@ describe("BossProjectiles", () => {
     expect(sprites[UP].y).toBeCloseTo(-flown);
     expect(sprites[NORTHEAST].x).toBeCloseTo(100 + flown * Math.SQRT1_2);
     expect(sprites[NORTHEAST].y).toBeCloseTo(-flown * Math.SQRT1_2);
-    for (const sprite of sprites) expect(sprite.play).not.toHaveBeenCalled();
+    expect(sparks.drill.burst).not.toHaveBeenCalled();
   });
 
-  it("bursts where its tip meets a wall, and stays there", () => {
-    const { projectiles, sprites, state } = setup();
+  it("breaks into drill sparks where its tip meets a wall, and goes at once", () => {
+    const { projectiles, sprites, state, sparks } = setup();
     // A ceiling above y = -200.
     state.solid = (_x, y) => y < -200;
     projectiles.throwVolley(BOX);
     projectiles.update(1000);
 
     const up = sprites[UP];
-    expect(up.play).toHaveBeenCalledWith(BURST);
     const tip = up.y - LENGTH / 2;
     expect(tip).toBeLessThan(-200);
     expect(tip).toBeGreaterThanOrEqual(-200 - STEP);
+    expect(sparks.drill.burst).toHaveBeenCalledWith(up.x, up.y);
+    expect(sparks.orb.burst).not.toHaveBeenCalled();
+    expect(up.destroy).toHaveBeenCalledTimes(1);
+
     const y = up.y;
     projectiles.update(1000);
     expect(up.y).toBe(y);
   });
 
   it("does not cross a one-tile wall in a long frame", () => {
-    const { projectiles, sprites, state } = setup();
+    const { projectiles, sprites, state, sparks } = setup();
     const tile = 16 * MAP_SCALE;
     state.solid = (_x, y) => y >= -500 && y < -500 + tile;
     projectiles.throwVolley(BOX);
     projectiles.update(5000);
-    expect(sprites[UP].play).toHaveBeenCalledWith(BURST);
+    expect(sprites[UP].destroy).toHaveBeenCalledTimes(1);
     expect(sprites[UP].y).toBeGreaterThan(-500);
+    expect(sparks.drill.burst).toHaveBeenCalledWith(
+      sprites[UP].x,
+      sprites[UP].y,
+    );
   });
 
-  it("bursts on Marli and tells the boss once", () => {
-    const { projectiles, sprites, hooks, state } = setup();
+  it("breaks into sparks on Marli and tells the boss once", () => {
+    const { projectiles, sprites, hooks, state, sparks } = setup();
     // She stands in the way of the drill thrown right.
     state.body = { left: 300, right: 340, top: 0, bottom: 60 };
     projectiles.throwVolley(BOX);
     projectiles.update(1000);
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
-    expect(sprites[RIGHT].play).toHaveBeenCalledWith(BURST);
+    expect(sparks.drill.burst).toHaveBeenCalledWith(
+      sprites[RIGHT].x,
+      sprites[RIGHT].y,
+    );
     expect(sprites[RIGHT].x).toBeLessThan(300);
 
     projectiles.update(1000);
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
   });
 
-  it("goes once its burst ends", () => {
-    const { projectiles, sprites, state } = setup();
-    state.solid = () => true;
-    projectiles.throwVolley(BOX);
-    projectiles.update(16);
-    const [first] = sprites;
-    expect(first.play).toHaveBeenCalledWith(BURST);
-    expect(first.destroy).not.toHaveBeenCalled();
-
-    first.emit(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + BURST);
-    expect(first.destroy).toHaveBeenCalledTimes(1);
-  });
-
-  it("goes at once without the burst's art", () => {
-    const { projectiles, sprites, state } = setup({ animated: false });
-    state.solid = () => true;
-    projectiles.throwVolley(BOX);
-    projectiles.update(16);
-    for (const sprite of sprites) {
-      expect(sprite.play).not.toHaveBeenCalled();
-      expect(sprite.destroy).toHaveBeenCalledTimes(1);
-    }
-  });
-
-  it("is gone without a burst after its longest flight", () => {
-    const { projectiles, sprites } = setup();
+  it("is gone without sparks after its longest flight", () => {
+    const { projectiles, sprites, sparks } = setup();
     projectiles.throwVolley(BOX);
     projectiles.update(BOSS.PROJECTILE.MAX_FLIGHT_MS);
     expect(sprites[UP].destroy).not.toHaveBeenCalled();
@@ -193,38 +167,44 @@ describe("BossProjectiles", () => {
     projectiles.update(1);
     for (const sprite of sprites) {
       expect(sprite.destroy).toHaveBeenCalledTimes(1);
-      expect(sprite.play).not.toHaveBeenCalled();
     }
+    expect(sparks.drill.burst).not.toHaveBeenCalled();
   });
 
-  it("bursts every drill in flight where it is", () => {
-    const { projectiles, sprites } = setup();
+  it("breaks every drill in flight into sparks where it is", () => {
+    const { projectiles, sprites, sparks } = setup();
     projectiles.throwVolley(BOX);
     projectiles.burstAll();
-    for (const sprite of sprites)
-      expect(sprite.play).toHaveBeenCalledWith(BURST);
+    expect(sparks.drill.burst).toHaveBeenCalledTimes(8);
+    for (const sprite of sprites) {
+      expect(sparks.drill.burst).toHaveBeenCalledWith(sprite.x, sprite.y);
+      expect(sprite.destroy).toHaveBeenCalledTimes(1);
+    }
     projectiles.update(1000);
     expect(sprites[UP].y).toBe(0);
   });
 
-  it("lets go of the drills in flight, of the bursting ones and of the sparks on destroy", () => {
-    const { projectiles, sprites, state, sparks } = setup();
-    state.body = { left: 300, right: 340, top: 0, bottom: 60 };
+  it("lets go of the drills in flight and of both sparks on destroy", () => {
+    const { projectiles, sprites, sparks } = setup();
     projectiles.throwVolley(BOX);
-    projectiles.update(1000);
-    expect(sprites[RIGHT].play).toHaveBeenCalledWith(BURST);
+    projectiles.update(100);
 
     projectiles.destroy();
     for (const sprite of sprites) {
       expect(sprite.destroy).toHaveBeenCalledTimes(1);
     }
-    expect(sparks.destroy).toHaveBeenCalledTimes(1);
+    expect(sparks.drill.destroy).toHaveBeenCalledTimes(1);
+    expect(sparks.orb.destroy).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("BossProjectiles orb", () => {
   /** Marli to the right of the orb's start, on its height. */
   const RIGHT_OF_START: Box = { left: 900, right: 940, top: -40, bottom: 40 };
+
+  it("flies twice as fast as a drill", () => {
+    expect(ORB_SPEED).toBe(SPEED * 2);
+  });
 
   it("throws one orb from the spot toward the middle of Marli's body", () => {
     const { projectiles, sprites, state, sparks } = setup();
@@ -235,11 +215,12 @@ describe("BossProjectiles orb", () => {
     const [orb] = sprites;
     expect(orb).toMatchObject({ x: 0, y: 0, rotation: 0 });
 
-    projectiles.update(500);
-    const flown = ORB_SPEED / 2;
+    // Not yet at her: she is 500 px away.
+    projectiles.update(250);
+    const flown = ORB_SPEED / 4;
     expect(orb.x).toBeCloseTo(flown * 0.6);
     expect(orb.y).toBeCloseTo(flown * 0.8);
-    expect(sparks.burst).not.toHaveBeenCalled();
+    expect(sparks.orb.burst).not.toHaveBeenCalled();
     expect(orb.destroy).not.toHaveBeenCalled();
   });
 
@@ -254,7 +235,7 @@ describe("BossProjectiles orb", () => {
     expect(sprites[0].y).toBeCloseTo(0);
   });
 
-  it("breaks into sparks where its front meets a wall, and goes at once", () => {
+  it("breaks into orb sparks where its front meets a wall, and goes at once", () => {
     const { projectiles, sprites, state, sparks } = setup();
     state.body = RIGHT_OF_START;
     state.solid = (x) => x >= 300;
@@ -265,13 +246,13 @@ describe("BossProjectiles orb", () => {
     const front = orb.x + ORB_WIDTH / 2;
     expect(front).toBeGreaterThanOrEqual(300);
     expect(front).toBeLessThan(300 + STEP);
-    expect(sparks.burst).toHaveBeenCalledTimes(1);
-    expect(sparks.burst).toHaveBeenCalledWith(orb.x, orb.y);
+    expect(sparks.orb.burst).toHaveBeenCalledTimes(1);
+    expect(sparks.orb.burst).toHaveBeenCalledWith(orb.x, orb.y);
+    expect(sparks.drill.burst).not.toHaveBeenCalled();
     expect(orb.destroy).toHaveBeenCalledTimes(1);
-    expect(orb.play).not.toHaveBeenCalled();
 
     projectiles.update(1000);
-    expect(sparks.burst).toHaveBeenCalledTimes(1);
+    expect(sparks.orb.burst).toHaveBeenCalledTimes(1);
   });
 
   it("breaks into sparks on Marli and tells the boss once", () => {
@@ -280,7 +261,7 @@ describe("BossProjectiles orb", () => {
     projectiles.throwOrb({ x: 0, y: 0 });
     projectiles.update(1000);
     expect(hooks.onPlayerHit).toHaveBeenCalledTimes(1);
-    expect(sparks.burst).toHaveBeenCalledTimes(1);
+    expect(sparks.orb.burst).toHaveBeenCalledTimes(1);
     expect(sprites[0].x).toBeLessThan(300);
 
     projectiles.update(1000);
@@ -288,14 +269,17 @@ describe("BossProjectiles orb", () => {
   });
 
   it("is gone without sparks after its longest flight", () => {
-    const { projectiles, sprites, sparks } = setup();
+    const { projectiles, sprites, state, sparks } = setup();
+    state.body = RIGHT_OF_START;
     projectiles.throwOrb({ x: 0, y: 0 });
+    // She steps off its line, so it meets nothing.
+    state.body = FAR;
     projectiles.update(BOSS.PROJECTILE.MAX_FLIGHT_MS);
     expect(sprites[0].destroy).not.toHaveBeenCalled();
 
     projectiles.update(1);
     expect(sprites[0].destroy).toHaveBeenCalledTimes(1);
-    expect(sparks.burst).not.toHaveBeenCalled();
+    expect(sparks.orb.burst).not.toHaveBeenCalled();
   });
 
   it("breaks every orb in flight into sparks where it is", () => {
@@ -303,7 +287,7 @@ describe("BossProjectiles orb", () => {
     state.body = RIGHT_OF_START;
     projectiles.throwOrb({ x: 10, y: 20 });
     projectiles.burstAll();
-    expect(sparks.burst).toHaveBeenCalledWith(10, 20);
+    expect(sparks.orb.burst).toHaveBeenCalledWith(10, 20);
     expect(sprites[0].destroy).toHaveBeenCalledTimes(1);
   });
 });

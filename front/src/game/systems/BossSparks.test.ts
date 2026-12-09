@@ -1,10 +1,11 @@
 import type * as Phaser from "phaser";
 
 import { BOSS } from "../objects/BossConfig";
-import { OrbSparks } from "./OrbSparks";
+import { BossSparks } from "./BossSparks";
 
 const MAP_SCALE = 6;
-const { SPARKS } = BOSS.ORB;
+const { SPARKS } = BOSS;
+const TINTS = [0x111111, 0x222222];
 
 /** What the processor gets: a particle after its move. */
 interface FakeParticle {
@@ -56,21 +57,22 @@ function setup({ textureExists = false } = {}) {
     isSolid: (x: number) => x >= 100,
     isPlatform: () => false,
   };
-  const sparks = new OrbSparks(
+  const sparks = new BossSparks(
     scene as unknown as Phaser.Scene,
     terrain,
     MAP_SCALE,
+    TINTS,
   );
   return { sparks, scene, graphics, emitters };
 }
 
-describe("OrbSparks", () => {
+describe("BossSparks", () => {
   it("makes no emitter before the first burst", () => {
     const { scene } = setup();
     expect(scene.add.particles).not.toHaveBeenCalled();
   });
 
-  it("makes the emitter at 0, 0 on the first burst and throws the sparks from the spot", () => {
+  it("makes the emitter at 0, 0 in its tints on the first burst and throws the sparks from the spot", () => {
     const { sparks, scene, emitters } = setup();
     sparks.burst(300, 400);
 
@@ -87,7 +89,7 @@ describe("OrbSparks", () => {
         },
         gravityY: SPARKS.GRAVITY * MAP_SCALE,
         scale: SPARKS.SIZE * BOSS.SCALE,
-        tint: [...SPARKS.TINTS],
+        tint: TINTS,
       }),
     );
     const [emitter] = emitters;

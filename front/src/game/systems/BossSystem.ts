@@ -9,6 +9,7 @@ import { BOSS } from "../objects/BossConfig";
 import type { Laser } from "../objects/Laser";
 import type { Player } from "../objects/Player";
 import { BossProjectiles } from "./BossProjectiles";
+import { BossSparks } from "./BossSparks";
 import {
   attackDelay,
   type BossAttack,
@@ -19,7 +20,6 @@ import {
 } from "./boss";
 import type { HintTarget } from "./HintKeySystem";
 import { boxesOverlap } from "./laser";
-import { OrbSparks } from "./OrbSparks";
 
 /** A switch of the boss and the laser it fires, as the scene found them. */
 export interface BossSwitchSpot {
@@ -54,13 +54,13 @@ export interface BossSystemHooks {
   sendPlayerBack(spot: { x: number; y: number }): void;
   /**
    * Whether a tile of the map's collision layers is at `x`, `y`, in world
-   * px. The drills and the orb of its attacks burst there, and the orb's
-   * sparks bounce off it.
+   * px. The drills and the orb of its attacks stop there, and their sparks
+   * bounce off it.
    */
   isSolid(x: number, y: number): boolean;
   /**
    * Whether a tile of the map's one-way platforms is at `x`, `y`, in world
-   * px. The orb's sparks land on it.
+   * px. The sparks of the drills and the orb land on it.
    */
   isPlatform(x: number, y: number): boolean;
   /** Whether the floor's terminal is on, as when the test API solves it. */
@@ -92,11 +92,11 @@ const BLINK_TOTAL_MS = BOSS.HIT.BLINKS * 2 * BOSS.HIT.BLINK_MS;
  * the aimed attack in turn, the multi one first. The multi attack's last
  * frame throws a drill each of eight ways. The aimed attack's last frame
  * throws one orb from between its eyes toward Marli. The boss moves on at
- * once. A drill or an orb bursts on the map's collision layers and on
- * Marli, whom it sends back like its touch. The orb breaks into sparks that
- * bounce on the collision layers and land on the one-way platforms.
- * Everything counts the scene's frame time, so it stops while the game is
- * paused.
+ * once. A drill or an orb stops on the map's collision layers and on
+ * Marli, whom it sends back like its touch. It breaks into sparks that
+ * bounce on the collision layers and land on the one-way platforms. The orb
+ * flies twice as fast as a drill. Everything counts the scene's frame time,
+ * so it stops while the game is paused.
  */
 export class BossSystem {
   private readonly fight: BossFight;
@@ -137,7 +137,7 @@ export class BossSystem {
       .setScale(BOSS.SCALE)
       .setDepth(BOSS.DEPTH)
       .setVisible(false);
-    const { MULTI_ATTACK, AIM_ATTACK, PROJECTILE } = BOSS;
+    const { MULTI_ATTACK, AIM_ATTACK, PROJECTILE, ORB } = BOSS;
     this.flapAnim = this.ensureAnim(BOSS.SHEET.key, -1, BOSS.FRAME_RATE);
     this.multiAnim = this.ensureAnim(
       MULTI_ATTACK.SHEET.key,
@@ -155,6 +155,10 @@ export class BossSystem {
       this.onFrame,
       this,
     );
+    const terrain = {
+      isSolid: (x: number, y: number) => hooks.isSolid(x, y),
+      isPlatform: (x: number, y: number) => hooks.isPlatform(x, y),
+    };
     this.projectiles = new BossProjectiles(
       scene,
       {
@@ -163,19 +167,10 @@ export class BossSystem {
         onPlayerHit: () => hooks.sendPlayerBack(setup.respawn),
       },
       mapScale,
-      this.ensureAnim(
-        PROJECTILE.BURST_SHEET.key,
-        0,
-        PROJECTILE.BURST_FRAME_RATE,
-      ),
-      new OrbSparks(
-        scene,
-        {
-          isSolid: (x, y) => hooks.isSolid(x, y),
-          isPlatform: (x, y) => hooks.isPlatform(x, y),
-        },
-        mapScale,
-      ),
+      {
+        drill: new BossSparks(scene, terrain, mapScale, PROJECTILE.SPARK_TINTS),
+        orb: new BossSparks(scene, terrain, mapScale, ORB.SPARK_TINTS),
+      },
     );
     this.switches = setup.switches.map((spot) => this.drawSwitch(spot));
     for (const { laser } of setup.switches) laser.holdOff();

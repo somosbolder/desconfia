@@ -1708,11 +1708,11 @@
                         }, 
                         {
                          "x":-4,
-                         "y":132
+                         "y":120
                         }, 
                         {
                          "x":4,
-                         "y":132
+                         "y":120
                         }, 
                         {
                          "x":4,
@@ -1735,7 +1735,7 @@
                 }],
          "opacity":1,
          "type":"objectgroup",
-         "visible":false,
+         "visible":true,
          "x":0,
          "y":0
         }, 
@@ -1771,19 +1771,19 @@
                          "y":56
                         }, 
                         {
-                         "x":-8,
+                         "x":-20,
                          "y":56
                         }, 
                         {
-                         "x":-8,
-                         "y":124
+                         "x":-20,
+                         "y":120
                         }, 
                         {
-                         "x":8,
-                         "y":124
+                         "x":20,
+                         "y":120
                         }, 
                         {
-                         "x":8,
+                         "x":20,
                          "y":56
                         }, 
                         {
@@ -1815,7 +1815,7 @@
                 }],
          "opacity":1,
          "type":"objectgroup",
-         "visible":false,
+         "visible":true,
          "x":0,
          "y":0
         }, 
@@ -1915,7 +1915,7 @@
                 }],
          "opacity":1,
          "type":"objectgroup",
-         "visible":true,
+         "visible":false,
          "x":0,
          "y":0
         }, 

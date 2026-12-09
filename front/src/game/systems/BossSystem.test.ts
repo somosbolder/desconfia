@@ -1,4 +1,4 @@
-import type * as Phaser from "phaser";
+import * as Phaser from "phaser";
 
 import { useGameUIStore } from "../../ui/state/game-ui-store";
 import { AudioManager } from "../audio";
@@ -13,6 +13,9 @@ jest.mock("../audio", () => ({
   AudioManager: { playSfx: jest.fn() },
 }));
 
+const FLAP = `${BOSS.SHEET.key}_anim`;
+const ATTACK = `${BOSS.MULTI_ATTACK.SHEET.key}_anim`;
+const BURST = `${BOSS.PROJECTILE.BURST_SHEET.key}_anim`;
 const MISSION = "fase_2_andar_4";
 const RESPAWN = { x: 3576, y: 1224 };
 /** Across the whole path of the boss, so any shot hits it. */
@@ -20,20 +23,44 @@ const BEAM_ACROSS: Box = { left: -5000, right: 5000, top: -10, bottom: 10 };
 /** Away from the path of the boss, so no shot hits it. */
 const BEAM_AWAY: Box = { left: -5000, right: 5000, top: 900, bottom: 910 };
 
-/** A chainable game object, with the size the boss and switches need. */
+type Listener = (...args: never[]) => void;
+
+/** A chainable game object, with the size the boss, switches and drills need. */
 function fakeObject(x: number, y: number) {
+  const listeners: { event: string; fn: Listener; once: boolean }[] = [];
   const obj = {
     x,
     y,
     visible: true,
     displayWidth: 100,
     displayHeight: 60,
+    rotation: 0,
     tinted: false,
     frame: 0 as number | string,
     setOrigin: () => obj,
     setScale: () => obj,
     setDepth: () => obj,
     setAlpha: () => obj,
+    setRotation: (rotation: number) => {
+      obj.rotation = rotation;
+      return obj;
+    },
+    on: (event: string, fn: Listener, ctx?: unknown) => {
+      listeners.push({ event, fn: fn.bind(ctx), once: false });
+      return obj;
+    },
+    once: (event: string, fn: Listener, ctx?: unknown) => {
+      listeners.push({ event, fn: fn.bind(ctx), once: true });
+      return obj;
+    },
+    /** An event of Phaser's on the object, as when a frame shows. */
+    emit: (event: string, ...args: unknown[]) => {
+      for (const listener of listeners.filter((l) => l.event === event)) {
+        if (listener.once) listeners.splice(listeners.indexOf(listener), 1);
+        (listener.fn as (...a: unknown[]) => void)(...args);
+      }
+    },
+    chain: jest.fn(() => obj),
     setVisible: (visible: boolean) => {
       obj.visible = visible;
       return obj;
@@ -65,16 +92,11 @@ function fakeObject(x: number, y: number) {
 function fakeScene() {
   const handlers: { event: string; fn: (...args: never[]) => void }[] = [];
   const tweens: { delay?: number; onComplete: () => void }[] = [];
-  const images: ReturnType<typeof fakeObject>[] = [];
   const sprites: ReturnType<typeof fakeObject>[] = [];
   const camera = { shake: jest.fn() };
+  const animKeys = new Set<string>();
   const scene = {
     add: {
-      image: (x: number, y: number) => {
-        const image = fakeObject(x, y);
-        images.push(image);
-        return image;
-      },
       sprite: (x: number, y: number) => {
         const sprite = fakeObject(x, y);
         sprites.push(sprite);
@@ -83,8 +105,10 @@ function fakeScene() {
     },
     textures: { exists: () => true },
     anims: {
-      exists: () => false,
-      create: jest.fn(),
+      exists: (key: string) => animKeys.has(key),
+      create: jest.fn((config: { key: string }) => {
+        animKeys.add(config.key);
+      }),
       generateFrameNumbers: () => [],
     },
     events: {
@@ -107,7 +131,7 @@ function fakeScene() {
       (handler.fn as (...a: unknown[]) => void)(...args);
     }
   };
-  return { scene, emit, tweens, images, sprites, camera, handlers };
+  return { scene, emit, tweens, sprites, camera, handlers };
 }
 
 function fakeLaser(laserId: string) {
@@ -131,12 +155,13 @@ function setup(solved = false) {
   const lasers = [fakeLaser("LZ_8"), fakeLaser("LZ_9")];
   const player = fakePlayer();
   let guideGone: (() => void) | null = null;
-  const state = { solved };
+  const state = { solved, solid: (_x: number, _y: number) => false };
   const hooks: BossSystemHooks = {
     dismissGuide: jest.fn((done: () => void) => {
       guideGone = done;
     }),
     sendPlayerBack: jest.fn(),
+    isSolid: (x, y) => state.solid(x, y),
     isFloorSolved: () => state.solved,
     onDefeated: jest.fn(),
   };
@@ -176,9 +201,11 @@ function setup(solved = false) {
     hooks,
     6,
   );
-  const boss = world.images[0];
-  const [sw5, , sw4] = world.sprites;
+  const [boss, sw5, , sw4] = world.sprites;
   const guideLeaves = () => guideGone?.();
+  // Every sprite made after the boss and its switches is a drill.
+  const before = world.sprites.length;
+  const drills = () => world.sprites.slice(before);
   return {
     ...world,
     system,
@@ -190,6 +217,7 @@ function setup(solved = false) {
     sw5,
     sw4,
     guideLeaves,
+    drills,
   };
 }
 
@@ -217,6 +245,20 @@ function shoot(world: ReturnType<typeof setup>, index: number) {
   laser.phase = "off";
   world.system.update(BOSS.LASER_ON_MS);
   laser.beam = BEAM_AWAY;
+}
+
+/** It moves until its attack starts, at the latest. */
+function startAttack(world: ReturnType<typeof setup>) {
+  world.system.update(BOSS.MULTI_ATTACK.MAX_DELAY_MS);
+}
+
+/** A frame of the attack shows. The last one throws the drills. */
+function showAttackFrame(world: ReturnType<typeof setup>, isLast: boolean) {
+  world.boss.emit(
+    Phaser.Animations.Events.ANIMATION_UPDATE,
+    { key: ATTACK },
+    { isLast },
+  );
 }
 
 describe("BossSystem", () => {
@@ -391,12 +433,114 @@ describe("BossSystem", () => {
     expect(world.hooks.onDefeated).not.toHaveBeenCalled();
   });
 
+  it("moves a while before it attacks", () => {
+    const world = setup();
+    begin(world);
+    const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
+    world.system.update(MIN_DELAY_MS - 1);
+    expect(world.boss.play).not.toHaveBeenCalledWith(ATTACK);
+
+    world.system.update(MAX_DELAY_MS - MIN_DELAY_MS + 1);
+    expect(world.boss.play).toHaveBeenLastCalledWith(ATTACK);
+    expect(world.boss.chain).toHaveBeenCalledWith(FLAP);
+  });
+
+  it("stands still while it attacks, throws on the last frame and moves on", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    const { x, y } = world.boss;
+    world.system.update(500);
+    expect(world.boss.x).toBe(x);
+    expect(world.boss.y).toBe(y);
+
+    showAttackFrame(world, false);
+    expect(world.drills()).toHaveLength(0);
+    showAttackFrame(world, true);
+    expect(world.drills()).toHaveLength(8);
+    // The first one leaves upward from the middle of the art's top side.
+    expect(world.drills()[0]).toMatchObject({ x, y: y - 30, rotation: 0 });
+
+    world.system.update(100);
+    expect(world.boss.x).not.toBe(x);
+  });
+
+  it("sends Marli back to the respawn point when a drill reaches her", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
+    // In the way of the drill thrown right, clear of the boss's touch.
+    Object.assign(world.player.body, {
+      left: world.boss.x + 150,
+      right: world.boss.x + 170,
+      top: world.boss.y - 20,
+      bottom: world.boss.y + 20,
+    });
+    world.system.update(200);
+    expect(world.hooks.sendPlayerBack).toHaveBeenCalledWith(RESPAWN);
+    expect(world.drills()[2].play).toHaveBeenCalledWith(BURST);
+  });
+
+  it("bursts its drills on a wall", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
+    world.state.solid = () => true;
+    world.system.update(16);
+    for (const drill of world.drills()) {
+      expect(drill.play).toHaveBeenCalledWith(BURST);
+    }
+    expect(world.hooks.sendPlayerBack).not.toHaveBeenCalled();
+  });
+
+  it("bursts its drills in flight once beaten", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
+    for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
+    expect(world.drills()).toHaveLength(8);
+    for (const drill of world.drills()) {
+      expect(drill.play).toHaveBeenCalledWith(BURST);
+    }
+  });
+
+  it("takes hits while it attacks, and throws nothing once beaten", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
+    expect(useGameUIStore.getState().bossHealth?.remaining).toBe(0);
+
+    showAttackFrame(world, true);
+    expect(world.drills()).toHaveLength(0);
+  });
+
+  it("bursts its drills in flight when the floor is solved another way", () => {
+    const world = setup();
+    begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
+    world.state.solved = true;
+    world.system.update(16);
+    for (const drill of world.drills()) {
+      expect(drill.play).toHaveBeenCalledWith(BURST);
+    }
+  });
+
   it("lets go of the scene and the HUD on destroy", () => {
     const world = setup();
     begin(world);
+    startAttack(world);
+    showAttackFrame(world, true);
     world.system.destroy();
     expect(world.handlers).toHaveLength(0);
     expect(world.boss.destroy).toHaveBeenCalled();
+    for (const drill of world.drills()) {
+      expect(drill.destroy).toHaveBeenCalled();
+    }
     expect(useGameUIStore.getState().bossHealth).toBeNull();
   });
 });

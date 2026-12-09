@@ -1,6 +1,7 @@
 // Rules of a floor's boss, without Phaser: the paths it follows from the
 // map's BossPathPattern layers, the random order of each turn, where it is
-// along them, and the fight with the switches that fire the lasers.
+// along them, the fight with the switches that fire the lasers, and the
+// drills of its attack.
 
 import type { FloorContent } from "../data/FloorContent";
 import { BOSS } from "../objects/BossConfig";
@@ -303,6 +304,73 @@ export function bossBox(
     top: y - halfHeight,
     bottom: y + halfHeight,
   };
+}
+
+/**
+ * The eight ways the boss throws its drills, on screen axes, clockwise from
+ * up: up, northeast, right, southeast, down, southwest, left and northwest.
+ * Each is one unit long.
+ */
+export const VOLLEY_DIRECTIONS: readonly Point[] = [
+  { x: 0, y: -1 },
+  { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+  { x: 1, y: 0 },
+  { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+  { x: 0, y: 1 },
+  { x: -Math.SQRT1_2, y: Math.SQRT1_2 },
+  { x: -1, y: 0 },
+  { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
+];
+
+/** A drill as the boss throws it. */
+export interface VolleyShot {
+  /** Where its middle starts, in world px. */
+  x: number;
+  y: number;
+  /** Where it flies, one unit long. */
+  direction: Point;
+  /** The angle of its art, in radians. */
+  rotation: number;
+}
+
+/**
+ * The angle, in radians, that turns the drill's art, whose tip points up,
+ * toward `direction`.
+ */
+export function drillRotation(direction: Point): number {
+  return Math.atan2(direction.y, direction.x) + Math.PI / 2;
+}
+
+/** `low` for a negative `step`, `high` for a positive one, else `middle`. */
+function sideOf(step: number, low: number, middle: number, high: number) {
+  if (step < 0) return low;
+  if (step > 0) return high;
+  return middle;
+}
+
+/**
+ * The drills of an attack from the boss's `box`, one each of the eight
+ * ways. A straight one starts at the middle of the side it leaves, and a
+ * slanted one at the corner.
+ */
+export function volleyShots(box: Box): VolleyShot[] {
+  const middleX = (box.left + box.right) / 2;
+  const middleY = (box.top + box.bottom) / 2;
+  return VOLLEY_DIRECTIONS.map((direction) => ({
+    x: sideOf(direction.x, box.left, middleX, box.right),
+    y: sideOf(direction.y, box.top, middleY, box.bottom),
+    direction,
+    rotation: drillRotation(direction),
+  }));
+}
+
+/**
+ * Game time the boss moves before its next attack, in ms, any time from
+ * `BOSS.MULTI_ATTACK.MIN_DELAY_MS` to `MAX_DELAY_MS` as likely.
+ */
+export function attackDelay(random: () => number = Math.random): number {
+  const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
+  return MIN_DELAY_MS + random() * (MAX_DELAY_MS - MIN_DELAY_MS);
 }
 
 /** Tiled names of the switches a boss of the level fires its lasers with. */

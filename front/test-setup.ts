@@ -82,4 +82,10 @@ jest.mock("phaser", () => ({
       COMPLETE: "complete",
     },
   },
+  Animations: {
+    Events: {
+      ANIMATION_UPDATE: "animationupdate",
+      ANIMATION_COMPLETE_KEY: "animationcomplete-",
+    },
+  },
 }));

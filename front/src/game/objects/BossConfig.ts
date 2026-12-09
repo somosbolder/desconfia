@@ -9,14 +9,70 @@ import type { SfxKey } from "../audio/types";
 import { PLAYER_DAMAGE } from "./PlayerConfig";
 
 export const BOSS = {
-  /** A single image, as a path under `assets/`. */
-  TEXTURE: { key: "boss", path: "boss.png" },
+  /** Its flapping loop, four frames side by side, as a path under `assets/`. */
+  SHEET: {
+    key: "boss",
+    path: "boss/boss_animate.png",
+    frameWidth: 134,
+    frameHeight: 87,
+  },
+  /** Of the flapping loop. */
+  FRAME_RATE: 8,
+  /** The still art the HUD shows next to its health. */
+  ICON_PATH: "boss/boss.png",
 
   /** World px per px of the art: 402x261, about Marli's height. */
   SCALE: 3,
 
   /** Along its paths, in map px per second: 5 tiles a second. */
   SPEED: 80,
+
+  /**
+   * Every so often along its paths, it stops, plays this attack and throws
+   * a drill each of eight ways once its last frame shows.
+   */
+  MULTI_ATTACK: {
+    /** Seven frames side by side, as a path under `assets/`. */
+    SHEET: {
+      key: "boss_multi_attack",
+      path: "boss/boss_multi_attack.png",
+      frameWidth: 134,
+      frameHeight: 87,
+    },
+    /** Seven frames at 10 a second: the drills leave 600 ms after it stops. */
+    FRAME_RATE: 10,
+    /**
+     * Game time it moves before each attack, drawn anew between these, in
+     * ms. It counts from the start of the fight, then from each throw.
+     */
+    MIN_DELAY_MS: 5000,
+    MAX_DELAY_MS: 9000,
+  },
+
+  /** The drills of its attack. */
+  PROJECTILE: {
+    /** Its tip points up, as a path under `assets/`. */
+    TEXTURE: { key: "boss_projectile", path: "boss/boss_projectile.png" },
+    /** It bursts where it stops, three frames side by side. */
+    BURST_SHEET: {
+      key: "boss_projectile_destroy",
+      path: "boss/boss_projectile_destroy.png",
+      frameWidth: 17,
+      frameHeight: 22,
+    },
+    BURST_FRAME_RATE: 12,
+    /** In map px per second: 7.5 tiles a second, 1.5 times the boss. */
+    SPEED: 120,
+    /**
+     * The longest move between two checks, in map px, so a long frame does
+     * not carry a drill past a wall or past Marli.
+     */
+    STEP: 4,
+    /** A drill that meets no wall is gone after this much game time, in ms. */
+    MAX_FLIGHT_MS: 10000,
+    /** Over the boss (20.5), so it reads as thrown, and under the lasers (21). */
+    DEPTH: 20.75,
+  },
 
   /** Laser hits that beat it. */
   HEALTH: 3,

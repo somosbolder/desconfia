@@ -106,7 +106,7 @@ import {
   readBossPatterns,
 } from "../systems/boss";
 import { CollectibleSystem } from "../systems/CollectibleSystem";
-import { ContextBlockSystem } from "../systems/ContextBlockSystem";
+import { ContextBlockSystem, hasTile } from "../systems/ContextBlockSystem";
 import {
   parseContextBlockSpots,
   placeContextBlocks,
@@ -2394,6 +2394,8 @@ export class Game extends Scene implements GameDataAccessor {
         sendPlayerBack: (spot) => {
           laserSystem.sendBack(spot);
         },
+        // One-way platforms let the drills through.
+        isSolid: (x, y) => hasTile(mapData.colliders, x, y),
         isFloorSolved: () => puzzle.isSolved(),
         onDefeated: () => puzzle.powerOnAfterBoss(),
       },

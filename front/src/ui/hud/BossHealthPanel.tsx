@@ -49,7 +49,7 @@ export function BossHealthPanel() {
         sx={{
           width: ICON_WIDTH,
           height: ICON_HEIGHT,
-          backgroundImage: `url(/assets/${BOSS.TEXTURE.path})`,
+          backgroundImage: `url(/assets/${BOSS.ICON_PATH})`,
           backgroundSize: "contain",
           backgroundRepeat: "no-repeat",
           imageRendering: "pixelated",

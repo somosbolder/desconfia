@@ -382,7 +382,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_4"
                         }, 
                         {
                          "name":"texture",
@@ -406,7 +406,7 @@
                         {
                          "name":"placeholder_id",
                          "type":"string",
-                         "value":"PH_2"
+                         "value":"PH_4"
                         }, 
                         {
                          "name":"texture",
@@ -3962,7 +3962,7 @@
  "nextobjectid":237,
  "orientation":"orthogonal",
  "renderorder":"right-down",
- "tiledversion":"1.12.1",
+ "tiledversion":"1.12.2",
  "tileheight":16,
  "tilesets":[
         {

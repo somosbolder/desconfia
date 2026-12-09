@@ -1,4 +1,4 @@
-import type * as Phaser from "phaser";
+import * as Phaser from "phaser";
 
 import { EventBus } from "../../shared/events/event-bus";
 import type { BossHealthData } from "../../shared/events/game-events";
@@ -8,7 +8,14 @@ import { GameEvents } from "../constants/GameEvents";
 import { BOSS } from "../objects/BossConfig";
 import type { Laser } from "../objects/Laser";
 import type { Player } from "../objects/Player";
-import { BossFight, type BossPattern, BossRoute, bossBox } from "./boss";
+import { BossProjectiles } from "./BossProjectiles";
+import {
+  attackDelay,
+  BossFight,
+  type BossPattern,
+  BossRoute,
+  bossBox,
+} from "./boss";
 import type { HintTarget } from "./HintKeySystem";
 import { boxesOverlap } from "./laser";
 
@@ -43,6 +50,11 @@ export interface BossSystemHooks {
    * she cannot be hit.
    */
   sendPlayerBack(spot: { x: number; y: number }): void;
+  /**
+   * Whether a tile of the map's collision layers is at `x`, `y`, in world
+   * px. The drills of its attack burst there.
+   */
+  isSolid(x: number, y: number): boolean;
   /** Whether the floor's terminal is on, as when the test API solves it. */
   isFloorSolved(): boolean;
   /** The last hit beat the boss, and it is gone. */
@@ -67,20 +79,32 @@ const BLINK_TOTAL_MS = BOSS.HIT.BLINKS * 2 * BOSS.HIT.BLINK_MS;
  * at a time: it fires its laser for a moment, and the next switch answers
  * once the laser is off. A beam that crosses the boss hits it once per shot
  * and blinks it red. The last hit beats it, and the scene turns the floor's
- * terminal on. Its touch sends Marli back to the respawn point. Everything
- * counts the scene's frame time, so it stops while the game is paused.
+ * terminal on. Its touch sends Marli back to the respawn point. Every 5 to
+ * 9 s along its paths, it stops and plays its attack. The attack's last
+ * frame throws a drill each of eight ways, and the boss moves on at once. A
+ * drill bursts on the map's collision layers and on Marli, whom it sends
+ * back like its touch. Everything counts the scene's frame time, so it
+ * stops while the game is paused.
  */
 export class BossSystem {
   private readonly fight: BossFight;
   private readonly route: BossRoute;
-  private readonly sprite: Phaser.GameObjects.Image;
+  private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly switches: SwitchEntry[];
+  private readonly projectiles: BossProjectiles;
+  /** Keys of its flapping loop and of its attack. */
+  private readonly flapAnim: string;
+  private readonly attackAnim: string;
   /** Whether Maria's talk already brought it. */
   private summoned = false;
   /** Game time left of the shot's laser, in ms. */
   private shotLeftMs = 0;
   /** Game time left of the red blink, in ms. */
   private blinkLeftMs = 0;
+  /** Game time it still moves before its next attack, in ms. */
+  private attackLeftMs = 0;
+  /** Whether it stands still, playing its attack. */
+  private casting = false;
   private destroyed = false;
 
   constructor(
@@ -94,10 +118,37 @@ export class BossSystem {
     this.route = new BossRoute(setup.patterns);
     const start = this.route.position();
     this.sprite = scene.add
-      .image(start.x, start.y, BOSS.TEXTURE.key)
+      .sprite(start.x, start.y, BOSS.SHEET.key, 0)
       .setScale(BOSS.SCALE)
       .setDepth(BOSS.DEPTH)
       .setVisible(false);
+    const { MULTI_ATTACK, PROJECTILE } = BOSS;
+    this.flapAnim = this.ensureAnim(BOSS.SHEET.key, -1, BOSS.FRAME_RATE);
+    this.attackAnim = this.ensureAnim(
+      MULTI_ATTACK.SHEET.key,
+      0,
+      MULTI_ATTACK.FRAME_RATE,
+    );
+    this.sprite.play(this.flapAnim);
+    this.sprite.on(
+      Phaser.Animations.Events.ANIMATION_UPDATE,
+      this.onFrame,
+      this,
+    );
+    this.projectiles = new BossProjectiles(
+      scene,
+      {
+        isSolid: (x, y) => hooks.isSolid(x, y),
+        playerBody: () => player.body as Phaser.Physics.Arcade.Body,
+        onPlayerHit: () => hooks.sendPlayerBack(setup.respawn),
+      },
+      mapScale,
+      this.ensureAnim(
+        PROJECTILE.BURST_SHEET.key,
+        0,
+        PROJECTILE.BURST_FRAME_RATE,
+      ),
+    );
     this.switches = setup.switches.map((spot) => this.drawSwitch(spot));
     for (const { laser } of setup.switches) laser.holdOff();
     this.refreshSwitches();
@@ -156,6 +207,7 @@ export class BossSystem {
 
   private begin() {
     if (this.destroyed || !this.fight.begin()) return;
+    this.attackLeftMs = attackDelay();
     this.refreshSwitches();
     this.syncHealth();
   }
@@ -169,12 +221,7 @@ export class BossSystem {
     }
     if (this.blinkLeftMs > 0) this.stepBlink(delta);
 
-    if (fight.state === "fighting") {
-      const at = this.route.advance(
-        (BOSS.SPEED * this.mapScale * delta) / 1000,
-      );
-      this.sprite.setPosition(at.x, at.y);
-    }
+    if (fight.state === "fighting" && !this.casting) this.move(delta);
 
     const shot = fight.shot;
     if (shot) {
@@ -190,6 +237,9 @@ export class BossSystem {
       if (this.shotLeftMs <= 0) this.endShot();
     }
 
+    // Drills in flight end their way even once the fight is over.
+    this.projectiles.update(delta);
+
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (
       fight.state === "fighting" &&
@@ -197,6 +247,55 @@ export class BossSystem {
     ) {
       this.hooks.sendPlayerBack(this.setup.respawn);
     }
+  }
+
+  /** Along its paths, until its next attack is due. Then it stops for it. */
+  private move(delta: number) {
+    this.attackLeftMs -= delta;
+    if (this.attackLeftMs <= 0) {
+      this.cast();
+      return;
+    }
+    const at = this.route.advance((BOSS.SPEED * this.mapScale * delta) / 1000);
+    this.sprite.setPosition(at.x, at.y);
+  }
+
+  /**
+   * It stands where it is and plays its attack, then flaps again. Without
+   * the attack's art, the drills leave at once.
+   */
+  private cast() {
+    this.casting = true;
+    if (!this.scene.anims.exists(this.attackAnim)) {
+      this.release();
+      return;
+    }
+    this.sprite.play(this.attackAnim);
+    this.sprite.chain(this.flapAnim);
+  }
+
+  /**
+   * Phaser tells every frame it shows, even when a long frame skips some,
+   * so the attack's last frame always throws.
+   */
+  private onFrame(
+    anim: Phaser.Animations.Animation,
+    frame: Phaser.Animations.AnimationFrame,
+  ) {
+    if (anim.key === this.attackAnim && frame.isLast) this.release();
+  }
+
+  /**
+   * The drills leave from the edges of its art, and it moves on until the
+   * next attack. An attack that the end of the fight cut short throws
+   * nothing.
+   */
+  private release() {
+    if (!this.casting) return;
+    this.casting = false;
+    if (this.fight.state !== "fighting") return;
+    this.projectiles.throwVolley(this.box(0));
+    this.attackLeftMs = attackDelay();
   }
 
   /** The boss's art less `inset` of its size on each side, in world px. */
@@ -282,9 +381,11 @@ export class BossSystem {
 
   /**
    * It stops where the last beam caught it, blinks, then grows and fades
-   * out. Once it is gone, the scene turns the terminal on.
+   * out. Its drills in flight burst. Once it is gone, the scene turns the
+   * terminal on.
    */
   private defeat() {
+    this.projectiles.burstAll();
     this.refreshSwitches();
     const { DEFEAT } = BOSS;
     this.scene.cameras.main.shake(DEFEAT.SHAKE_MS, DEFEAT.SHAKE_INTENSITY);
@@ -307,12 +408,13 @@ export class BossSystem {
 
   /**
    * The terminal turned on without the fight, as through the test API: the
-   * boss leaves at once and the switches lock.
+   * boss leaves at once, its drills in flight burst and the switches lock.
    */
   private standDown() {
     this.fight.finish();
     this.blinkLeftMs = 0;
     this.sprite.setVisible(false);
+    this.projectiles.burstAll();
     this.refreshSwitches();
     this.publishHealth(null);
   }
@@ -339,15 +441,22 @@ export class BossSystem {
     });
   }
 
-  /** Same keys and timing as the floor switches, so either may make them. */
-  private ensureAnim(sheet: string, repeat: number): string {
+  /**
+   * Same keys and timing as the floor switches, so either may make them.
+   * The boss's own sheets pass their frame rate.
+   */
+  private ensureAnim(
+    sheet: string,
+    repeat: number,
+    frameRate: number = BOSS.SWITCH.FRAME_RATE,
+  ): string {
     const key = `${sheet}_anim`;
     const { anims, textures } = this.scene;
     if (!anims.exists(key) && textures.exists(sheet)) {
       anims.create({
         key,
         frames: anims.generateFrameNumbers(sheet),
-        frameRate: BOSS.SWITCH.FRAME_RATE,
+        frameRate,
         repeat,
       });
     }
@@ -375,6 +484,7 @@ export class BossSystem {
       this,
     );
     this.sprite.destroy();
+    this.projectiles.destroy();
     for (const { sprite, arrow } of this.switches) {
       sprite.destroy();
       arrow?.destroy();

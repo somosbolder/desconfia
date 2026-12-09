@@ -1,11 +1,15 @@
+import { BOSS } from "../objects/BossConfig";
 import {
+  attackDelay,
   BossFight,
   BossRoute,
   bossBox,
   bossSwitchNames,
+  drillRotation,
   namedObject,
   readBossPatterns,
   shuffledOrder,
+  volleyShots,
 } from "./boss";
 
 /** A random source that returns `values` in turn, then 0. */
@@ -286,6 +290,70 @@ describe("bossBox", () => {
       top: 45,
       bottom: 55,
     });
+  });
+});
+
+describe("volleyShots", () => {
+  const box = { left: 0, right: 100, top: 0, bottom: 60 };
+
+  it("throws eight drills, the straight ones from the middle of a side and the slanted ones from a corner", () => {
+    const starts = volleyShots(box).map(({ x, y }) => ({ x, y }));
+    expect(starts).toEqual([
+      { x: 50, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 30 },
+      { x: 100, y: 60 },
+      { x: 50, y: 60 },
+      { x: 0, y: 60 },
+      { x: 0, y: 30 },
+      { x: 0, y: 0 },
+    ]);
+  });
+
+  it("sends each drill away from the box, one unit a step", () => {
+    for (const { x, y, direction } of volleyShots(box)) {
+      expect(Math.hypot(direction.x, direction.y)).toBeCloseTo(1);
+      const after = { x: x + direction.x, y: y + direction.y };
+      const inside =
+        after.x > box.left &&
+        after.x < box.right &&
+        after.y > box.top &&
+        after.y < box.bottom;
+      expect(inside).toBe(false);
+    }
+  });
+
+  it("turns each drill a further eighth of a turn, clockwise from up", () => {
+    volleyShots(box).forEach(({ rotation }, index) => {
+      expectSameAngle(rotation, (index * Math.PI) / 4);
+    });
+  });
+});
+
+/** Both angles point the same way on screen: they differ by whole turns. */
+function expectSameAngle(actual: number, expected: number) {
+  expect(Math.cos(actual)).toBeCloseTo(Math.cos(expected));
+  expect(Math.sin(actual)).toBeCloseTo(Math.sin(expected));
+}
+
+describe("drillRotation", () => {
+  it("turns the art, whose tip points up, toward the way it flies", () => {
+    expectSameAngle(drillRotation({ x: 0, y: -1 }), 0);
+    expectSameAngle(drillRotation({ x: 1, y: 0 }), Math.PI / 2);
+    expectSameAngle(drillRotation({ x: 0, y: 1 }), Math.PI);
+    expectSameAngle(
+      drillRotation({ x: -Math.SQRT1_2, y: -Math.SQRT1_2 }),
+      -Math.PI / 4,
+    );
+  });
+});
+
+describe("attackDelay", () => {
+  it("spans the configured delays", () => {
+    const { MIN_DELAY_MS, MAX_DELAY_MS } = BOSS.MULTI_ATTACK;
+    expect(attackDelay(() => 0)).toBe(MIN_DELAY_MS);
+    expect(attackDelay(() => 0.5)).toBe((MIN_DELAY_MS + MAX_DELAY_MS) / 2);
+    expect(attackDelay(() => 0.999)).toBeLessThan(MAX_DELAY_MS);
   });
 });
 

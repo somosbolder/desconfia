@@ -62,7 +62,8 @@ export interface DropTerrain {
   floors: readonly Phaser.Tilemaps.TilemapLayer[];
 }
 
-function hasTile(
+/** Whether any of `layers` has a tile at `x`, `y`, in world px. */
+export function hasTile(
   layers: readonly Phaser.Tilemaps.TilemapLayer[],
   x: number,
   y: number,

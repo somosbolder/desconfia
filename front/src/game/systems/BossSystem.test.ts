@@ -373,8 +373,11 @@ describe("BossSystem", () => {
     expect(press(world, 900)).toBe(true);
     expect(world.lasers[0].fire).toHaveBeenCalledWith(BOSS.LASER_ON_MS);
     expect(world.sw5.play).toHaveBeenCalled();
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(1);
+    expect(AudioManager.playSfx).toHaveBeenCalledWith(BOSS.LASER_SOUND);
     expect(press(world, 900)).toBe(false);
     expect(press(world, 3900)).toBe(false);
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(1);
 
     world.system.update(BOSS.LASER_ON_MS - 1);
     expect(press(world, 3900)).toBe(false);
@@ -383,6 +386,7 @@ describe("BossSystem", () => {
     expect(world.sw4.frame).toBe(BOSS.SWITCH.READY_FRAME);
     expect(press(world, 3900)).toBe(true);
     expect(world.lasers[1].fire).toHaveBeenCalled();
+    expect(AudioManager.playSfx).toHaveBeenCalledTimes(2);
   });
 
   it("shows the E hint only over the switch that answers", () => {

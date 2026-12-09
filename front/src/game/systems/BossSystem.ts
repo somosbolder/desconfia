@@ -391,6 +391,7 @@ export class BossSystem {
     if (!this.fight.fire(index)) return;
     const entry = this.switches[index];
     entry.spot.laser.fire(BOSS.LASER_ON_MS);
+    AudioManager.playSfx(BOSS.LASER_SOUND);
     this.shotLeftMs = BOSS.LASER_ON_MS;
     entry.sprite.play(this.ensureAnim(BOSS.SWITCH.SHEET.key, 0));
     this.refreshSwitches();

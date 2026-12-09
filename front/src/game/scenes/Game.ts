@@ -385,6 +385,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.floorDialogues.clear();
     this.contextBlocks = null;
     this.weightButtons = null;
+    this.laserSystem = null;
     this.aiTokens = null;
     this.tokenGates = [];
     this.floorLines = [];

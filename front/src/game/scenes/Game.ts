@@ -152,6 +152,7 @@ import {
 import { getInteractionConfig } from "../systems/placeholderInteraction";
 import { type MapData, TiledMapLoader } from "../systems/TiledMapLoader";
 import { TutorialSystem } from "../systems/TutorialSystem";
+import { WeightButtonSystem } from "../systems/WeightButtonSystem";
 import type { ProgressionWhere } from "../types/AnalyticsTypes";
 import type { GameDataAccessor } from "../types/GameDataAccessor";
 import type {
@@ -286,6 +287,7 @@ export class Game extends Scene implements GameDataAccessor {
   private contextBlocks: ContextBlockSystem | null = null;
   private lasers: Laser[] = [];
   private laserSystem: LaserSystem | null = null;
+  private weightButtons: WeightButtonSystem | null = null;
   /** The map's `SpawnPoint`, in world px, where a laser hit respawns Marli. */
   private mapSpawn: { x: number; y: number } = {
     x: PLAYER_SPAWN.X,
@@ -382,6 +384,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.mariaGuide = null;
     this.floorDialogues.clear();
     this.contextBlocks = null;
+    this.weightButtons = null;
     this.aiTokens = null;
     this.tokenGates = [];
     this.floorLines = [];
@@ -859,6 +862,7 @@ export class Game extends Scene implements GameDataAccessor {
         new MovingPlatformSystem(this, this.movingPlatforms, this.player);
       }
       this.createLaserSystem(mapData);
+      this.createWeightButtons(mapData);
 
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
@@ -2287,6 +2291,21 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * Draws the map's weight buttons and the doors they open. A button opens
+   * its door when Marli stands on it with its `requiredWeight` of context
+   * blocks.
+   */
+  private createWeightButtons(mapData: MapData) {
+    const system = new WeightButtonSystem(
+      this,
+      Object.values(mapData.objectLayers),
+      this.player,
+      this.mapScale,
+    );
+    if (!system.isEmpty) this.weightButtons = system;
+  }
+
+  /**
    * Tells the HUD the floor Marli is on, when it changes. `y` is the middle
    * of her body, always between her floor's line and the one above.
    */
@@ -3258,6 +3277,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.x,
         body.bottom,
         isPanelOpen || this.player.isInDialogue,
+      );
+      this.weightButtons?.update(
+        this.player.isRiding || !body.enable ? null : body,
+        this.contextBlocks?.weight ?? 0,
       );
 
       this.hintKeySystem.update(

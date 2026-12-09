@@ -11,7 +11,9 @@ import {
 import { CurrentInstitutionSlug } from "../auth/decorators/current-institution-slug.decorator";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { Role } from "../users/enums/role.enum";
+import { DashboardBenchmarkService } from "./dashboard-benchmark.service";
 import { DashboardMetricsService } from "./dashboard-metrics.service";
+import { DashboardBenchmarkDto } from "./dto/dashboard-benchmark.dto";
 import { DashboardMetricsDto } from "./dto/dashboard-metrics.dto";
 import { DashboardMetricsQueryDto } from "./dto/dashboard-metrics-query.dto";
 
@@ -29,7 +31,10 @@ import { DashboardMetricsQueryDto } from "./dto/dashboard-metrics-query.dto";
 @Roles(Role.Institution)
 @Controller("dashboard")
 export class DashboardController {
-  constructor(private readonly metricsService: DashboardMetricsService) {}
+  constructor(
+    private readonly metricsService: DashboardMetricsService,
+    private readonly benchmarkService: DashboardBenchmarkService,
+  ) {}
 
   @Get("metrics")
   @ApiOperation({ summary: "The institution's dashboard indicators" })
@@ -40,5 +45,19 @@ export class DashboardController {
     @Query() query: DashboardMetricsQueryDto,
   ): Promise<DashboardMetricsDto> {
     return this.metricsService.metrics(institutionSlug, query);
+  }
+
+  @Get("benchmark")
+  @ApiOperation({
+    summary:
+      "Attempts per challenge of the institution next to those of every player (#388)",
+  })
+  @ApiOkResponse({ type: DashboardBenchmarkDto })
+  @ApiBadRequestResponse({ description: "Invalid filter" })
+  async benchmark(
+    @CurrentInstitutionSlug() institutionSlug: string,
+    @Query() query: DashboardMetricsQueryDto,
+  ): Promise<DashboardBenchmarkDto> {
+    return this.benchmarkService.benchmark(institutionSlug, query);
   }
 }

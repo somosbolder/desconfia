@@ -1,8 +1,8 @@
 // Rules of a floor's boss, without Phaser: the paths it follows from the
 // map's BossPathPattern layers, the random order of each turn, where it is
 // along them, the fight with the switches that fire the lasers, the drills
-// of its multi attack, the aim of its orb and how the orb's sparks bounce on
-// the map's tiles.
+// of its multi attack, the aim of its orb and how the sparks of both bounce
+// on the map's tiles.
 
 import type { FloorContent } from "../data/FloorContent";
 import { BOSS } from "../objects/BossConfig";
@@ -389,7 +389,7 @@ export function aimDirection(from: Point, to: Point): Point {
   return { x: dx / length, y: dy / length };
 }
 
-/** The map's tiles a spark of the orb bounces on, in world px. */
+/** The map's tiles a spark of a drill or an orb bounces on, in world px. */
 export interface SparkTerrain {
   /** A tile of the collision layers: solid on every side. */
   isSolid(x: number, y: number): boolean;

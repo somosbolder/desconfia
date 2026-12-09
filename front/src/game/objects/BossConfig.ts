@@ -8,6 +8,9 @@
 import type { SfxKey } from "../audio/types";
 import { PLAYER_DAMAGE } from "./PlayerConfig";
 
+/** Of a drill, in map px per second: 7.5 tiles a second, 1.5 times the boss. */
+const DRILL_SPEED = 120;
+
 export const BOSS = {
   /** Its flapping loop, four frames side by side, as a path under `assets/`. */
   SHEET: {
@@ -71,20 +74,15 @@ export const BOSS = {
     LAUNCH: { x: 0, y: 4.5 },
   },
 
-  /** The drills of its multi attack. */
+  /** The drills of its multi attack. Each breaks into sparks where it stops. */
   PROJECTILE: {
     /** Its tip points up, as a path under `assets/`. */
-    TEXTURE: { key: "boss_projectile", path: "boss/boss_projectile.png" },
-    /** It bursts where it stops, three frames side by side. */
-    BURST_SHEET: {
-      key: "boss_projectile_destroy",
-      path: "boss/boss_projectile_destroy.png",
-      frameWidth: 17,
-      frameHeight: 22,
+    TEXTURE: {
+      key: "boss_projectile_drill",
+      path: "boss/boss_projectile_drill.png",
     },
-    BURST_FRAME_RATE: 12,
-    /** In map px per second: 7.5 tiles a second, 1.5 times the boss. */
-    SPEED: 120,
+    /** In map px per second. */
+    SPEED: DRILL_SPEED,
     /**
      * The longest move between two checks, in map px, so a long frame does
      * not carry a drill past a wall or past Marli.
@@ -94,6 +92,8 @@ export const BOSS = {
     MAX_FLIGHT_MS: 10000,
     /** Over the boss (20.5), so it reads as thrown, and under the lasers (21). */
     DEPTH: 20.75,
+    /** Its sparks: white and the yellows of the drill's art. */
+    SPARK_TINTS: [0xffffff, 0xfefbbc, 0xfdf781, 0xfcf55f],
   },
 
   /**
@@ -106,29 +106,33 @@ export const BOSS = {
       key: "boss_projectile_orb",
       path: "boss/boss_projectile_orb.png",
     },
-    /** In map px per second: as fast as a drill. */
-    SPEED: 120,
-    /** Fall with gravity and bounce on the map's tiles, then fade. */
-    SPARKS: {
-      /** Made at run time: a white px the tints color. */
-      TEXTURE: "boss_orb_spark",
-      /** Side of a spark, in px of the boss's art. */
-      SIZE: 2,
-      /** Sparks of one orb. */
-      COUNT: 14,
-      /** Any way, in map px per second. */
-      SPEED: { min: 40, max: 120 },
-      /** In map px per second squared, lighter than Marli's 750. */
-      GRAVITY: 500,
-      /** In ms. A spark fades out over it. */
-      LIFESPAN: { min: 800, max: 1400 },
-      /** Share of its speed a spark keeps as it bounces off a tile. */
-      BOUNCE: 0.45,
-      /** Share of its sideways speed a spark keeps each time it lands. */
-      FRICTION: 0.7,
-      /** White and the pinks of the orb's art. */
-      TINTS: [0xffffff, 0xffc5ea, 0xff94d8, 0xff76cc],
-    },
+    /** In map px per second: twice a drill's, 15 tiles a second. */
+    SPEED: DRILL_SPEED * 2,
+    /** Its sparks: white and the pinks of the orb's art. */
+    SPARK_TINTS: [0xffffff, 0xffc5ea, 0xff94d8, 0xff76cc],
+  },
+
+  /**
+   * What a drill or an orb breaks into where it stops. They fly out every
+   * way, fall with gravity, bounce on the map's tiles, then fade.
+   */
+  SPARKS: {
+    /** Made at run time: a white px the tints color. */
+    TEXTURE: "boss_spark",
+    /** Side of a spark, in px of the boss's art. */
+    SIZE: 2,
+    /** Sparks of one drill or orb. */
+    COUNT: 14,
+    /** Any way, in map px per second. */
+    SPEED: { min: 40, max: 120 },
+    /** In map px per second squared, lighter than Marli's 750. */
+    GRAVITY: 500,
+    /** In ms. A spark fades out over it. */
+    LIFESPAN: { min: 800, max: 1400 },
+    /** Share of its speed a spark keeps as it bounces off a tile. */
+    BOUNCE: 0.45,
+    /** Share of its sideways speed a spark keeps each time it lands. */
+    FRICTION: 0.7,
   },
 
   /** Laser hits that beat it. */

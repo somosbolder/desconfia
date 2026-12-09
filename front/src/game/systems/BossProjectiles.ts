@@ -1,9 +1,9 @@
-import * as Phaser from "phaser";
+import type * as Phaser from "phaser";
 
 import { BOSS } from "../objects/BossConfig";
+import type { BossSparks } from "./BossSparks";
 import { aimDirection, bossBox, type Point, volleyShots } from "./boss";
 import { type Box, boxesOverlap } from "./laser";
-import type { OrbSparks } from "./OrbSparks";
 
 /** What the drills and the orb need from the boss and the scene. */
 export interface BossProjectileHooks {
@@ -15,10 +15,16 @@ export interface BossProjectileHooks {
   onPlayerHit(): void;
 }
 
+/** What the drills and the orbs break into, each in its own colors. */
+export interface ProjectileSparks {
+  drill: BossSparks;
+  orb: BossSparks;
+}
+
 interface Shot {
   sprite: Phaser.GameObjects.Sprite;
-  /** A drill plays its burst where it stops, and an orb breaks into sparks. */
-  kind: "drill" | "orb";
+  /** What it breaks into where it stops. */
+  sparks: BossSparks;
   /** Where it flies, one unit long. */
   direction: Point;
   /** In world px per second. */
@@ -32,32 +38,24 @@ interface Shot {
 /**
  * The drills and the orbs the boss throws. Each flies straight, a drill
  * turned toward where it goes, through everything but the map's collision
- * layers and Marli. On either, it stops: a drill bursts where it is, and an
- * orb breaks into sparks. One that meets neither is gone after
- * `BOSS.PROJECTILE.MAX_FLIGHT_MS`. Everything counts the scene's frame time,
- * so it stops while the game is paused.
+ * layers and Marli. On either, it stops and breaks into sparks. One that
+ * meets neither is gone after `BOSS.PROJECTILE.MAX_FLIGHT_MS`. Everything
+ * counts the scene's frame time, so it stops while the game is paused.
  */
 export class BossProjectiles {
   private readonly flying = new Set<Shot>();
-  /** Drills playing their burst, until it ends. */
-  private readonly bursting = new Set<Phaser.GameObjects.Sprite>();
   /** In world px per second. */
   private readonly drillSpeed: number;
   private readonly orbSpeed: number;
   /** The longest move between two checks, in world px. */
   private readonly maxStep: number;
 
-  /**
-   * `burstAnim` is the key of the drills' burst animation, which the boss
-   * makes. `sparks` are what the orbs break into, and go with the
-   * projectiles.
-   */
+  /** The `sparks` go with the projectiles. */
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly hooks: BossProjectileHooks,
     mapScale: number,
-    private readonly burstAnim: string,
-    private readonly sparks: OrbSparks,
+    private readonly sparks: ProjectileSparks,
   ) {
     this.drillSpeed = BOSS.PROJECTILE.SPEED * mapScale;
     this.orbSpeed = BOSS.ORB.SPEED * mapScale;
@@ -75,7 +73,7 @@ export class BossProjectiles {
         .setDepth(PROJECTILE.DEPTH);
       this.flying.add({
         sprite,
-        kind: "drill",
+        sparks: this.sparks.drill,
         direction: shot.direction,
         speed: this.drillSpeed,
         // The drill's art points along its way.
@@ -101,7 +99,7 @@ export class BossProjectiles {
       .setDepth(BOSS.PROJECTILE.DEPTH);
     this.flying.add({
       sprite,
-      kind: "orb",
+      sparks: this.sparks.orb,
       direction: aimDirection(from, target),
       speed: this.orbSpeed,
       reach: sprite.displayWidth / 2,
@@ -114,7 +112,7 @@ export class BossProjectiles {
     for (const shot of [...this.flying]) this.fly(shot, delta);
   }
 
-  /** Every drill and orb in flight bursts where it is. */
+  /** Every drill and orb in flight breaks into sparks where it is. */
   burstAll() {
     for (const shot of [...this.flying]) this.burst(shot);
   }
@@ -174,37 +172,20 @@ export class BossProjectiles {
   }
 
   /**
-   * It stops where it is. An orb breaks into sparks there and goes. A drill
-   * plays its burst there, then goes.
+   * It breaks into sparks from its middle and goes. Its front may be in the
+   * wall already, and a spark born in a wall stays stuck there.
    */
   private burst(shot: Shot) {
     this.flying.delete(shot);
     const { sprite } = shot;
-    if (shot.kind === "orb") {
-      this.sparks.burst(sprite.x, sprite.y);
-      sprite.destroy();
-      return;
-    }
-    if (!this.scene.anims.exists(this.burstAnim)) {
-      sprite.destroy();
-      return;
-    }
-    this.bursting.add(sprite);
-    sprite.once(
-      Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + this.burstAnim,
-      () => {
-        this.bursting.delete(sprite);
-        sprite.destroy();
-      },
-    );
-    sprite.play(this.burstAnim);
+    shot.sparks.burst(sprite.x, sprite.y);
+    sprite.destroy();
   }
 
   destroy() {
     for (const { sprite } of this.flying) sprite.destroy();
-    for (const sprite of this.bursting) sprite.destroy();
     this.flying.clear();
-    this.bursting.clear();
-    this.sparks.destroy();
+    this.sparks.drill.destroy();
+    this.sparks.orb.destroy();
   }
 }

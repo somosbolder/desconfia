@@ -2396,7 +2396,7 @@ export class Game extends Scene implements GameDataAccessor {
         },
         // One-way platforms let the drills and the orb through.
         isSolid: (x, y) => hasTile(mapData.colliders, x, y),
-        // The orb's sparks land on one-way platforms.
+        // The sparks of the drills and the orb land on one-way platforms.
         isPlatform: (x, y) => hasTile(mapData.oneWayColliders, x, y),
         isFloorSolved: () => puzzle.isSolved(),
         onDefeated: () => puzzle.powerOnAfterBoss(),

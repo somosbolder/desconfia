@@ -16,7 +16,8 @@ jest.mock("../audio", () => ({
 const FLAP = `${BOSS.SHEET.key}_anim`;
 const MULTI = `${BOSS.MULTI_ATTACK.SHEET.key}_anim`;
 const AIM = `${BOSS.AIM_ATTACK.SHEET.key}_anim`;
-const BURST = `${BOSS.PROJECTILE.BURST_SHEET.key}_anim`;
+const DRILL_TINTS = BOSS.PROJECTILE.SPARK_TINTS;
+const ORB_TINTS = BOSS.ORB.SPARK_TINTS;
 const MISSION = "fase_2_andar_4";
 const MAP_SCALE = 6;
 const RESPAWN = { x: 3576, y: 1224 };
@@ -92,9 +93,10 @@ function fakeObject(x: number, y: number, texture: string) {
   return obj;
 }
 
-/** The emitter of the orb's sparks. */
-function fakeEmitter() {
+/** The emitter of the sparks in `tint`, of the drills or of the orb. */
+function fakeEmitter(tint: readonly number[]) {
   const emitter = {
+    tint,
     setDepth: () => emitter,
     addParticleProcessor: jest.fn(),
     explode: jest.fn(),
@@ -117,8 +119,13 @@ function fakeScene() {
         sprites.push(sprite);
         return sprite;
       },
-      particles: () => {
-        const emitter = fakeEmitter();
+      particles: (
+        _x: number,
+        _y: number,
+        _texture: string,
+        config: { tint: number[] },
+      ) => {
+        const emitter = fakeEmitter(config.tint);
         emitters.push(emitter);
         return emitter;
       },
@@ -240,6 +247,11 @@ function setup(solved = false) {
     guideLeaves,
     thrown,
   };
+}
+
+/** The emitter of the sparks in `tints`, once a burst made it. */
+function sparksIn(world: ReturnType<typeof setup>, tints: readonly number[]) {
+  return world.emitters.find((emitter) => emitter.tint.join() === tints.join());
 }
 
 /** The boss comes and the fight begins. */
@@ -514,10 +526,11 @@ describe("BossSystem", () => {
     });
     world.system.update(200);
     expect(world.hooks.sendPlayerBack).toHaveBeenCalledWith(RESPAWN);
-    expect(world.thrown()[2].play).toHaveBeenCalledWith(BURST);
+    expect(world.thrown()[2].destroy).toHaveBeenCalledTimes(1);
+    expect(sparksIn(world, DRILL_TINTS)?.explode).toHaveBeenCalledTimes(1);
   });
 
-  it("bursts its drills on a wall", () => {
+  it("breaks its drills into sparks in their own colors on a wall", () => {
     const world = setup();
     begin(world);
     startAttack(world);
@@ -525,12 +538,14 @@ describe("BossSystem", () => {
     world.state.solid = () => true;
     world.system.update(16);
     for (const drill of world.thrown()) {
-      expect(drill.play).toHaveBeenCalledWith(BURST);
+      expect(drill.destroy).toHaveBeenCalledTimes(1);
     }
+    expect(sparksIn(world, DRILL_TINTS)?.explode).toHaveBeenCalledTimes(8);
+    expect(sparksIn(world, ORB_TINTS)).toBeUndefined();
     expect(world.hooks.sendPlayerBack).not.toHaveBeenCalled();
   });
 
-  it("bursts its drills in flight once beaten", () => {
+  it("breaks its drills in flight into sparks once beaten", () => {
     const world = setup();
     begin(world);
     startAttack(world);
@@ -538,8 +553,9 @@ describe("BossSystem", () => {
     for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
     expect(world.thrown()).toHaveLength(8);
     for (const drill of world.thrown()) {
-      expect(drill.play).toHaveBeenCalledWith(BURST);
+      expect(drill.destroy).toHaveBeenCalledTimes(1);
     }
+    expect(sparksIn(world, DRILL_TINTS)?.explode).toHaveBeenCalledTimes(8);
   });
 
   it("takes hits while it attacks, and throws nothing once beaten", () => {
@@ -553,7 +569,7 @@ describe("BossSystem", () => {
     expect(world.thrown()).toHaveLength(0);
   });
 
-  it("bursts its drills in flight when the floor is solved another way", () => {
+  it("breaks its drills in flight into sparks when the floor is solved another way", () => {
     const world = setup();
     begin(world);
     startAttack(world);
@@ -561,8 +577,9 @@ describe("BossSystem", () => {
     world.state.solved = true;
     world.system.update(16);
     for (const drill of world.thrown()) {
-      expect(drill.play).toHaveBeenCalledWith(BURST);
+      expect(drill.destroy).toHaveBeenCalledTimes(1);
     }
+    expect(sparksIn(world, DRILL_TINTS)?.explode).toHaveBeenCalledTimes(8);
   });
 
   it("takes turns between its attacks, the multi one first", () => {
@@ -626,10 +643,10 @@ describe("BossSystem", () => {
     showAttackFrame(world, true, AIM);
     world.system.update(1000);
     expect(world.hooks.sendPlayerBack).toHaveBeenCalledWith(RESPAWN);
-    expect(world.emitters[0].explode).toHaveBeenCalledTimes(1);
+    expect(sparksIn(world, ORB_TINTS)?.explode).toHaveBeenCalledTimes(1);
   });
 
-  it("breaks the orb into sparks on a wall", () => {
+  it("breaks the orb into sparks in its own colors on a wall", () => {
     const world = setup();
     begin(world);
     startAim(world);
@@ -637,9 +654,8 @@ describe("BossSystem", () => {
     const orb = world.thrown().at(-1);
     world.state.solid = () => true;
     world.system.update(16);
-    expect(world.emitters).toHaveLength(1);
-    expect(world.emitters[0].explode).toHaveBeenCalledWith(
-      BOSS.ORB.SPARKS.COUNT,
+    expect(sparksIn(world, ORB_TINTS)?.explode).toHaveBeenCalledWith(
+      BOSS.SPARKS.COUNT,
       orb?.x,
       orb?.y,
     );

@@ -196,6 +196,7 @@ function setup(solved = false) {
   };
   const config: BossSetup = {
     missionId: MISSION,
+    floor: 4,
     patterns: [
       {
         name: "BossPathPattern1",
@@ -346,6 +347,25 @@ describe("BossSystem", () => {
     expect(world.system.findInteraction(900, 576)).not.toBeNull();
     expect(world.sw5.frame).toBe(BOSS.SWITCH.READY_FRAME);
     expect(world.sw4.frame).toBe(BOSS.SWITCH.SPENT_FRAME);
+  });
+
+  it("is engaged from Sof-IA leaving until its last hit", () => {
+    const world = setup();
+    expect(world.system.engaged).toBe(false);
+    world.emit(GameEvents.MISSION_ACCEPTED, MISSION);
+    expect(world.system.engaged).toBe(true);
+    world.guideLeaves();
+    world.tweens.shift()?.onComplete();
+    for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
+    expect(world.system.engaged).toBe(false);
+  });
+
+  it("is no longer engaged once it stands down", () => {
+    const world = setup();
+    begin(world);
+    world.state.solved = true;
+    world.system.update(16);
+    expect(world.system.engaged).toBe(false);
   });
 
   it("ignores the mission of another floor", () => {

@@ -2134,14 +2134,21 @@ export class Game extends Scene implements GameDataAccessor {
    * property. Every portal also stays shut while the player carries a
    * floor's battery, so the battery stays on its floor. A portal up into a
    * floor whose terminal costs AI tokens stays shut until the player
-   * collected them. Those two leave the light alone.
+   * collected them. Those two leave the light alone. While a boss is
+   * engaged, every portal of its floor stays shut, its light red, until the
+   * boss is beaten.
    */
   private lockPortalsUntilRepair() {
     const carriesBattery = () =>
       this.floorPuzzles.some((puzzle) =>
         puzzle.ownsBattery(this.player.carriedItem),
       );
+    const bossHolds = (from: Portal) => {
+      const boss = this.bossSystem;
+      return boss?.engaged === true && from.floor === boss.floor;
+    };
     const isPowered = (from: Portal) =>
+      !bossHolds(from) &&
       !portalLocked(from.floor, from.targetPortal?.floor, (floor) =>
         this.floorPuzzleOn(floor)?.isRepaired(),
       );
@@ -2152,6 +2159,7 @@ export class Game extends Scene implements GameDataAccessor {
           carriesBattery() || !isPowered(from) || this.tokensShort(from),
         onBlocked: (from) => {
           if (this.blockPortalWhileCarrying()) return;
+          if (bossHolds(from)) return;
           if (!isPowered(from)) {
             const lines = this.floorPuzzleOn(from.floor)?.lockedPortalLines();
             if (!lines) return;
@@ -2377,6 +2385,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.player,
       {
         missionId,
+        floor: content.floor,
         patterns,
         switches,
         respawn: respawnPosition(

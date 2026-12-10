@@ -40,6 +40,33 @@ describe("DialoguePanel", () => {
     expect(useDialogueStore.getState().dialogueOpen).toBe(false);
   });
 
+  it("advances on ENTER like SPACE and E, and closes on the last line", () => {
+    jest.useFakeTimers();
+    const onComplete = jest.fn();
+    render(<DialoguePanel onComplete={onComplete} onDismiss={jest.fn()} />);
+    // Past the guard against the press that opened it.
+    act(() => jest.advanceTimersByTime(100));
+
+    const press = () =>
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" });
+      });
+
+    // The first press shows the whole line, the next one moves on.
+    press();
+    expect(
+      screen.getByText("Espera, entrou um plantão na TV."),
+    ).toBeInTheDocument();
+    press();
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(1);
+
+    press();
+    press();
+    expect(onComplete).toHaveBeenCalledWith(CALLBACK_ID);
+    expect(useDialogueStore.getState().dialogueOpen).toBe(false);
+    jest.useRealTimers();
+  });
+
   it("shows nothing and takes no key while the game holds it", () => {
     const onDismiss = jest.fn();
     act(() => useDialogueStore.getState().setDialogueHeld(true));

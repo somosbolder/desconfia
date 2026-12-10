@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { EventBus } from "@/shared/events/event-bus";
+import { JUST_OPENED_MS } from "@/ui/repairs/RepairKeys";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
 import { GameOverHost } from "./GameOverHost";
@@ -62,9 +63,11 @@ describe("GameOverHost", () => {
   });
 
   it("retries on ENTER, once, and not on the dialogue keys", () => {
+    jest.useFakeTimers();
     const emit = jest.spyOn(EventBus, "emit");
     useGameUIStore.getState().openGameOver();
     render(<GameOverHost />);
+    act(() => jest.advanceTimersByTime(JUST_OPENED_MS));
 
     fireEvent.keyDown(window, { key: " " });
     fireEvent.keyDown(window, { key: "e" });
@@ -74,5 +77,24 @@ describe("GameOverHost", () => {
     fireEvent.keyDown(window, { key: "Enter" });
     expect(gameOverEvents(emit)).toEqual([["game-over:retry", undefined]]);
     emit.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it("ignores ENTER right after it opens, so a press meant for a dialogue does not retry", () => {
+    jest.useFakeTimers();
+    const emit = jest.spyOn(EventBus, "emit");
+    useGameUIStore.getState().openGameOver();
+    render(<GameOverHost />);
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    act(() => jest.advanceTimersByTime(JUST_OPENED_MS - 1));
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(gameOverEvents(emit)).toEqual([]);
+
+    act(() => jest.advanceTimersByTime(1));
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(gameOverEvents(emit)).toEqual([["game-over:retry", undefined]]);
+    emit.mockRestore();
+    jest.useRealTimers();
   });
 });

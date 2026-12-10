@@ -113,8 +113,6 @@ export const LayoutConfig = {
     MAP_SCALE: 6,
     CAMERA: {
       DEFAULT_ZOOM: 0.9,
-      DIALOGUE_ZOOM: 0.6,
-      DIALOGUE_ZOOM_DURATION: 400,
 
       /**
        * How far above the player the camera looks, in *screen* pixels — see

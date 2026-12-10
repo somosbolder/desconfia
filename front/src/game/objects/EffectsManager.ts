@@ -24,17 +24,6 @@ export class EffectsManager {
     this.camera = scene.cameras.main;
   }
 
-  /** Ajusta o zoom da câmera com transição suave */
-  public setZoom(zoom: number, duration: number = 500) {
-    this.scene.tweens.add({
-      targets: this.camera,
-      zoom: zoom,
-      duration: duration,
-      ease: "Power2",
-      overwrite: true,
-    });
-  }
-
   /** Ajusta o nível de Grayscale (0 a 1) com transição suave. No-op: never wired to a live filter. */
   public setGrayscale(_amount: number, _duration: number = 1000) {}
 

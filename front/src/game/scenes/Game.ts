@@ -152,6 +152,7 @@ import {
 import { getInteractionConfig } from "../systems/placeholderInteraction";
 import { type MapData, TiledMapLoader } from "../systems/TiledMapLoader";
 import { TutorialSystem } from "../systems/TutorialSystem";
+import { WeightButtonSystem } from "../systems/WeightButtonSystem";
 import type { ProgressionWhere } from "../types/AnalyticsTypes";
 import type { GameDataAccessor } from "../types/GameDataAccessor";
 import type {
@@ -286,6 +287,7 @@ export class Game extends Scene implements GameDataAccessor {
   private contextBlocks: ContextBlockSystem | null = null;
   private lasers: Laser[] = [];
   private laserSystem: LaserSystem | null = null;
+  private weightButtons: WeightButtonSystem | null = null;
   /** The map's `SpawnPoint`, in world px, where a laser hit respawns Marli. */
   private mapSpawn: { x: number; y: number } = {
     x: PLAYER_SPAWN.X,
@@ -382,6 +384,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.mariaGuide = null;
     this.floorDialogues.clear();
     this.contextBlocks = null;
+    this.weightButtons = null;
+    this.laserSystem = null;
     this.aiTokens = null;
     this.tokenGates = [];
     this.floorLines = [];
@@ -859,6 +863,7 @@ export class Game extends Scene implements GameDataAccessor {
         new MovingPlatformSystem(this, this.movingPlatforms, this.player);
       }
       this.createLaserSystem(mapData);
+      this.createWeightButtons(mapData);
 
       // After the entities: Maria is the map's NPC, the elevators that ask
       // for tokens need the portals, and the portals lock.
@@ -1729,10 +1734,9 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.isInDialogue = true;
         this.player.setVelocity(0, 0);
       }
-      this.effects.setZoom(
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-      );
+      // The bubble opens right after this, and it reads the last sync to
+      // point at the speaker on its first frame.
+      this.syncDialogueCamera();
     });
 
     this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
@@ -1749,11 +1753,6 @@ export class Game extends Scene implements GameDataAccessor {
           }
         }
       });
-
-      this.effects.setZoom(
-        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
-      );
     });
 
     // The scene instance and its emitter survive scene restarts, so every
@@ -2283,6 +2282,21 @@ export class Game extends Scene implements GameDataAccessor {
         },
       },
     );
+  }
+
+  /**
+   * Draws the map's weight buttons and the doors they open. A button opens
+   * its door when Marli stands on it with its `requiredWeight` of context
+   * blocks.
+   */
+  private createWeightButtons(mapData: MapData) {
+    const system = new WeightButtonSystem(
+      this,
+      Object.values(mapData.objectLayers),
+      this.player,
+      this.mapScale,
+    );
+    if (!system.isEmpty) this.weightButtons = system;
   }
 
   /**
@@ -3080,6 +3094,16 @@ export class Game extends Scene implements GameDataAccessor {
     EventBus.emit("game-over:open", undefined);
   }
 
+  /** Tells the dialogue bubble where the camera is, to point at the speaker. */
+  private syncDialogueCamera() {
+    const cam = this.cameras.main;
+    EventBus.emit("dialogue:camera-sync", {
+      worldViewX: cam.worldView.x,
+      worldViewY: cam.worldView.y,
+      zoom: cam.zoom,
+    });
+  }
+
   private checkDialogState() {
     if (
       !this.isDialogueOpen &&
@@ -3152,13 +3176,9 @@ export class Game extends Scene implements GameDataAccessor {
     if (map) {
       const worldWidth = map.widthInPixels * this.mapScale;
       const worldHeight = map.heightInPixels * this.mapScale;
-      // The dialogue zoom shows the most of the world, so it sets the view.
-      const minZoom = Math.min(
-        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
-        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
-      );
-      const boundsX = cameraAxisBounds(worldWidth, cam.width / minZoom);
-      const boundsY = cameraAxisBounds(worldHeight, cam.height / minZoom);
+      const zoom = LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM;
+      const boundsX = cameraAxisBounds(worldWidth, cam.width / zoom);
+      const boundsY = cameraAxisBounds(worldHeight, cam.height / zoom);
       cam.setBounds(boundsX.start, boundsY.start, boundsX.size, boundsY.size);
       // Arcade Physics defaults world bounds to the base canvas size
       // (LayoutConfig.GAME.WIDTH/HEIGHT) unless set explicitly, which is far
@@ -3207,8 +3227,8 @@ export class Game extends Scene implements GameDataAccessor {
     const adjusted = 1 - (1 - 0.2) ** (dtClamped / NOMINAL_DT);
     this.cameras.main.lerp.set(adjusted, adjusted);
 
-    // Re-resolved every frame: the affordable offset depends on the live zoom
-    // (the dialogue tween moves it) and on the current frame's sprite height.
+    // Re-resolved every frame: the affordable offset depends on the current
+    // frame's sprite height.
     if (this.player) {
       this.cameras.main.followOffset.y = resolveFollowOffsetY(
         this.cameras.main,
@@ -3216,14 +3236,7 @@ export class Game extends Scene implements GameDataAccessor {
       );
     }
 
-    if (this.isDialogueOpen) {
-      const cam = this.cameras.main;
-      EventBus.emit("dialogue:camera-sync", {
-        worldViewX: cam.worldView.x,
-        worldViewY: cam.worldView.y,
-        zoom: cam.zoom,
-      });
-    }
+    if (this.isDialogueOpen) this.syncDialogueCamera();
 
     this.effects.updateScoreFeedback(
       this.player.x,
@@ -3257,6 +3270,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.x,
         body.bottom,
         isPanelOpen || this.player.isInDialogue,
+      );
+      this.weightButtons?.update(
+        this.player.isRiding || !body.enable ? null : body,
+        this.contextBlocks?.weight ?? 0,
       );
 
       this.hintKeySystem.update(

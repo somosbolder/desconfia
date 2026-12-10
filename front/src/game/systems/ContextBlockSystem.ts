@@ -52,9 +52,6 @@ interface PlacedBlock {
   sprite: Phaser.GameObjects.Image;
   /** The floor it rests on. The sprite is above it while it falls. */
   restY: number;
-  /** Its spot on the map, in world px, where a laser hit puts it back. */
-  homeX: number;
-  homeY: number;
 }
 
 /** The map's tile layers a dropped block checks. */
@@ -107,8 +104,6 @@ export class ContextBlockSystem {
         .setScale(mapScale)
         .setDepth(BLOCK_DEPTH),
       restY: y,
-      homeX: x,
-      homeY: y,
     }));
     this.sync();
   }
@@ -181,22 +176,6 @@ export class ContextBlockSystem {
       duration: DROP_MS,
       ease: "Quad.easeIn",
     });
-    this.sync();
-  }
-
-  /**
-   * Puts every carried block back on its spot on the map, as after a laser
-   * hit. Blocks on the ground stay where they are.
-   */
-  returnCarried() {
-    for (const data of [...this.backpack.blocks]) {
-      this.backpack.remove(data.id);
-      const block = this.placed.find((p) => p.data === data);
-      if (!block) continue;
-      this.scene.tweens.killTweensOf(block.sprite);
-      block.restY = block.homeY;
-      block.sprite.setPosition(block.homeX, block.homeY).setVisible(true);
-    }
     this.sync();
   }
 

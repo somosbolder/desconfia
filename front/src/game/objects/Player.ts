@@ -45,6 +45,12 @@ export class Player
   isHeld: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
+  /**
+   * Vertical speed of the moving platform under her feet after the last
+   * physics step, in world px/s, or null off the platforms. Set by
+   * `MovingPlatformSystem`.
+   */
+  platformVelocityY: number | null = null;
 
   private draggableRegistry: DraggableItem[] = [];
   private carryableRegistry: CarryableItem[] = [];
@@ -490,8 +496,9 @@ export class Player
       (this.anims.currentAnim?.key === PLAYER_ANIMS.JUMP.key ||
         this.anims.currentAnim?.key === PLAYER_ANIMS.CARRY_JUMP.key) &&
         this.anims.isPlaying,
-      body.blocked.down,
+      body.blocked.down || this.platformVelocityY !== null,
       body.velocity.y,
+      this.platformVelocityY ?? 0,
     );
 
     let isOnStairsCenter = false;

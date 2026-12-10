@@ -37,6 +37,8 @@ export interface BossSwitchSpot {
 export interface BossSetup {
   /** The mission whose start brings the boss. */
   missionId: string;
+  /** The floor it fights on. Its portals stay shut while it is engaged. */
+  floor: number;
   /** Its paths, in world px. */
   patterns: readonly BossPattern[];
   /** In the order they answer, the first one first. */
@@ -211,6 +213,19 @@ export class BossSystem {
           .setVisible(false)
       : null;
     return { spot, sprite, arrow };
+  }
+
+  /** The floor it fights on. */
+  get floor(): number {
+    return this.setup.floor;
+  }
+
+  /**
+   * Whether it was brought and is not beaten yet, from Sof-IA leaving until
+   * it is gone or stands down.
+   */
+  get engaged(): boolean {
+    return !this.destroyed && this.summoned && this.fight.state !== "over";
   }
 
   /** Maria handed the floor's mission out, unless the floor is done already. */

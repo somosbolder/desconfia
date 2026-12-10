@@ -92,6 +92,27 @@ export function useRepairKeys(handler: RepairKeyHandler) {
 }
 
 /**
+ * How long a panel that can open right as a dialogue ends ignores ENTER,
+ * in ms. ENTER advances dialogues, so a quick extra press on the last line
+ * would confirm the panel before anyone reads it.
+ */
+export const JUST_OPENED_MS = 400;
+
+/** True for `JUST_OPENED_MS` after the panel mounts. */
+export function useJustOpened() {
+  const justOpened = useRef(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      justOpened.current = false;
+    }, JUST_OPENED_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return justOpened;
+}
+
+/**
  * Game key: blocks the default and drops DOM focus left by a click,
  * otherwise the browser :focus-visible ring draws outside the minigame cursor.
  */

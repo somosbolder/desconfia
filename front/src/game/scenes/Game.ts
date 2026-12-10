@@ -2239,8 +2239,8 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * Turns the map's lasers on and off. A hit puts back what Marli carries
-   * and respawns her at the laser's `respawnPoint`, or at the map's
-   * `SpawnPoint` without one.
+   * or pushes and respawns her at the laser's `respawnPoint`, or at the
+   * map's `SpawnPoint` without one. The backpack keeps its blocks.
    */
   private createLaserSystem(mapData: MapData) {
     if (this.lasers.length === 0) return;
@@ -2269,7 +2269,6 @@ export class Game extends Scene implements GameDataAccessor {
             grabbed.returnHome();
             grabbed.setGrabbed(false);
           }
-          this.contextBlocks?.returnCarried();
         },
         onHit: (laser, hitCount) => {
           const body = this.player.body as Phaser.Physics.Arcade.Body;

@@ -104,6 +104,23 @@ export function readPlatformPath(
   };
 }
 
+/**
+ * A `MovingPlatform` object collides only on its top, unless its `oneWay`
+ * property is false. A value that is not a bool takes the default.
+ */
+export function readPlatformOneWay(
+  obj: Phaser.Types.Tilemaps.TiledObject,
+): boolean {
+  const fallback = MOVING_PLATFORM.DEFAULTS.oneWay;
+  const raw = TiledUtils.getProperty(obj, "oneWay");
+  if (raw === undefined) return fallback;
+  if (typeof raw === "boolean") return raw;
+  console.warn(
+    `[MovingPlatform] "${obj.name}" has an invalid oneWay: ${String(raw)}`,
+  );
+  return fallback;
+}
+
 /** The image a platform shows, from its `image` file property. */
 export interface PlatformImage {
   textureKey: string;
@@ -299,15 +316,37 @@ export interface RiddenPlatform {
   lastVelocityX: number;
   /** Its vertical speed for the next step, in world px/s. */
   velocityY: number;
+  /** It collides only on its top, so Marli can pass up through it. */
+  oneWay: boolean;
+  /** Its top before the step that just ran, in world px. */
+  previousTop: number;
 }
 
 /** Marli after a physics step. */
 export interface Rider {
   box: Box;
+  /** Her feet before the step that just ran, in world px. */
+  previousBottom: number;
   /** What stopped her during the frame so far. */
   blocked: { down: boolean; left: boolean; right: boolean };
   /** Gravity pulls her. It is off while she climbs or talks. */
   falls: boolean;
+}
+
+/**
+ * `rider` stands on `platform`. On a one-way platform her feet also started
+ * the step on or over its top, so a jump up through it that ends level with
+ * its top does not count.
+ */
+function ridesOn(
+  rider: Rider,
+  platform: RiddenPlatform,
+  tolerance: number = MOVING_PLATFORM.STAND_TOLERANCE,
+): boolean {
+  if (!standsOn(rider.box, platform.box, tolerance)) return false;
+  return (
+    !platform.oneWay || rider.previousBottom <= platform.previousTop + tolerance
+  );
 }
 
 export interface RideState<P extends RiddenPlatform> {
@@ -330,7 +369,7 @@ export function stepRide<P extends RiddenPlatform>(
   platforms: readonly P[],
   dt: number,
 ): { state: RideState<P>; velocityY: number | null; shiftX: number } {
-  const platform = platforms.find((p) => standsOn(rider.box, p.box)) ?? null;
+  const platform = platforms.find((p) => ridesOn(rider, p)) ?? null;
   if (platform) {
     return {
       state: { platform, momentumX: 0 },

@@ -1,12 +1,16 @@
 import type * as Phaser from "phaser";
 import { MovingPlatform } from "../objects/MovingPlatform";
-import { readPlatformImage, readPlatformPath } from "../systems/movingPlatform";
+import {
+  readPlatformImage,
+  readPlatformOneWay,
+  readPlatformPath,
+} from "../systems/movingPlatform";
 import { TiledUtils } from "../utils/TiledUtils";
 import type { IObjectFactory } from "./IObjectFactory";
 
 /**
  * Builds a `MovingPlatform` from a Tiled object at its start point, and its
- * properties set the path. With an `image`, the object's top left corner
+ * properties set the path and whether it is one-way. With an `image`, the object's top left corner
  * places the image and the image sets the size. Without one, the object is
  * a rectangle that sets both.
  */
@@ -21,10 +25,11 @@ export class MovingPlatformFactory implements IObjectFactory {
   ): MovingPlatform | null {
     const { x, y, width, height } = TiledUtils.scaleCoords(objData, scale);
     const path = readPlatformPath(objData);
+    const oneWay = readPlatformOneWay(objData);
 
     const image = readPlatformImage(objData, this.mapPath);
     if (image && scene.textures.exists(image.textureKey)) {
-      return new MovingPlatform(scene, x, y, image, path, scale);
+      return new MovingPlatform(scene, x, y, image, path, scale, oneWay);
     }
     if (image) {
       console.warn(
@@ -38,6 +43,14 @@ export class MovingPlatformFactory implements IObjectFactory {
       );
       return null;
     }
-    return new MovingPlatform(scene, x, y, { width, height }, path, scale);
+    return new MovingPlatform(
+      scene,
+      x,
+      y,
+      { width, height },
+      path,
+      scale,
+      oneWay,
+    );
   }
 }

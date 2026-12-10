@@ -9,7 +9,8 @@ export const MOVING_PLATFORM = {
 
   /**
    * Values for the Tiled properties a platform leaves out. Distances and
-   * speed are in map px, as in Tiled.
+   * speed are in map px, as in Tiled. A `oneWay` platform collides only on
+   * its top.
    */
   DEFAULTS: {
     distanceX: 0,
@@ -18,6 +19,7 @@ export const MOVING_PLATFORM = {
     pauseMs: 500,
     startDelayMs: 0,
     mode: "pingpong",
+    oneWay: true,
   },
 
   /**

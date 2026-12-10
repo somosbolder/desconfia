@@ -39,7 +39,12 @@ export class MovingPlatformSystem {
 
     const next = stepRide(
       this.ride,
-      { box: body, blocked: body.blocked, falls: body.allowGravity },
+      {
+        box: body,
+        previousBottom: body.prev.y + body.height,
+        blocked: body.blocked,
+        falls: body.allowGravity,
+      },
       this.platforms,
       dt,
     );

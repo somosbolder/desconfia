@@ -197,6 +197,12 @@ const INTRO_VIDEO_PLAYED_KEY = "intro_video_played";
 /** How long a critical-time alert stays on screen, in ms. */
 const CLOCK_ALERT_TOAST_MS = 5000;
 
+/** What a block terminal says when Marli carries more blocks than it reads. */
+const TOO_MANY_BLOCKS_MESSAGE = `O terminal lê no máximo ${REPAIR_BLOCK_SLOTS} blocos. Abra a mochila e solte um.`;
+
+/** How long that ask stays on screen, in ms. */
+const TOO_MANY_BLOCKS_TOAST_MS = 4000;
+
 /**
  * How long Marli's phone rings before she reaches for it, in ms. It keeps
  * ringing while she takes it out, until it is at her ear.
@@ -2639,11 +2645,37 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
+   * Whether Marli carries more blocks than a block terminal reads. Such a
+   * terminal stays shut, so it never drops a block without a word.
+   */
+  private carriesTooManyBlocks(kind: RepairKind): boolean {
+    if (!BLOCK_REPAIR_KINDS.some((k) => k === kind)) return false;
+    const carried = this.contextBlocks?.state().blocks.length ?? 0;
+    return carried > REPAIR_BLOCK_SLOTS;
+  }
+
+  /** Asks Marli to drop a block, once while the ask is still on screen. */
+  private raiseTooManyBlocks() {
+    const shown = useGameUIStore
+      .getState()
+      .toasts.some((t) => t.message === TOO_MANY_BLOCKS_MESSAGE && !t.exiting);
+    if (shown) return;
+    EventBus.emit("ui:toast-show", {
+      message: TOO_MANY_BLOCKS_MESSAGE,
+      duration: TOO_MANY_BLOCKS_TOAST_MS,
+    });
+  }
+
+  /**
    * Freezes the player and the world, then hands the terminal to React.
    * The store write is what the panel reads; the EventBus event mirrors it.
    */
   private openRepair(instanceId: string, kind: RepairKind) {
     if (!this.repairContent || !this.hasRepairContent(kind)) return;
+    if (this.carriesTooManyBlocks(kind)) {
+      this.raiseTooManyBlocks();
+      return;
+    }
 
     this.activeRepair = { instanceId, kind };
     this.player.isInDialogue = true;

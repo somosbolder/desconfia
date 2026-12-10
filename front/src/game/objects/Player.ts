@@ -9,6 +9,7 @@ import {
   approachSpeed,
   approachSpot,
 } from "../utils/Approach";
+import { jumpHoldsAnim } from "../utils/Jump";
 import type { CarryableItem } from "./interactives/CarryableItem";
 import type { DraggableItem } from "./interactives/DraggableItem";
 import {
@@ -485,10 +486,13 @@ export class Player
       return;
     }
 
-    const isJumpPlaying =
+    const isJumpPlaying = jumpHoldsAnim(
       (this.anims.currentAnim?.key === PLAYER_ANIMS.JUMP.key ||
         this.anims.currentAnim?.key === PLAYER_ANIMS.CARRY_JUMP.key) &&
-      this.anims.isPlaying;
+        this.anims.isPlaying,
+      body.blocked.down,
+      body.velocity.y,
+    );
 
     let isOnStairsCenter = false;
     let isOnStairsBottom = false;

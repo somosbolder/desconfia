@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { EventBus } from "@/shared/events/event-bus";
 import type { LevelResult, RubricResult } from "@/shared/events/game-events";
 import { RepairButton } from "@/ui/repairs/primitives";
-import { takeKey, useRepairKeys } from "@/ui/repairs/RepairKeys";
+import { takeKey, useJustOpened, useRepairKeys } from "@/ui/repairs/RepairKeys";
 import { RepairModal } from "@/ui/repairs/RepairModal";
 import { REPAIR_FONTS, rc } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
@@ -49,11 +49,12 @@ function ResultPanel({
   onConfirm: () => void;
 }) {
   // Only ENTER: SPACE and E advance Maria's farewell, and one press too many
-  // would skip the result.
+  // would skip the result. ENTER advances it too, so it waits a moment.
+  const justOpened = useJustOpened();
   useRepairKeys((e) => {
     if (e.key !== "Enter") return false;
     takeKey(e);
-    if (!e.repeat) onConfirm();
+    if (!e.repeat && !justOpened.current) onConfirm();
     return true;
   });
 

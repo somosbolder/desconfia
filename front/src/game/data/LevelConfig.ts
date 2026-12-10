@@ -6,6 +6,7 @@
 import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
 import { AI_TOKEN_SHEET } from "../constants/AiTokenConfig";
+import { BOSS } from "../objects/BossConfig";
 import type { MissionClockConfig } from "../systems/missionClock";
 
 /**
@@ -223,7 +224,9 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   // A copy of level_01 on the archive2 tilemap, the same map with the red
   // tileset. Its content starts as a copy of level_01's, and its missions
   // have their own ids. Floor 1 adds the context blocks Marli carries in
-  // her backpack. The office computer leads to it once level_01 is done.
+  // her backpack. On floor 4, the supervision terminal turns on once the
+  // player beats the boss with the lasers of the floor's two switches. The
+  // office computer leads to it once level_01 is done.
   level_02: {
     id: "level_02",
     levelNumber: 2,
@@ -328,7 +331,17 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
     COLLECTIBLES: [],
   },
   level_02: {
-    OTHERS: ARCHIVE_ASSETS,
+    // The boss of floor 4, its attacks and its switches.
+    OTHERS: [
+      ...ARCHIVE_ASSETS,
+      { ...BOSS.SHEET },
+      { ...BOSS.MULTI_ATTACK.SHEET },
+      { ...BOSS.AIM_ATTACK.SHEET },
+      { ...BOSS.HIT.SHEET },
+      { ...BOSS.PROJECTILE.TEXTURE },
+      { ...BOSS.ORB.TEXTURE },
+      { ...BOSS.SWITCH.SHEET },
+    ],
     COLLECTIBLES: [],
   },
 };

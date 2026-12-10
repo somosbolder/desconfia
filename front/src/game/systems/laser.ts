@@ -162,6 +162,14 @@ export function laserPhase(
 }
 
 /**
+ * Where a laser that a switch fires is, `elapsedMs` of game time after the
+ * level started: on until `onUntilMs`, off otherwise. It never warns.
+ */
+export function firedPhase(elapsedMs: number, onUntilMs: number): LaserPhase {
+  return elapsedMs < onUntilMs ? "on" : "off";
+}
+
+/**
  * The area of a beam that leaves the emitter at `x`, `y` toward
  * `direction`, `range` long and `thickness` wide, in the same units.
  */

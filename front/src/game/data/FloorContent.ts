@@ -4,8 +4,9 @@ import type { FloorRubric } from "../objects/ScoreManager";
 
 // Content of a floor puzzle: what Maria says on the floor and the answer
 // her clues point to. A floor without a challenge has no answer. Its terminal
-// powers on when the player flips the floor's switch, or as soon as Maria
-// hands the mission out when the floor has no switch. The text lives in
+// powers on when the player flips the floor's switch, when the player beats
+// the floor's boss, or as soon as Maria hands the mission out when the floor
+// has neither. The text lives in
 // public/assets/data/levels/<level>/floors/*.json; this file only defines
 // the shape.
 
@@ -77,6 +78,27 @@ export const floorContentSchema = z
      */
     clues: z.array(dialogueLine).min(1).optional(),
     /**
+     * A boss that keeps the terminal off until the player beats it. It
+     * shows up once Maria hands the mission out and follows the map's
+     * `BossPathPattern` layers. Each switch fires its laser for a moment,
+     * one switch at a time, the first one first, and a beam that crosses
+     * the boss hits it. Its touch sends the player back to `respawnPoint`.
+     * Names are Tiled names.
+     */
+    boss: z
+      .object({
+        switches: z
+          .array(
+            z.object({
+              switch: z.string().min(1),
+              laser: z.string().min(1),
+            }),
+          )
+          .min(1),
+        respawnPoint: z.string().min(1),
+      })
+      .optional(),
+    /**
      * One variant per switch color or charger mark. A session draws one of
      * them, and its answer is the right switch or charger. A floor without
      * variants has no challenge.
@@ -109,7 +131,10 @@ export const floorContentSchema = z
     (c) =>
       (c.variants === undefined) === (c.rubric.challengeQuarters === undefined),
     { message: "only a floor with variants scores a challenge, and it must" },
-  );
+  )
+  .refine((c) => !(c.boss && c.variants), {
+    message: "a floor with a boss has no variants",
+  });
 
 export type FloorContent = z.infer<typeof floorContentSchema>;
 export type FloorVariant = NonNullable<FloorContent["variants"]>[number];

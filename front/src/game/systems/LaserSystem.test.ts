@@ -222,6 +222,54 @@ describe("LaserSystem", () => {
     expect(hooks.onHit).not.toHaveBeenCalled();
   });
 
+  describe("sendBack", () => {
+    const SPOT = { x: 900, y: 400 };
+
+    /** Laser cycle off, so only `sendBack` moves her. */
+    function offSetup() {
+      const world = setup();
+      world.laser.step.mockImplementation(() => {
+        world.laser.phase = "off";
+      });
+      return world;
+    }
+
+    it("sends her to the spot the way a hit does, without counting a hit", () => {
+      const world = offSetup();
+      expect(world.system.sendBack(SPOT)).toBe(true);
+      expect(world.player.isHeld).toBe(true);
+      expect(world.player.setTint).toHaveBeenCalled();
+      expect(world.camera.shake).toHaveBeenCalled();
+      expect(world.hooks.onHit).not.toHaveBeenCalled();
+
+      finishRespawn(world);
+      expect(world.hooks.returnHeldItems).toHaveBeenCalled();
+      expect(world.player.body.reset).toHaveBeenCalledWith(SPOT.x, SPOT.y);
+      expect(world.hooks.respawnAt).not.toHaveBeenCalled();
+      expect(world.player.isHeld).toBe(false);
+    });
+
+    it("does nothing while a hit is already taking her back", () => {
+      const world = setup();
+      world.system.update(16);
+      expect(world.system.sendBack(SPOT)).toBe(false);
+    });
+
+    it("does nothing while she cannot be hit", () => {
+      const world = offSetup();
+      world.player.isInDialogue = true;
+      expect(world.system.sendBack(SPOT)).toBe(false);
+      expect(world.player.isHeld).toBe(false);
+    });
+
+    it("keeps a laser from hitting her on the way", () => {
+      const world = setup();
+      world.system.sendBack(SPOT);
+      world.system.update(16);
+      expect(world.hooks.onHit).not.toHaveBeenCalled();
+    });
+  });
+
   it("does not hit her while her body is off, as on a ride", () => {
     const { system, player, hooks } = setup();
     player.body.enable = false;

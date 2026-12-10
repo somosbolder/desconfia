@@ -172,12 +172,14 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
    * answers after both end. The player may walk past the spot while it
    * appears, so an auto talk then fires anywhere on screen. `onArrive`
    * runs once the NPC stands there and answers again. A newer move drops it.
+   * A hidden NPC shows up at the new spot.
    */
   public moveTo(x: number, y: number, onArrive?: () => void) {
     const move = ++this.moveId;
     this.moving = true;
     this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
       this.teleportTo(x, y);
+      this.setVisible(true);
       this.playAppear(move, onArrive);
     });
   }
@@ -185,6 +187,21 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /** Hides until `appear`, so the player sees it show up. */
   public hide() {
     this.setVisible(false);
+  }
+
+  /**
+   * Plays the disappear animation where it stands, then hides until it
+   * moves or appears again. `onGone` runs once it is hidden. A newer move
+   * drops it.
+   */
+  public vanish(onGone?: () => void) {
+    const move = ++this.moveId;
+    this.moving = true;
+    this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
+      this.moving = false;
+      this.setVisible(false);
+      onGone?.();
+    });
   }
 
   /** Shows up where it stands, with the appear animation. */

@@ -4,6 +4,7 @@ import {
   beamBox,
   crackleOffsets,
   DIRECTION_VECTORS,
+  firedPhase,
   type LaserPhase,
   type LaserSettings,
   type LaserSprite,
@@ -14,10 +15,11 @@ import { LASER } from "./LaserConfig";
 
 /**
  * A laser from Tiled: a beam that leaves the object's point and turns on
- * and off in a cycle. A canon sits behind the point, and a receptor at the
- * end of the beam when the object asks for one. The beam is a crackling
- * magenta ray, drawn each frame. `LaserSystem` steps it and checks the
- * hits.
+ * and off in a cycle. A switch can take it over instead: then it stays off
+ * until the switch fires it. A canon sits behind the point, and a receptor
+ * at the end of the beam when the object asks for one. The beam is a
+ * crackling magenta ray, drawn each frame. `LaserSystem` steps it and
+ * checks the hits.
  */
 export class Laser extends Phaser.GameObjects.Container {
   /** The Tiled name, or the Tiled id without one. */
@@ -39,6 +41,10 @@ export class Laser extends Phaser.GameObjects.Container {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private offsets: number[] = [];
   private nextCrackleAt = 0;
+  /** Game time of the last step, in ms. */
+  private elapsedMs = 0;
+  /** While a switch holds it: on until this game time, in ms. */
+  private firedUntilMs: number | null = null;
 
   static preload(scene: Phaser.Scene) {
     for (const sprite of Object.values(LASER.SPRITES)) {
@@ -98,9 +104,26 @@ export class Laser extends Phaser.GameObjects.Container {
     this.add(image);
   }
 
+  /**
+   * A switch takes the laser over: it drops its Tiled cycle and stays off
+   * until `fire`.
+   */
+  holdOff() {
+    this.firedUntilMs ??= 0;
+  }
+
+  /** Turns a laser a switch holds on for `durationMs` of game time. */
+  fire(durationMs: number) {
+    this.firedUntilMs = this.elapsedMs + durationMs;
+  }
+
   /** Sets the phase and draws the beam for `elapsedMs` of game time. */
   step(elapsedMs: number) {
-    this.phase = laserPhase(elapsedMs, this.settings);
+    this.elapsedMs = elapsedMs;
+    this.phase =
+      this.firedUntilMs === null
+        ? laserPhase(elapsedMs, this.settings)
+        : firedPhase(elapsedMs, this.firedUntilMs);
     const g = this.graphics;
     g.clear();
     if (this.phase === "warning") {

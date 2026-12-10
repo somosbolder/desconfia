@@ -151,6 +151,12 @@ export interface AiTokensData {
   balance: number;
 }
 
+/** The hits a floor's boss still takes before it is beaten, of `total`. */
+export interface BossHealthData {
+  remaining: number;
+  total: number;
+}
+
 /**
  * Tokens still missing on a floor whose elevator up asks for them, and the
  * floor that elevator goes to.
@@ -277,4 +283,6 @@ export interface GameEventMap {
   "ai-tokens:shortfall": AiTokenShortfallData | null;
   /** Null on a level without floors. */
   "player:floor-changed": PlayerFloorData | null;
+  /** Null while no boss fights. */
+  "boss:health-changed": BossHealthData | null;
 }

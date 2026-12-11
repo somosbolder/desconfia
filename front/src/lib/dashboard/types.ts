@@ -84,6 +84,52 @@ export interface DashboardMetrics {
   groups: GroupOption[];
 }
 
+/** Bucket of the attempts distribution: 1, 2, 3, or 4 or more attempts. */
+export type AttemptBucket = "1" | "2" | "3" | "4+";
+
+/**
+ * One side of the retry comparison, the institution or every player. With
+ * `insufficient: true` every number but `started` is null and the
+ * distribution is empty. `started` is null when the back hides the whole side.
+ */
+export interface BenchmarkSide {
+  started: number | null;
+  insufficient: boolean;
+  attempted: number | null;
+  firstTryCorrect: number | null;
+  firstTryRate: number | null;
+  playersWithRetry: number | null;
+  retryRate: number | null;
+  distribution: {
+    attempts: AttemptBucket;
+    players: number;
+    rate: number | null;
+  }[];
+}
+
+export interface BenchmarkChallenge {
+  id: ChallengeId;
+  step: ChallengeStep;
+  phase: string;
+  institution: BenchmarkSide;
+  overall: BenchmarkSide;
+}
+
+/**
+ * Response of `GET /api/v1/dashboard/benchmark` on the back, from #388. The
+ * group filter applies only to the institution side. The overall side has
+ * every player of the DesconfIA in the period and phase, and the back hides
+ * it with fewer than 10 players outside the institution.
+ */
+export interface DashboardBenchmark {
+  filters: DashboardMetrics["filters"];
+  generatedAt: string;
+  minimum: number;
+  institution: { players: number; insufficient: boolean };
+  overall: { players: number | null; insufficient: boolean };
+  challenges: BenchmarkChallenge[];
+}
+
 /** Query of the metrics request. Every field is optional on the back. */
 export interface DashboardQuery {
   from?: string;

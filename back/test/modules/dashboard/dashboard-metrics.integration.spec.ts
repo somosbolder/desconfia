@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { DataSource } from "typeorm";
 import { entities } from "../../../src/core/database/data-source";
 import { GameEvent } from "../../../src/modules/analytics/game-event.entity";
+import { DashboardBenchmarkService } from "../../../src/modules/dashboard/dashboard-benchmark.service";
 import { DashboardMetricsService } from "../../../src/modules/dashboard/dashboard-metrics.service";
+import type {
+  DashboardBenchmarkChallengeDto,
+  DashboardBenchmarkDto,
+} from "../../../src/modules/dashboard/dto/dashboard-benchmark.dto";
 import type {
   DashboardChallengeDto,
   DashboardMetricsDto,
@@ -52,6 +57,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
   // minimum of 10 and checks what the response hides.
   let service: DashboardMetricsService;
   let strictService: DashboardMetricsService;
+  let benchmarkService: DashboardBenchmarkService;
+  let strictBenchmarkService: DashboardBenchmarkService;
   let databaseName: string;
   let clock = 0;
 
@@ -187,6 +194,13 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       0,
     );
     strictService = new DashboardMetricsService(
+      dataSource.getRepository(GameEvent),
+    );
+    benchmarkService = new DashboardBenchmarkService(
+      dataSource.getRepository(GameEvent),
+      0,
+    );
+    strictBenchmarkService = new DashboardBenchmarkService(
       dataSource.getRepository(GameEvent),
     );
   });
@@ -665,6 +679,239 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         { id: "F1-SUP", label: "Decisão de Supervisão", players: null },
         { id: "level_01:complete", label: "Conclusão da Fase 1", players: 2 },
       ]);
+    });
+  });
+
+  describe("benchmark against every player (#388)", () => {
+    function benchmark(
+      institution: string,
+      query: { group?: string; phase?: string } = {},
+      strict = false,
+    ): Promise<DashboardBenchmarkDto> {
+      const target = strict ? strictBenchmarkService : benchmarkService;
+      return target.benchmark(institution, { ...NOVEMBER, ...query }, NOW);
+    }
+
+    function prompt(
+      result: DashboardBenchmarkDto,
+    ): DashboardBenchmarkChallengeDto {
+      const found = result.challenges.find(
+        (c) => c.step === "prompt" && c.phase === "level_01",
+      );
+      if (!found) throw new Error("no prompt challenge");
+      return found;
+    }
+
+    async function tries(
+      user: string,
+      count: number,
+      firstCorrect: boolean,
+      extra: Extra = {},
+    ): Promise<void> {
+      for (let n = 1; n <= count; n++) {
+        await attempt(
+          user,
+          "prompt",
+          n,
+          n === 1 ? firstCorrect : n === count,
+          extra,
+        );
+      }
+    }
+
+    describe("with a known history in two institutions and without invite", () => {
+      // empresa-a: a1 right on the first try, a2 two tries, a3 four tries
+      // across two sessions, a4 starts and never tries. a1 and a2 are in
+      // equipe-1, a3 and a4 in equipe-2.
+      // empresa-b: b1 three tries, b2 one wrong try.
+      // Without invite: n1 two tries.
+      beforeEach(async () => {
+        for (const p of ["a1", "a2"]) await start(p, "prompt");
+        for (const p of ["a3", "a4"]) {
+          await start(p, "prompt", { group: "equipe-2" });
+        }
+        for (const p of ["b1", "b2"]) {
+          await start(p, "prompt", { institution: "empresa-b" });
+        }
+        await start("n1", "prompt", { institution: null });
+
+        await tries("a1", 1, true);
+        await tries("a2", 2, false);
+        await tries("a3", 2, false, { group: "equipe-2" });
+        await tries("a3", 2, false, {
+          group: "equipe-2",
+          session: "session-a3-b",
+        });
+        await tries("b1", 3, false, { institution: "empresa-b" });
+        await tries("b2", 1, false, { institution: "empresa-b" });
+        await tries("n1", 2, false, { institution: null });
+      });
+
+      it("counts the institution and every player with the same definitions", async () => {
+        const result = await benchmark("empresa-a");
+
+        expect(result.filters).toEqual({
+          from: "2026-11-01",
+          to: "2026-11-30",
+          group: null,
+          phase: null,
+        });
+        expect(result.institution).toEqual({ players: 4, insufficient: false });
+        expect(result.overall).toEqual({ players: 7, insufficient: false });
+        expect(prompt(result).institution).toEqual({
+          started: 4,
+          insufficient: false,
+          attempted: 3,
+          firstTryCorrect: 1,
+          firstTryRate: 1 / 3,
+          playersWithRetry: 2,
+          retryRate: 0.5,
+          distribution: [
+            { attempts: "1", players: 1, rate: 1 / 3 },
+            { attempts: "2", players: 1, rate: 1 / 3 },
+            { attempts: "3", players: 0, rate: 0 },
+            { attempts: "4+", players: 1, rate: 1 / 3 },
+          ],
+        });
+        expect(prompt(result).overall).toEqual({
+          started: 7,
+          insufficient: false,
+          attempted: 6,
+          firstTryCorrect: 1,
+          firstTryRate: 1 / 6,
+          playersWithRetry: 4,
+          retryRate: 4 / 7,
+          distribution: [
+            { attempts: "1", players: 2, rate: 2 / 6 },
+            { attempts: "2", players: 2, rate: 2 / 6 },
+            { attempts: "3", players: 1, rate: 1 / 6 },
+            { attempts: "4+", players: 1, rate: 1 / 6 },
+          ],
+        });
+      });
+
+      it("matches the retry of GET /dashboard/metrics", async () => {
+        const result = await benchmark("empresa-a");
+        const fromMetrics = challenge(await metrics("empresa-a"), "prompt");
+
+        expect(prompt(result).institution).toMatchObject({
+          started: fromMetrics.started,
+          playersWithRetry: fromMetrics.playersWithRetry,
+          retryRate: fromMetrics.retryRate,
+          firstTryRate: fromMetrics.firstTryRate,
+        });
+      });
+
+      it("applies the group filter only to the institution side", async () => {
+        const result = await benchmark("empresa-a", { group: "equipe-1" });
+
+        expect(result.filters.group).toBe("equipe-1");
+        expect(result.institution.players).toBe(2);
+        expect(prompt(result).institution.started).toBe(2);
+        expect(result.overall.players).toBe(7);
+        expect(prompt(result).overall.started).toBe(7);
+      });
+
+      it("never names another institution or a group", async () => {
+        const body = JSON.stringify(await benchmark("empresa-a"));
+
+        expect(body).not.toContain("empresa-b");
+        expect(body).not.toContain("empresa-a");
+        expect(body).not.toContain("equipe-");
+        expect(body).not.toContain("institutionSlug");
+        expect(body).not.toContain("groupSlug");
+      });
+    });
+
+    describe("minimum sample", () => {
+      async function players(
+        prefix: string,
+        count: number,
+        institution: string | null,
+      ): Promise<void> {
+        for (let i = 1; i <= count; i++) {
+          await start(`${prefix}-${i}`, "prompt", { institution });
+          await tries(`${prefix}-${i}`, 2, false, { institution });
+        }
+      }
+
+      it("hides the overall side with fewer than 10 players outside the institution", async () => {
+        await players("a", 12, "empresa-a");
+        await players("b", 5, "empresa-b");
+        await players("n", 4, null);
+
+        const result = await benchmark("empresa-a", {}, true);
+
+        // 21 players in total, but only 9 outside empresa-a. Subtracting
+        // empresa-a would give away those 9.
+        expect(result.overall).toEqual({ players: null, insufficient: true });
+        expect(prompt(result).overall).toEqual({
+          started: null,
+          insufficient: true,
+          attempted: null,
+          firstTryCorrect: null,
+          firstTryRate: null,
+          playersWithRetry: null,
+          retryRate: null,
+          distribution: [],
+        });
+        expect(prompt(result).institution).toMatchObject({
+          started: 12,
+          insufficient: false,
+          playersWithRetry: 12,
+        });
+      });
+
+      it("shows the overall side with 10 players outside the institution", async () => {
+        await players("a", 12, "empresa-a");
+        await players("b", 5, "empresa-b");
+        await players("n", 5, null);
+
+        const result = await benchmark("empresa-a", {}, true);
+
+        expect(result.overall).toEqual({ players: 22, insufficient: false });
+        expect(prompt(result).overall).toMatchObject({
+          started: 22,
+          insufficient: false,
+          retryRate: 1,
+        });
+      });
+
+      it("hides the institution side below 10 players and keeps the overall", async () => {
+        await players("a", 9, "empresa-a");
+        await players("b", 12, "empresa-b");
+
+        const result = await benchmark("empresa-a", {}, true);
+
+        expect(result.institution).toEqual({ players: 9, insufficient: true });
+        expect(prompt(result).institution).toMatchObject({
+          started: null,
+          insufficient: true,
+          distribution: [],
+        });
+        expect(prompt(result).overall).toMatchObject({
+          started: 21,
+          insufficient: false,
+        });
+      });
+
+      it("hides a challenge that fewer than 10 outside the institution started", async () => {
+        await players("a", 12, "empresa-a");
+        for (let i = 1; i <= 12; i++) {
+          await start(`b-${i}`, "level", { institution: "empresa-b" });
+        }
+        for (let i = 1; i <= 3; i++) {
+          await start(`b-${i}`, "prompt", { institution: "empresa-b" });
+        }
+
+        const result = await benchmark("empresa-a", {}, true);
+
+        expect(result.overall).toEqual({ players: 24, insufficient: false });
+        expect(prompt(result).overall).toMatchObject({
+          started: null,
+          insufficient: true,
+        });
+      });
     });
   });
 });

@@ -11,11 +11,15 @@ import { RefreshToken } from "../../../src/modules/auth/entities/refresh-token.e
 import { JwtTokenType } from "../../../src/modules/auth/enums/jwt-token-type.enum";
 import { UserConsent } from "../../../src/modules/consent/user-consent.entity";
 import {
+  BENCHMARK_INSTITUTION_STEPS_SQL,
+  BENCHMARK_OVERALL_SAMPLE_SQL,
+  BENCHMARK_OVERALL_STEPS_SQL,
   GROUPS_SQL,
   SAMPLE_SQL,
   STEPS_SQL,
   SUMMARY_SQL,
 } from "../../../src/modules/dashboard/dashboard-metrics.sql";
+import type { DashboardBenchmarkDto } from "../../../src/modules/dashboard/dto/dashboard-benchmark.dto";
 import type { DashboardMetricsDto } from "../../../src/modules/dashboard/dto/dashboard-metrics.dto";
 import { InviteLink } from "../../../src/modules/invite-links/invite-link.entity";
 import { groupSlugFor } from "../../../src/modules/invite-links/invite-links.service";
@@ -49,6 +53,9 @@ const EMPTY_ROWS = new Map<string, unknown[]>([
   [GROUPS_SQL, []],
   [STEPS_SQL, []],
   [SUMMARY_SQL, [{ startedChallenge: 0, playersWithRetry: 0 }]],
+  [BENCHMARK_INSTITUTION_STEPS_SQL, []],
+  [BENCHMARK_OVERALL_SAMPLE_SQL, [{ players: 0, outsidePlayers: 0 }]],
+  [BENCHMARK_OVERALL_STEPS_SQL, []],
 ]);
 
 describe("GET /dashboard/metrics (e2e)", () => {
@@ -71,8 +78,8 @@ describe("GET /dashboard/metrics (e2e)", () => {
     );
   }
 
-  function get(query: string, user?: User) {
-    return fetch(`${url}/api/v1/dashboard/metrics${query}`, {
+  function get(query: string, user?: User, route = "metrics") {
+    return fetch(`${url}/api/v1/dashboard/${route}${query}`, {
       headers: user ? { Authorization: `Bearer ${tokenFor(user)}` } : {},
     });
   }
@@ -236,5 +243,78 @@ describe("GET /dashboard/metrics (e2e)", () => {
   ])("answers 400 to %s", async (_case, query) => {
     expect((await get(query, institutionA)).status).toBe(400);
     expect(queries).toEqual([]);
+  });
+
+  describe("GET /dashboard/benchmark", () => {
+    const benchmark = (query: string, user?: User) =>
+      get(query, user, "benchmark");
+
+    it("refuses a request without a token, a player and another institution", async () => {
+      expect((await benchmark("")).status).toBe(401);
+      expect((await benchmark("", player)).status).toBe(403);
+      expect((await benchmark("", notOnboarded)).status).toBe(403);
+      expect(
+        (await benchmark("?institutionSlug=empresa-b", institutionA)).status,
+      ).toBe(403);
+      expect(queries).toEqual([]);
+    });
+
+    it("passes the group only to the institution side", async () => {
+      const response = await benchmark(
+        "?from=2026-11-01&to=2026-11-30&group=equipe-1&phase=level_01",
+        institutionA,
+      );
+
+      expect(response.status).toBe(200);
+      const base = [
+        "empresa-a",
+        "2026-11-01",
+        "2026-11-30",
+        "America/Sao_Paulo",
+        "level_01",
+      ];
+      const params = (sql: string) =>
+        queries.find((q) => q.sql === sql)?.params;
+      expect(params(SAMPLE_SQL)).toEqual([...base, "equipe-1"]);
+      expect(params(BENCHMARK_INSTITUTION_STEPS_SQL)).toEqual([
+        ...base,
+        "equipe-1",
+      ]);
+      expect(params(BENCHMARK_OVERALL_SAMPLE_SQL)).toEqual(base);
+      expect(params(BENCHMARK_OVERALL_STEPS_SQL)).toEqual(base);
+    });
+
+    it("hides both sides of an empty period", async () => {
+      const response = await benchmark("", institutionA);
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as DashboardBenchmarkDto;
+      expect(body.minimum).toBe(10);
+      expect(body.institution).toEqual({ players: 0, insufficient: true });
+      expect(body.overall).toEqual({ players: null, insufficient: true });
+      expect(body.challenges.map((c) => c.id)).toEqual([
+        "F1-INSTR",
+        "F1-EVID",
+        "F1-VERIF",
+        "F1-SUP",
+      ]);
+      for (const challenge of body.challenges) {
+        expect(challenge.institution.insufficient).toBe(true);
+        expect(challenge.overall).toMatchObject({
+          started: null,
+          insufficient: true,
+          distribution: [],
+        });
+      }
+    });
+
+    it.each([
+      ["a malformed date", "?from=01-11-2026"],
+      ["from after to", "?from=2026-11-10&to=2026-11-01"],
+      ["an unknown filter", "?dateRange=all-time"],
+    ])("answers 400 to %s", async (_case, query) => {
+      expect((await benchmark(query, institutionA)).status).toBe(400);
+      expect(queries).toEqual([]);
+    });
   });
 });

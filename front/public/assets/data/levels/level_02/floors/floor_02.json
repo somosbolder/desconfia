@@ -2,60 +2,61 @@
   "floor": 2,
   "terminal": "PH_2",
   "rubric": {
-    "name": "Pedido à IA",
-    "description": "Ajustar a temperatura e pedir com objetivo, contexto, restrições e formato.",
+    "name": "Clareza da instrução",
+    "description": "Perguntar o que é vago e completar a instrução sem ambiguidade.",
     "challengeQuarters": 2,
     "repairQuarters": 2
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
+    "Sof-IA: Meu terminal de Clareza está sem energia. Fale comigo para saber quais circuitos religar."
   ],
   "repairClues": [
-    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
-    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    "Sof-IA: A instrução da Marli tem três expressões vagas. Cada uma pode ser lida de mais de um jeito.",
+    "Sof-IA: Para cada forma, escolha o trecho que diz sem dúvida quais unidades, que alertas e o que o Rodrigo recebe."
   ],
   "repairSolvedClues": [
-    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
-    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
-    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
-    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    "Sof-IA: Instrução clara! Agora sei quais unidades destacar, que alertas olhar e o que entregar ao Rodrigo.",
+    "Sof-IA: Uma instrução clara ainda pode gastar tokens demais, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o próximo andar. O terminal de Protocolo espera por você lá."
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
+    "Marli: O terminal de Clareza ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "variants": [
     {
-      "answer": "blue",
+      "answer": ["red", "yellow"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
+        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
+        "Sof-IA: O Rodrigo deixou um recado: ligue a cor quente. Quente pode ser vermelho, laranja ou amarelo, então perguntei a ele.",
+        "Sof-IA: Ele quis dizer laranja, e nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
-        "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
+        "Sof-IA: Circuitos certos! Vermelho e amarelo dão laranja. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir.",
+        "Marli: Eu teria apostado no vermelho. Ainda bem que você perguntou antes."
       ]
     },
     {
-      "answer": "yellow",
+      "answer": ["blue", "yellow"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
+        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
+        "Sof-IA: O Rodrigo deixou um recado: ligue a cor da bandeira. Pode ser verde, amarelo, azul ou branco, então perguntei a ele.",
+        "Sof-IA: Ele quis dizer verde, e nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
-        "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
+        "Sof-IA: Circuitos certos! Azul e amarelo dão verde. O recado tinha quatro leituras. Com instrução ambígua, eu pergunto antes de agir.",
+        "Marli: Bandeira tem cor demais para caber num recado."
       ]
     },
     {
-      "answer": "purple",
+      "answer": ["red", "blue"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
+        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
+        "Sof-IA: O Rodrigo deixou um recado: ligue a cor fria. Fria pode ser azul, verde ou roxo, então perguntei a ele.",
+        "Sof-IA: Ele quis dizer roxo, e nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
-        "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
+        "Sof-IA: Circuitos certos! Vermelho e azul dão roxo. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir.",
+        "Marli: Fria para mim é azul. Pelo jeito, para o Rodrigo é roxo."
       ]
     }
   ]

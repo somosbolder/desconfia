@@ -15,6 +15,7 @@ import {
   SUMMARY_SQL,
 } from "./dashboard-metrics.sql";
 import { resolvePeriod } from "./dashboard-period";
+import { recommendTraining } from "./dashboard-recommendations";
 import type {
   DashboardChallengeDto,
   DashboardFunnelStepDto,
@@ -271,6 +272,8 @@ export class DashboardMetricsService {
         players: row.players,
         insufficient: row.players < this.minimumSample,
       })),
+      // Rules over the aggregate rates of each challenge, never a player (#278).
+      recommendations: insufficient ? [] : recommendTraining(challenges),
     };
   }
 }

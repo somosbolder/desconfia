@@ -82,6 +82,43 @@ export interface DashboardMetrics {
   challenges: ChallengeMetrics[];
   funnel: FunnelStepMetrics[];
   groups: GroupOption[];
+  /** One per challenge, in funnel order. Empty when the sample is insufficient. */
+  recommendations: TrainingRecommendation[];
+}
+
+/**
+ * Class of a recommendation. `insufficient` is the rule R0: a challenge
+ * with too few people gets no classification. The rules are in
+ * `docs/tecnico/recomendacoes-de-capacitacao.md`.
+ */
+export type RecommendationLevel =
+  | "priority"
+  | "reinforce"
+  | "consolidated"
+  | "monitor"
+  | "insufficient";
+
+export interface RecommendationIndicator {
+  key: "completionRate" | "firstTryRate" | "retryRate";
+  /** The challenge's rate, from 0 to 1. */
+  value: number;
+  comparison: "lt" | "gte";
+  /** The rule's threshold, from 0 to 1. */
+  threshold: number;
+}
+
+export interface TrainingRecommendation {
+  challengeId: ChallengeId;
+  step: ChallengeStep;
+  phase: string;
+  level: RecommendationLevel;
+  rule: "R0" | "R1" | "R2" | "R3" | "R4";
+  /** The indicators that made the rule match. Empty on R0. */
+  indicators: RecommendationIndicator[];
+  /** Why, in Portuguese, written by the back from the indicators. */
+  reason: string;
+  /** The T&D action, in Portuguese. */
+  action: string;
 }
 
 /** Bucket of the attempts distribution: 1, 2, 3, or 4 or more attempts. */

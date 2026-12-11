@@ -144,6 +144,18 @@ describe("InstitutionDashboardPage", () => {
     expect(within(table).getAllByRole("definition")).toHaveLength(7);
   });
 
+  it("shows the training recommendations from the back", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+    render(<InstitutionDashboardPage />);
+
+    const section = await screen.findByRole("region", {
+      name: "Recomendações de capacitação",
+    });
+    expect(
+      within(section).getByRole("listitem", { name: "Reparo de Instrução" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the empty state when nobody played in the period", async () => {
     metricsMock.mockResolvedValue(
       respondWith(

@@ -160,6 +160,63 @@ export class DashboardGroupDto {
   insufficient!: boolean;
 }
 
+export type RecommendationLevel =
+  | "priority"
+  | "reinforce"
+  | "consolidated"
+  | "monitor"
+  | "insufficient";
+
+export type RecommendationRuleId = "R0" | "R1" | "R2" | "R3" | "R4";
+
+export class RecommendationIndicatorDto {
+  @ApiProperty({ enum: ["completionRate", "firstTryRate", "retryRate"] })
+  key!: "completionRate" | "firstTryRate" | "retryRate";
+
+  @ApiProperty({ description: "The challenge's rate, from 0 to 1" })
+  value!: number;
+
+  @ApiProperty({ enum: ["lt", "gte"] })
+  comparison!: "lt" | "gte";
+
+  @ApiProperty({ description: "The rule's threshold, from 0 to 1" })
+  threshold!: number;
+}
+
+export class DashboardRecommendationDto {
+  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  challengeId!: ChallengeId;
+
+  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  step!: ChallengeStep;
+
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty({
+    enum: ["priority", "reinforce", "consolidated", "monitor", "insufficient"],
+  })
+  level!: RecommendationLevel;
+
+  @ApiProperty({
+    enum: ["R0", "R1", "R2", "R3", "R4"],
+    description: "The rule that matched. See recomendacoes-de-capacitacao.md",
+  })
+  rule!: RecommendationRuleId;
+
+  @ApiProperty({
+    type: [RecommendationIndicatorDto],
+    description: "The indicators that made the rule match. Empty on R0",
+  })
+  indicators!: RecommendationIndicatorDto[];
+
+  @ApiProperty({ description: "Why, in Portuguese, from the indicators" })
+  reason!: string;
+
+  @ApiProperty({ description: "The T&D action, in Portuguese" })
+  action!: string;
+}
+
 export class DashboardMetricsDto {
   @ApiProperty({ example: "empresa-exemplo" })
   institutionSlug!: string;
@@ -190,4 +247,11 @@ export class DashboardMetricsDto {
 
   @ApiProperty({ type: [DashboardGroupDto] })
   groups!: DashboardGroupDto[];
+
+  @ApiProperty({
+    type: [DashboardRecommendationDto],
+    description:
+      "One per challenge, in funnel order. Empty when the sample is insufficient",
+  })
+  recommendations!: DashboardRecommendationDto[];
 }

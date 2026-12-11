@@ -640,6 +640,11 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(small.phases).toEqual([]);
       expect(small.challenges).toEqual([]);
       expect(small.funnel).toEqual([]);
+      expect(small.recommendations).toEqual([]);
+      // A challenge hidden for its own small sample gets no classification.
+      expect(
+        big.recommendations.find((r) => r.step === "prompt"),
+      ).toMatchObject({ level: "insufficient", rule: "R0" });
       // With 10 players the phase shows, but a challenge nobody started
       // stays hidden: it has fewer than 10 players of its own.
       expect(big.phases[0]).toMatchObject({ started: 10, insufficient: false });

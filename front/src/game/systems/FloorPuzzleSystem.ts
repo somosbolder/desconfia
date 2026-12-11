@@ -3,7 +3,11 @@ import * as Phaser from "phaser";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
-import type { FloorContent, FloorVariant } from "../data/FloorContent";
+import {
+  type FloorContent,
+  type FloorVariant,
+  variantAnswers,
+} from "../data/FloorContent";
 import type { FloorMission } from "../data/MissionRegistry";
 import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
@@ -89,6 +93,8 @@ interface SwitchEntry {
   sheet: string;
   correct: boolean;
   busy: boolean;
+  /** A right switch already flipped. It stays on and stops answering. */
+  on: boolean;
 }
 
 interface ChargerEntry {
@@ -124,7 +130,9 @@ interface SlotEntry {
 
 /**
  * A floor whose repair terminal starts off. Maria gives the clues, and only
- * the right switch powers the terminal on. A pushable terminal powers on
+ * the right switch powers the terminal on. When the variant lists more than
+ * one color, every right switch has to be on: each stays on once flipped,
+ * and the last one powers the terminal on. A pushable terminal powers on
  * when the player docks it on the right charger instead. A fixed terminal
  * can stand on a charger, which lights up with it. With a socket in that
  * charger, the player carries the right chip of several to it. The
@@ -274,8 +282,22 @@ export class FloorPuzzleSystem {
     const targets = [...this.switches, ...this.chargers, ...this.chips];
     if (this.variant && !targets.some((target) => target.correct)) {
       console.error(
-        `${where} no Switch, Charger or Chip answers "${this.variant.answer}"`,
+        `${where} no Switch, Charger or Chip answers "${variantAnswers(this.variant).join(", ")}"`,
       );
+    }
+    const answers = this.variant ? variantAnswers(this.variant) : [];
+    if (answers.length > 1) {
+      if (this.chargers.length > 0 || this.chips.length > 0) {
+        console.error(
+          `${where} lists ${answers.length} answers, but only switches take more than one`,
+        );
+      }
+      const right = this.switches.filter((entry) => entry.correct).length;
+      if (right < answers.length) {
+        console.error(
+          `${where} lists ${answers.length} switch colors, but only ${right} switches match them`,
+        );
+      }
     }
   }
 
@@ -308,7 +330,7 @@ export class FloorPuzzleSystem {
     const scaled = TiledUtils.scaleCoords(obj, mapScale);
     const color = switchColor(texture);
     // On a floor without a challenge, any switch powers the terminal on.
-    const correct = this.variant ? color === this.variant.answer : true;
+    const correct = this.variant ? this.isAnswer(color) : true;
     const sheet = switchSheet(color, correct);
     this.ensureAnim(sheet);
 
@@ -325,6 +347,7 @@ export class FloorPuzzleSystem {
       sheet,
       correct,
       busy: false,
+      on: false,
     });
   }
 
@@ -370,7 +393,7 @@ export class FloorPuzzleSystem {
       base,
       mark: markLayer,
       arrow,
-      correct: mark === this.variant?.answer,
+      correct: this.isAnswer(mark),
     });
   }
 
@@ -436,7 +459,7 @@ export class FloorPuzzleSystem {
     );
     item.setDepth(10);
 
-    this.chips.push({ item, correct: mark === this.variant?.answer });
+    this.chips.push({ item, correct: this.isAnswer(mark) });
   }
 
   /**
@@ -530,7 +553,7 @@ export class FloorPuzzleSystem {
         return spriteTop(entry.sprite);
       },
       get active() {
-        return isOpen() && !entry.busy;
+        return isOpen() && !entry.busy && !entry.on;
       },
       interactionDistance: INTERACTION_RANGE,
     }));
@@ -575,7 +598,7 @@ export class FloorPuzzleSystem {
 
     if (this.isStarted() && !this.solved) {
       for (const entry of this.switches) {
-        if (entry.busy) continue;
+        if (entry.busy || entry.on) continue;
         candidates.push({
           x: entry.sprite.x,
           y: entry.sprite.y,
@@ -814,14 +837,29 @@ export class FloorPuzzleSystem {
       this.open({ x: entry.sprite.x, y: spriteTop(entry.sprite) });
       return;
     }
-    this.recordAttempt(entry.correct);
-
-    if (entry.correct) {
-      entry.sprite.play(this.ensureAnim(entry.sheet));
-      this.powerOn();
-    } else {
+    if (!entry.correct) {
+      this.recordAttempt(false);
       this.revertSwitch(entry);
+      return;
     }
+
+    entry.on = true;
+    entry.sprite.play(this.ensureAnim(entry.sheet));
+    // With more right switches still off, this flip is not a try yet. A try
+    // ends with an error or with the last right switch, so a floor solved
+    // without errors still counts one attempt.
+    if (this.switches.some((other) => other.correct && !other.on)) {
+      this.markStarted();
+      AudioManager.playSfx("sfx.puzzle.success");
+      return;
+    }
+    this.recordAttempt(true);
+    this.powerOn();
+  }
+
+  /** Whether the drawn variant answers this switch color or mark. */
+  private isAnswer(value: string): boolean {
+    return this.variant ? variantAnswers(this.variant).includes(value) : false;
   }
 
   /**
@@ -945,12 +983,13 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * Test only: Tiled name of the right switch, charger or chip. Null on a
-   * floor without a challenge.
+   * Test only: Tiled name of the right switch, charger or chip. With more
+   * than one right switch, the first one still off. Null on a floor without
+   * a challenge.
    */
   answerForDev(): string | null {
     const right =
-      this.switches.find((entry) => entry.correct)?.name ??
+      this.switches.find((entry) => entry.correct && !entry.on)?.name ??
       this.chargers.find((entry) => entry.correct)?.name ??
       this.chips.find((entry) => entry.correct)?.item.itemId;
     return right ?? null;
@@ -958,8 +997,8 @@ export class FloorPuzzleSystem {
 
   /**
    * Test only: solves the challenge on the first try, the way a player
-   * would. The kiosk docks on the right charger and the right chip
-   * seats. Its mission must already have started, so the info keys reach
+   * would. Every right switch turns on, the kiosk docks on the right charger
+   * and the right chip seats. Its mission must already have started, so the info keys reach
    * it, and the player must not be holding the kiosk or a chip.
    */
   solveForDev() {
@@ -974,6 +1013,11 @@ export class FloorPuzzleSystem {
     const chip = this.chips.find((entry) => entry.correct);
     const kiosk = this.kiosk;
     const slot = this.slot;
+    for (const entry of this.switches) {
+      if (!entry.correct || entry.on) continue;
+      entry.on = true;
+      entry.sprite.play(this.ensureAnim(entry.sheet));
+    }
     if (kiosk && charger) {
       this.dock(kiosk, charger);
       if (this.terminal) this.terminal.area.centerX = kiosk.x;

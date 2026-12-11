@@ -272,7 +272,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
  * floors.
  */
 const ARCHIVE_ASSETS: LevelAsset[] = [
-  ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
+  ...(["blue", "purple", "red", "yellow"] as const).flatMap((color) =>
     (["green", "red"] as const).map((result) => ({
       key: `switch_${color}_to_${result}`,
       path: `misc/switch/switch_${color}_to_${result}.png`,

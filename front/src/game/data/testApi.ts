@@ -14,7 +14,7 @@ export interface DesconfiaTestApi {
    */
   placeMarli(objectName: string): Promise<void>;
   /**
-   * Tiled name of the right switch, charger or battery. On a floor without a
+   * Tiled name of the right switch, charger or chip. On a floor without a
    * challenge, its switch, or null when it has none.
    */
   challengeAnswer(floor: number): string | null;

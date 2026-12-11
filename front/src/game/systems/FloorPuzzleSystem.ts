@@ -12,10 +12,10 @@ import { InteractiveType } from "../types/InteractiveTypes";
 import { TiledUtils } from "../utils/TiledUtils";
 import { analytics } from "./AnalyticsSystem";
 import {
-  batteryFitScale,
-  batterySlot,
-  batteryTexture,
   chargerMarkTexture,
+  chipFitScale,
+  chipSlot,
+  chipTexture,
   nearestWithin,
   pickVariant,
   switchColor,
@@ -38,8 +38,8 @@ const TERMINAL_ON_SHEET = "repair_terminal_turning_on";
 const TERMINAL_SOLVED_SHEET = "repair_terminal_solved";
 const CHARGER_OFF = "charger_base_off";
 const CHARGER_ON = "charger_base_on";
-const CHARGER_BATTERY_OFF = "charger_base_battery_off";
-const CHARGER_BATTERY_ON = "charger_base_battery_on";
+const CHARGER_CHIP_OFF = "charger_base_chip_off";
+const CHARGER_CHIP_ON = "charger_base_chip_on";
 // How close to a charger the kiosk must be let go to dock on it. Same snap
 // distance as the PlaceholderSystem.
 const DOCK_RANGE = 150;
@@ -47,10 +47,10 @@ const DOCK_RANGE = 150;
 // 2px left of the center, and its floor 7px above the bottom.
 const DOCK_OFFSET_X = -2;
 const DOCK_LIFT = 7;
-// How close to the socket the player's feet must be to insert a battery.
+// How close to the socket the player's feet must be to insert a chip.
 // Same reach as picking one up.
 const INSERT_RANGE = 150;
-// A wrong battery hops out to the right, away from the terminal, in px/s.
+// A wrong chip hops out to the right, away from the terminal, in px/s.
 const EJECT_VELOCITY = { x: 400, y: -900 };
 // Between the charger (9) and the terminal (10), so the cradle hides its foot.
 const SEATED_DEPTH = 9.5;
@@ -104,14 +104,14 @@ interface ChargerEntry {
   correct: boolean;
 }
 
-interface BatteryEntry {
+interface ChipEntry {
   item: CarryableItem;
   correct: boolean;
 }
 
 /**
  * The charger without a mark: where the fixed terminal stands. On a floor
- * with batteries it has the socket a battery goes into.
+ * with chips it has the socket a chip goes into.
  */
 interface SlotEntry {
   /** Where the charger stands: the bottom center of its art. */
@@ -127,9 +127,9 @@ interface SlotEntry {
  * the right switch powers the terminal on. A pushable terminal powers on
  * when the player docks it on the right charger instead. A fixed terminal
  * can stand on a charger, which lights up with it. With a socket in that
- * charger, the player carries the right battery of several to it. The
+ * charger, the player carries the right chip of several to it. The
  * switches, chargers and socket only answer once Maria hands the floor's
- * mission out. The right switch color, charger mark or battery mark is
+ * mission out. The right switch color, charger mark or chip mark is
  * drawn once per level load from the variants of the floor's JSON. A floor
  * without variants has no challenge. Its terminal powers on when the player
  * flips one of its switches, which scores nothing and counts no error. A
@@ -148,7 +148,7 @@ export class FloorPuzzleSystem {
   private readonly variant: FloorVariant | undefined;
   private switches: SwitchEntry[] = [];
   private chargers: ChargerEntry[] = [];
-  private batteries: BatteryEntry[] = [];
+  private chips: ChipEntry[] = [];
   private slot: SlotEntry | null = null;
   private terminal: PlaceholderInstance | null = null;
   /** The terminal's sprite when the map makes it pushable. */
@@ -209,14 +209,14 @@ export class FloorPuzzleSystem {
       if (this.bossSwitches.has(obj.name)) continue;
       this.registerSwitch(obj, mapScale);
     }
-    // Only a floor with batteries has the socket. They come after the
-    // chargers, since a battery is drawn to fit the socket.
-    const batteries = this.objectsFor(objectLayers, "Battery");
+    // Only a floor with chips has the socket. They come after the
+    // chargers, since a chip is drawn to fit the socket.
+    const chips = this.objectsFor(objectLayers, "Chip");
     for (const obj of this.objectsFor(objectLayers, "Charger")) {
-      this.registerCharger(obj, mapScale, batteries.length > 0);
+      this.registerCharger(obj, mapScale, chips.length > 0);
     }
-    for (const obj of batteries) {
-      this.registerBattery(obj, mapScale);
+    for (const obj of chips) {
+      this.registerChip(obj, mapScale);
     }
 
     const sprite = this.terminal.hintSprite;
@@ -263,18 +263,18 @@ export class FloorPuzzleSystem {
     }
     if (this.slot?.socket && !this.content.carryingPortalLines) {
       console.error(
-        `${where} has batteries, so its JSON needs carryingPortalLines for the portal`,
+        `${where} has chips, so its JSON needs carryingPortalLines for the portal`,
       );
     }
-    if (!this.slot && this.batteries.length > 0) {
+    if (!this.slot && this.chips.length > 0) {
       console.error(
-        `${where} has batteries, but no Charger without a mark holds the socket`,
+        `${where} has chips, but no Charger without a mark holds the socket`,
       );
     }
-    const targets = [...this.switches, ...this.chargers, ...this.batteries];
+    const targets = [...this.switches, ...this.chargers, ...this.chips];
     if (this.variant && !targets.some((target) => target.correct)) {
       console.error(
-        `${where} no Switch, Charger or Battery answers "${this.variant.answer}"`,
+        `${where} no Switch, Charger or Chip answers "${this.variant.answer}"`,
       );
     }
   }
@@ -390,7 +390,7 @@ export class FloorPuzzleSystem {
     const { x, y } = TiledUtils.scaleCoords(obj, mapScale);
 
     const base = this.scene.add
-      .image(x, y, socket ? CHARGER_BATTERY_OFF : CHARGER_OFF)
+      .image(x, y, socket ? CHARGER_CHIP_OFF : CHARGER_OFF)
       .setOrigin(0.5, 1)
       .setScale(scale)
       .setDepth(9);
@@ -398,22 +398,22 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * A battery the player can carry. It stands on its Tiled point and, without
+   * A chip the player can carry. It stands on its Tiled point and, without
    * a `scale`, is drawn as tall as the socket it goes into.
    */
-  private registerBattery(
+  private registerChip(
     obj: Phaser.Types.Tilemaps.TiledObject,
     mapScale: number,
   ) {
     const mark = TiledUtils.getProperty(obj, "mark");
     if (typeof mark !== "string" || mark === "") {
-      console.warn(`[FloorPuzzleSystem] Battery "${obj.name}" has no mark`);
+      console.warn(`[FloorPuzzleSystem] Chip "${obj.name}" has no mark`);
       return;
     }
-    const texture = batteryTexture(mark);
+    const texture = chipTexture(mark);
     if (!this.scene.textures.exists(texture)) {
       console.warn(
-        `[FloorPuzzleSystem] Battery "${obj.name}" has no texture "${texture}"`,
+        `[FloorPuzzleSystem] Chip "${obj.name}" has no texture "${texture}"`,
       );
       return;
     }
@@ -426,27 +426,27 @@ export class FloorPuzzleSystem {
       texture,
       id: obj.name,
       name: obj.name,
-      type: InteractiveType.BATTERY,
+      type: InteractiveType.CHIP,
     });
     item.setOrigin(0.5, 1);
     item.setScale(
       rawScale !== undefined
         ? Number(rawScale)
-        : batteryFitScale(item.height, this.slot?.scale ?? mapScale),
+        : chipFitScale(item.height, this.slot?.scale ?? mapScale),
     );
     item.setDepth(10);
 
-    this.batteries.push({ item, correct: mark === this.variant?.answer });
+    this.chips.push({ item, correct: mark === this.variant?.answer });
   }
 
   /**
    * Whether a portal must refuse the player, who carries `carried`. It does
-   * for this floor's batteries, and Maria asks to drop it. The lines come out
-   * over the battery, so the bubble leaves it in view. Saying them is what
-   * keeps the same E press from dropping the battery in the portal.
+   * for this floor's chips, and Maria asks to drop it. The lines come out
+   * over the chip, so the bubble leaves it in view. Saying them is what
+   * keeps the same E press from dropping the chip in the portal.
    */
   blockPortal(carried: CarryableItem | null): boolean {
-    if (!carried || !this.ownsBattery(carried)) return false;
+    if (!carried || !this.ownsChip(carried)) return false;
     const lines = this.content.carryingPortalLines;
     if (lines) {
       this.say(lines, {
@@ -457,14 +457,14 @@ export class FloorPuzzleSystem {
     return true;
   }
 
-  /** Whether `item` is one of this floor's batteries. */
-  ownsBattery(item: CarryableItem | null): boolean {
-    return item !== null && this.batteries.some((entry) => entry.item === item);
+  /** Whether `item` is one of this floor's chips. */
+  ownsChip(item: CarryableItem | null): boolean {
+    return item !== null && this.chips.some((entry) => entry.item === item);
   }
 
-  /** The batteries of the floor, for the scene to let the player carry. */
+  /** The chips of the floor, for the scene to let the player carry. */
   carryables(): CarryableItem[] {
-    return this.batteries.map(({ item }) => item);
+    return this.chips.map(({ item }) => item);
   }
 
   /**
@@ -535,12 +535,12 @@ export class FloorPuzzleSystem {
       interactionDistance: INTERACTION_RANGE,
     }));
 
-    // The socket answers only while a battery is in hand.
+    // The socket answers only while a chip is in hand.
     const slotTargets: HintTarget[] = [];
     const slot = this.slot;
     if (slot?.socket) {
-      const socket = batterySlot(slot.x, slot.y, slot.scale);
-      const batteries = this.batteries;
+      const socket = chipSlot(slot.x, slot.y, slot.scale);
+      const chips = this.chips;
       slotTargets.push({
         x: socket.x,
         y: socket.bottom,
@@ -548,7 +548,7 @@ export class FloorPuzzleSystem {
         displayHeight: socket.height,
         hintY: socket.bottom - socket.height,
         get active() {
-          return isOpen() && batteries.some(({ item }) => item.isCarried);
+          return isOpen() && chips.some(({ item }) => item.isCarried);
         },
         interactionDistance: INSERT_RANGE,
         whileCarrying: true,
@@ -557,7 +557,7 @@ export class FloorPuzzleSystem {
 
     // The terminal gets no hint while off. Once on, the repair hint takes
     // over. A pushable terminal gets the grab hint of every draggable, and a
-    // battery the hint of every carryable.
+    // chip the hint of every carryable.
     return [...switchTargets, ...slotTargets];
   }
 
@@ -622,9 +622,9 @@ export class FloorPuzzleSystem {
     item: DraggableItem | CarryableItem,
     feet?: { x: number; y: number },
   ): boolean {
-    const battery = this.batteries.find((entry) => entry.item === item);
-    if (battery) {
-      this.dropBattery(battery, feet);
+    const chip = this.chips.find((entry) => entry.item === item);
+    if (chip) {
+      this.dropChip(chip, feet);
       return true;
     }
 
@@ -668,32 +668,32 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * Answers the release of a battery, which is claimed wherever it lands. The
-   * insert is judged from the player's feet, because the battery is still
+   * Answers the release of a chip, which is claimed wherever it lands. The
+   * insert is judged from the player's feet, because the chip is still
    * above her head when she lets go. Away from the socket it just falls. On
-   * the wrong battery the floor counts an error and the battery hops out, and
+   * the wrong chip the floor counts an error and the chip hops out, and
    * the right one seats and powers the terminal on.
    */
-  private dropBattery(
-    battery: BatteryEntry,
+  private dropChip(
+    chip: ChipEntry,
     feet: { x: number; y: number } | undefined,
   ) {
     // Before Maria hands the mission out, the socket does not answer.
     const slot = this.slot;
     if (this.solved || !slot || !feet || !this.isStarted()) return;
-    const socket = batterySlot(slot.x, slot.y, slot.scale);
+    const socket = chipSlot(slot.x, slot.y, slot.scale);
     if (Math.hypot(socket.x - feet.x, slot.y - feet.y) >= INSERT_RANGE) return;
 
-    this.recordAttempt(battery.correct);
-    if (!battery.correct) {
-      this.eject(battery.item, socket.x, socket.bottom);
+    this.recordAttempt(chip.correct);
+    if (!chip.correct) {
+      this.eject(chip.item, socket.x, socket.bottom);
       return;
     }
-    this.seat(battery.item, socket);
+    this.seat(chip.item, socket);
     this.powerOn();
   }
 
-  /** The wrong battery hops out of the socket, away from the terminal. */
+  /** The wrong chip hops out of the socket, away from the terminal. */
   private eject(item: CarryableItem, x: number, y: number) {
     const body = item.body as Phaser.Physics.Arcade.Body | null;
     if (!body) return;
@@ -702,17 +702,19 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * The right battery fills the socket. Nothing picks it up again, and the
-   * other batteries stop answering. The charger lights up with the terminal.
+   * The right chip fills the socket. Nothing picks it up again, and the
+   * other chips stop answering. The charger lights up with the terminal.
+   * The chip grows as tall as the socket and keeps its proportions, so its
+   * body fills the socket and its pins rest on the frame.
    */
-  private seat(item: CarryableItem, socket: ReturnType<typeof batterySlot>) {
+  private seat(item: CarryableItem, socket: ReturnType<typeof chipSlot>) {
     item.disableInteractive();
     item.disableBody(false, false);
     item
       .setPosition(socket.x, socket.bottom)
-      .setDisplaySize(socket.width, socket.height)
+      .setScale(socket.height / item.height)
       .setDepth(SEATED_DEPTH);
-    for (const other of this.batteries) other.item.disableInteractive();
+    for (const other of this.chips) other.item.disableInteractive();
   }
 
   get floor(): number {
@@ -929,7 +931,7 @@ export class FloorPuzzleSystem {
     if (!terminal) return;
     this.spendTokenCost(terminal, spendAt);
     const slot = this.slot;
-    slot?.base.setTexture(slot.socket ? CHARGER_BATTERY_ON : CHARGER_ON);
+    slot?.base.setTexture(slot.socket ? CHARGER_CHIP_ON : CHARGER_ON);
     const unlock = () =>
       this.placeholders.unlockByInstanceId(terminal.instanceId);
 
@@ -943,22 +945,22 @@ export class FloorPuzzleSystem {
   }
 
   /**
-   * Test only: Tiled name of the right switch, charger or battery. Null on a
+   * Test only: Tiled name of the right switch, charger or chip. Null on a
    * floor without a challenge.
    */
   answerForDev(): string | null {
     const right =
       this.switches.find((entry) => entry.correct)?.name ??
       this.chargers.find((entry) => entry.correct)?.name ??
-      this.batteries.find((entry) => entry.correct)?.item.itemId;
+      this.chips.find((entry) => entry.correct)?.item.itemId;
     return right ?? null;
   }
 
   /**
    * Test only: solves the challenge on the first try, the way a player
-   * would. The kiosk docks on the right charger and the right battery
+   * would. The kiosk docks on the right charger and the right chip
    * seats. Its mission must already have started, so the info keys reach
-   * it, and the player must not be holding the kiosk or a battery.
+   * it, and the player must not be holding the kiosk or a chip.
    */
   solveForDev() {
     if (this.solved) return;
@@ -969,14 +971,14 @@ export class FloorPuzzleSystem {
       return;
     }
     const charger = this.chargers.find((entry) => entry.correct);
-    const battery = this.batteries.find((entry) => entry.correct);
+    const chip = this.chips.find((entry) => entry.correct);
     const kiosk = this.kiosk;
     const slot = this.slot;
     if (kiosk && charger) {
       this.dock(kiosk, charger);
       if (this.terminal) this.terminal.area.centerX = kiosk.x;
-    } else if (slot && battery) {
-      this.seat(battery.item, batterySlot(slot.x, slot.y, slot.scale));
+    } else if (slot && chip) {
+      this.seat(chip.item, chipSlot(slot.x, slot.y, slot.scale));
     }
     this.recordAttempt(true);
     this.powerOn();
@@ -1062,11 +1064,11 @@ export class FloorPuzzleSystem {
       mark.destroy();
       arrow?.destroy();
     }
-    for (const { item } of this.batteries) item.destroy();
+    for (const { item } of this.chips) item.destroy();
     this.slot?.base.destroy();
     this.switches = [];
     this.chargers = [];
-    this.batteries = [];
+    this.chips = [];
     this.slot = null;
     this.terminal = null;
     this.kiosk = null;

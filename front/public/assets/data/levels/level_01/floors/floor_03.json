@@ -8,10 +8,10 @@
     "repairQuarters": 5
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Verificação está sem bateria. Fale comigo para saber qual das três encaixar."
+    "Sof-IA: Meu terminal de Verificação está sem chip. Fale comigo para saber qual dos três encaixar."
   ],
   "carryingPortalLines": [
-    "Sof-IA: Solte a bateria antes de entrar no portal. Ela só serve no carregador deste andar."
+    "Sof-IA: Solte o chip antes de entrar no portal. Ele só serve no terminal deste andar."
   ],
   "repairClues": [
     "Sof-IA: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
@@ -19,7 +19,7 @@
   ],
   "repairSolvedClues": [
     "Sof-IA: Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base.",
-    "Sof-IA: Me prometeram uma bateria de perguntas. Ao pé da letra, a bateria chegou antes das perguntas.",
+    "Sof-IA: Me mandaram trocar o chip. Ao pé da letra, foi a parte fácil.",
     "Sof-IA: Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida.",
     "Sof-IA: Suba para o último andar. Lá você decide o que vai para o Rodrigo."
   ],
@@ -35,33 +35,33 @@
     {
       "answer": "calculator",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
+        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
+        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe o chip que calcula."
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
+        "Sof-IA: Chip certo! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
         "Marli: Engraçado. Você calcula a próxima palavra, mas erra a conta."
       ]
     },
     {
       "answer": "clock",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe a bateria que marca a hora."
+        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
+        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe o chip que marca a hora."
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
+        "Sof-IA: Chip certo! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
         "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
       ]
     },
     {
       "answer": "code",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe a bateria que roda programas."
+        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
+        "Sof-IA: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe o chip que roda programas."
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
+        "Sof-IA: Chip certo! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
         "Marli: Por isso você tropeça quando eu peço para contar letras."
       ]
     }

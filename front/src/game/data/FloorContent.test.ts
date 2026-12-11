@@ -123,14 +123,14 @@ function mapFloorLines(levelId: string, tileSize = 16) {
   return [...lines].map(([floor, floorY]) => ({ floor, floorY }));
 }
 
-/** The mark of a charger or battery. A charger with none holds the fixed terminal. */
+/** The mark of a charger or chip. A charger with none holds the fixed terminal. */
 function optionalMark(obj: TiledObject): string | undefined {
   const mark = obj.properties?.find((p) => p.name === "mark")?.value;
   return typeof mark === "string" && mark !== "" ? mark : undefined;
 }
 
 /**
- * What each switch, charger or battery of the level's map answers to, keyed by the
+ * What each switch, charger or chip of the level's map answers to, keyed by the
  * terminal it powers: the switch color or the charger mark.
  */
 function answersOnMap(levelId: string): Map<string, string[]> {
@@ -148,7 +148,7 @@ function answersOnMap(levelId: string): Map<string, string[]> {
         ? switchColor(String(prop(obj, "texture")))
         : obj.type === "Charger"
           ? optionalMark(obj)
-          : obj.type === "Battery"
+          : obj.type === "Chip"
             ? optionalMark(obj)
             : undefined;
     if (!answer) continue;
@@ -187,12 +187,12 @@ describe("floor content", () => {
     expect(answers.sort()).toEqual(["folder", "globe"]);
   });
 
-  it("floor 3 has one variant per battery kind", () => {
+  it("floor 3 has one variant per chip kind", () => {
     const answers = floor03().variants.map((v) => v.answer);
     expect(answers.sort()).toEqual(["calculator", "clock", "code"]);
   });
 
-  it("floor 3 says why the portal refuses a battery, and what it says when off", () => {
+  it("floor 3 says why the portal refuses a chip, and what it says when off", () => {
     const raw = floor03();
     expect(raw.carryingPortalLines?.length).toBeGreaterThan(0);
     expect(raw.lockedPortalLines?.length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("floor content", () => {
   it.each([
     "level_01",
     "level_02",
-  ])("%s: every variant matches a switch, charger or battery of its terminal on the map", (levelId) => {
+  ])("%s: every variant matches a switch, charger or chip of its terminal on the map", (levelId) => {
     const onMap = answersOnMap(levelId);
     for (const raw of loadLevelFloors(levelId)) {
       const floor = raw as Partial<RawFloor> & { terminal: string };

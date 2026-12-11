@@ -8,10 +8,11 @@
 - A rota exige o token de acesso de uma conta de instituição com onboarding concluído. A instituição sai do token, nunca da query. Sem token, `401`. Conta que não é de instituição ou sem `institutionSlug`, `403`.
 - Todo número de pessoas conta jogadores únicos, pelo `userId`. Tentativas e eventos nunca entram no lugar de pessoas.
 - Taxas são frações de 0 a 1. Quando o denominador é zero, a taxa é `null`.
-- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges` e `funnel` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
+- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges`, `funnel` e `recommendations` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
 - Num escopo com 10 jogadores ou mais, uma fase ou um desafio com menos de 10 jogadores que começaram vem com `insufficient: true`. A linha mantém `started` e leva `null` em todos os outros números.
 - `GET /api/v1/dashboard/benchmark` compara as tentativas por desafio da instituição com as de todas as pessoas que jogaram, da issue [#388](https://github.com/bolder42/desconfia/issues/388). As regras estão em [Comparação com o geral](#comparação-com-o-geral).
 - O código fica em `back/src/modules/dashboard`. O SQL está em `dashboard-metrics.sql.ts`.
+- A resposta também traz `recommendations`, uma recomendação de capacitação por desafio. As regras estão em [recomendações de capacitação](./recomendacoes-de-capacitacao.md).
 
 ## Filtros
 

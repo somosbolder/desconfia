@@ -12,6 +12,7 @@ import {
 import { GroupSelect } from "@/components/dashboard/GroupSelect";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { RateCard } from "@/components/dashboard/RateCard";
+import { RecommendationList } from "@/components/dashboard/RecommendationList";
 import { RetryComparison } from "@/components/dashboard/RetryComparison";
 import { Section } from "@/components/dashboard/Section";
 import {
@@ -162,6 +163,13 @@ function Indicators({ metrics }: { metrics: DashboardMetrics }) {
 
       <Section title="Funil" description={INDICATOR_HELP.funnel}>
         <FunnelChart steps={toFunnelSteps(metrics.funnel)} />
+      </Section>
+
+      <Section
+        title="Recomendações de capacitação"
+        description={INDICATOR_HELP.recommendations}
+      >
+        <RecommendationList recommendations={metrics.recommendations} />
       </Section>
     </>
   );

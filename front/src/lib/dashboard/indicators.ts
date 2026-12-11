@@ -55,4 +55,6 @@ export const INDICATOR_HELP = {
     "O geral inclui todas as pessoas que jogaram o DesconfIA no período, de qualquer instituição ou sem convite, inclusive as da sua. Ele não tem filtro de grupo e só aparece quando há pelo menos 10 pessoas de fora da sua instituição.",
   benchmarkVerification:
     "No Reparo de Verificação, cada trecho avaliado conta como uma tentativa. Por isso quem acerta tudo de primeira pode aparecer com retry. A correção está na issue #410.",
+  recommendations:
+    "Regras fixas sobre as taxas agregadas de cada desafio. Não avaliam pessoas e não comparam grupos.",
 } as const;

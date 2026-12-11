@@ -181,7 +181,7 @@ export async function placeMarli(page: Page, objectName: string) {
   }).toPass({ timeout: 10_000 });
 }
 
-/** Tiled name of the right switch, charger or battery on a floor. */
+/** Tiled name of the right switch, charger or chip on a floor. */
 export async function challengeAnswer(
   page: Page,
   floor: number,

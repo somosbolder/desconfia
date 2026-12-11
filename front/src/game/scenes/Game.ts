@@ -867,7 +867,7 @@ export class Game extends Scene implements GameDataAccessor {
         this.placeholderSystem.registerAllFromLayer(placeholderLayer);
       }
 
-      // Before the entities: a floor's batteries join the carryables, so they
+      // Before the entities: a floor's chips join the carryables, so they
       // get the player's pickup, the ground colliders and the E hint.
       this.createFloorPuzzles(Object.values(mapData.objectLayers));
 
@@ -2138,16 +2138,16 @@ export class Game extends Scene implements GameDataAccessor {
    * A portal up stays shut, its light red, while the floor it leaves has its
    * terminal to repair. Portals find their floor in the Tiled `floor`
    * property. Every portal also stays shut while the player carries a
-   * floor's battery, so the battery stays on its floor. A portal up into a
+   * floor's chip, so the chip stays on its floor. A portal up into a
    * floor whose terminal costs AI tokens stays shut until the player
    * collected them. Those two leave the light alone. While a boss is
    * engaged, every portal of its floor stays shut, its light red, until the
    * boss is beaten.
    */
   private lockPortalsUntilRepair() {
-    const carriesBattery = () =>
+    const carriesChip = () =>
       this.floorPuzzles.some((puzzle) =>
-        puzzle.ownsBattery(this.player.carriedItem),
+        puzzle.ownsChip(this.player.carriedItem),
       );
     const bossHolds = (from: Portal) => {
       const boss = this.bossSystem;
@@ -2162,7 +2162,7 @@ export class Game extends Scene implements GameDataAccessor {
       portal.setLock({
         isPowered,
         isLocked: (from) =>
-          carriesBattery() || !isPowered(from) || this.tokensShort(from),
+          carriesChip() || !isPowered(from) || this.tokensShort(from),
         onBlocked: (from) => {
           if (this.blockPortalWhileCarrying()) return;
           if (bossHolds(from)) return;
@@ -2636,7 +2636,7 @@ export class Game extends Scene implements GameDataAccessor {
     return (kind && this.repairContent?.[kind]?.blocks) ?? [];
   }
 
-  /** A floor's battery stays on its floor: its puzzle refuses the portal. */
+  /** A floor's chip stays on its floor: its puzzle refuses the portal. */
   private blockPortalWhileCarrying(): boolean {
     const carried = this.player.carriedItem;
     return this.floorPuzzles.some((puzzle) => puzzle.blockPortal(carried));
@@ -3480,7 +3480,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private handleItemDropped(item: DraggableItem | CarryableItem) {
-    // A floor's kiosk docks on its chargers and its batteries go in its
+    // A floor's kiosk docks on its chargers and its chips go in its
     // socket, not in a placeholder. A carried item is judged from the player's
     // feet, since it is held far above them.
     const body = this.player.body as Phaser.Physics.Arcade.Body | null;

@@ -184,7 +184,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
   // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
-  // behind the battery puzzle. Floor 4 has no challenge: its supervision
+  // behind the chip puzzle. Floor 4 has no challenge: its supervision
   // terminal turns on when the player flips the switch at the top of the
   // floor, and spends AI tokens. The map's `Token` points are those tokens.
   level_01: {
@@ -268,7 +268,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
 };
 
 /**
- * Switches, chargers, batteries, terminals and AI tokens of the archive
+ * Switches, chargers, chips, terminals and AI tokens of the archive
  * floors.
  */
 const ARCHIVE_ASSETS: LevelAsset[] = [
@@ -295,8 +295,8 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
   ...[
     "base_off",
     "base_on",
-    "base_battery_off",
-    "base_battery_on",
+    "base_chip_off",
+    "base_chip_on",
     "mark_folder",
     "mark_globe",
   ].map((name) => ({
@@ -304,8 +304,8 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
     path: `misc/charger/charger_${name}.png`,
   })),
   ...["calculator", "clock", "code"].map((mark) => ({
-    key: `battery_${mark}`,
-    path: `misc/charger/battery_${mark}.png`,
+    key: `ic_chip_${mark}`,
+    path: `misc/charger/ic_chip_${mark}.png`,
   })),
   {
     key: "arrow_indicator",

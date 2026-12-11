@@ -145,7 +145,7 @@ describe("InstitutionDashboardPage", () => {
   });
 
   it("shows the training recommendations from the back", async () => {
-    fetchMock.mockResolvedValue(respondWith(buildMetrics()));
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
     render(<InstitutionDashboardPage />);
 
     const section = await screen.findByRole("region", {

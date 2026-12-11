@@ -20,12 +20,7 @@ export function chargerMarkTexture(mark: string): string {
 }
 
 /** Tiled classes a floor puzzle reads, each tied to a terminal by `placeholder_id`. */
-export const FLOOR_OBJECT_TYPES = [
-  "Switch",
-  "Charger",
-  "Battery",
-  "HologramSpot",
-];
+export const FLOOR_OBJECT_TYPES = ["Switch", "Charger", "Chip", "HologramSpot"];
 
 interface FloorObject {
   name?: string;
@@ -51,24 +46,23 @@ export function unclaimedFloorObjects<T extends FloorObject>(
   });
 }
 
-/** Texture of a battery from its Tiled `mark`: "clock" → "battery_clock". */
-export function batteryTexture(mark: string): string {
-  return `battery_${mark}`;
+/** Texture of a chip from its Tiled `mark`: "clock" → "ic_chip_clock". */
+export function chipTexture(mark: string): string {
+  return `ic_chip_${mark}`;
 }
 
-// The dark socket in the art of a battery charger, in art pixels, measured from
-// the bottom center of the base: 27px right of it, its floor 4px up.
+// The dark socket in the art of the charger that takes a chip, in art pixels,
+// measured from the bottom center of the base: 27px right of it, its floor 4px
+// up. It is 8px wide, as wide as a chip's body, so the pins rest on its frame.
 const SLOT_OFFSET_X = 27;
 const SLOT_OFFSET_BOTTOM = 4;
-const SLOT_WIDTH = 8;
 const SLOT_HEIGHT = 20;
 
-export interface BatterySlot {
+export interface ChipSlot {
   /** Center of the socket. */
   x: number;
-  /** Floor of the socket, where a battery's bottom rests. */
+  /** Floor of the socket, where a chip's bottom rests. */
   bottom: number;
-  width: number;
   height: number;
 }
 
@@ -76,17 +70,16 @@ export interface BatterySlot {
  * Where the socket is for a charger standing at (x, y), the bottom center of
  * its art, drawn at `scale`.
  */
-export function batterySlot(x: number, y: number, scale: number): BatterySlot {
+export function chipSlot(x: number, y: number, scale: number): ChipSlot {
   return {
     x: x + SLOT_OFFSET_X * scale,
     bottom: y - SLOT_OFFSET_BOTTOM * scale,
-    width: SLOT_WIDTH * scale,
     height: SLOT_HEIGHT * scale,
   };
 }
 
-/** Scale that makes a battery texture as tall as the socket. */
-export function batteryFitScale(
+/** Scale that makes a chip texture as tall as the socket. */
+export function chipFitScale(
   textureHeight: number,
   chargerScale: number,
 ): number {

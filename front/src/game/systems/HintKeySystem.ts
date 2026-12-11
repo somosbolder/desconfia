@@ -19,7 +19,7 @@ export interface HintTarget {
   active: boolean;
   interactionDistance: number;
   hintY?: number;
-  /** Only answers while the player carries an item, like a battery socket. */
+  /** Only answers while the player carries an item, like a chip socket. */
   whileCarrying?: boolean;
   /** Takes E over any other target in reach, like a context block. */
   takesPriority?: boolean;

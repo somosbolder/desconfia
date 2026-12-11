@@ -212,7 +212,7 @@ export class Player
 
   /**
    * A context block lies within reach of E, with her hands free and on the
-   * ground. E then collects it before any lever, battery or NPC next to it.
+   * ground. E then collects it before any lever, chip or NPC next to it.
    */
   get hasContextBlockInReach(): boolean {
     const body = this.body as Phaser.Physics.Arcade.Body | null;

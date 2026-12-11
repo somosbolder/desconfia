@@ -1,8 +1,8 @@
 import {
-  batteryFitScale,
-  batterySlot,
-  batteryTexture,
   chargerMarkTexture,
+  chipFitScale,
+  chipSlot,
+  chipTexture,
   nearestWithin,
   pickVariant,
   switchColor,
@@ -51,7 +51,7 @@ describe("unclaimedFloorObjects", () => {
   });
 
   it("finds floor objects without a placeholder_id", () => {
-    const loose = { name: "BT_1", type: "Battery" };
+    const loose = { name: "CP_1", type: "Chip" };
     expect(
       unclaimedFloorObjects(
         [loose, tied("HS_3_P", "HologramSpot", "PH_3")],
@@ -72,30 +72,29 @@ describe("unclaimedFloorObjects", () => {
   });
 });
 
-describe("batteryTexture", () => {
-  it("names the battery image after its Tiled mark", () => {
-    expect(batteryTexture("clock")).toBe("battery_clock");
+describe("chipTexture", () => {
+  it("names the chip image after its Tiled mark", () => {
+    expect(chipTexture("clock")).toBe("ic_chip_clock");
   });
 });
 
-describe("batterySlot", () => {
+describe("chipSlot", () => {
   it("places the socket on the right tower of the charger", () => {
-    expect(batterySlot(100, 200, 6)).toEqual({
+    expect(chipSlot(100, 200, 6)).toEqual({
       x: 262,
       bottom: 176,
-      width: 48,
       height: 120,
     });
   });
 });
 
-describe("batteryFitScale", () => {
-  it("draws an 8x20 battery at the charger scale", () => {
-    expect(batteryFitScale(20, 6)).toBe(6);
+describe("chipFitScale", () => {
+  it("draws a 10x20 chip at the charger scale", () => {
+    expect(chipFitScale(20, 6)).toBe(6);
   });
 
-  it("shrinks a taller battery to the height of the socket", () => {
-    expect(batteryFitScale(74, 6)).toBeCloseTo(1.62, 2);
+  it("shrinks a taller chip to the height of the socket", () => {
+    expect(chipFitScale(74, 6)).toBeCloseTo(1.62, 2);
   });
 });
 

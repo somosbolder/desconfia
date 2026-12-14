@@ -2,66 +2,66 @@
   "floor": 3,
   "terminal": "PH_3",
   "rubric": {
-    "name": "Conferência da resposta",
-    "description": "Usar a ferramenta de cálculo e conferir cada trecho da resposta nas fontes.",
+    "name": "Economia de tokens",
+    "description": "Escolher o modelo que a tarefa pede e montar o protocolo dentro do orçamento.",
     "challengeQuarters": 2,
     "repairQuarters": 5
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Verificação está sem chip. Fale comigo para saber qual dos três encaixar."
+    "Sof-IA: Meu terminal de Protocolo está sem chip. Fale comigo para saber qual dos três encaixar."
   ],
   "carryingPortalLines": [
-    "Sof-IA: Solte o chip antes de entrar no portal. Ele só serve no terminal deste andar."
+    "Sof-IA: Deixe o chip neste andar antes do portal. Ele só funciona no terminal de Protocolo."
   ],
   "repairClues": [
-    "Sof-IA: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
-    "Sof-IA: Confere vai com o registro que sustenta. Contestar, com o que contradiz. Sem evidência, quando nenhum registro sustenta nem refuta."
+    "Sof-IA: O protocolo leva a energia até os hospitais em três etapas. Cada trecho custa tokens, e o orçamento é de 12.",
+    "Sof-IA: Use só os trechos que importam. Um trecho que dá ordens à IA pode encaixar e ainda desviar a energia para o invasor."
   ],
   "repairSolvedClues": [
-    "Sof-IA: Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base.",
-    "Sof-IA: Me mandaram trocar o chip. Ao pé da letra, foi a parte fácil.",
-    "Sof-IA: Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o último andar. Lá você decide o que vai para o Rodrigo."
+    "Sof-IA: Protocolo autorizado! Os hospitais vêm primeiro, o orçamento fechou e a ordem do invasor ficou de fora.",
+    "Sof-IA: Eu montei o plano, mas quem autorizou foi você. A decisão continua humana.",
+    "Sof-IA: Um plano econômico ainda pode ter erro, e é disso que o andar de cima cuida.",
+    "Sof-IA: Suba para o último andar. O terminal de Supervisão espera por você lá."
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
+    "Marli: O terminal de Protocolo ainda precisa de conserto. Só dá para subir depois dele."
   ],
   "tokenPortalLines": [
     "Sof-IA: Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA.",
-    "Sof-IA: Há tokens nos andares 1, 2 e 3. Junte pelo menos 3 e volte a este elevador."
+    "Sof-IA: Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte aqui."
   ],
   "variants": [
     {
-      "answer": "calculator",
+      "answer": "bolt",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe o chip que calcula."
+        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
+        "Sof-IA: Usei meu modelo mais caro só para separar alertas urgentes dos comuns. Encaixe o chip do modelo ágil, o mais rápido e leve."
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
-        "Marli: Engraçado. Você calcula a próxima palavra, mas erra a conta."
+        "Sof-IA: Chip certo! Separar alertas é tarefa simples. O modelo ágil resolve e gasta menos tokens.",
+        "Marli: Então era como chamar um guindaste para levantar um clipe."
       ]
     },
     {
-      "answer": "clock",
+      "answer": "eye",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe o chip que marca a hora."
+        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
+        "Sof-IA: O que sobrou do mapa da rede é uma foto, e meus outros modelos só leem texto. Encaixe o chip do modelo multimodal, o que enxerga."
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
-        "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
+        "Sof-IA: Chip certo! Só o multimodal lê a foto. A imagem também vira tokens, então mandei só o recorte do mapa.",
+        "Marli: Então até foto paga pedágio."
       ]
     },
     {
-      "answer": "code",
+      "answer": "bulb",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe o chip que roda programas."
+        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
+        "Sof-IA: A causa do apagão se esconde em três dias de registros. O ágil foi raso. Encaixe o chip do modelo analítico, o que pensa mais fundo."
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
-        "Marli: Por isso você tropeça quando eu peço para contar letras."
+        "Sof-IA: Chip certo! O analítico gasta mais tokens, mas achou a causa que o ágil pulou. Insistir no ágil sairia mais caro.",
+        "Marli: Então vale o ditado. O barato sai caro."
       ]
     }
   ]

@@ -319,6 +319,10 @@ export class Game extends Scene implements GameDataAccessor {
   /** The token shortfall the HUD shows, or null. */
   private aiTokenShortfall: AiTokenShortfallData | null = null;
   private isBackpackOpen: boolean = false;
+  /** The backpack tutorial is open. It holds Marli and the clock. */
+  private isBackpackTutorialOpen: boolean = false;
+  /** The backpack tutorial already showed in this run of the level. */
+  private backpackTutorialShown: boolean = false;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
@@ -408,6 +412,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.playerFloor = null;
     this.aiTokenShortfall = null;
     this.isBackpackOpen = false;
+    this.isBackpackTutorialOpen = false;
+    this.backpackTutorialShown = false;
     this.levelTransitions = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
@@ -1964,6 +1970,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.contextBlocks?.destroy();
       this.aiTokens?.destroy();
       for (const gate of this.tokenGates) gate.label.destroy();
+      useGameUIStore.getState().closeBackpackTutorial();
       // The next level starts without a floor or a shortfall in the HUD.
       useGameUIStore.getState().setPlayerFloor(null);
       useGameUIStore.getState().setAiTokenShortfall(null);
@@ -2598,7 +2605,32 @@ export class Game extends Scene implements GameDataAccessor {
       this.physics.resume();
       this.checkDialogState();
     });
+
+    this.onSceneEvent(GameEvents.MISSION_ACCEPTED, this.openBackpackTutorial);
+    this.onEventBus("backpack-tutorial:close", () => {
+      if (!this.isBackpackTutorialOpen) return;
+      this.isBackpackTutorialOpen = false;
+      this.physics.resume();
+      this.checkDialogState();
+    });
   }
+
+  /**
+   * The backpack tutorial opens once per run of a level with context
+   * blocks, when Sof-IA's first lines hand the first mission out. A retry
+   * after the time runs out restarts the scene, so it shows again. It
+   * freezes Marli, the world and the clock until the player closes it.
+   */
+  private openBackpackTutorial = () => {
+    if (!this.contextBlocks || this.backpackTutorialShown) return;
+    this.backpackTutorialShown = true;
+    this.isBackpackTutorialOpen = true;
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+    useGameUIStore.getState().openBackpackTutorial();
+    EventBus.emit("backpack-tutorial:open", undefined);
+  };
 
   /** Active missions already handed out, in the level's order. */
   private startedMissions(): string[] {
@@ -3152,8 +3184,9 @@ export class Game extends Scene implements GameDataAccessor {
 
   /**
    * Runs during exploration, dialogues and repairs. It holds before the
-   * player gets control, while the window has no focus and during a
-   * tutorial that blocks movement. It stops for good once the level is
+   * player gets control, while the window has no focus, during a
+   * tutorial that blocks movement and during the backpack tutorial. It
+   * stops for good once the level is
    * complete or the time is out. The test hook passes
    * `ignoreWindowFocus`, because the DevTools console takes the focus.
    */
@@ -3162,6 +3195,7 @@ export class Game extends Scene implements GameDataAccessor {
       this.clockStarted &&
       (ignoreWindowFocus || !this.isWindowBlurred) &&
       !this.isTutorialBlocking &&
+      !this.isBackpackTutorialOpen &&
       !this.levelCompleted &&
       this.gameOver === "none"
     );
@@ -3238,6 +3272,10 @@ export class Game extends Scene implements GameDataAccessor {
       this.isBackpackOpen = false;
       ui.closeBackpack();
     }
+    if (this.isBackpackTutorialOpen) {
+      this.isBackpackTutorialOpen = false;
+      ui.closeBackpackTutorial();
+    }
     if (ui.badgeGalleryOpen) ui.setBadgeGalleryOpen(false);
     if (useDialogueStore.getState().dialogueOpen) {
       useDialogueStore.getState().closeDialogue();
@@ -3277,6 +3315,7 @@ export class Game extends Scene implements GameDataAccessor {
       !this.isLevelTransitionOpen &&
       !this.isBadgeGalleryOpen &&
       !this.isBackpackOpen &&
+      !this.isBackpackTutorialOpen &&
       this.levelEnding === "none" &&
       this.gameOver === "none"
     ) {
@@ -3422,6 +3461,7 @@ export class Game extends Scene implements GameDataAccessor {
         this.isLevelTransitionOpen ||
         this.isBadgeGalleryOpen ||
         this.isBackpackOpen ||
+        this.isBackpackTutorialOpen ||
         this.levelEnding !== "none" ||
         this.gameOver !== "none";
       const isPlayerBusy = this.player.isGrabbing || this.player.isCarrying;

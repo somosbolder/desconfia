@@ -2539,7 +2539,8 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * TAB opens the backpack with Marli on the ground and free to move. It
+   * TAB, or a click on the backpack on the HUD, opens the backpack with
+   * Marli on the ground and free to move. It
    * freezes her and the world like a terminal, and React shows it. The
    * store write is what the panel reads; the EventBus event mirrors it.
    * The open panel takes TAB, ENTER and SPACE, and Phaser skips a key whose
@@ -2572,6 +2573,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offKeyDown(this, Actions.OPEN_BACKPACK, this.openBackpack);
     });
+
+    this.onEventBus("backpack:open-requested", this.openBackpack);
 
     this.onEventBus("backpack:drop", ({ blockId }) => {
       if (!this.isBackpackOpen) return;

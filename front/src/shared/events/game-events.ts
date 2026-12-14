@@ -274,6 +274,8 @@ export interface GameEventMap {
   "game-over:retry": undefined;
   "backpack:changed": BackpackState;
   "backpack:open": undefined;
+  /** The player clicked the backpack on the HUD. The game opens it if it can. */
+  "backpack:open-requested": undefined;
   "backpack:close": undefined;
   /** The player dropped this block from the open backpack. */
   "backpack:drop": { blockId: string };

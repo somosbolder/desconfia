@@ -117,6 +117,8 @@ export interface GameUIState {
   /** What Marli carries, or null in a level without context blocks. */
   backpack: BackpackState | null;
   backpackOpen: boolean;
+  /** Whether Marli stands where the backpack opens: a floor with blocks. */
+  backpackUsable: boolean;
   /** Marli's AI tokens, or null in a level without them. */
   aiTokens: AiTokensData | null;
   /** Tokens missing for the elevator up from Marli's floor, or null. */
@@ -180,6 +182,7 @@ export interface GameUIState {
   setBackpack: (backpack: BackpackState | null) => void;
   openBackpack: () => void;
   closeBackpack: () => void;
+  setBackpackUsable: (usable: boolean) => void;
   setAiTokens: (aiTokens: AiTokensData | null) => void;
   setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
   setPlayerFloor: (floor: PlayerFloorData | null) => void;
@@ -215,6 +218,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     gameOver: false,
     backpack: null,
     backpackOpen: false,
+    backpackUsable: false,
     aiTokens: null,
     aiTokenShortfall: null,
     playerFloor: null,
@@ -391,6 +395,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       })),
     openBackpack: () => set({ backpackOpen: true }),
     closeBackpack: () => set({ backpackOpen: false }),
+    setBackpackUsable: (backpackUsable) => set({ backpackUsable }),
     setAiTokens: (aiTokens) => set({ aiTokens }),
     setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),
     setPlayerFloor: (playerFloor) => set({ playerFloor }),

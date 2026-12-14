@@ -2430,6 +2430,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.playerFloor = floor;
     const data = { floor, total: this.floorLines.length };
     useGameUIStore.getState().setPlayerFloor(data);
+    useGameUIStore.getState().setBackpackUsable(this.backpackOpensOn(floor));
     EventBus.emit("player:floor-changed", data);
     this.syncAiTokenShortfall(this.aiTokens?.credited ?? 0);
   }
@@ -2498,6 +2499,7 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private createContextBlocks(mapData: MapData) {
     useGameUIStore.getState().setBackpack(null);
+    useGameUIStore.getState().setBackpackUsable(false);
     if (!this.levelDef.data.contextBlocks) return;
 
     const result = parseContextBlocks(
@@ -2539,7 +2541,8 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * TAB opens the backpack with Marli on the ground and free to move. It
+   * TAB, or a click on the backpack on the HUD, opens the backpack with
+   * Marli on the ground of a floor with blocks and free to move. It
    * freezes her and the world like a terminal, and React shows it. The
    * store write is what the panel reads; the EventBus event mirrors it.
    * The open panel takes TAB, ENTER and SPACE, and Phaser skips a key whose
@@ -2547,6 +2550,9 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private openBackpack = () => {
     if (!this.contextBlocks || this.isBackpackOpen) return;
+    if (this.playerFloor === null || !this.backpackOpensOn(this.playerFloor)) {
+      return;
+    }
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (
       !body.blocked.down ||
@@ -2572,6 +2578,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offKeyDown(this, Actions.OPEN_BACKPACK, this.openBackpack);
     });
+
+    this.onEventBus("backpack:open-requested", this.openBackpack);
 
     this.onEventBus("backpack:drop", ({ blockId }) => {
       if (!this.isBackpackOpen) return;
@@ -2634,6 +2642,15 @@ export class Game extends Scene implements GameDataAccessor {
       (k) => k === getRepairKind(placeholder.id),
     );
     return (kind && this.repairContent?.[kind]?.blocks) ?? [];
+  }
+
+  /**
+   * The backpack opens only on a floor with blocks, so not on the boss's.
+   * A block's spot does not tell its floor: some sit on platforms above the
+   * next floor's line.
+   */
+  private backpackOpensOn(floor: number): boolean {
+    return this.floorBlockIds(floor).length > 0;
   }
 
   /** A floor's chip stays on its floor: its puzzle refuses the portal. */

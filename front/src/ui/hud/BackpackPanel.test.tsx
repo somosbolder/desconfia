@@ -1,5 +1,6 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { EventBus } from "@/shared/events/event-bus";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
 import { BackpackPanel } from "./BackpackPanel";
@@ -34,5 +35,16 @@ describe("BackpackPanel", () => {
     expect(screen.getAllByTestId("backpack-slot")).toHaveLength(3);
     expect(screen.getByRole("status")).toHaveTextContent("3/1");
     expect(screen.getByText("salto reduzido")).toBeInTheDocument();
+  });
+
+  it("asks the game to open the backpack on a click", () => {
+    carry(1);
+    render(<BackpackPanel />);
+    const emit = jest.spyOn(EventBus, "emit");
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir mochila" }));
+
+    expect(emit).toHaveBeenCalledWith("backpack:open-requested", undefined);
+    emit.mockRestore();
   });
 });

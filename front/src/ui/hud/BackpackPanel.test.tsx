@@ -13,10 +13,20 @@ function carry(weight: number) {
 
 describe("BackpackPanel", () => {
   beforeEach(() => {
-    act(() => useGameUIStore.getState().setBackpack(null));
+    act(() => {
+      useGameUIStore.getState().setBackpack(null);
+      useGameUIStore.getState().setBackpackUsable(true);
+    });
   });
 
   it("renders nothing in a level without a backpack", () => {
+    const { container } = render(<BackpackPanel />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("renders nothing on a floor where the backpack does not open", () => {
+    carry(1);
+    act(() => useGameUIStore.getState().setBackpackUsable(false));
     const { container } = render(<BackpackPanel />);
     expect(container).toBeEmptyDOMElement();
   });

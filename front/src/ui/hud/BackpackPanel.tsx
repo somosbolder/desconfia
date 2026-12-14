@@ -15,11 +15,13 @@ const SLOT_PX = 14;
  * Weight Marli carries over what she carries without losing her jump. One
  * square per weight unit, split after the capacity. Overloaded, the squares
  * turn red and the text says so, so color is not the only sign. A click
- * asks the game to open the backpack, like TAB.
+ * asks the game to open the backpack, like TAB. Hidden on a floor where it
+ * does not open.
  */
 export function BackpackPanel() {
   const backpack = useGameUIStore((s) => s.backpack);
-  if (!backpack) return null;
+  const usable = useGameUIStore((s) => s.backpackUsable);
+  if (!backpack || !usable) return null;
 
   const { weight, capacity } = backpack;
   const overloaded = weight > capacity;

@@ -303,7 +303,9 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
     key: `charger_${name}`,
     path: `misc/charger/charger_${name}.png`,
   })),
-  ...["calculator", "clock", "code"].map((mark) => ({
+  // Fase 1 chips are tools. Fase 2 chips are Sof-IA's models: the agile, the
+  // multimodal and the analytical.
+  ...["calculator", "clock", "code", "bolt", "eye", "bulb"].map((mark) => ({
     key: `ic_chip_${mark}`,
     path: `misc/charger/ic_chip_${mark}.png`,
   })),

@@ -2852,7 +2852,7 @@
                         {
                          "name":"mark",
                          "type":"string",
-                         "value":"folder"
+                         "value":"paperclip"
                         }, 
                         {
                          "name":"placeholder_id",
@@ -2876,7 +2876,7 @@
                         {
                          "name":"mark",
                          "type":"string",
-                         "value":"globe"
+                         "value":"funnel"
                         }, 
                         {
                          "name":"placeholder_id",

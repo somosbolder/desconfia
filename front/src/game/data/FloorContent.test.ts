@@ -159,18 +159,24 @@ function answersOnMap(levelId: string): Map<string, string[]> {
 }
 
 describe("floor content", () => {
-  it("level_01 files match the schema the game uses", () => {
-    for (const raw of loadLevelFloors("level_01")) {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s files match the schema the game uses", (levelId) => {
+    for (const raw of loadLevelFloors(levelId)) {
       expect(parseFloorContent(raw)).toEqual(
         expect.objectContaining({ ok: true }),
       );
     }
   });
 
-  it("level_01 lines are Sof-IA's or Marli's", () => {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s lines are Sof-IA's or Marli's", (levelId) => {
     // A misspelled name would show on the line and leave the bubble on Sof-IA.
     const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
-    for (const raw of loadLevelFloors("level_01")) {
+    for (const raw of loadLevelFloors(levelId)) {
       for (const line of floorLines(raw as RawLines)) {
         expect(line).toMatch(speaker);
       }
@@ -190,6 +196,19 @@ describe("floor content", () => {
   it("floor 3 has one variant per chip kind", () => {
     const answers = floor03().variants.map((v) => v.answer);
     expect(answers.sort()).toEqual(["calculator", "clock", "code"]);
+  });
+
+  it("level_02 floor 1 has one variant per charger mark", () => {
+    const [raw] = loadLevelFloors("level_02") as RawFloor[];
+    const answers = raw?.variants.map((v) => v.answer) ?? [];
+    expect(answers.sort()).toEqual(["funnel", "paperclip"]);
+  });
+
+  it("level_02 floor 1 names its own terminal, not a Fase 1 one", () => {
+    const [raw] = loadLevelFloors("level_02");
+    for (const line of floorLines(raw as RawLines)) {
+      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+    }
   });
 
   it("floor 3 says why the portal refuses a chip, and what it says when off", () => {

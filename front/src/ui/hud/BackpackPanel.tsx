@@ -1,15 +1,17 @@
 "use client";
 
-import BackpackOutlinedIcon from "@mui/icons-material/BackpackOutlined";
 import { Box, ButtonBase } from "@mui/material";
 
-import { LayoutConfig } from "@/game/constants/LayoutConfig";
 import { EventBus } from "@/shared/events/event-bus";
-import { REPAIR_FONTS, REPAIR_RADIUS, rc } from "@/ui/repairs/repairTokens";
+import { REPAIR_RADIUS, rc } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
-import { GAME_UI_TOKENS } from "@/ui/theme/tokens";
+
+import { HUD_CARD_SX } from "./hudCard";
 
 const SLOT_PX = 14;
+const ICON_SRC = "/assets/misc/backpack-brown.png";
+// Twice the 32px art, so each of its pixels stays square.
+const ICON_PX = 64;
 
 /**
  * Weight Marli carries over what she carries without losing her jump. One
@@ -36,60 +38,59 @@ export function BackpackPanel() {
         position: "relative",
         display: "flex",
         alignItems: "center",
-        gap: 1.5,
-        px: 2,
-        py: 1,
-        bgcolor: LayoutConfig.COLORS.MAP_BG_CSS,
-        borderRadius: `${GAME_UI_TOKENS.radius.small}px`,
-        boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.25)",
-        fontFamily: REPAIR_FONTS.sans,
-        color: GAME_UI_TOKENS.colors.textPrimary,
+        gap: 1,
         pointerEvents: "none",
+        "&:hover img": { filter: "brightness(1.2)" },
+        "&:hover [data-backpack-weight]": {
+          outline: `2px solid ${rc("primary", 0.6)}`,
+        },
       }}
     >
       <Box
-        component="span"
+        component="img"
+        src={ICON_SRC}
+        alt=""
         sx={{
-          display: "inline-flex",
+          width: ICON_PX,
+          height: ICON_PX,
+          imageRendering: "pixelated",
+          filter: "drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.25))",
+        }}
+      />
+      <Box
+        data-backpack-weight
+        sx={{
+          ...HUD_CARD_SX,
+          display: "flex",
           alignItems: "center",
-          gap: 0.75,
-          fontSize: "0.75rem",
-          letterSpacing: "0.14em",
+          gap: 1.5,
         }}
       >
-        <BackpackOutlinedIcon aria-hidden sx={{ fontSize: 18 }} />
-        MOCHILA
-      </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-        {slots.map((slot) => (
-          <Box
-            key={slot}
-            data-testid="backpack-slot"
-            sx={{
-              width: SLOT_PX,
-              height: SLOT_PX,
-              border: `2px solid ${color}`,
-              bgcolor: slot < weight ? color : "transparent",
-              borderRadius: REPAIR_RADIUS.sm,
-              // The capacity ends here, so what follows is overload.
-              ...(overloaded && slot === capacity - 1 && { mr: 1 }),
-            }}
-          />
-        ))}
-      </Box>
-      <Box component="span" sx={{ color, fontWeight: 700 }}>
-        {weight}/{capacity}
-      </Box>
-      {overloaded && (
-        <Box component="span" sx={{ color, fontSize: "0.8125rem" }}>
-          salto reduzido
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          {slots.map((slot) => (
+            <Box
+              key={slot}
+              data-testid="backpack-slot"
+              sx={{
+                width: SLOT_PX,
+                height: SLOT_PX,
+                border: `2px solid ${color}`,
+                bgcolor: slot < weight ? color : "transparent",
+                borderRadius: REPAIR_RADIUS.sm,
+                // The capacity ends here, so what follows is overload.
+                ...(overloaded && slot === capacity - 1 && { mr: 1 }),
+              }}
+            />
+          ))}
         </Box>
-      )}
-      <Box
-        component="span"
-        sx={{ fontSize: "0.75rem", color: GAME_UI_TOKENS.colors.textSecondary }}
-      >
-        [TAB] abrir
+        <Box component="span" sx={{ color, fontWeight: 700 }}>
+          {weight}/{capacity}
+        </Box>
+        {overloaded && (
+          <Box component="span" sx={{ color, fontSize: "0.8125rem" }}>
+            salto reduzido
+          </Box>
+        )}
       </Box>
       <ButtonBase
         aria-label="Abrir mochila"
@@ -100,13 +101,7 @@ export function BackpackPanel() {
         disableRipple
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => EventBus.emit("backpack:open-requested", undefined)}
-        sx={{
-          position: "absolute",
-          inset: 0,
-          borderRadius: "inherit",
-          pointerEvents: "auto",
-          "&:hover": { outline: `2px solid ${rc("primary", 0.6)}` },
-        }}
+        sx={{ position: "absolute", inset: 0, pointerEvents: "auto" }}
       />
     </Box>
   );

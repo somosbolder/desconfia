@@ -80,6 +80,16 @@ describe("LevelResultHost", () => {
     ).toBeInTheDocument();
   });
 
+  it("centers the rubrics in a column narrower than the panel", () => {
+    useGameUIStore.getState().openLevelResult(result);
+    render(<LevelResultHost />);
+
+    expect(row("Pedido à IA").parentElement).toHaveStyle({
+      alignSelf: "center",
+      maxWidth: "840px",
+    });
+  });
+
   it("fills the stars in quarters, so one error does not dim a whole star", () => {
     useGameUIStore.getState().openLevelResult(result);
     const { container } = render(<LevelResultHost />);

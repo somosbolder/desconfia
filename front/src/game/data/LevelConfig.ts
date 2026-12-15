@@ -341,6 +341,12 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
       { ...BOSS.PROJECTILE.TEXTURE },
       { ...BOSS.ORB.TEXTURE },
       { ...BOSS.SWITCH.SHEET },
+      // The charger marks of floor 1. Fase 1 loads its own marks under
+      // other keys, since the loader skips a key it already has.
+      ...["paperclip", "funnel"].map((mark) => ({
+        key: `charger_mark_${mark}`,
+        path: `misc/charger/charger_mark_${mark}.png`,
+      })),
     ],
     COLLECTIBLES: [],
   },

@@ -303,7 +303,7 @@
                         {
                          "name":"texture",
                          "type":"string",
-                         "value":"switch_purple"
+                         "value":"switch_red"
                         }],
                  "rotation":0,
                  "type":"Switch",

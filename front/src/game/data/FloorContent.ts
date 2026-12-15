@@ -26,6 +26,18 @@ const dialogueLine = z
     message: `line text must fit the dialogue's ${MAX_DIALOGUE_LENGTH} characters`,
   });
 
+/** Every switch color, charger mark or chip mark a variant answers. */
+export function variantAnswers(variant: {
+  answer: string | string[];
+}): string[] {
+  return typeof variant.answer === "string" ? [variant.answer] : variant.answer;
+}
+
+/** Same key for two answers that list the same colors in another order. */
+function answerKey(answer: string | string[]): string {
+  return [...variantAnswers({ answer })].sort().join("+");
+}
+
 export const floorContentSchema = z
   .object({
     floor: z.number().int().positive(),
@@ -99,14 +111,24 @@ export const floorContentSchema = z
       })
       .optional(),
     /**
-     * One variant per switch color or charger mark. A session draws one of
-     * them, and its answer is the right switch or charger. A floor without
+     * One variant per switch color, charger mark or chip mark. A session
+     * draws one of them, and its answer is the right switch, charger or chip.
+     * On a switch floor the answer can list colors instead: the terminal
+     * powers on only once every switch of the list is on. A floor without
      * variants has no challenge.
      */
     variants: z
       .array(
         z.object({
-          answer: z.string().min(1),
+          answer: z.union([
+            z.string().min(1),
+            z
+              .array(z.string().min(1))
+              .min(2)
+              .refine((colors) => new Set(colors).size === colors.length, {
+                message: "an answer lists each switch color once",
+              }),
+          ]),
           clues: z.array(dialogueLine).min(1),
           /**
            * What Maria says first by the terminal, once it powers on,
@@ -121,7 +143,8 @@ export const floorContentSchema = z
   .refine(
     (c) =>
       !c.variants ||
-      new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
+      new Set(c.variants.map((v) => answerKey(v.answer))).size ===
+        c.variants.length,
     { message: "every variant answer must be unique" },
   )
   .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {

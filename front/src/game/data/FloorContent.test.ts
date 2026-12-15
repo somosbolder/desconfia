@@ -1,12 +1,21 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { floorOf, parseTokenSpots, tokensUpTo } from "../systems/aiTokens";
 import { readBossPatterns } from "../systems/boss";
-import { switchColor, unclaimedFloorObjects } from "../systems/floorPuzzle";
+import {
+  switchColor,
+  switchSheet,
+  unclaimedFloorObjects,
+} from "../systems/floorPuzzle";
 import { PLAYER_NAME } from "../utils/DialogueSpeaker";
-import { floorRubric, hasChallenge, parseFloorContent } from "./FloorContent";
-import { LEVEL_REGISTRY } from "./LevelConfig";
+import {
+  floorRubric,
+  hasChallenge,
+  parseFloorContent,
+  variantAnswers,
+} from "./FloorContent";
+import { LEVEL_ASSETS, LEVEL_REGISTRY } from "./LevelConfig";
 
 function loadLevelFloors(levelId: string): unknown[] {
   const paths = LEVEL_REGISTRY[levelId]?.data.floorPuzzles;
@@ -33,7 +42,11 @@ type RawFloor = {
   tokenPortalLines?: string[];
   repairClues?: string[];
   repairSolvedClues?: string[];
-  variants: { answer: string; clues: string[]; solvedClues?: string[] }[];
+  variants: {
+    answer: string | string[];
+    clues: string[];
+    solvedClues?: string[];
+  }[];
 };
 
 const LINE_KEYS = [
@@ -226,8 +239,11 @@ describe("floor content", () => {
     for (const raw of loadLevelFloors(levelId)) {
       const floor = raw as Partial<RawFloor> & { terminal: string };
       if (!floor.variants) continue;
-      const answers = floor.variants.map((v) => v.answer).sort();
-      expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(answers);
+      // A switch can be right in more than one variant, when they list colors.
+      const answers = [...new Set(floor.variants.flatMap(variantAnswers))];
+      expect([...(onMap.get(floor.terminal) ?? [])].sort()).toEqual(
+        answers.sort(),
+      );
     }
   });
 
@@ -484,5 +500,112 @@ describe("floor content", () => {
     if (!result.ok) {
       expect(result.errors.some((e) => e.startsWith("variants"))).toBe(true);
     }
+  });
+});
+
+describe("answers that list switch colors", () => {
+  const variant = (answer: unknown) => ({
+    answer,
+    clues: ["Sof-IA: oi"],
+  });
+
+  it("reads a single answer as a list of one", () => {
+    expect(variantAnswers({ answer: "blue" })).toEqual(["blue"]);
+    expect(variantAnswers({ answer: ["blue", "yellow"] })).toEqual([
+      "blue",
+      "yellow",
+    ]);
+  });
+
+  it("takes a list of two or more different colors", () => {
+    const raw = { ...floor01(), variants: [variant(["blue", "yellow"])] };
+    expect(parseFloorContent(raw).ok).toBe(true);
+    expect(
+      parseFloorContent({ ...raw, variants: [variant(["blue"])] }).ok,
+    ).toBe(false);
+    expect(
+      parseFloorContent({ ...raw, variants: [variant(["blue", "blue"])] }).ok,
+    ).toBe(false);
+  });
+
+  it("rejects two variants that list the same colors in another order", () => {
+    const raw = {
+      ...floor01(),
+      variants: [variant(["blue", "yellow"]), variant(["yellow", "blue"])],
+    };
+    expect(parseFloorContent(raw).ok).toBe(false);
+  });
+});
+
+describe("level_02 floor 2", () => {
+  function floor(): RawFloor {
+    const [, raw] = loadLevelFloors("level_02");
+    return raw as RawFloor;
+  }
+
+  it("matches the schema, with Sof-IA's and Marli's lines", () => {
+    expect(parseFloorContent(floor()).ok).toBe(true);
+    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
+    for (const line of floorLines(floor() as RawLines)) {
+      expect(line).toMatch(speaker);
+    }
+  });
+
+  it("asks for two switches, each color right in two of the three pairs", () => {
+    const pairs = floor().variants.map((v) => variantAnswers(v));
+    expect(pairs.every((pair) => pair.length === 2)).toBe(true);
+    expect(new Set(pairs.map((pair) => [...pair].sort().join("+"))).size).toBe(
+      3,
+    );
+    for (const color of ["blue", "red", "yellow"]) {
+      expect(pairs.filter((pair) => pair.includes(color))).toHaveLength(2);
+    }
+  });
+
+  it("lists colors only for a terminal with switches", () => {
+    const terminal = floor().terminal;
+    const types = new Set(
+      mapObjects("level_02")
+        .filter((obj) =>
+          obj.properties?.some(
+            (p) => p.name === "placeholder_id" && p.value === terminal,
+          ),
+        )
+        .map((obj) => obj.type)
+        .filter((type) => ["Switch", "Charger", "Chip"].includes(type)),
+    );
+    expect([...types]).toEqual(["Switch"]);
+  });
+
+  it("names its own terminal, not a Fase 1 one", () => {
+    for (const line of floorLines(floor() as RawLines)) {
+      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+    }
+  });
+});
+
+describe("switch sheets", () => {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s: every switch on the map has both of its sheets loaded", (levelId) => {
+    const loaded = new Map(
+      (LEVEL_ASSETS[levelId]?.OTHERS ?? []).map((a) => [a.key, a.path]),
+    );
+    const switches = mapObjects(levelId).filter((obj) => obj.type === "Switch");
+    expect(switches.length).toBeGreaterThan(0);
+    const missing: string[] = [];
+    for (const obj of switches) {
+      const texture = obj.properties?.find((p) => p.name === "texture")?.value;
+      for (const correct of [true, false]) {
+        const sheet = switchSheet(switchColor(String(texture)), correct);
+        const path = loaded.get(sheet);
+        const onDisk =
+          path !== undefined &&
+          existsSync(join(__dirname, "../../../public/assets", path));
+        if (!onDisk) missing.push(`${obj.name}: ${sheet}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

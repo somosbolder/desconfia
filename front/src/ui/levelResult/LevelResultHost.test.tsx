@@ -80,13 +80,12 @@ describe("LevelResultHost", () => {
     ).toBeInTheDocument();
   });
 
-  it("centers the rubrics in a column narrower than the panel", () => {
+  it("fits the panel to the rubrics, narrower than a terminal", () => {
     useGameUIStore.getState().openLevelResult(result);
     render(<LevelResultHost />);
 
-    expect(row("Pedido à IA").parentElement).toHaveStyle({
-      alignSelf: "center",
-      maxWidth: "840px",
+    expect(screen.getByRole("dialog", { name: "Fase concluída" })).toHaveStyle({
+      width: "min(94%, 890px)",
     });
   });
 

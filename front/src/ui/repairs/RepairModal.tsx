@@ -21,6 +21,9 @@ import {
   rc,
 } from "./repairTokens";
 
+// 80% x 85% of the canvas, with a floor so the smallest supported screen,
+// 1366x768, still fits the content without much scrolling.
+const PANEL_WIDTH = "min(94%, max(80%, 1000px))";
 const PANEL_HEIGHT = "min(94%, max(85%, 620px))";
 
 export interface RepairModalProps {
@@ -30,6 +33,8 @@ export interface RepairModalProps {
   onClose?: () => void;
   /** Shrink the panel to its content, up to the full panel height. */
   fitContent?: boolean;
+  /** CSS width of the panel, for content narrower than a terminal. */
+  width?: string;
   children: ReactNode;
 }
 
@@ -44,6 +49,7 @@ export function RepairModal({
   closeLabel,
   onClose,
   fitContent = false,
+  width = PANEL_WIDTH,
   children,
 }: RepairModalProps) {
   const viewport = useCanvasViewport();
@@ -77,9 +83,7 @@ export function RepairModal({
           tabIndex={-1}
           sx={{
             position: "relative",
-            // 80% x 85% of the canvas, with a floor so the smallest supported
-            // screen, 1366x768, still fits the content without much scrolling.
-            width: "min(94%, max(80%, 1000px))",
+            width,
             ...(fitContent
               ? { height: "auto", maxHeight: PANEL_HEIGHT }
               : { height: PANEL_HEIGHT }),

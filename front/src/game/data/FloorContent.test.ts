@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { floorOf, parseTokenSpots, tokensUpTo } from "../systems/aiTokens";
 import { readBossPatterns } from "../systems/boss";
 import {
+  chipTexture,
   switchColor,
   switchSheet,
   unclaimedFloorObjects,
@@ -584,6 +585,57 @@ describe("level_02 floor 2", () => {
   });
 });
 
+describe("level_02 floor 3", () => {
+  function floor(): RawFloor {
+    const [, , raw] = loadLevelFloors("level_02");
+    return raw as RawFloor;
+  }
+
+  it("matches the schema, with Sof-IA's and Marli's lines", () => {
+    expect(parseFloorContent(floor()).ok).toBe(true);
+    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
+    for (const line of floorLines(floor() as RawLines)) {
+      expect(line).toMatch(speaker);
+    }
+  });
+
+  it("has one variant per model chip", () => {
+    const answers = floor().variants.map((v) => v.answer);
+    expect(answers.sort()).toEqual(["bolt", "bulb", "eye"]);
+  });
+
+  it("says why the portal refuses a chip, and what it says when off", () => {
+    const raw = floor();
+    expect(raw.carryingPortalLines?.length).toBeGreaterThan(0);
+    expect(raw.lockedPortalLines?.length).toBeGreaterThan(0);
+    expect(raw.poweredOffLines?.length).toBeGreaterThan(0);
+  });
+
+  it("scores token economy, 2 quarters for the chip and 5 for the repair", () => {
+    const rubric = floorRubric(parseFloorOk(floor()));
+    expect([
+      rubric.name,
+      rubric.challengeQuarters,
+      rubric.repairQuarters,
+    ]).toEqual(["Economia de tokens", 2, 5]);
+    expect(rubric.description).toMatch(/^[^\n]+\.$/);
+  });
+
+  it("names its own terminal, not a Fase 1 one", () => {
+    for (const line of floorLines(floor() as RawLines)) {
+      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+    }
+  });
+
+  it("repeats no line of level_01 floor 3", () => {
+    const fase1 = new Set(floorLines(floor03() as RawLines));
+    const repeated = floorLines(floor() as RawLines).filter((line) =>
+      fase1.has(line),
+    );
+    expect(repeated).toEqual([]);
+  });
+});
+
 describe("switch sheets", () => {
   it.each([
     "level_01",
@@ -605,6 +657,29 @@ describe("switch sheets", () => {
           existsSync(join(__dirname, "../../../public/assets", path));
         if (!onDisk) missing.push(`${obj.name}: ${sheet}`);
       }
+    }
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("chip textures", () => {
+  it.each([
+    "level_01",
+    "level_02",
+  ])("%s: every chip on the map has its texture loaded", (levelId) => {
+    const loaded = new Map(
+      (LEVEL_ASSETS[levelId]?.OTHERS ?? []).map((a) => [a.key, a.path]),
+    );
+    const chips = mapObjects(levelId).filter((obj) => obj.type === "Chip");
+    expect(chips.length).toBeGreaterThan(0);
+    const missing: string[] = [];
+    for (const obj of chips) {
+      const texture = chipTexture(optionalMark(obj) ?? "");
+      const path = loaded.get(texture);
+      const onDisk =
+        path !== undefined &&
+        existsSync(join(__dirname, "../../../public/assets", path));
+      if (!onDisk) missing.push(`${obj.name}: ${texture}`);
     }
     expect(missing).toEqual([]);
   });

@@ -155,6 +155,16 @@ describe("game event contract, schemaVersion 1", () => {
       expect(issuePaths(body)).toEqual(["metadata.level_id"]);
     });
 
+    it.each([
+      "context",
+      "ambiguity",
+      "protocol",
+    ])("accepts the Fase 2 step %j", (step) => {
+      const event = validEvents.progression_attempt();
+      const body = { ...event, metadata: { ...event.metadata, step } };
+      expect(parse(body).success).toBe(true);
+    });
+
     it("rejects an unknown step", () => {
       const event = validEvents.progression_start();
       const body = { ...event, metadata: { ...event.metadata, step: "boss" } };

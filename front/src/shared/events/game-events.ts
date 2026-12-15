@@ -281,6 +281,8 @@ export interface GameEventMap {
   "backpack:drop": { blockId: string };
   /** The tutorial on picking up and dropping blocks opened. */
   "backpack-tutorial:open": undefined;
+  /** The player clicked the tutorial button on the HUD. The game opens it if it can. */
+  "backpack-tutorial:open-requested": undefined;
   /** The player closed the backpack tutorial. */
   "backpack-tutorial:close": undefined;
   /** Null on a level without AI tokens. */

@@ -20,6 +20,9 @@ const step = z.enum([
   "grounding",
   "verification",
   "supervision",
+  "context",
+  "ambiguity",
+  "protocol",
 ]);
 const floor = z.int().min(1).max(4);
 const positiveCount = z.int().min(1);

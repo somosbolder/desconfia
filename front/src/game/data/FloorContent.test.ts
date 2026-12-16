@@ -9,7 +9,6 @@ import {
   switchSheet,
   unclaimedFloorObjects,
 } from "../systems/floorPuzzle";
-import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import {
   floorRubric,
   hasChallenge,
@@ -28,6 +27,14 @@ function loadLevelFloors(levelId: string): unknown[] {
   );
 }
 
+/** A line as a floor file writes it. */
+type RawLine = { speaker: string; mood: string; text: string };
+
+/** A line of Marli's, for the tests that only need one of a given length. */
+function marliLine(text: string): RawLine {
+  return { speaker: "marli", mood: "neutral_calm", text };
+}
+
 type RawFloor = {
   terminal: string;
   rubric: {
@@ -36,21 +43,25 @@ type RawFloor = {
     challengeQuarters?: number;
     repairQuarters: number;
   };
-  poweredOffLines?: string[];
-  carryingPortalLines?: string[];
-  lockedPortalLines?: string[];
+  intro?: RawLine[];
+  outro?: RawLine[];
+  poweredOffLines?: RawLine[];
+  carryingPortalLines?: RawLine[];
+  lockedPortalLines?: RawLine[];
   tokenCost?: number;
-  tokenPortalLines?: string[];
-  repairClues?: string[];
-  repairSolvedClues?: string[];
+  tokenPortalLines?: RawLine[];
+  repairClues?: RawLine[];
+  repairSolvedClues?: RawLine[];
   variants: {
     answer: string | string[];
-    clues: string[];
-    solvedClues?: string[];
+    clues: RawLine[];
+    solvedClues?: RawLine[];
   }[];
 };
 
 const LINE_KEYS = [
+  "intro",
+  "outro",
   "poweredOffLines",
   "carryingPortalLines",
   "lockedPortalLines",
@@ -60,12 +71,12 @@ const LINE_KEYS = [
   "clues",
 ] as const;
 
-type RawLines = Partial<Record<(typeof LINE_KEYS)[number], string[]>> & {
-  variants?: { clues: string[]; solvedClues?: string[] }[];
+type RawLines = Partial<Record<(typeof LINE_KEYS)[number], RawLine[]>> & {
+  variants?: { clues: RawLine[]; solvedClues?: RawLine[] }[];
 };
 
 /** Every dialogue line of a floor file, in the floor and in its variants. */
-function floorLines(raw: RawLines): string[] {
+function floorLines(raw: RawLines): RawLine[] {
   return [
     ...LINE_KEYS.flatMap((key) => raw[key] ?? []),
     ...(raw.variants ?? []).flatMap((variant) => [
@@ -187,19 +198,56 @@ describe("floor content", () => {
   it.each([
     "level_01",
     "level_02",
-  ])("%s lines are Sof-IA's or Marli's", (levelId) => {
-    // A misspelled name would show on the line and leave the bubble on Sof-IA.
-    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
+  ])("%s lines are spoken by Sof-IA or Marli", (levelId) => {
     for (const raw of loadLevelFloors(levelId)) {
       for (const line of floorLines(raw as RawLines)) {
-        expect(line).toMatch(speaker);
+        expect(["sofia", "marli"]).toContain(line.speaker);
       }
     }
   });
 
+  it("level_01's intro opens floor 1, and its outro closes floor 4", () => {
+    expect(floor01().intro?.length).toBeGreaterThan(0);
+    expect(floor04().outro?.length).toBeGreaterThan(0);
+    for (const raw of [floor02(), floor03(), floor04()]) {
+      expect(raw.intro).toBeUndefined();
+    }
+    for (const raw of [floor01(), floor02(), floor03()]) {
+      expect(raw.outro).toBeUndefined();
+    }
+  });
+
+  it("level_02's intro opens floor 1, and its outro closes floor 4", () => {
+    const [one, , , four] = loadLevelFloors("level_02") as RawFloor[];
+    expect(one?.intro?.length).toBeGreaterThan(0);
+    expect(four?.outro?.length).toBeGreaterThan(0);
+  });
+
+  it("gives Marli a line on each repair of floors 2 to 4 that she reacts to", () => {
+    for (const raw of [floor02(), floor03(), floor04()]) {
+      expect(
+        raw.repairSolvedClues?.some((line) => line.speaker === "marli"),
+      ).toBe(true);
+    }
+  });
+
+  it("a line with no speaker, or an unknown mood, disables the floor", () => {
+    const raw = floor01();
+    const asText = parseFloorContent({
+      ...raw,
+      poweredOffLines: ["Sof-IA: Meu terminal está sem energia."],
+    });
+    expect(asText.ok).toBe(false);
+    const unknownMood = parseFloorContent({
+      ...raw,
+      poweredOffLines: [{ speaker: "sofia", mood: "unimpressed", text: "Oi." }],
+    });
+    expect(unknownMood.ok).toBe(false);
+  });
+
   it("floor 1 has one variant per switch color", () => {
     const answers = floor01().variants.map((v) => v.answer);
-    expect(answers.sort()).toEqual(["blue", "purple", "yellow"]);
+    expect(answers.sort()).toEqual(["blue", "red", "yellow"]);
   });
 
   it("floor 2 has one variant per charger mark", () => {
@@ -271,16 +319,16 @@ describe("floor content", () => {
     const raw = floor01();
     const result = parseFloorContent({
       ...raw,
-      variants: [{ answer: "blue", clues: [`Maria: ${"a".repeat(145)}`] }],
+      variants: [{ answer: "blue", clues: [marliLine("a".repeat(145))] }],
     });
     expect(result.ok).toBe(false);
   });
 
-  it("does not count the speaker toward the limit", () => {
+  it("counts only the text toward the limit, at 144 characters", () => {
     const raw = floor01();
     const result = parseFloorContent({
       ...raw,
-      variants: [{ answer: "blue", clues: [`Maria: ${"a".repeat(144)}`] }],
+      variants: [{ answer: "blue", clues: [marliLine("a".repeat(144))] }],
     });
     expect(result.ok).toBe(true);
   });
@@ -310,7 +358,7 @@ describe("floor content", () => {
   ])("rejects a line in %s longer than the dialogue shows", (field) => {
     const result = parseFloorContent({
       ...floor01(),
-      [field]: [`Maria: ${"a".repeat(145)}`],
+      [field]: [marliLine("a".repeat(145))],
     });
     expect(result.ok).toBe(false);
   });
@@ -321,8 +369,8 @@ describe("floor content", () => {
       variants: [
         {
           answer: "blue",
-          clues: ["Maria: dica"],
-          solvedClues: [`Maria: ${"a".repeat(145)}`],
+          clues: [marliLine("dica")],
+          solvedClues: [marliLine("a".repeat(145))],
         },
       ],
     });
@@ -359,14 +407,16 @@ describe("floor content", () => {
   it("floor 4 costs 3 AI tokens, and Sof-IA says so before she spends them", () => {
     const four = floor04();
     expect(parseFloorOk(four).tokenCost).toBe(3);
-    expect(four.clues.at(-1)).toMatch(/^Sof-IA: .*\b3\b.*tokens/);
+    expect(four.clues.at(-1)?.speaker).toBe("sofia");
+    expect(four.clues.at(-1)?.text).toMatch(/\b3\b.*tokens/);
   });
 
-  it("floor 3 says why its portal up asks for the tokens of floor 4", () => {
+  it("floor 3 says why its portal up asks for the tokens of floor 4, in Sof-IA's and Marli's words", () => {
     const lines = floor03().tokenPortalLines ?? [];
     expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
-    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+    expect(lines[0]?.speaker).toBe("sofia");
+    expect(lines.some((line) => line.speaker === "marli")).toBe(true);
+    expect(lines.some((line) => /\b3\b/.test(line.text))).toBe(true);
   });
 
   it("rejects a token cost that is not a positive whole number", () => {
@@ -379,8 +429,8 @@ describe("floor content", () => {
     const [, , three, four] = loadLevelFloors("level_02") as RawFloor[];
     expect(parseFloorOk(four).tokenCost).toBe(3);
     const lines = three.tokenPortalLines ?? [];
-    for (const line of lines) expect(line).toMatch(/^Sof-IA: /);
-    expect(lines.some((line) => /\b3\b/.test(line))).toBe(true);
+    for (const line of lines) expect(line.speaker).toBe("sofia");
+    expect(lines.some((line) => /\b3\b/.test(line.text))).toBe(true);
   });
 
   it("level_02 floor 4 has a boss whose switches, lasers, respawn point and paths are on the map", () => {
@@ -490,7 +540,7 @@ describe("floor content", () => {
   it("rejects a floor with both variants and clues, or with neither", () => {
     const { variants, ...bare } = floor01();
     expect(
-      parseFloorContent({ ...bare, clues: ["Maria: oi"], variants }).ok,
+      parseFloorContent({ ...bare, clues: [marliLine("oi")], variants }).ok,
     ).toBe(false);
     expect(parseFloorContent(bare).ok).toBe(false);
   });

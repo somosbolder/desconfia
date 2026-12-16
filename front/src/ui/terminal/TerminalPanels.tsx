@@ -7,8 +7,9 @@ import { Box, IconButton } from "@mui/material";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import {
+  type DialogueLine,
+  SPEAKER_NAMES,
   speakerInitials,
-  splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
 import type { RepairSources } from "@/shared/repairs/content";
 import type { TerminalFrame, TerminalHelp } from "@/shared/terminal/content";
@@ -27,8 +28,8 @@ export type TerminalPanelKind = "history" | "sources" | "progress" | "help";
 /** What the sidebar panels of a terminal show. */
 export interface TerminalPanelContent {
   frame: TerminalFrame;
-  /** Lines of the Histórico, written as "Speaker: text", oldest first. */
-  history: readonly string[];
+  /** Lines of the Histórico, oldest first. */
+  history: readonly DialogueLine[];
   sources: RepairSources;
   help: TerminalHelp;
 }
@@ -198,7 +199,7 @@ function SpeakerLog({
   lines,
   frame,
 }: {
-  lines: readonly string[];
+  lines: readonly DialogueLine[];
   frame: TerminalFrame;
 }) {
   const { speakers } = frame;
@@ -209,10 +210,11 @@ function SpeakerLog({
       sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1 }}
     >
       {lines.map((line, index) => {
-        const { speaker, text } = splitSpeakerLine(line);
-        const name = speaker ?? speakers.ai;
-        const isPlayer = name === speakers.player;
-        const isAi = name === speakers.ai;
+        const { speaker, text } = line;
+        // A line without a speaker is Sof-IA's, as the log has always read it.
+        const name = speaker ? SPEAKER_NAMES[speaker] : speakers.ai;
+        const isPlayer = speaker === "marli";
+        const isAi = speaker === "sofia" || speaker === null;
         const label = isPlayer
           ? speakers.playerLabel
           : isAi

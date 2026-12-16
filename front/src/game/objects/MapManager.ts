@@ -1,15 +1,17 @@
 import type * as Phaser from "phaser";
 import type { MapData } from "../systems/TiledMapLoader";
-import type { ContentJson } from "../types/GameDataTypes";
 import type { TiledProperty } from "../utils/TiledUtils";
-import { Npc, type NpcConfig } from "./Npc";
+import { Npc } from "./Npc";
 import { Portal } from "./Portal";
 
 export namespace MapManager {
+  /**
+   * Creates one NPC per `Npc` point of the map. Every such point is Sof-IA,
+   * Marli's guide, so the points need no content of their own.
+   */
   export function createNpcs(
     scene: Phaser.Scene,
     mapData: MapData,
-    contentJson?: ContentJson,
     scale: number = 6,
   ): Npc[] {
     const npcs: Npc[] = [];
@@ -24,31 +26,15 @@ export namespace MapManager {
           obj.y !== undefined
         ) {
           const properties = obj.properties as TiledProperty[] | undefined;
-          const contentId = (properties?.find((p) => p.name === "contentId")
-            ?.value || obj.name) as string | undefined;
-
           const flipX =
             (properties?.find((p) => p.name === "flipX")?.value as boolean) ||
             false;
 
-          let config: NpcConfig | undefined;
-
-          if (contentId && contentJson?.npcs?.[contentId]) {
-            const npcData = contentJson.npcs[contentId];
-            if (npcData.dialogues) {
-              config = { name: npcData.name, dialogues: npcData.dialogues };
-            }
-          }
-
-          if (config) {
-            const npc = new Npc(scene, obj.x * scale, obj.y * scale, config);
-            npc.setFlipX(flipX);
-            npcs.push(npc);
-          } else {
-            console.warn(
-              `[MapManager] NPC "${contentId}" at (${obj.x}, ${obj.y}) has no entry with dialogues in the level's npcs.json`,
-            );
-          }
+          const npc = new Npc(scene, obj.x * scale, obj.y * scale, {
+            speaker: "sofia",
+          });
+          npc.setFlipX(flipX);
+          npcs.push(npc);
         }
       });
     });

@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { Scene } from "phaser";
 import { badgeIconPath } from "@/lib/badgeCatalog";
 import { createId } from "@/lib/createId";
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
@@ -12,7 +13,6 @@ import { CallbackRegistry } from "../systems/CallbackRegistry";
 import { registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
-import { PLAYER_NAME } from "../utils/DialogueSpeaker";
 import type { Game } from "./Game";
 
 export class UIScene extends Scene {
@@ -50,7 +50,7 @@ export class UIScene extends Scene {
     const gameScene = this.scene.get(SceneNames.GAME) as unknown as Game;
 
     const onDialogueRequest = (
-      lines: string[],
+      lines: DialogueLine[],
       onComplete?: () => void,
       // Null when the other speakers have no place in the world: their
       // lines show at the top of the screen. Missing, the bubble points
@@ -79,7 +79,7 @@ export class UIScene extends Scene {
         // Marli's lines point at her, wherever the rest points. The
         // dialogue froze her, so she stays put while it lasts.
         speakerPositions: {
-          [PLAYER_NAME]: { x: gameScene.player.x, y: gameScene.player.y },
+          marli: { x: gameScene.player.x, y: gameScene.player.y },
         },
       });
     };

@@ -7,6 +7,7 @@ import {
 } from "@/lib/badgeCatalog";
 import { env } from "@/lib/env";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
   AiTokenShortfallData,
@@ -243,7 +244,7 @@ interface TokenGate {
   portal: Portal;
   required: number;
   /** What Sof-IA says beside it while tokens are short. */
-  lines: string[];
+  lines: DialogueLine[];
   label: TokenGateLabel;
 }
 
@@ -291,7 +292,7 @@ export class Game extends Scene implements GameDataAccessor {
   /** Maria handing the floors out, or null when the map has no NPC. */
   private mariaGuide: MariaGuideSystem | null = null;
   /** Lines said on each floor in this run, for the terminals' history. */
-  private floorDialogues: Map<number, string[]> = new Map();
+  private floorDialogues: Map<number, DialogueLine[]> = new Map();
   /** Lights placed in Tiled, or null when the level has no map. */
   private mapLights: MapLightSet | null = null;
   /** The ambient light the scene shows now, as an RGB integer. */
@@ -363,7 +364,6 @@ export class Game extends Scene implements GameDataAccessor {
   private levelId: string = START_LEVEL_ID;
   private levelDef!: LevelDefinition;
   public contentData: ContentJson = {
-    npcs: {},
     collectibles: Game.EMPTY_COLLECTIBLES,
   };
 
@@ -441,7 +441,6 @@ export class Game extends Scene implements GameDataAccessor {
       useGameUIStore.getState().setBadgeGalleryOpen(false);
     }
     this.contentData = {
-      npcs: {},
       collectibles: Game.EMPTY_COLLECTIBLES,
     };
   }
@@ -505,9 +504,6 @@ export class Game extends Scene implements GameDataAccessor {
       }
     }
 
-    this.levelDef.data.npcs.forEach((path, index) => {
-      this.load.json(`${this.levelId}__npcs_${index}`, path);
-    });
     this.levelDef.data.collectibles.forEach((path, index) => {
       this.load.json(`${this.levelId}__collectibles_${index}`, path);
     });
@@ -667,6 +663,7 @@ export class Game extends Scene implements GameDataAccessor {
         frame: raw("frame"),
         chat: raw("chat"),
         sources: raw("sources"),
+        calls: raw("calls"),
       });
 
       if (result.ok) {
@@ -1464,7 +1461,7 @@ export class Game extends Scene implements GameDataAccessor {
    * the call before that, the video plays right away, and she hangs up
    * after it.
    */
-  private callMarli(lines: string[], video?: CallVideo) {
+  private callMarli(lines: DialogueLine[], video?: CallVideo) {
     this.player.ringPhone();
     this.time.delayedCall(PHONE_RING_MS, () =>
       this.player.answerPhone(() => {
@@ -1507,7 +1504,7 @@ export class Game extends Scene implements GameDataAccessor {
    * stops watching. The scene also stops it on shutdown.
    */
   private watchDialogueLine(
-    lines: string[],
+    lines: DialogueLine[],
     index: number,
     onPast: () => void,
   ): () => void {
@@ -1808,12 +1805,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   private createEntities(mapData: MapData, tileHeight: number) {
-    this.npcs = MapManager.createNpcs(
-      this,
-      mapData,
-      this.contentData,
-      this.mapScale,
-    );
+    this.npcs = MapManager.createNpcs(this, mapData, this.mapScale);
     this.portals = MapManager.createPortals(
       this,
       mapData,
@@ -1953,8 +1945,9 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     // A repair terminal lists what was said on its floor.
-    this.onSceneEvent(GameEvents.SHOW_DIALOGUE_REQUEST, (lines: string[]) =>
-      this.logFloorDialogue(lines),
+    this.onSceneEvent(
+      GameEvents.SHOW_DIALOGUE_REQUEST,
+      (lines: DialogueLine[]) => this.logFloorDialogue(lines),
     );
 
     this.events.on("item-dropped", this.handleItemDropped, this);
@@ -2469,7 +2462,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /** What Sof-IA says on a floor while its portal up asks for tokens. */
-  private tokenWarning(floor: number): string[] | undefined {
+  private tokenWarning(floor: number): DialogueLine[] | undefined {
     const gate = this.tokenGates.find((entry) => entry.portal.floor === floor);
     if (!gate || gate.lines.length === 0 || !this.tokensShort(gate.portal)) {
       return undefined;
@@ -2790,7 +2783,7 @@ export class Game extends Scene implements GameDataAccessor {
    * Keeps the lines said on Maria's floor. Talks follow her, so her floor
    * is the one the player works on. Without her, nothing is kept.
    */
-  private logFloorDialogue(lines: readonly string[]) {
+  private logFloorDialogue(lines: readonly DialogueLine[]) {
     const floor = this.mariaGuide?.currentFloor();
     if (floor === undefined) return;
     this.floorDialogues.set(floor, [
@@ -2800,7 +2793,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /** The lines said so far on the floor of a repair terminal. */
-  private floorHistory(instanceId: string): string[] {
+  private floorHistory(instanceId: string): DialogueLine[] {
     const floor = this.floorContents.find(
       (content) => content.terminal === instanceId,
     )?.floor;
@@ -2907,7 +2900,7 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /** Rodrigo's briefing: the call in the chat of a computer's first level. */
-  private briefingLines(): string[] | undefined {
+  private briefingLines(): DialogueLine[] | undefined {
     for (const spot of this.levelTransitions) {
       const lines = this.aiChats.get(spot.targetLevelId)?.chat.briefing;
       if (lines) return lines;

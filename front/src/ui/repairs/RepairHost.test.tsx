@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
+import type { DialogueLine } from "@/shared/dialogue/speakerLine";
 import { EventBus } from "@/shared/events/event-bus";
 import type { RepairContentBundle } from "@/shared/repairs/content";
 import type { TerminalFrame } from "@/shared/terminal/content";
@@ -116,7 +117,7 @@ const content = {
   },
 } as unknown as RepairContentBundle;
 
-function openPrompt(history: string[] = []) {
+function openPrompt(history: DialogueLine[] = []) {
   useGameUIStore
     .getState()
     .openRepair({ instanceId: "PH_1", kind: "prompt", content, history });
@@ -183,8 +184,16 @@ describe("RepairHost", () => {
 
   it("lists the lines said on the floor in the history", () => {
     openPrompt([
-      "Sof-IA: Meu terminal de Instrução está sem energia.",
-      "Marli: Então resposta criativa pode ser inventada.",
+      {
+        speaker: "sofia",
+        mood: "sad_worried",
+        text: "Meu terminal de Instrução está sem energia.",
+      },
+      {
+        speaker: "marli",
+        mood: "neutral_calm",
+        text: "Então resposta criativa pode ser inventada.",
+      },
     ]);
 
     const panel = openPanel("Histórico da missão", "Histórico");

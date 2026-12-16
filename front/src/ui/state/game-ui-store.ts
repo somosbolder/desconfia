@@ -23,6 +23,7 @@ export interface ToastEntry {
 }
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
+import type { DialogueLine } from "@/shared/dialogue/speakerLine";
 import type {
   AiTokenShortfallData,
   AiTokensData,
@@ -42,7 +43,7 @@ export interface ActiveRepair {
   kind: RepairKind;
   content: RepairContentBundle;
   /** Lines said on the terminal's floor so far, oldest first. */
-  history: string[];
+  history: DialogueLine[];
   /**
    * Context blocks inserted in the terminal when it opened. Only the Fase 2
    * block terminals read them.

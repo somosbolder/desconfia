@@ -21,22 +21,6 @@ export interface MissionDef {
   steps: MissionStepDef[];
 }
 
-export interface NpcDialogues {
-  /** The NPC's presentation, said before its first mission. */
-  intro: string[];
-  /** What the NPC says once the level is complete, before its result. */
-  outro?: string[];
-}
-
-export interface NpcData {
-  name: string;
-  dialogues?: NpcDialogues;
-}
-
-export interface NpcsJson {
-  npcs: Record<string, NpcData>;
-}
-
 export interface CollectibleMetadata {
   title: string;
   author?: string;
@@ -76,7 +60,6 @@ export interface CollectiblesJson {
 }
 
 export interface ContentJson {
-  npcs: Record<string, NpcData>;
   collectibles: CollectiblesJson;
 }
 

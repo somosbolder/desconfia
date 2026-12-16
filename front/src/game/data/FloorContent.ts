@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { dialogueLineSchema } from "../../shared/dialogue/speakerLine";
 import type { FloorRubric } from "../objects/ScoreManager";
 
 // Content of a floor puzzle: what Maria says on the floor and the answer
@@ -8,23 +9,10 @@ import type { FloorRubric } from "../objects/ScoreManager";
 // the floor's boss, or as soon as Maria hands the mission out when the floor
 // has neither. The text lives in
 // public/assets/data/levels/<level>/floors/*.json; this file only defines
-// the shape.
+// the shape. Each line names its speaker and mood, and the dialogue bubble
+// cuts its text past MAX_DIALOGUE_LENGTH.
 
-// Same limit and same "Speaker: text" split as DialoguePanel, which
-// truncates longer lines.
-const MAX_DIALOGUE_LENGTH = 144;
-
-function dialogueContent(line: string): string {
-  const match = line.match(/^([^:]+):\s*(.+)$/);
-  return match ? (match[2] ?? "") : line;
-}
-
-const dialogueLine = z
-  .string()
-  .min(1)
-  .refine((line) => dialogueContent(line).length <= MAX_DIALOGUE_LENGTH, {
-    message: `line text must fit the dialogue's ${MAX_DIALOGUE_LENGTH} characters`,
-  });
+const dialogueLine = dialogueLineSchema;
 
 /** Every switch color, charger mark or chip mark a variant answers. */
 export function variantAnswers(variant: {
@@ -62,6 +50,16 @@ export const floorContentSchema = z
      */
     poweredOffLines: z.array(dialogueLine).min(1).optional(),
     /**
+     * What Maria says the first time she hands a mission out, before the
+     * floor's clues. Only the level's first floor has it.
+     */
+    intro: z.array(dialogueLine).min(1).optional(),
+    /**
+     * What Sof-IA says once the level is complete, before the result. Only
+     * the level's last floor has it.
+     */
+    outro: z.array(dialogueLine).min(1).optional(),
+    /**
      * What Maria says when a portal refuses the player for carrying one of the
      * floor's chips. A floor with chips needs it.
      */
@@ -79,8 +77,9 @@ export const floorContentSchema = z
      */
     tokenCost: z.number().int().positive().optional(),
     /**
-     * What Sof-IA says by the portal up while the floor above costs more
-     * tokens than the player collected. It repeats, so Sof-IA's lines only.
+     * What Sof-IA and Marli say by the portal up while the floor above costs
+     * more tokens than the player collected. The list repeats on every
+     * refused press.
      */
     tokenPortalLines: z.array(dialogueLine).min(1).optional(),
     /**

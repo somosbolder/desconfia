@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { narration } from "../../shared/dialogue/speakerLine";
 import { GameEvents } from "../constants/GameEvents";
 import { Actions } from "../constants/KeyBindings";
 import { offKeyDown, onKeyDown } from "../systems/InputManager";
@@ -143,7 +144,7 @@ export class InteractionComponent {
 
   private showDialog() {
     this.scene.events.emit(GameEvents.SHOW_DIALOGUE_REQUEST, [
-      this.dialogMessage,
+      narration(this.dialogMessage),
     ]);
   }
 

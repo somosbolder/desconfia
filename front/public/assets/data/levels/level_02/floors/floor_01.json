@@ -7,41 +7,137 @@
     "challengeQuarters": 2,
     "repairQuarters": 3
   },
+  "intro": [
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Bem-vinda ao Arquivo Interno, Marli! Aqui você vê por dentro como eu monto uma resposta."
+    },
+    {
+      "speaker": "marli",
+      "mood": "curious_inquisitive",
+      "text": "Então isso tudo é você pensando?"
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu não penso nem sinto como você. Calculo a próxima palavra mais provável, e estes andares são um desenho disso."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meus terminais estão com defeito, um em cada andar. Vamos consertá-los juntas."
+    },
+    {
+      "speaker": "marli",
+      "mood": "curious_inquisitive",
+      "text": "Por onde eu começo? Me dá uma luz."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Luz é justamente o que falta no meu terminal."
+    }
+  ],
   "repairClues": [
-    "Sof-IA: A janela de contexto tem tamanho. Encha na medida certa: nem falta, nem sobra.",
-    "Sof-IA: Cópia, registro antigo e assunto de fora ocupam espaço. Arquivo que dá ordens à IA não entra como instrução."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "A janela de contexto tem tamanho. Encha na medida certa: nem falta, nem sobra."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Cópia, registro antigo e assunto de fora ocupam espaço. Arquivo que dá ordens à IA não entra como instrução."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Janela completa! Só ficou o que responde ao pedido da Marli.",
-    "Sof-IA: Contexto certo não salva um pedido vago, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Clareza espera por você lá."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Janela completa! Só ficou o que responde ao pedido da Marli."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Contexto certo não salva um pedido vago, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o próximo andar. O terminal de Clareza espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Contexto ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "O terminal de Contexto ainda precisa de conserto. Só dá para subir depois dele."
+    }
   ],
   "variants": [
     {
       "answer": "paperclip",
       "clues": [
-        "Sof-IA: Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto.",
-        "Sof-IA: Me perguntaram a que horas a falha começou. O LOG_12H14 tem a resposta, mas ninguém me mandou esse arquivo.",
-        "Sof-IA: Na conversa não sobra nada, falta o log. Ligue a base que anexa o arquivo ao pedido."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Me perguntaram a que horas a falha começou. O LOG_12H14 tem a resposta, mas ninguém me mandou esse arquivo."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Na conversa não sobra nada, falta o log. Ligue a base que anexa o arquivo ao pedido."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Com o LOG_12H14 anexado, leio o horário em vez de chutar. O que fica fora da conversa, eu não sei.",
-        "Marli: Então você não lê pensamento. Lê anexo."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Com o LOG_12H14 anexado, leio o horário em vez de chutar. O que fica fora da conversa, eu não sei."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Então você não lê pensamento. Lê anexo."
+        }
       ]
     },
     {
       "answer": "funnel",
       "clues": [
-        "Sof-IA: Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto.",
-        "Sof-IA: Me mandaram a pasta inteira, com agenda do RH e cardápio da festa. O log está lá, perdido no meio do resto.",
-        "Sof-IA: Na conversa não falta nada, sobra. Ligue a base que afunila a pasta até ficar só o que responde."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Me mandaram a pasta inteira, com agenda do RH e cardápio da festa. O log está lá, perdido no meio do resto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Na conversa não falta nada, sobra. Ligue a base que afunila a pasta até ficar só o que responde."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Afunilei a pasta, e só o que responde ao pedido entrou na janela.",
-        "Marli: Tirei um peso das costas."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Afunilei a pasta, e só o que responde ao pedido entrou na janela."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Tirei um peso das costas."
+        }
       ]
     }
   ]

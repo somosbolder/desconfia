@@ -184,6 +184,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         level_02: {
           frame: LEVEL_02_REPAIRS.frame,
           chat: "data/levels/level_02/chat.json",
+          calls: "data/levels/level_02/calls.json",
           sources: LEVEL_02_REPAIRS.sources,
         },
       },
@@ -227,12 +228,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       ],
     },
   },
-  // A copy of level_01 on the archive2 tilemap, the same map with the red
-  // tileset. Its content starts as a copy of level_01's, and its missions
-  // have their own ids. Floor 1 adds the context blocks Marli carries in
-  // her backpack. On floor 4, the supervision terminal turns on once the
-  // player beats the boss with the lasers of the floor's two switches. The
-  // office computer leads to it once level_01 is done.
+  // The blackout level, on the archive2 tilemap: the same map as level_01
+  // with the red tileset. Its missions have their own ids. Floors 1 to 3
+  // read the context blocks Marli carries in her backpack. On floor 4, the
+  // supervision terminal turns on once the player beats the boss with the
+  // lasers of the floor's two switches. The office computer leads to it
+  // once level_01 is done, and Rodrigo calls once it is won.
   level_02: {
     id: "level_02",
     levelNumber: 2,
@@ -259,7 +260,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive2",
     },
     data: {
-      collectibles: ["data/levels/level_02/collectibles.json"],
+      collectibles: [],
       repairs: LEVEL_02_REPAIRS,
       floorPuzzles: [
         "data/levels/level_02/floors/floor_01.json",

@@ -18,36 +18,36 @@
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "A instrução da Marli tem três expressões vagas. Cada uma pode ser lida de mais de um jeito."
+      "text": "Sua instrução tem três expressões vagas: unidades críticas, últimos alertas e para Rodrigo. Cada uma tem mais de uma leitura."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Para cada forma, escolha o trecho que diz sem dúvida quais unidades, que alertas e o que o Rodrigo recebe."
+      "text": "Leve ao terminal o bloco que diz sem dúvida quais unidades, de que horário e o que o Rodrigo recebe. Cada trecho fecha uma forma."
     }
   ],
   "repairSolvedClues": [
     {
       "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Instrução clara! Agora sei que são as subestações Centro e Norte, os alertas entre 12h14 e 12h23 e um relatório que separa fatos de dúvidas."
+    },
+    {
+      "speaker": "marli",
       "mood": "neutral_calm",
-      "text": "Instrução clara! Agora sei quais unidades destacar, que alertas olhar e o que entregar ao Rodrigo."
+      "text": "Eu sabia o que queria dizer. Só não tinha escrito."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Uma instrução clara ainda pode gastar tokens demais, e é disso que o andar de cima cuida."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "neutral_calm",
-      "text": "Suba para o próximo andar. O terminal de Protocolo espera por você lá."
+      "text": "Instrução clara ainda pode gastar tokens demais. O terminal de Protocolo, no andar de cima, confere esse gasto."
     }
   ],
   "lockedPortalLines": [
     {
       "speaker": "marli",
       "mood": "neutral_calm",
-      "text": "O terminal de Clareza ainda precisa de conserto. Só dá para subir depois dele."
+      "text": "Sem o terminal de Clareza consertado, o elevador não sai daqui."
     }
   ],
   "variants": [
@@ -78,7 +78,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "surprised_shocked",
           "text": "Eu teria apostado no vermelho. Ainda bem que você perguntou antes."
         }
       ]
@@ -110,7 +110,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "bored_unimpressed",
           "text": "Bandeira tem cor demais para caber num recado."
         }
       ]

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { EventBus } from "@/shared/events/event-bus";
 import { BackpackHost } from "@/ui/backpack/BackpackHost";
+import { BackpackTutorialHost } from "@/ui/backpack/BackpackTutorialHost";
 import { CutsceneHost } from "@/ui/cutscene/CutsceneHost";
 import { GameOverHost } from "@/ui/gameOver/GameOverHost";
 import { useDialogueBridge } from "@/ui/hooks/useDialogueBridge";
@@ -182,6 +183,7 @@ function OverlayContent() {
       <BadgeGalleryPanel />
       <RepairHost />
       <BackpackHost />
+      <BackpackTutorialHost />
       <LevelTransitionHost />
       <LevelResultHost />
       <GameOverHost />

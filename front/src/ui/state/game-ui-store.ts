@@ -117,6 +117,8 @@ export interface GameUIState {
   /** What Marli carries, or null in a level without context blocks. */
   backpack: BackpackState | null;
   backpackOpen: boolean;
+  /** The tutorial on picking up and dropping blocks is showing. */
+  backpackTutorialOpen: boolean;
   /** Whether Marli stands where the backpack opens: a floor with blocks. */
   backpackUsable: boolean;
   /** Marli's AI tokens, or null in a level without them. */
@@ -182,6 +184,8 @@ export interface GameUIState {
   setBackpack: (backpack: BackpackState | null) => void;
   openBackpack: () => void;
   closeBackpack: () => void;
+  openBackpackTutorial: () => void;
+  closeBackpackTutorial: () => void;
   setBackpackUsable: (usable: boolean) => void;
   setAiTokens: (aiTokens: AiTokensData | null) => void;
   setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
@@ -218,6 +222,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     gameOver: false,
     backpack: null,
     backpackOpen: false,
+    backpackTutorialOpen: false,
     backpackUsable: false,
     aiTokens: null,
     aiTokenShortfall: null,
@@ -395,6 +400,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       })),
     openBackpack: () => set({ backpackOpen: true }),
     closeBackpack: () => set({ backpackOpen: false }),
+    openBackpackTutorial: () => set({ backpackTutorialOpen: true }),
+    closeBackpackTutorial: () => set({ backpackTutorialOpen: false }),
     setBackpackUsable: (backpackUsable) => set({ backpackUsable }),
     setAiTokens: (aiTokens) => set({ aiTokens }),
     setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),

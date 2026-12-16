@@ -279,6 +279,12 @@ export interface GameEventMap {
   "backpack:close": undefined;
   /** The player dropped this block from the open backpack. */
   "backpack:drop": { blockId: string };
+  /** The tutorial on picking up and dropping blocks opened. */
+  "backpack-tutorial:open": undefined;
+  /** The player clicked the tutorial button on the HUD. The game opens it if it can. */
+  "backpack-tutorial:open-requested": undefined;
+  /** The player closed the backpack tutorial. */
+  "backpack-tutorial:close": undefined;
   /** Null on a level without AI tokens. */
   "ai-tokens:changed": AiTokensData | null;
   /** Null when the elevator up from Marli's floor asks for nothing more. */

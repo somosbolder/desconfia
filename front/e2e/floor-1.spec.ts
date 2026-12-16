@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { DialogueLine } from "../src/shared/dialogue/speakerLine";
 import {
   advanceDialogue,
   challengeAnswer,
@@ -30,8 +31,8 @@ interface TerminalFrame {
   panels: { history: { title: string } };
 }
 
-interface Npcs {
-  npcs: Record<string, { dialogues: { intro: string[] } }>;
+interface Floor1Intro {
+  intro: DialogueLine[];
 }
 
 /**
@@ -77,8 +78,11 @@ test("floor 1: the terminal history keeps Sof-IA's talk after the trip from the 
   test.setTimeout(300_000);
   const chat = await levelContent<OfficeChat>(page, "chat.json");
   const frame = await levelContent<TerminalFrame>(page, "terminal.json");
-  const { npcs } = await levelContent<Npcs>(page, "npcs.json");
-  const firstLine = Object.values(npcs)[0]?.dialogues.intro[0] ?? "";
+  const { intro } = await levelContent<Floor1Intro>(
+    page,
+    "floors/floor_01.json",
+  );
+  const firstLine = intro[0]?.text ?? "";
 
   // Unlike `?andar`, the trip from the office restarts the game scene and
   // the UI scene with it.

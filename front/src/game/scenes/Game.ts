@@ -45,6 +45,7 @@ import {
 } from "../data/FloorContent";
 import {
   type CallVideo,
+  DEFAULT_AMBIENT_COLOR,
   GLOBAL_ASSETS,
   LEVEL_ASSETS,
   LEVEL_REGISTRY,
@@ -217,9 +218,6 @@ const TOO_MANY_BLOCKS_TOAST_MS = 4000;
  * ringing while she takes it out, until it is at her ear.
  */
 const PHONE_RING_MS = 1500;
-
-/** Light every object gets when its level sets no `ambientColor`. */
-const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
 /** Pause after a video in a call, before the office lights change, in ms. */
 const CALL_VIDEO_BEAT_MS = 1000;
@@ -1406,7 +1404,9 @@ export class Game extends Scene implements GameDataAccessor {
     }
     for (const spot of this.levelTransitions) {
       for (const levelId of levelChain(spot.targetLevelId, nextLevelOf)) {
-        const color = LEVEL_REGISTRY[levelId]?.debriefingVideo?.ambientAfter;
+        const def = LEVEL_REGISTRY[levelId];
+        const color =
+          def?.debriefingVideo?.ambientAfter ?? def?.debriefingAmbient;
         if (color === undefined || !this.isLevelCompleted(levelId)) continue;
         // Back from that level, its call still has to play the video.
         if (this.returnFromLevelId === levelId) continue;
@@ -1426,11 +1426,12 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private scheduleRodrigoCall() {
     const returnFrom = this.returnSpot ? this.returnFromLevelId : null;
-    const { lines, playedKey, video } = returnFrom
+    const { lines, playedKey, video, ambient } = returnFrom
       ? {
           lines: this.aiChats.get(returnFrom)?.chat.debriefing,
           playedKey: `${DEBRIEFING_PLAYED_KEY}:${returnFrom}`,
           video: LEVEL_REGISTRY[returnFrom]?.debriefingVideo,
+          ambient: LEVEL_REGISTRY[returnFrom]?.debriefingAmbient,
         }
       : {
           lines: this.isOpeningDone() ? undefined : this.briefingLines(),
@@ -1446,7 +1447,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     if (this.irisOpenOnCreate) {
       this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.callMarli(lines, video),
+        this.callMarli(lines, video, ambient),
       );
       return;
     }
@@ -1456,7 +1457,7 @@ export class Game extends Scene implements GameDataAccessor {
       () => {
         if (!waiting) return;
         waiting = false;
-        this.callMarli(lines, video);
+        this.callMarli(lines, video, ambient);
       },
     );
   }
@@ -1469,10 +1470,19 @@ export class Game extends Scene implements GameDataAccessor {
    * the call before that, the video plays right away, and she hangs up
    * after it.
    */
-  private callMarli(lines: DialogueLine[], video?: CallVideo) {
+  private callMarli(
+    lines: DialogueLine[],
+    video?: CallVideo,
+    ambient?: number,
+  ) {
     this.player.ringPhone();
     this.time.delayedCall(PHONE_RING_MS, () =>
       this.player.answerPhone(() => {
+        // The lights of a call without a video change as Rodrigo speaks.
+        if (ambient !== undefined && !video?.ambientAfter) {
+          this.registry.set(STORY_AMBIENT_KEY, ambient);
+          this.fadeAmbient(ambient, CALL_VIDEO_DIM_MS, () => {});
+        }
         let videoPending = video !== undefined;
         const stopWatching = video
           ? this.watchDialogueLine(lines, video.afterLine, () => {

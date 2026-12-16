@@ -42,6 +42,9 @@ export interface CallVideo {
   ambientAfter?: number;
 }
 
+/** Light every object gets when its level sets no `ambientColor`. */
+export const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
+
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -64,6 +67,12 @@ export interface LevelDefinition {
    * line ends the call, and the video plays right away.
    */
   debriefingVideo?: CallVideo;
+  /**
+   * Ambient light of the office once Rodrigo's call after this level
+   * begins. It fades in as he speaks and stays for the rest of the story.
+   * A debriefing video's `ambientAfter` takes its place.
+   */
+  debriefingAmbient?: number;
   /**
    * Video under `assets/` that plays once every mission is done, before
    * Maria's farewell and the result.
@@ -242,6 +251,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0.82,
     // Darker than the default, so the red siren beams stand out.
     ambientColor: 0x6e6e6e,
+    // Winning it brings the power back: the office lights return.
+    debriefingAmbient: DEFAULT_AMBIENT_COLOR,
     clock: LEVEL_02_CLOCK,
     // The city gets its power back, or stays dark when time runs out.
     victoryVideo: "videos/Vitoria_fase_2.mp4",

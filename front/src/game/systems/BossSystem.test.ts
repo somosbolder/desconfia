@@ -192,6 +192,7 @@ function setup(solved = false) {
     isSolid: (x, y) => state.solid(x, y),
     isPlatform: () => false,
     isFloorSolved: () => state.solved,
+    onFightBegun: jest.fn(),
     onDefeated: jest.fn(),
   };
   const config: BossSetup = {
@@ -358,6 +359,15 @@ describe("BossSystem", () => {
     world.tweens.shift()?.onComplete();
     for (let shot = 0; shot < BOSS.HEALTH; shot++) shoot(world, shot % 2);
     expect(world.system.engaged).toBe(false);
+  });
+
+  it("tells the scene once the fight begins, after it shows up", () => {
+    const world = setup();
+    world.emit(GameEvents.MISSION_ACCEPTED, MISSION);
+    world.guideLeaves();
+    expect(world.hooks.onFightBegun).not.toHaveBeenCalled();
+    world.tweens.shift()?.onComplete();
+    expect(world.hooks.onFightBegun).toHaveBeenCalledTimes(1);
   });
 
   it("is no longer engaged once it stands down", () => {

@@ -6,6 +6,7 @@ import {
   levelCompletedStat,
 } from "@/lib/badgeCatalog";
 import { env } from "@/lib/env";
+import { countInSession } from "@/lib/gameSession";
 import { type AiChatBundle, parseAiChat } from "../../shared/aiChat/content";
 import { EventBus } from "../../shared/events/event-bus";
 import type {
@@ -303,6 +304,12 @@ export class Game extends Scene implements GameDataAccessor {
   private weightButtons: WeightButtonSystem | null = null;
   /** The boss of a floor whose JSON has one, or null. */
   private bossSystem: BossSystem | null = null;
+  /** The boss fight under way, for its attempt event, or null. */
+  private bossAttempt: {
+    where: ProgressionWhere;
+    attempt: number;
+    startedAt: number;
+  } | null = null;
   /** The map's `SpawnPoint`, in world px, where a laser hit respawns Marli. */
   private mapSpawn: { x: number; y: number } = {
     x: PLAYER_SPAWN.X,
@@ -402,6 +409,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.floorPuzzles = [];
     this.mariaGuide = null;
     this.bossSystem = null;
+    this.bossAttempt = null;
     this.floorDialogues.clear();
     this.contextBlocks = null;
     this.weightButtons = null;
@@ -1965,6 +1973,8 @@ export class Game extends Scene implements GameDataAccessor {
       this.hintKeySystem?.destroy();
       this.tutorialSystem?.destroy();
       for (const puzzle of this.floorPuzzles) puzzle.destroy();
+      // Leaving mid-fight ends the attempt without beating the boss.
+      this.endBossAttempt(false);
       // It takes the boss's life out of the HUD.
       this.bossSystem?.destroy();
       this.contextBlocks?.destroy();
@@ -2362,6 +2372,11 @@ export class Game extends Scene implements GameDataAccessor {
 
     const patterns = readBossPatterns(layers, this.mapScale);
     const point = namedObject(layers, boss.respawnPoint, "RespawnPoint");
+    const fight: ProgressionWhere = {
+      level_id: this.levelId,
+      step: "boss",
+      floor: content.floor,
+    };
     const switches = boss.switches.flatMap((entry) => {
       const obj = namedObject(layers, entry.switch, "Switch");
       const laser = this.lasers.find((item) => item.laserId === entry.laser);
@@ -2421,10 +2436,41 @@ export class Game extends Scene implements GameDataAccessor {
         // The sparks of the drills and the orb land on one-way platforms.
         isPlatform: (x, y) => hasTile(mapData.oneWayColliders, x, y),
         isFloorSolved: () => puzzle.isSolved(),
-        onDefeated: () => puzzle.powerOnAfterBoss(),
+        onFightBegun: () => {
+          this.bossAttempt = {
+            where: fight,
+            attempt: countInSession(`boss:${this.levelId}`),
+            startedAt: Date.now(),
+          };
+          analytics.start(fight);
+        },
+        onDefeated: () => {
+          this.endBossAttempt(true);
+          puzzle.powerOnAfterBoss();
+        },
       },
       this.mapScale,
     );
+  }
+
+  /**
+   * Sends the attempt at the boss fight under way, once. The attempt starts
+   * when the boss shows up and ends when it is beaten, when time runs out or
+   * when the scene closes mid-fight. A win also completes the fight.
+   */
+  private endBossAttempt(beaten: boolean) {
+    const fight = this.bossAttempt;
+    if (!fight) return;
+    this.bossAttempt = null;
+    analytics.attempt(fight.where, {
+      attempt: fight.attempt,
+      is_correct: beaten,
+    });
+    if (!beaten) return;
+    analytics.complete(fight.where, {
+      attempt_count: fight.attempt,
+      duration_ms: Date.now() - fight.startedAt,
+    });
   }
 
   /**
@@ -2668,8 +2714,17 @@ export class Game extends Scene implements GameDataAccessor {
         this.contextBlocks?.discard(this.floorBlockIds(floorIndex + 1));
       },
       shake: () => this.effects.shake(),
-      spendAiTokens: (amount, at) => {
-        this.aiTokens?.spend(amount, at);
+      spendAiTokens: (amount, at, floor) => {
+        const tokens = this.aiTokens;
+        if (!tokens) return;
+        const spent = tokens.spend(amount, at);
+        analytics.tokenSpend({
+          level_id: this.levelId,
+          floor,
+          cost: amount,
+          spent,
+          balance: tokens.balance,
+        });
       },
       levelId: this.levelId,
     };
@@ -3270,6 +3325,7 @@ export class Game extends Scene implements GameDataAccessor {
    */
   private openGameOver() {
     this.gameOver = "video";
+    this.endBossAttempt(false);
     this.player.isInDialogue = true;
     this.player.setVelocity(0, 0);
     this.physics.pause();

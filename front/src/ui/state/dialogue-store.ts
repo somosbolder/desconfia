@@ -1,19 +1,18 @@
 import { create } from "zustand";
+import type {
+  DialogueLine,
+  SpeakerPositions,
+} from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 
 export type DialogueMode = "dialogue" | "confirmation";
-
-/** Where the bubble points for each speaker that has a place of its own. */
-export type SpeakerPositions = Readonly<
-  Record<string, { x: number; y: number }>
->;
 
 const NO_SPEAKER_POSITIONS: SpeakerPositions = {};
 
 export type DialogueQueueItem =
   | {
       mode: "dialogue";
-      lines: string[];
+      lines: DialogueLine[];
       callbackId: string;
       position?: { x: number; y: number };
       speakerPositions?: SpeakerPositions;
@@ -29,7 +28,7 @@ export type DialogueQueueItem =
 export interface DialogueState {
   dialogueOpen: boolean;
   dialogueMode: DialogueMode;
-  dialogueLines: string[];
+  dialogueLines: DialogueLine[];
   dialogueCurrentLine: number;
   dialogueConfirmMessage: string;
   dialogueConfirmSpeaker: string;
@@ -46,7 +45,7 @@ export interface DialogueState {
   dialogueHeld: boolean;
 
   showDialogue: (
-    lines: string[],
+    lines: DialogueLine[],
     callbackId: string,
     position?: { x: number; y: number },
     speakerPositions?: SpeakerPositions,

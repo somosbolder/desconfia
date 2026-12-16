@@ -18,8 +18,16 @@ export type RepairContentPaths = {
   [K in keyof RepairContentBundle]: string;
 };
 
-/** The conversation JSON, plus the frame and the sources of its terminal. */
-export type AiChatPaths = Record<keyof AiChatFiles, string>;
+/**
+ * The conversation JSON, plus the frame and the sources of its terminal.
+ * Rodrigo's calls are optional: a level the computer leads to may have none.
+ */
+export type AiChatPaths = Record<
+  Exclude<keyof AiChatFiles, "calls">,
+  string
+> & {
+  calls?: string;
+};
 
 /** A video that plays inside one of Rodrigo's calls. */
 export interface CallVideo {
@@ -79,7 +87,6 @@ export interface LevelDefinition {
     tilesetName: string;
   };
   data: {
-    npcs: string[];
     collectibles: string[];
     repairs?: RepairContentPaths;
     /** One JSON per floor puzzle, in the format of FloorContent.ts. */
@@ -166,12 +173,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "office",
     },
     data: {
-      npcs: [],
       collectibles: [],
       aiChat: {
         level_01: {
           frame: LEVEL_01_REPAIRS.frame,
           chat: "data/levels/level_01/chat.json",
+          calls: "data/levels/level_01/calls.json",
           sources: LEVEL_01_REPAIRS.sources,
         },
         level_02: {
@@ -210,8 +217,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive",
     },
     data: {
-      npcs: ["data/levels/level_01/npcs.json"],
-      collectibles: ["data/levels/level_01/collectibles.json"],
+      collectibles: [],
       repairs: LEVEL_01_REPAIRS,
       floorPuzzles: [
         "data/levels/level_01/floors/floor_01.json",
@@ -253,7 +259,6 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive2",
     },
     data: {
-      npcs: ["data/levels/level_02/npcs.json"],
       collectibles: ["data/levels/level_02/collectibles.json"],
       repairs: LEVEL_02_REPAIRS,
       floorPuzzles: [
@@ -280,6 +285,12 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
       frameHeight: 20,
     })),
   ),
+  {
+    key: "switch_red_to_green",
+    path: "misc/switch/switch_red_to_green.png",
+    frameWidth: 32,
+    frameHeight: 20,
+  },
   {
     key: "repair_terminal_turning_on",
     path: "repair/animations/repair_terminal_turning_on.png",

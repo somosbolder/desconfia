@@ -18,7 +18,6 @@ function createLevelDef(
       tilesetImg: "tileset.png",
     },
     data: {
-      npcs: ["npcs_0.json"],
       collectibles: ["collectibles_0.json"],
       ...overrides,
     },
@@ -27,7 +26,6 @@ function createLevelDef(
 
 function createContentJson(): ContentJson {
   return {
-    npcs: {},
     collectibles: { COLLECTIBLE: {} },
   };
 }
@@ -37,18 +35,6 @@ function keyedCache(responses: Record<string, unknown>) {
 }
 
 describe("processModularData", () => {
-  it("should merge NPC data", () => {
-    const levelDef = createLevelDef();
-    const contentData = createContentJson();
-    const cacheGet = keyedCache({
-      npcs_0: { npcs: { npc1: { name: "Guide" } } },
-    });
-
-    processModularData(levelDef, contentData, cacheGet);
-
-    expect(contentData.npcs).toHaveProperty("npc1");
-  });
-
   it("should merge collectibles data", () => {
     const levelDef = createLevelDef();
     const contentData = createContentJson();
@@ -70,7 +56,7 @@ describe("processModularData", () => {
     processModularData(levelDef, contentData, cacheGet);
 
     expect(consoleWarn).toHaveBeenCalledWith(
-      expect.stringContaining("Could not load NPC data"),
+      expect.stringContaining("Could not load collectibles data"),
     );
     consoleWarn.mockRestore();
   });

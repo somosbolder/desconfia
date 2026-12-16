@@ -1,3 +1,4 @@
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import type { FloorContent } from "../data/FloorContent";
 import {
   guideLines,
@@ -7,6 +8,11 @@ import {
   spotFor,
   spotStep,
 } from "./mariaGuide";
+
+/** A line of Maria's, with the mood the test does not look at. */
+function maria(text: string): DialogueLine {
+  return { speaker: "sofia", mood: "neutral_calm", text };
+}
 
 describe("guideStage", () => {
   it("waits for the mission, then the puzzle, then the repair", () => {
@@ -59,8 +65,8 @@ describe("spotFor", () => {
 describe("guideLines", () => {
   const variant = {
     answer: "blue",
-    clues: ["Maria: dica"],
-    solvedClues: ["Maria: ligado"],
+    clues: [maria("dica")],
+    solvedClues: [maria("ligado")],
   };
   const content: FloorContent = {
     floor: 1,
@@ -71,60 +77,60 @@ describe("guideLines", () => {
       challengeQuarters: 2,
       repairQuarters: 2,
     },
-    repairClues: ["Maria: pedido"],
-    repairSolvedClues: ["Maria: consertado"],
+    repairClues: [maria("pedido")],
+    repairSolvedClues: [maria("consertado")],
     variants: [variant],
   };
 
   it("introduces Maria before the clues of her first mission", () => {
-    expect(guideLines("intro", true, content, variant, ["Maria: oi"])).toEqual([
-      "Maria: oi",
-      "Maria: dica",
+    expect(guideLines("intro", true, content, variant, [maria("oi")])).toEqual([
+      maria("oi"),
+      maria("dica"),
     ]);
     expect(guideLines("intro", true, content, variant)).toEqual([
-      "Maria: dica",
+      maria("dica"),
     ]);
   });
 
   it("repeats the clues during the puzzle", () => {
     expect(guideLines("puzzle", false, content, variant)).toEqual([
-      "Maria: dica",
+      maria("dica"),
     ]);
   });
 
   it("tells once that the terminal is on, then repeats the repair clues", () => {
     expect(guideLines("repair", true, content, variant)).toEqual([
-      "Maria: ligado",
-      "Maria: pedido",
+      maria("ligado"),
+      maria("pedido"),
     ]);
     expect(guideLines("repair", false, content, variant)).toEqual([
-      "Maria: pedido",
+      maria("pedido"),
     ]);
   });
 
   it("keeps the solved lines when there are no repair clues", () => {
     const { repairClues: _, ...bare } = content;
     expect(guideLines("repair", false, bare, variant)).toEqual([
-      "Maria: ligado",
+      maria("ligado"),
     ]);
   });
 
   it("celebrates the repair, or repeats the repair clues without it", () => {
     expect(guideLines("done", false, content, variant)).toEqual([
-      "Maria: consertado",
+      maria("consertado"),
     ]);
     const { repairSolvedClues: _, ...bare } = content;
-    expect(guideLines("done", false, bare, variant)).toEqual(["Maria: pedido"]);
+    expect(guideLines("done", false, bare, variant)).toEqual([maria("pedido")]);
   });
 
   it("uses the floor's clues on a floor without a challenge", () => {
     const { variants: _, ...rest } = content;
-    const open: FloorContent = { ...rest, clues: ["Maria: missão"] };
+    const open: FloorContent = { ...rest, clues: [maria("missão")] };
     expect(guideLines("intro", true, open, undefined)).toEqual([
-      "Maria: missão",
+      maria("missão"),
     ]);
     expect(guideLines("repair", true, open, undefined)).toEqual([
-      "Maria: pedido",
+      maria("pedido"),
     ]);
   });
 });

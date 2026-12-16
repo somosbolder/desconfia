@@ -1,3 +1,4 @@
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import type { FloorContent, FloorVariant } from "../data/FloorContent";
 
 /**
@@ -67,8 +68,8 @@ export function guideLines(
   news: boolean,
   content: FloorContent,
   variant: FloorVariant | undefined,
-  introLines: readonly string[] = [],
-): string[] {
+  introLines: readonly DialogueLine[] = [],
+): DialogueLine[] {
   const clues = variant?.clues ?? content.clues ?? [];
   const solvedClues = variant?.solvedClues ?? [];
   switch (stage) {

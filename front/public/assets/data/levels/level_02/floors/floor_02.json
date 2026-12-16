@@ -62,24 +62,24 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "O Rodrigo deixou um recado: ligue a cor quente. Quente pode ser vermelho, laranja ou amarelo, então perguntei a ele."
+          "text": "Sua instrução me remete à cores quentes, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Ele quis dizer laranja, e nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
+          "text": "Meu palpite é a cor laranja, mas nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
         }
       ],
       "solvedClues": [
         {
           "speaker": "sofia",
           "mood": "happy_pleased",
-          "text": "Circuitos certos! Vermelho e amarelo dão laranja. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir."
+          "text": "Circuitos certos! Vermelho e amarelo dão laranja. Sem a cabeça no lugar, fiquei no palpite. Com instrução vaga, o certo é perguntar antes."
         },
         {
           "speaker": "marli",
           "mood": "surprised_shocked",
-          "text": "Eu teria apostado no vermelho. Ainda bem que você perguntou antes."
+          "text": "Eu teria apostado no vermelho. Ainda bem que o palpite veio certo."
         }
       ]
     },
@@ -94,24 +94,24 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "O Rodrigo deixou um recado: ligue a cor da bandeira. Pode ser verde, amarelo, azul ou branco, então perguntei a ele."
+          "text": "Sua instrução me lembram as cores do semáforo, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Ele quis dizer verde, e nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
+          "text": "Meu palpite é a cor verde, mas nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
         }
       ],
       "solvedClues": [
         {
           "speaker": "sofia",
           "mood": "happy_pleased",
-          "text": "Circuitos certos! Azul e amarelo dão verde. O recado tinha quatro leituras. Com instrução ambígua, eu pergunto antes de agir."
+          "text": "Circuitos certos! Azul e amarelo dão verde. Três leituras, e eu só tinha o palpite. Com instrução vaga, o certo é perguntar antes."
         },
         {
           "speaker": "marli",
           "mood": "bored_unimpressed",
-          "text": "Bandeira tem cor demais para caber num recado."
+          "text": "Semáforo tem três cores, mas eu só queria a que manda seguir."
         }
       ]
     },
@@ -126,24 +126,24 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "O Rodrigo deixou um recado: ligue a cor fria. Fria pode ser azul, verde ou roxo, então perguntei a ele."
+          "text": "Sua instrução me remete à cores frias, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Ele quis dizer roxo, e nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
+          "text": "Meu palpite é a cor roxa, mas nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
         }
       ],
       "solvedClues": [
         {
           "speaker": "sofia",
           "mood": "happy_pleased",
-          "text": "Circuitos certos! Vermelho e azul dão roxo. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir."
+          "text": "Circuitos certos! Vermelho e azul dão roxo. O palpite bateu, mas com a cabeça assim, o certo era perguntar antes de agir."
         },
         {
           "speaker": "marli",
           "mood": "neutral_calm",
-          "text": "Fria para mim é azul. Pelo jeito, para o Rodrigo é roxo."
+          "text": "Fria para mim é azul. Mas era roxo que eu queria dizer."
         }
       ]
     }

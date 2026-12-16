@@ -80,6 +80,15 @@ describe("LevelResultHost", () => {
     ).toBeInTheDocument();
   });
 
+  it("fits the panel to the rubrics, narrower than a terminal", () => {
+    useGameUIStore.getState().openLevelResult(result);
+    render(<LevelResultHost />);
+
+    expect(screen.getByRole("dialog", { name: "Fase concluída" })).toHaveStyle({
+      width: "min(94%, 890px)",
+    });
+  });
+
   it("fills the stars in quarters, so one error does not dim a whole star", () => {
     useGameUIStore.getState().openLevelResult(result);
     const { container } = render(<LevelResultHost />);

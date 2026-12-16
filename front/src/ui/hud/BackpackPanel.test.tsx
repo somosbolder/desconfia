@@ -57,4 +57,20 @@ describe("BackpackPanel", () => {
     expect(emit).toHaveBeenCalledWith("backpack:open-requested", undefined);
     emit.mockRestore();
   });
+
+  it("asks the game for the backpack tutorial on a click", () => {
+    carry(1);
+    render(<BackpackPanel />);
+    const emit = jest.spyOn(EventBus, "emit");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Como usar a mochila" }),
+    );
+
+    expect(emit).toHaveBeenCalledWith(
+      "backpack-tutorial:open-requested",
+      undefined,
+    );
+    emit.mockRestore();
+  });
 });

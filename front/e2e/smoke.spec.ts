@@ -1,10 +1,12 @@
 import type { Page } from "@playwright/test";
+import type { DialogueLine } from "../src/shared/dialogue/speakerLine";
 
 import {
   advanceDialogue,
   aiTokenCounter,
   expect,
   expectCanvasNotBlank,
+  finalLine,
   floorIndicator,
   introVideoSkip,
   levelContent,
@@ -35,8 +37,11 @@ function ambientColor(page: Page) {
 }
 
 interface ChatContent {
-  debriefing: string[];
   terminal: { label: string };
+}
+
+interface CallsContent {
+  debriefing: DialogueLine[];
 }
 
 /** The office conversation that leads to the archive. */
@@ -80,9 +85,9 @@ async function enterArchive(page: Page, chat: TerminalChat) {
  * Index of Rodrigo's line about the TV news, the line the Fase 2 video
  * follows. The unit test of the chat content ties the video to it.
  */
-function newsLine(chat: ChatContent): number {
-  const index = chat.debriefing.findIndex((line) =>
-    line.includes("plantão na TV"),
+function newsLine(debriefing: readonly DialogueLine[]): number {
+  const index = debriefing.findIndex((line) =>
+    line.text.includes("plantão na TV"),
   );
   if (index < 0) throw new Error("The debriefing has no TV news line");
   return index;
@@ -142,7 +147,7 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
 }) => {
   // One level load, Sof-IA's farewell, the office load and Rodrigo's call.
   test.slow();
-  const chat = await levelContent<ChatContent>(page, "chat.json");
+  const { debriefing } = await levelContent<CallsContent>(page, "calls.json");
   const floor = floorIndicator(page);
 
   const resultTitle = await finishLevel(page);
@@ -165,16 +170,16 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
   await expectCanvasNotBlank(page);
 
   // Rodrigo calls about the report. SPACE plays his lines up to the news.
-  const firstLine = page.getByText(lineText(chat.debriefing[0]), {
+  const firstLine = page.getByText(lineText(debriefing[0]), {
     exact: true,
   });
   await expect(firstLine).toBeVisible({ timeout: 15_000 });
   // The office keeps its light until the video shows the blackout.
   expect(await ambientColor(page)).not.toBe(OFFICE_BLACKOUT_AMBIENT);
-  const news = newsLine(chat);
+  const news = newsLine(debriefing);
   await advanceDialogue(
     page,
-    page.getByText(lineText(chat.debriefing[news]), { exact: true }),
+    page.getByText(lineText(debriefing[news]), { exact: true }),
   );
 
   // SPACE past the news plays the Fase 2 video, and ESC skips it.
@@ -193,9 +198,9 @@ test("?andar=5 ends the level with full marks and returns to the office", async 
 
   // The call goes on with Marli's answer. SPACE plays every line left.
   await expect(
-    page.getByText(lineText(chat.debriefing[news + 1]), { exact: true }),
+    page.getByText(lineText(debriefing[news + 1]), { exact: true }),
   ).toBeVisible();
-  const lastLine = page.getByText(lineText(chat.debriefing.at(-1) ?? ""), {
+  const lastLine = page.getByText(lineText(finalLine(debriefing)), {
     exact: true,
   });
   await advanceDialogue(page, lastLine);
@@ -219,6 +224,7 @@ test("ESC before the TV news cuts to the Fase 2 video, which ends the call", asy
   // One level load, Sof-IA's farewell, the office load and Rodrigo's call.
   test.slow();
   const chat = await levelContent<ChatContent>(page, "chat.json");
+  const { debriefing } = await levelContent<CallsContent>(page, "calls.json");
 
   await finishLevel(page);
   await page
@@ -228,7 +234,7 @@ test("ESC before the TV news cuts to the Fase 2 video, which ends the call", asy
 
   // ESC on Rodrigo's first line skips his lines and plays the video.
   await expect(
-    page.getByText(lineText(chat.debriefing[0]), { exact: true }),
+    page.getByText(lineText(debriefing[0]), { exact: true }),
   ).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("Escape");
   const cutscene = page.getByTestId("cutscene");
@@ -254,7 +260,10 @@ test("after level 1, a reload opens the office on level 2", async ({
 }) => {
   // One level load, Sof-IA's farewell and two office loads.
   test.slow();
-  const level1 = await levelContent<{ briefing: string[] }>(page, "chat.json");
+  const level1 = await levelContent<{ briefing: DialogueLine[] }>(
+    page,
+    "calls.json",
+  );
   const level2 = await levelContent<TerminalChat>(
     page,
     "chat.json",

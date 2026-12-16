@@ -346,7 +346,7 @@
                         {
                          "name":"texture",
                          "type":"string",
-                         "value":"switch_purple"
+                         "value":"switch_yellow"
                         }],
                  "rotation":0,
                  "type":"Switch",
@@ -370,7 +370,7 @@
                         {
                          "name":"texture",
                          "type":"string",
-                         "value":"switch_yellow"
+                         "value":"switch_red"
                         }],
                  "rotation":0,
                  "type":"Switch",

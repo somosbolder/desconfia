@@ -61,10 +61,10 @@ describe("repair content", () => {
     const chatPath = LEVEL_REGISTRY.office?.data.aiChat?.level_01?.chat ?? "";
     const chat = JSON.parse(
       readFileSync(join(__dirname, "../../../public/assets", chatPath), "utf8"),
-    ) as { draft: string[] };
+    ) as { draft: { paragraphs: string[] } };
 
     expect(result.content.verification.segments.map((s) => s.text)).toEqual(
-      chat.draft,
+      chat.draft.paragraphs,
     );
   });
 

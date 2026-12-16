@@ -65,7 +65,7 @@ export function AiTerminal({
   const bar: TerminalBar = {
     mission: { text: chat.hints.mission },
     request: {
-      text: chat.request,
+      text: chat.request.text,
       emphasis: true,
       reply: { label: chat.labels.send, onClick: advance },
     },
@@ -171,13 +171,16 @@ function Conversation({
               label={speakers.playerLabel}
               initials={speakerInitials(speakers.player)}
             >
-              {chat.request}
+              {chat.request.text}
             </PlayerMessage>
             <AiMessage label={speakers.aiLabel}>
-              <p>{chat.answerIntro}</p>
+              <p>{chat.answerIntro.text}</p>
             </AiMessage>
             <AiMessage label={speakers.aiLabel} wide>
-              <DraftCard title={chat.draftTitle} sentences={chat.draft} />
+              <DraftCard
+                title={chat.draftTitle}
+                sentences={chat.draft.paragraphs}
+              />
             </AiMessage>
           </>
         )}
@@ -188,11 +191,11 @@ function Conversation({
               label={speakers.playerLabel}
               initials={speakerInitials(speakers.player)}
             >
-              {chat.doubt}
+              {chat.doubt.text}
             </PlayerMessage>
             <AiMessage label={speakers.aiLabel}>
               {chat.admission.map((line) => (
-                <p key={line}>{line}</p>
+                <p key={line.text}>{line.text}</p>
               ))}
             </AiMessage>
             <SystemCard

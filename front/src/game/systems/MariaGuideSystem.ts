@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
 
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { ELEVATOR } from "../objects/ElevatorConfig";
@@ -25,7 +26,7 @@ interface GuideFloor {
  * What Sof-IA says on a floor while its portal up asks for more AI tokens
  * than the player collected, or undefined when it asks for none.
  */
-export type TokenWarning = (floor: number) => string[] | undefined;
+export type TokenWarning = (floor: number) => DialogueLine[] | undefined;
 
 /**
  * Maria in place of the floor labels. She hands each floor's mission out,
@@ -256,7 +257,9 @@ export class MariaGuideSystem {
     const { puzzle } = floor;
     const stage = this.stage;
     const intro =
-      stage === "intro" && !this.introduced ? this.npc.getIntroLines() : [];
+      stage === "intro" && !this.introduced
+        ? (this.floors[0]?.puzzle.introLines() ?? [])
+        : [];
     const lines =
       this.tokenLines(floor, stage) ?? puzzle.lines(stage, this.news, intro);
     if (lines.length === 0) return;
@@ -278,7 +281,7 @@ export class MariaGuideSystem {
   private tokenLines(
     floor: GuideFloor,
     stage: GuideStage,
-  ): string[] | undefined {
+  ): DialogueLine[] | undefined {
     if (stage !== "done" || this.news) return undefined;
     return this.tokenWarning?.(floor.puzzle.floor);
   }
@@ -345,7 +348,8 @@ export class MariaGuideSystem {
    * has none, so the level shows its result right away.
    */
   farewell(): boolean {
-    const lines = this.npc.getOutroLines();
+    const last = this.floors[this.floors.length - 1];
+    const lines = last?.puzzle.outroLines() ?? [];
     if (lines.length === 0) return false;
     this.news = false;
     this.refresh();

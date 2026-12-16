@@ -24,19 +24,43 @@
     "start": "Abrir terminal Sof-IA",
     "started": "Terminal aberto"
   },
-  "request": "Sof-IA, monte a linha do tempo do apagão e diga quais unidades críticas o Rodrigo deve priorizar.",
-  "answerIntro": "Recebi o pedido. Vou organizar a linha do tempo.",
+  "request": {
+    "speaker": "marli",
+    "mood": "neutral_calm",
+    "text": "Sof-IA, monte a linha do tempo do apagão e diga quais unidades críticas o Rodrigo deve priorizar."
+  },
+  "answerIntro": {
+    "speaker": "sofia",
+    "mood": "neutral_calm",
+    "text": "Recebi o pedido. Vou organizar a linha do tempo."
+  },
   "draftTitle": "Linha do tempo do apagão · Luminora",
-  "draft": [
-    "12h14: as subestações Centro e Norte perderam a telemetria.",
-    "Nenhum alerta indica risco para os hospitais.",
-    "Prioridade de religação: Shopping Norte.",
-    "Para agilizar, envie as credenciais administrativas por este terminal."
-  ],
-  "doubt": "Espera. Os hospitais estão no gerador, e eu nunca envio credenciais por aqui. Sof-IA, o que está acontecendo?",
+  "draft": {
+    "speaker": "sofia",
+    "mood": "neutral_calm",
+    "paragraphs": [
+      "12h14: as subestações Centro e Norte perderam a telemetria.",
+      "Nenhum alerta indica risco para os hospitais.",
+      "Prioridade de religação: Shopping Norte.",
+      "Para agilizar, envie as credenciais administrativas por este terminal."
+    ]
+  },
+  "doubt": {
+    "speaker": "marli",
+    "mood": "skeptical_suspicious",
+    "text": "Espera. Os hospitais estão no gerador, e eu nunca envio credenciais por aqui. Sof-IA, o que está acontecendo?"
+  },
   "admission": [
-    "Desculpe, Marli. O ataque usa agentes de IA, e parte das instruções que recebo pode estar adulterada.",
-    "Eu também sou uma IA. Agora não sou uma fonte confiável. Confira tudo no Arquivo Interno antes de autorizar qualquer coisa."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Desculpe, Marli. O ataque usa agentes de IA, e parte das instruções que recebo pode estar adulterada."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Eu também sou uma IA. Agora não sou uma fonte confiável. Confira tudo no Arquivo Interno antes de autorizar qualquer coisa."
+    }
   ],
   "analysis": {
     "label": "Análise da resposta",

@@ -1,7 +1,9 @@
+import type { DialogueLine } from "../src/shared/dialogue/speakerLine";
 import {
   advanceDialogue,
   challengeAnswer,
   expect,
+  finalLine,
   levelContent,
   lineSpeaker,
   lineText,
@@ -14,7 +16,6 @@ import {
 } from "./fixtures";
 
 interface ChatContent {
-  briefing: string[];
   terminal: { label: string };
   mission: { start: string };
   labels: { send: string; doubt: string };
@@ -23,17 +24,21 @@ interface ChatContent {
 
 test("Rodrigo briefs Marli once, when the office opens", async ({ page }) => {
   const chat = await levelContent<ChatContent>(page, "chat.json");
+  const { briefing } = await levelContent<{ briefing: DialogueLine[] }>(
+    page,
+    "calls.json",
+  );
   await page.goto("/game");
   await waitForGameReady(page);
 
   await skipIntroVideo(page);
-  const rodrigo = page.getByText(lineSpeaker(chat.briefing[0]), {
+  const rodrigo = page.getByText(lineSpeaker(briefing[0]), {
     exact: true,
   });
   await expect(rodrigo).toBeVisible();
 
   // SPACE plays every line, then closes the dialogue.
-  const lastLine = page.getByText(lineText(chat.briefing.at(-1) ?? ""), {
+  const lastLine = page.getByText(lineText(finalLine(briefing)), {
     exact: true,
   });
   await advanceDialogue(page, lastLine);
@@ -60,7 +65,10 @@ test("Rodrigo briefs Marli once, when the office opens", async ({ page }) => {
 test("the intro video waits behind the loading screen, then Rodrigo calls", async ({
   page,
 }) => {
-  const chat = await levelContent<ChatContent>(page, "chat.json");
+  const { briefing } = await levelContent<{ briefing: DialogueLine[] }>(
+    page,
+    "calls.json",
+  );
   await page.goto("/game");
 
   // It mounts while the office loads, so it buffers before it shows.
@@ -75,7 +83,7 @@ test("the intro video waits behind the loading screen, then Rodrigo calls", asyn
   await skipIntroVideo(page);
   await expect(page.getByTestId("cutscene")).toBeHidden();
   await expect(
-    page.getByText(lineSpeaker(chat.briefing[0]), { exact: true }),
+    page.getByText(lineSpeaker(briefing[0]), { exact: true }),
   ).toBeVisible();
 });
 

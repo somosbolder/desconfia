@@ -53,8 +53,16 @@ const chat: AiChatBundle = {
   },
   chat: {
     briefing: [
-      "Rodrigo · Gestor: Preciso de uma avaliação.",
-      "Marli: Vou conferir os registros.",
+      {
+        speaker: "rodrigo",
+        mood: "curious_inquisitive",
+        text: "Preciso de uma avaliação.",
+      },
+      {
+        speaker: "marli",
+        mood: "neutral_calm",
+        text: "Vou conferir os registros.",
+      },
     ],
     terminal: { label: "Terminal Sof-IA", subtitle: "Terminal de IA" },
     help: {
@@ -73,12 +81,34 @@ const chat: AiChatBundle = {
       start: "Abrir terminal Sof-IA",
       started: "Terminal aberto",
     },
-    request: "Sof-IA, prepare um relatório.",
-    answerIntro: "Recebi os arquivos.",
+    request: {
+      speaker: "marli",
+      mood: "neutral_calm",
+      text: "Sof-IA, prepare um relatório.",
+    },
+    answerIntro: {
+      speaker: "sofia",
+      mood: "neutral_calm",
+      text: "Recebi os arquivos.",
+    },
     draftTitle: "Relatório de risco",
-    draft: ["Primeira frase.", "Segunda frase."],
-    doubt: "Espera, isso não confere.",
-    admission: ["Minha resposta pode conter erros."],
+    draft: {
+      speaker: "sofia",
+      mood: "neutral_calm",
+      paragraphs: ["Primeira frase.", "Segunda frase."],
+    },
+    doubt: {
+      speaker: "marli",
+      mood: "skeptical_suspicious",
+      text: "Espera, isso não confere.",
+    },
+    admission: [
+      {
+        speaker: "sofia",
+        mood: "sad_worried",
+        text: "Minha resposta pode conter erros.",
+      },
+    ],
     analysis: {
       label: "Análise",
       title: "Revisar a resposta",
@@ -136,14 +166,14 @@ describe("LevelTransitionHost", () => {
 
     expect(screen.getByText("Elaborar relatório")).toBeVisible();
     expect(screen.getByText("Abra o terminal.")).toBeVisible();
-    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+    expect(screen.queryByText(chat.chat.request.text)).not.toBeInTheDocument();
 
     clickButton("Abrir terminal Sof-IA");
     expect(
       screen.getByRole("button", { name: "Terminal aberto" }),
     ).toBeDisabled();
     // The request waits in the input until the player sends it.
-    expect(screen.getByText(chat.chat.request)).toBeVisible();
+    expect(screen.getByText(chat.chat.request.text)).toBeVisible();
     expect(screen.queryByText("Primeira frase.")).not.toBeInTheDocument();
 
     clickButton("Enviar pedido");
@@ -187,7 +217,7 @@ describe("LevelTransitionHost", () => {
     openTerminal();
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.getByText(chat.chat.request)).toBeVisible();
+    expect(screen.getByText(chat.chat.request.text)).toBeVisible();
 
     fireEvent.keyDown(window, { key: "Enter" });
     fireEvent.keyDown(window, { key: "Enter" });
@@ -233,7 +263,13 @@ describe("LevelTransitionHost", () => {
       chat: {
         ...chat,
         chat: withoutBriefing,
-        history: ["Rodrigo · Gestor: Investigue com a Sof-IA."],
+        history: [
+          {
+            speaker: "rodrigo",
+            mood: "curious_inquisitive",
+            text: "Investigue com a Sof-IA.",
+          },
+        ],
       },
     });
     render(<LevelTransitionHost />);
@@ -270,7 +306,7 @@ describe("LevelTransitionHost", () => {
     clickButton("Ajuda");
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+    expect(screen.queryByText(chat.chat.request.text)).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(

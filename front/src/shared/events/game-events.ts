@@ -61,7 +61,7 @@ export interface ToastShowData {
 }
 
 export interface DialogueShowData {
-  lines: string[];
+  lines: DialogueLine[];
   callbackId: string;
   /**
    * Where the bubble points. Without it, the lines of a speaker without a
@@ -69,10 +69,10 @@ export interface DialogueShowData {
    */
   worldPosition?: { x: number; y: number };
   /**
-   * Where the bubble points for the lines of a given speaker, by the name
-   * before the colon. Lines of any other speaker use `worldPosition`.
+   * Where the bubble points for the lines of a given speaker. Lines of any
+   * other speaker use `worldPosition`.
    */
-  speakerPositions?: Record<string, { x: number; y: number }>;
+  speakerPositions?: SpeakerPositions;
 }
 
 export interface DialogueConfirmData {
@@ -106,6 +106,10 @@ export interface CanvasViewportData {
 }
 
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
+import type {
+  DialogueLine,
+  SpeakerPositions,
+} from "@/shared/dialogue/speakerLine";
 import type { RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 

@@ -15,8 +15,11 @@ import {
 import { useAudioAccessibility } from "@/lib/audio";
 import {
   MAX_DIALOGUE_LENGTH,
+  type Mood,
+  portraitPath,
+  SPEAKER_NAMES,
+  type SpeakerId,
   speakerInitials,
-  splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
 import { EventBus } from "@/shared/events/event-bus";
 import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
@@ -34,7 +37,7 @@ const HEAD_OFFSET = 100;
 // the speaker without being clipped off the top of the viewport.
 const ESTIMATED_BUBBLE_HEIGHT = 260;
 const BELOW_OFFSET = 24;
-const BADGE_SIZE = 40;
+const PORTRAIT_SIZE = 56;
 
 interface DialoguePanelProps {
   onComplete: (callbackId: string, confirmed?: boolean) => void;
@@ -99,17 +102,17 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
     zoom: number;
   } | null>(null);
 
-  const rawCurrentText = lines[currentLine] ?? "";
-  const parsedLine = splitSpeakerLine(rawCurrentText);
-  const currentText = truncateText(parsedLine.text, MAX_DIALOGUE_LENGTH);
-  const speakerName = parsedLine.speaker;
+  const line = lines[currentLine];
+  const currentText = truncateText(line?.text ?? "", MAX_DIALOGUE_LENGTH);
+  const speaker: SpeakerId | null = line?.speaker ?? null;
+  const mood: Mood = line?.mood ?? "neutral_calm";
   const isLastLine = currentLine === lines.length - 1;
   // A speaker with a place of its own, like Marli, gets the bubble on its
   // lines. Every other line points where the dialogue was asked for.
   const speakerPos =
-    (speakerName ? speakerPositions[speakerName] : undefined) ?? dialoguePos;
-  // Without a place, like Rodrigo before he has art, the bubble shows at
-  // the top of the screen with no tail, and initials stand in for a face.
+    (speaker ? speakerPositions[speaker] : undefined) ?? dialoguePos;
+  // Without a place, like Rodrigo, the bubble shows at the top of the
+  // screen with no tail.
   const unanchored = speakerPos === null;
 
   const positioning = useMemo(() => {
@@ -325,10 +328,8 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
         >
           <TextToSpeechIcon onClick={() => currentText && speak(currentText)} />
           <DialogueContent
-            speakerName={speakerName}
-            initials={
-              unanchored && speakerName ? speakerInitials(speakerName) : null
-            }
+            speaker={speaker}
+            mood={mood}
             text={displayedText}
             isLastLine={isLastLine}
             onAdvance={handleAdvance}
@@ -367,23 +368,77 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   );
 }
 
+/**
+ * The speaker's portrait for the line's mood. Until the file exists, or when
+ * it fails to load, the speaker's initials stand in for it.
+ */
+function SpeakerPortrait({
+  speaker,
+  mood,
+}: {
+  speaker: SpeakerId;
+  mood: Mood;
+}) {
+  const src = portraitPath(speaker, mood);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+
+  if (failedSrc === src) {
+    return (
+      <Box
+        aria-hidden
+        sx={{
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+          width: PORTRAIT_SIZE,
+          height: PORTRAIT_SIZE,
+          border: `2px solid ${GAME_UI_TOKENS.colors.accentGold}`,
+          bgcolor: alpha(GAME_UI_TOKENS.colors.accentGold, 0.15),
+          color: GAME_UI_TOKENS.colors.accentGold,
+          fontFamily: GAME_UI_TOKENS.fonts.display,
+          fontSize: "18px",
+        }}
+      >
+        {speakerInitials(SPEAKER_NAMES[speaker])}
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      aria-hidden="true"
+      onError={() => setFailedSrc(src)}
+      sx={{
+        flexShrink: 0,
+        width: PORTRAIT_SIZE,
+        height: PORTRAIT_SIZE,
+        objectFit: "cover",
+        border: `2px solid ${GAME_UI_TOKENS.colors.accentGold}`,
+        bgcolor: alpha(GAME_UI_TOKENS.colors.accentGold, 0.15),
+      }}
+    />
+  );
+}
+
 function DialogueContent({
-  speakerName,
-  initials,
+  speaker,
+  mood,
   text,
   isLastLine,
   onAdvance,
 }: {
-  speakerName: string | null;
-  /** Shown beside the name for a speaker without a place in the world. */
-  initials: string | null;
+  speaker: SpeakerId | null;
+  mood: Mood;
   text: string;
   isLastLine: boolean;
   onAdvance: () => void;
 }) {
   return (
     <Box sx={{ cursor: "pointer" }} onClick={onAdvance}>
-      {speakerName && (
+      {speaker && (
         <Box
           sx={{
             display: "flex",
@@ -392,25 +447,7 @@ function DialogueContent({
             mb: "16px",
           }}
         >
-          {initials && (
-            <Box
-              aria-hidden
-              sx={{
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-                width: BADGE_SIZE,
-                height: BADGE_SIZE,
-                border: `2px solid ${GAME_UI_TOKENS.colors.accentGold}`,
-                bgcolor: alpha(GAME_UI_TOKENS.colors.accentGold, 0.15),
-                color: GAME_UI_TOKENS.colors.accentGold,
-                fontFamily: GAME_UI_TOKENS.fonts.display,
-                fontSize: "18px",
-              }}
-            >
-              {initials}
-            </Box>
-          )}
+          <SpeakerPortrait speaker={speaker} mood={mood} />
           <Typography
             sx={{
               fontFamily: GAME_UI_TOKENS.fonts.display,
@@ -419,7 +456,7 @@ function DialogueContent({
               color: GAME_UI_TOKENS.colors.accentGoldMuted,
             }}
           >
-            {speakerName}
+            {SPEAKER_NAMES[speaker]}
           </Typography>
         </Box>
       )}

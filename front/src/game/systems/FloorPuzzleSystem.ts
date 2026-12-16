@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
@@ -770,12 +771,22 @@ export class FloorPuzzleSystem {
   lines(
     stage: GuideStage,
     news: boolean,
-    introLines: readonly string[] = [],
-  ): string[] {
+    introLines: readonly DialogueLine[] = [],
+  ): DialogueLine[] {
     return guideLines(stage, news, this.content, this.variant, introLines);
   }
 
-  lockedPortalLines(): string[] | undefined {
+  /** What Maria says the first time she hands a mission out, on the level's first floor. */
+  introLines(): DialogueLine[] {
+    return this.content.intro ?? [];
+  }
+
+  /** What Sof-IA says once the level is complete, on the level's last floor. */
+  outroLines(): DialogueLine[] {
+    return this.content.outro ?? [];
+  }
+
+  lockedPortalLines(): DialogueLine[] | undefined {
     return this.content.lockedPortalLines;
   }
 
@@ -785,7 +796,7 @@ export class FloorPuzzleSystem {
   }
 
   /** What Sof-IA says by the portal up while tokens are short. */
-  tokenPortalLines(): string[] | undefined {
+  tokenPortalLines(): DialogueLine[] | undefined {
     return this.content.tokenPortalLines;
   }
 
@@ -819,7 +830,7 @@ export class FloorPuzzleSystem {
     analytics.start(this.progressionWhere);
   }
 
-  private say(lines: string[], position: { x: number; y: number }) {
+  private say(lines: DialogueLine[], position: { x: number; y: number }) {
     this.scene.events.emit(
       GameEvents.SHOW_DIALOGUE_REQUEST,
       lines,

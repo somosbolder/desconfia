@@ -8,61 +8,172 @@
     "repairQuarters": 5
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Verificação está sem chip. Fale comigo para saber qual dos três encaixar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meu terminal de Verificação está sem chip. Fale comigo para saber qual dos três encaixar."
+    }
   ],
   "carryingPortalLines": [
-    "Sof-IA: Solte o chip antes de entrar no portal. Ele só serve no terminal deste andar."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Solte o chip antes de entrar no portal. Ele só serve no terminal deste andar."
+    }
   ],
   "repairClues": [
-    "Sof-IA: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
-    "Sof-IA: Confere vai com o registro que sustenta. Contestar, com o que contradiz. Sem evidência, quando nenhum registro sustenta nem refuta."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Confere: um registro sustenta o trecho. Contestar: um registro o contradiz. Sem evidência: nenhum registro sustenta nem refuta."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base.",
-    "Sof-IA: Me mandaram trocar o chip. Ao pé da letra, foi a parte fácil.",
-    "Sof-IA: Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o último andar. Lá você decide o que vai para o Rodrigo."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base."
+    },
+    {
+      "speaker": "marli",
+      "mood": "surprised_shocked",
+      "text": "Então a manutenção nunca existiu. Uma frase bem escrita não prova nada."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o último andar. O terminal de Supervisão espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "O terminal de Verificação ainda precisa de conserto. Só dá para subir depois de resolver isto."
+    }
   ],
   "tokenPortalLines": [
-    "Sof-IA: Espere, Marli! Cada conserto me custou 3 tokens de IA, e já gastei todos os que eu tinha.",
-    "Sof-IA: Para ligar o terminal de Supervisão, no último andar, vou precisar de mais 3 tokens.",
-    "Sof-IA: Há tokens nos andares 1, 2 e 3. Junte pelo menos 3 e volte a este elevador."
+    {
+      "speaker": "sofia",
+      "mood": "surprised_shocked",
+      "text": "Espere, Marli! Para ligar o terminal de Supervisão, no último andar, vou usar 3 tokens de IA."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Então não tem atalho. Vou juntar os tokens."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Há tokens nos andares 1, 2 e 3. Junte pelo menos 3 e volte a este elevador."
+    }
   ],
   "variants": [
     {
       "answer": "calculator",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe o chip que calcula."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Você me pediu a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Encaixe o chip especializado em cálculos."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
-        "Marli: Engraçado. Você calcula a próxima palavra, mas erra a conta."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Agora faço a conta certa, e não chuto o número."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Então você erra a conta com a mesma segurança com que acerta o resto."
+        }
       ]
     },
     {
       "answer": "clock",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe o chip que marca a hora."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Você me perguntou há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Encaixe o chip especializado em calcular horas."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
-        "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Agora consulto o relógio antes de contar as horas."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Então, para calcular um prazo, você precisa saber que dia é hoje."
+        }
       ]
     },
     {
       "answer": "code",
       "clues": [
-        "Sof-IA: Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje.",
-        "Sof-IA: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe o chip que roda programas."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Você me perguntou quantas letras 'r' tem a palavra 'errar'. Leio em pedaços chamados tokens, não letra por letra."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Encaixe o chip que me ajuda a rodar programas."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
-        "Marli: Por isso você tropeça quando eu peço para contar letras."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Por isso você tropeça quando eu peço para contar letras."
+        }
       ]
     }
   ]

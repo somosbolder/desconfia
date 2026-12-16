@@ -14,6 +14,9 @@ import { useGameUIStore } from "@/ui/state/game-ui-store";
 const TITLE = "Fase concluída";
 const STAR_SRC = "/assets/misc/gold_star.png";
 const STAR_WIDTH = 56;
+// Narrower than a terminal. After the panel's padding the rubrics get about
+// 840px, enough for the longest description and its errors on one line.
+const PANEL_WIDTH = "min(94%, 890px)";
 // Same as ScoreManager: each error costs a quarter, worth 5 of the 100 points.
 const POINTS_PER_ERROR = 5;
 
@@ -35,7 +38,7 @@ export function LevelResultHost() {
   if (!result) return null;
 
   return (
-    <RepairModal label={TITLE} fitContent>
+    <RepairModal label={TITLE} width={PANEL_WIDTH} fitContent>
       <ResultPanel result={result} onConfirm={confirm} />
     </RepairModal>
   );

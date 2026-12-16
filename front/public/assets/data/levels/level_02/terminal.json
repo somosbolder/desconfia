@@ -14,7 +14,7 @@
   "disclaimer": "A IA pode ajudar você a trabalhar melhor. Mas a responsabilidade de verificar continua sendo humana.",
   "footer": "Simulação educacional · respostas roteirizadas · dados fictícios",
   "close": "Fechar terminal",
-  "modules": ["Instrução", "Evidências", "Verificação", "Supervisão humana"],
+  "modules": ["Contexto", "Clareza", "Protocolo", "Supervisão humana"],
   "nav": {
     "restart": "Nova conversa",
     "history": "Histórico da missão",

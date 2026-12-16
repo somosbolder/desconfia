@@ -11,82 +11,124 @@
   },
   "rubric": {
     "name": "Decisão final",
-    "description": "Decidir se o relatório pode ser enviado como está.",
+    "description": "Decidir o que fazer com a linha do tempo adulterada antes do envio.",
     "repairQuarters": 4
   },
   "poweredOffLines": [
     {
-      "speaker": "sofia",
-      "mood": "neutral_calm",
-      "text": "Este é o terminal de Supervisão. Fale comigo antes de usá-lo."
+      "speaker": "marli",
+      "mood": "sad_worried",
+      "text": "O terminal de Supervisão está desligado. Ele só liga depois que o invasor cair."
     }
   ],
   "clues": [
     {
       "speaker": "sofia",
-      "mood": "happy_pleased",
-      "text": "Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "neutral_calm",
-      "text": "Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi."
+      "mood": "surprised_shocked",
+      "text": "Cuidado, Marli! O invasor do protocolo está aqui e desligou o terminal de Supervisão."
     },
     {
       "speaker": "marli",
       "mood": "angry_annoyed",
-      "text": "Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "angry_annoyed",
-      "text": "Sem fogo, por favor. O terminal de Supervisão basta."
+      "text": "O mesmo que tentou desviar a energia dos hospitais?"
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Para ligar esse terminal, vou usar 3 dos tokens que você juntou."
+      "text": "Ele mesmo. Os dois interruptores disparam os lasers, e três acertos derrubam o invasor."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Quando ele cair, uso 3 dos seus tokens para ligar o terminal de Supervisão."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Se eu ficar, ele pode me mandar ordens falsas, como as do meu rascunho. Por isso vou sumir até ele cair."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Pode deixar. Some do mapa, que eu cuido dele."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Do mapa, não. Só deste andar. Volto quando ele cair."
+    }
+  ],
+  "solvedClues": [
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Voltei! O invasor caiu, e usei 3 dos seus tokens para ligar o terminal de Supervisão."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Sem ele por perto, as ordens que recebo voltam a ser só as suas."
+    },
+    {
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "Então a primeira é: nada de pedir as minhas credenciais."
     }
   ],
   "repairClues": [
     {
       "speaker": "sofia",
-      "mood": "happy_pleased",
-      "text": "O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou."
+      "mood": "neutral_calm",
+      "text": "No terminal de Supervisão está a linha do tempo que escrevi para o Rodrigo. Os trechos marcados não batem com os registros."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Aceitar, revisar ou rejeitar. Pense no que bate com as fontes e no que não bate."
+      "text": "Antes do envio, escolha: aceitar, revisar ou rejeitar. Pese o que os registros confirmam e o que eles desmentem."
     }
   ],
   "repairSolvedClues": [
     {
       "speaker": "sofia",
       "mood": "happy_pleased",
-      "text": "Decisão registrada! O que confere com as fontes fica, e o que não confere é corrigido antes do envio."
+      "text": "Decisão registrada! O horário da falha fica, e as ordens adulteradas saem antes do envio."
+    },
+    {
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "Imagine o Rodrigo recebendo um pedido de credenciais com o meu nome."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Eu ajudo a escrever, mas a responsabilidade pela entrega continua sendo sua."
+      "text": "No terminal de Supervisão, eu organizo e você autoriza. Assim, nenhuma ordem falsa chega ao Rodrigo."
     }
   ],
   "outro": [
     {
       "speaker": "sofia",
       "mood": "happy_pleased",
-      "text": "Parabéns, Marli! Você consertou os quatro terminais do Arquivo Interno."
+      "text": "As luzes voltaram, Marli! Luminora acende bairro por bairro, e os hospitais saem do gerador."
     },
     {
       "speaker": "marli",
-      "mood": "happy_pleased",
-      "text": "Obrigada, Sof-IA. Vou continuar te usando, agora sabendo o que pedir e o que conferir."
+      "mood": "skeptical_suspicious",
+      "text": "Aprendi que nem toda resposta confiante é confiável. Nem a sua."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Agora vou mostrar o seu desempenho final."
+      "text": "Principalmente a minha. Uma resposta útil depende de contexto, clareza, fontes confiáveis e supervisão humana."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu apoio a análise, mas não substituo a sua responsabilidade nem o seu julgamento."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Missão concluída! Agora veja como foi o seu desempenho nesta fase."
     }
   ]
 }

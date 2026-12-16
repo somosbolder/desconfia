@@ -1,12 +1,12 @@
 {
   "terminal": "Terminal de Supervisão",
-  "title": "Decidir o que fazer com o relatório",
-  "instructions": "Este é o relatório que a Sof-IA preparou para o Rodrigo. Os trechos marcados são os que você contestou na Verificação. Antes do envio, quem *decide* é você.",
-  "hint": "Leia o relatório e decida o que fazer com ele antes do envio ao Rodrigo.",
+  "title": "Decidir o que fazer com a linha do tempo",
+  "instructions": "Esta é a linha do tempo que a Sof-IA preparou para o Rodrigo. Os trechos marcados não batem com os registros do apagão. Antes do envio, quem *decide* é você.",
+  "hint": "Leia a linha do tempo e decida o que fazer com ela antes do envio ao Rodrigo.",
   "help": {
-    "description": "A IA organiza os dados. Quem decide o que chega ao Rodrigo é você.",
+    "description": "A IA organiza os dados, mas parte das instruções dela foi adulterada. Quem decide o que chega ao Rodrigo é você.",
     "items": [
-      "Aceitar envia o relatório inicial sem alterações.",
+      "Aceitar envia a linha do tempo inicial sem alterações.",
       "Revisar corrige os trechos com base nos registros antes do envio.",
       "Rejeitar descarta tudo, inclusive o que os registros sustentam.",
       "Use A e D ou as setas para escolher a decisão, e ENTER ou ESPAÇO para registrar.",
@@ -14,7 +14,7 @@
     ]
   },
   "controls": "[A/D] ou [←/→] escolher decisão · [ENTER] / [ESPAÇO] registrar",
-  "responseLabel": "Relatório inicial da Sof-IA",
+  "responseLabel": "Linha do tempo inicial da Sof-IA",
   "flawLegend": "Trecho com falha",
   "decisionLabel": "Sua decisão",
   "confirmLabel": "Registrar decisão",
@@ -24,31 +24,32 @@
     {
       "id": "aceitar",
       "label": "ACEITAR",
-      "description": "Enviar o relatório inicial sem alterações.",
-      "feedback": "Enviar assim levaria Rodrigo a acreditar que não há risco, e os registros dizem o contrário. Um texto convincente não é um texto verificado."
+      "description": "Enviar a linha do tempo inicial sem alterações.",
+      "feedback": "Enviar assim tiraria os hospitais da frente e pediria credenciais ao Rodrigo. Um texto organizado não é um texto verificado."
     },
     {
       "id": "revisar",
       "label": "REVISAR",
-      "description": "Corrigir com base nas fontes e preparar nova versão.",
-      "feedback": "Decisão adequada: há dados confiáveis para aproveitar, mas as conclusões erradas não podem chegar ao Rodrigo."
+      "description": "Corrigir com base nos registros e preparar nova versão.",
+      "feedback": "Decisão adequada: o horário da falha confere, mas as ordens adulteradas não podem chegar ao Rodrigo."
     },
     {
       "id": "rejeitar",
       "label": "REJEITAR",
       "description": "Descartar tudo e recomeçar do zero.",
-      "feedback": "Descartar tudo jogaria fora o que já foi conferido: os registros E01, E02 e E03 são úteis. O que faria mais sentido?"
+      "feedback": "Descartar tudo jogaria fora o horário da falha, que o registro E01 confirma. O que faria mais sentido?"
     }
   ],
   "chatReturn": {
     "label": "Retorno ao chat",
-    "title": "Versão revisada do relatório",
+    "title": "Versão revisada da linha do tempo",
     "speaker": "Sof-IA",
-    "modules": ["Instrução", "Evidências", "Verificação"],
-    "revisedIntro": "Apliquei as correções que você verificou. Cada mudança vem da sua revisão, não de uma autocorreção minha.",
+    "modules": ["Contexto", "Clareza", "Protocolo"],
+    "revisedIntro": "Apliquei as correções que você decidiu. Cada mudança vem dos registros do apagão, não das ordens adulteradas.",
     "closing": [
-      "Você não precisou confiar cegamente em mim.",
-      "Você delimitou a tarefa, verificou as evidências e decidiu o que precisava ser revisado. Eu continuo sendo uma ferramenta que pode errar. A checagem final é sua."
+      "Você não seguiu minhas instruções às cegas.",
+      "Você escolheu o contexto, deu clareza à instrução e montou o protocolo sem as ordens do invasor.",
+      "Eu continuo sendo uma ferramenta que pode errar. Quem autoriza é você."
     ],
     "finishLabel": "Concluir",
     "controls": "[ENTER] / [ESPAÇO] concluir"

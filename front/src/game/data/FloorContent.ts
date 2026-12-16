@@ -89,6 +89,12 @@ export const floorContentSchema = z
      */
     clues: z.array(dialogueLine).min(1).optional(),
     /**
+     * What Maria says first by the terminal of a floor without a challenge,
+     * once it powers on, before the repair clues. They play once, like a
+     * variant's solved clues.
+     */
+    solvedClues: z.array(dialogueLine).min(1).optional(),
+    /**
      * A boss that keeps the terminal off until the player beats it. It
      * shows up once Maria hands the mission out and follows the map's
      * `BossPathPattern` layers. Each switch fires its laser for a moment,
@@ -148,6 +154,9 @@ export const floorContentSchema = z
   )
   .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {
     message: "a floor has either variants or clues",
+  })
+  .refine((c) => !(c.variants && c.solvedClues), {
+    message: "a floor with variants keeps its solved clues in each variant",
   })
   .refine(
     (c) =>

@@ -11,14 +11,14 @@
     {
       "speaker": "sofia",
       "mood": "sad_worried",
-      "text": "Meu terminal de Protocolo está sem chip. Fale comigo para saber qual dos três encaixar."
+      "text": "Meu terminal de Protocolo está sem chip, e cada chip liga um modelo meu. Fale comigo para saber qual encaixar."
     }
   ],
   "carryingPortalLines": [
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Deixe o chip neste andar antes do portal. Ele só funciona no terminal de Protocolo."
+      "text": "Deixe o chip neste andar antes de pegar o elevador. Ele só funciona no terminal de Protocolo."
     }
   ],
   "repairClues": [
@@ -36,8 +36,13 @@
   "repairSolvedClues": [
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "happy_pleased",
       "text": "Protocolo autorizado! Os hospitais vêm primeiro, o orçamento fechou e a ordem do invasor ficou de fora."
+    },
+    {
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "E o Shopping Norte que espere a vez dele."
     },
     {
       "speaker": "sofia",
@@ -46,32 +51,27 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
-      "text": "Um plano econômico ainda pode ter erro, e é disso que o andar de cima cuida."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "neutral_calm",
-      "text": "Suba para o último andar. O terminal de Supervisão espera por você lá."
+      "mood": "sad_worried",
+      "text": "Só que o invasor não desistiu. Os registros indicam que ele está no último andar, no terminal de Supervisão."
     }
   ],
   "lockedPortalLines": [
     {
       "speaker": "marli",
       "mood": "neutral_calm",
-      "text": "O terminal de Protocolo ainda precisa de conserto. Só dá para subir depois dele."
+      "text": "O terminal de Protocolo ainda precisa de conserto. Antes dele, nada de subir."
     }
   ],
   "tokenPortalLines": [
     {
       "speaker": "sofia",
       "mood": "surprised_shocked",
-      "text": "Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA."
+      "text": "Espere, Marli! O terminal de Supervisão, lá em cima, só liga com 3 tokens de IA."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte aqui."
+      "text": "Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte a este elevador."
     }
   ],
   "variants": [
@@ -80,7 +80,7 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "happy_pleased",
+          "mood": "neutral_calm",
           "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
         },
         {
@@ -97,7 +97,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "bored_unimpressed",
           "text": "Então era como chamar um guindaste para levantar um clipe."
         }
       ]
@@ -107,7 +107,7 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "happy_pleased",
+          "mood": "neutral_calm",
           "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
         },
         {
@@ -124,7 +124,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "surprised_shocked",
           "text": "Então até foto paga pedágio."
         }
       ]
@@ -134,20 +134,20 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "happy_pleased",
+          "mood": "neutral_calm",
           "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
         },
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "A causa do apagão se esconde em três dias de registros. O ágil foi raso. Encaixe o chip do modelo analítico, o que pensa mais fundo."
+          "text": "A pista do apagão se esconde em três dias de registros. O ágil leu por cima. Encaixe o chip do modelo analítico, o que vai mais a fundo."
         }
       ],
       "solvedClues": [
         {
           "speaker": "sofia",
           "mood": "happy_pleased",
-          "text": "Chip certo! O analítico gasta mais tokens, mas achou a causa que o ágil pulou. Insistir no ágil sairia mais caro."
+          "text": "Chip certo! O analítico gasta mais tokens, mas achou a pista que o ágil pulou. Insistir no ágil sairia mais caro."
         },
         {
           "speaker": "marli",

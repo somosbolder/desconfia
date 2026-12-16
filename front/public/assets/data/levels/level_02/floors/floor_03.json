@@ -8,60 +8,152 @@
     "repairQuarters": 5
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Protocolo está sem chip. Fale comigo para saber qual dos três encaixar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meu terminal de Protocolo está sem chip. Fale comigo para saber qual dos três encaixar."
+    }
   ],
   "carryingPortalLines": [
-    "Sof-IA: Deixe o chip neste andar antes do portal. Ele só funciona no terminal de Protocolo."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Deixe o chip neste andar antes do portal. Ele só funciona no terminal de Protocolo."
+    }
   ],
   "repairClues": [
-    "Sof-IA: O protocolo leva a energia até os hospitais em três etapas. Cada trecho custa tokens, e o orçamento é de 12.",
-    "Sof-IA: Use só os trechos que importam. Um trecho que dá ordens à IA pode encaixar e ainda desviar a energia para o invasor."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "O protocolo leva a energia até os hospitais em três etapas. Cada trecho custa tokens, e o orçamento é de 12."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Use só os trechos que importam. Um trecho que dá ordens à IA pode encaixar e ainda desviar a energia para o invasor."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Protocolo autorizado! Os hospitais vêm primeiro, o orçamento fechou e a ordem do invasor ficou de fora.",
-    "Sof-IA: Eu montei o plano, mas quem autorizou foi você. A decisão continua humana.",
-    "Sof-IA: Um plano econômico ainda pode ter erro, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o último andar. O terminal de Supervisão espera por você lá."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Protocolo autorizado! Os hospitais vêm primeiro, o orçamento fechou e a ordem do invasor ficou de fora."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu montei o plano, mas quem autorizou foi você. A decisão continua humana."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Um plano econômico ainda pode ter erro, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o último andar. O terminal de Supervisão espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Protocolo ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "O terminal de Protocolo ainda precisa de conserto. Só dá para subir depois dele."
+    }
   ],
   "tokenPortalLines": [
-    "Sof-IA: Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA.",
-    "Sof-IA: Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte aqui."
+    {
+      "speaker": "sofia",
+      "mood": "surprised_shocked",
+      "text": "Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte aqui."
+    }
   ],
   "variants": [
     {
       "answer": "bolt",
       "clues": [
-        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
-        "Sof-IA: Usei meu modelo mais caro só para separar alertas urgentes dos comuns. Encaixe o chip do modelo ágil, o mais rápido e leve."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Usei meu modelo mais caro só para separar alertas urgentes dos comuns. Encaixe o chip do modelo ágil, o mais rápido e leve."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Separar alertas é tarefa simples. O modelo ágil resolve e gasta menos tokens.",
-        "Marli: Então era como chamar um guindaste para levantar um clipe."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Separar alertas é tarefa simples. O modelo ágil resolve e gasta menos tokens."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Então era como chamar um guindaste para levantar um clipe."
+        }
       ]
     },
     {
       "answer": "eye",
       "clues": [
-        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
-        "Sof-IA: O que sobrou do mapa da rede é uma foto, e meus outros modelos só leem texto. Encaixe o chip do modelo multimodal, o que enxerga."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "O que sobrou do mapa da rede é uma foto, e meus outros modelos só leem texto. Encaixe o chip do modelo multimodal, o que enxerga."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! Só o multimodal lê a foto. A imagem também vira tokens, então mandei só o recorte do mapa.",
-        "Marli: Então até foto paga pedágio."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Só o multimodal lê a foto. A imagem também vira tokens, então mandei só o recorte do mapa."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Então até foto paga pedágio."
+        }
       ]
     },
     {
       "answer": "bulb",
       "clues": [
-        "Sof-IA: Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos.",
-        "Sof-IA: A causa do apagão se esconde em três dias de registros. O ágil foi raso. Encaixe o chip do modelo analítico, o que pensa mais fundo."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "A causa do apagão se esconde em três dias de registros. O ágil foi raso. Encaixe o chip do modelo analítico, o que pensa mais fundo."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Chip certo! O analítico gasta mais tokens, mas achou a causa que o ágil pulou. Insistir no ágil sairia mais caro.",
-        "Marli: Então vale o ditado. O barato sai caro."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! O analítico gasta mais tokens, mas achou a causa que o ágil pulou. Insistir no ágil sairia mais caro."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Então vale o ditado. O barato sai caro."
+        }
       ]
     }
   ]

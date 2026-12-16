@@ -8,55 +8,143 @@
     "repairQuarters": 2
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Clareza está sem energia. Fale comigo para saber quais circuitos religar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meu terminal de Clareza está sem energia. Fale comigo para saber quais circuitos religar."
+    }
   ],
   "repairClues": [
-    "Sof-IA: A instrução da Marli tem três expressões vagas. Cada uma pode ser lida de mais de um jeito.",
-    "Sof-IA: Para cada forma, escolha o trecho que diz sem dúvida quais unidades, que alertas e o que o Rodrigo recebe."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "A instrução da Marli tem três expressões vagas. Cada uma pode ser lida de mais de um jeito."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Para cada forma, escolha o trecho que diz sem dúvida quais unidades, que alertas e o que o Rodrigo recebe."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Instrução clara! Agora sei quais unidades destacar, que alertas olhar e o que entregar ao Rodrigo.",
-    "Sof-IA: Uma instrução clara ainda pode gastar tokens demais, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Protocolo espera por você lá."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Instrução clara! Agora sei quais unidades destacar, que alertas olhar e o que entregar ao Rodrigo."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Uma instrução clara ainda pode gastar tokens demais, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o próximo andar. O terminal de Protocolo espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Clareza ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "O terminal de Clareza ainda precisa de conserto. Só dá para subir depois dele."
+    }
   ],
   "variants": [
     {
       "answer": ["red", "yellow"],
       "clues": [
-        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
-        "Sof-IA: O Rodrigo deixou um recado: ligue a cor quente. Quente pode ser vermelho, laranja ou amarelo, então perguntei a ele.",
-        "Sof-IA: Ele quis dizer laranja, e nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "O Rodrigo deixou um recado: ligue a cor quente. Quente pode ser vermelho, laranja ou amarelo, então perguntei a ele."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Ele quis dizer laranja, e nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuitos certos! Vermelho e amarelo dão laranja. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir.",
-        "Marli: Eu teria apostado no vermelho. Ainda bem que você perguntou antes."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Vermelho e amarelo dão laranja. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Eu teria apostado no vermelho. Ainda bem que você perguntou antes."
+        }
       ]
     },
     {
       "answer": ["blue", "yellow"],
       "clues": [
-        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
-        "Sof-IA: O Rodrigo deixou um recado: ligue a cor da bandeira. Pode ser verde, amarelo, azul ou branco, então perguntei a ele.",
-        "Sof-IA: Ele quis dizer verde, e nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "O Rodrigo deixou um recado: ligue a cor da bandeira. Pode ser verde, amarelo, azul ou branco, então perguntei a ele."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Ele quis dizer verde, e nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuitos certos! Azul e amarelo dão verde. O recado tinha quatro leituras. Com instrução ambígua, eu pergunto antes de agir.",
-        "Marli: Bandeira tem cor demais para caber num recado."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Azul e amarelo dão verde. O recado tinha quatro leituras. Com instrução ambígua, eu pergunto antes de agir."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Bandeira tem cor demais para caber num recado."
+        }
       ]
     },
     {
       "answer": ["red", "blue"],
       "clues": [
-        "Sof-IA: Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita.",
-        "Sof-IA: O Rodrigo deixou um recado: ligue a cor fria. Fria pode ser azul, verde ou roxo, então perguntei a ele.",
-        "Sof-IA: Ele quis dizer roxo, e nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "O Rodrigo deixou um recado: ligue a cor fria. Fria pode ser azul, verde ou roxo, então perguntei a ele."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Ele quis dizer roxo, e nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuitos certos! Vermelho e azul dão roxo. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir.",
-        "Marli: Fria para mim é azul. Pelo jeito, para o Rodrigo é roxo."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Vermelho e azul dão roxo. O recado tinha três leituras. Com instrução ambígua, eu pergunto antes de agir."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Fria para mim é azul. Pelo jeito, para o Rodrigo é roxo."
+        }
       ]
     }
   ]

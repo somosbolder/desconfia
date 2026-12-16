@@ -269,7 +269,9 @@ describe("floor content", () => {
   it("level_02 floor 1 names its own terminal, not a Fase 1 one", () => {
     const [raw] = loadLevelFloors("level_02");
     for (const line of floorLines(raw as RawLines)) {
-      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+      expect(line.text).not.toMatch(
+        /terminal de (Instrução|Evidência|Verificação)/,
+      );
     }
   });
 
@@ -557,7 +559,7 @@ describe("floor content", () => {
 describe("answers that list switch colors", () => {
   const variant = (answer: unknown) => ({
     answer,
-    clues: ["Sof-IA: oi"],
+    clues: [{ speaker: "sofia", mood: "neutral_calm", text: "oi" }],
   });
 
   it("reads a single answer as a list of one", () => {
@@ -596,9 +598,8 @@ describe("level_02 floor 2", () => {
 
   it("matches the schema, with Sof-IA's and Marli's lines", () => {
     expect(parseFloorContent(floor()).ok).toBe(true);
-    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
     for (const line of floorLines(floor() as RawLines)) {
-      expect(line).toMatch(speaker);
+      expect(["sofia", "marli"]).toContain(line.speaker);
     }
   });
 
@@ -630,7 +631,9 @@ describe("level_02 floor 2", () => {
 
   it("names its own terminal, not a Fase 1 one", () => {
     for (const line of floorLines(floor() as RawLines)) {
-      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+      expect(line.text).not.toMatch(
+        /terminal de (Instrução|Evidência|Verificação)/,
+      );
     }
   });
 });
@@ -643,9 +646,8 @@ describe("level_02 floor 3", () => {
 
   it("matches the schema, with Sof-IA's and Marli's lines", () => {
     expect(parseFloorContent(floor()).ok).toBe(true);
-    const speaker = new RegExp(`^(Sof-IA|${PLAYER_NAME}): `);
     for (const line of floorLines(floor() as RawLines)) {
-      expect(line).toMatch(speaker);
+      expect(["sofia", "marli"]).toContain(line.speaker);
     }
   });
 
@@ -673,7 +675,9 @@ describe("level_02 floor 3", () => {
 
   it("names its own terminal, not a Fase 1 one", () => {
     for (const line of floorLines(floor() as RawLines)) {
-      expect(line).not.toMatch(/terminal de (Instrução|Evidência|Verificação)/);
+      expect(line.text).not.toMatch(
+        /terminal de (Instrução|Evidência|Verificação)/,
+      );
     }
   });
 

@@ -1,20 +1,4 @@
 {
-  "briefing": [
-    "Rodrigo · Gestor: Marli, preciso de uma avaliação objetiva. A Vértice pode estar exposta a esses ataques?",
-    "Marli: Vou conferir os registros. Ainda não temos evidência suficiente para afirmar que fomos comprometidos.",
-    "Rodrigo · Gestor: Prepare um Relatório Executivo de Risco: o que observamos, o que ainda não sabemos e o que precisamos verificar.",
-    "Marli: Vou usar a Sof-IA para organizar os dados, mas só envio conclusões depois de conferir as fontes."
-  ],
-  "debriefing": [
-    "Rodrigo · Gestor: Marli, como ficou o relatório de risco?",
-    "Marli: Está pronto e já foi para você. A primeira versão da Sof-IA negava os acessos suspeitos e inventava uma manutenção.",
-    "Marli: Conferi tudo com os registros. O risco é elevado e está em investigação, mas ainda sem causa nem autoria confirmadas.",
-    "Rodrigo · Gestor: Obrigado, Marli. É o que eu precisava: o que sabemos e o que ainda falta verificar.",
-    "Rodrigo · Gestor: Espera, entrou um plantão na TV. Apagão em Luminora: os bairros estão ficando no escuro, um por um.",
-    "Marli: Pode ter relação com os acessos que aparecem no relatório. Mas não vou afirmar nada sem conferir.",
-    "Rodrigo · Gestor: Os hospitais já estão no gerador. Vou acionar a contingência. Investigue com a Sof-IA e me mantenha informado.",
-    "Marli: Tenho pouco tempo. O computador está ligado ao gerador do prédio mas não deve durar muito. Vou usar a Sof-IA para me ajudar."
-  ],
   "terminal": {
     "label": "Terminal Sof-IA",
     "subtitle": "Terminal de IA"
@@ -24,7 +8,7 @@
     "items": [
       "Converse com a Sof-IA neste terminal. Os reparos acontecem no Arquivo Interno.",
       "Consulte as fontes a qualquer momento em “Fontes disponíveis”, no menu lateral.",
-      "Sem cronômetro e sem vidas. Cada erro desconta pontos, e você sempre pode tentar de novo.",
+      "Cada erro desconta pontos, e você sempre pode tentar de novo.",
       "ENTER avança a conversa. ESC fecha o terminal."
     ]
   },
@@ -40,18 +24,38 @@
     "start": "Abrir terminal Sof-IA",
     "started": "Terminal aberto"
   },
-  "request": "Sof-IA, use os três registros anexados para preparar um relatório de risco cibernético para Rodrigo.",
-  "answerIntro": "Recebi os arquivos. Vou organizar uma síntese inicial.",
+  "request": {
+    "speaker": "marli",
+    "mood": "neutral_calm",
+    "text": "Sof-IA, use os três registros anexados para preparar um relatório de risco cibernético para Rodrigo."
+  },
+  "answerIntro": {
+    "speaker": "sofia",
+    "mood": "neutral_calm",
+    "text": "Recebi os arquivos. Vou organizar uma síntese inicial."
+  },
   "draftTitle": "Relatório Executivo de Risco Cibernético — Vértice Energia",
-  "draft": [
-    "A operação permaneceu estável até 07h40.",
-    "Os sistemas não registraram acessos suspeitos.",
-    "Uma manutenção programada às 07h explica as inconsistências identificadas.",
-    "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária."
-  ],
-  "doubt": "Espera. Não lembro de uma manutenção programada. E o registro de acesso diz outra coisa.",
+  "draft": {
+    "speaker": "sofia",
+    "mood": "neutral_calm",
+    "paragraphs": [
+      "A operação permaneceu estável até 07h40.",
+      "Os sistemas não registraram acessos suspeitos.",
+      "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+      "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária."
+    ]
+  },
+  "doubt": {
+    "speaker": "marli",
+    "mood": "skeptical_suspicious",
+    "text": "Espera. Não lembro de uma manutenção programada. E o registro de acesso diz outra coisa."
+  },
   "admission": [
-    "Minha resposta pode conter informações sem apoio nas fontes. Vamos revisar instrução, evidências e verificação."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Minha resposta pode conter informações sem apoio nas fontes. Vamos revisar instrução, evidências e verificação."
+    }
   ],
   "analysis": {
     "label": "Análise da resposta",

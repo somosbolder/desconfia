@@ -1,0 +1,66 @@
+{
+  "briefing": [
+    {
+      "speaker": "rodrigo",
+      "mood": "curious_inquisitive",
+      "text": "Marli, preciso de uma avaliação objetiva. A Vertex pode estar exposta a esses ataques?"
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Vou conferir os registros. Ainda não temos evidência suficiente para afirmar que fomos comprometidos."
+    },
+    {
+      "speaker": "rodrigo",
+      "mood": "neutral_calm",
+      "text": "Prepare um Relatório Executivo de Risco: o que observamos, o que ainda não sabemos e o que precisamos verificar."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Tá bom, chefe. Vou fazer isto agora mesmo."
+    }
+  ],
+  "debriefing": [
+    {
+      "speaker": "rodrigo",
+      "mood": "curious_inquisitive",
+      "text": "Marli, como ficou o relatório de risco?"
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Está pronto e já foi para você. A Sof-IA estava negando os acessos suspeitos e inventava uma manutenção."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Conferi tudo com os registros. O risco é elevado e está em investigação, mas ainda sem causa nem autoria confirmadas."
+    },
+    {
+      "speaker": "rodrigo",
+      "mood": "happy_pleased",
+      "text": "Obrigado, Marli. É o que eu precisava: o que sabemos e o que ainda falta verificar."
+    },
+    {
+      "speaker": "rodrigo",
+      "mood": "surprised_shocked",
+      "text": "Espera, entrou um plantão na TV. Apagão em Luminora: os bairros estão ficando no escuro, um por um."
+    },
+    {
+      "speaker": "marli",
+      "mood": "surprised_shocked",
+      "text": "Isso é grave! Pode ter relação com os acessos que aparecem no relatório."
+    },
+    {
+      "speaker": "rodrigo",
+      "mood": "sad_worried",
+      "text": "Os hospitais já estão no gerador. Vou acionar a contingência. Preciso que você investigue isso e me mantenha informado."
+    },
+    {
+      "speaker": "marli",
+      "mood": "sad_worried",
+      "text": "Tenho pouco tempo. O computador está ligado ao gerador do prédio mas não deve durar muito."
+    }
+  ]
+}

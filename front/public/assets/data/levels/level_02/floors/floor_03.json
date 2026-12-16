@@ -11,7 +11,7 @@
     {
       "speaker": "sofia",
       "mood": "sad_worried",
-      "text": "Meu terminal de Protocolo está sem chip, e cada chip liga um modelo meu. Fale comigo para saber qual encaixar."
+      "text": "O invasor tirou os chips do meu terminal de Protocolo e os embaralhou. Cada chip liga um modelo meu. Fale comigo para saber qual encaixar."
     }
   ],
   "carryingPortalLines": [
@@ -140,7 +140,7 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "A pista do apagão se esconde em três dias de registros. O ágil leu por cima. Encaixe o chip do modelo analítico, o que vai mais a fundo."
+          "text": "A pista se esconde em três dias de registros. O ágil leu por cima. Encaixe o chip do modelo analítico, mais esperto, que vai mais fundo."
         }
       ],
       "solvedClues": [

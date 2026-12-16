@@ -21,7 +21,7 @@
     {
       "speaker": "sofia",
       "mood": "sad_worried",
-      "text": "Hoje falta na cidade toda. Os hospitais estão no gerador, com 12 horas de reserva, e o relógio lá em cima conta cada uma."
+      "text": "Agora falta na cidade toda. Os hospitais estão no gerador, com 12 horas de reserva, e o relógio lá em cima conta cada uma."
     },
     {
       "speaker": "sofia",
@@ -48,7 +48,7 @@
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Cópia, registro antigo e assunto de fora só ocupam espaço. Arquivo que dá ordens à IA é evidência do ataque, não instrução."
+      "text": "Cópia, registro antigo e assunto de fora só ocupam espaço. Arquivo que manda na IA é prova do ataque, não ordem sua."
     }
   ],
   "repairSolvedClues": [
@@ -104,7 +104,7 @@
         {
           "speaker": "marli",
           "mood": "bored_unimpressed",
-          "text": "Então você não lê pensamento. Lê anexo."
+          "text": "Bem que você podia ler pensamento, né?"
         }
       ]
     },
@@ -124,7 +124,7 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Na conversa não falta nada, sobra. Ligue a base que afunila a pasta até ficar só o que responde."
+          "text": "Na conversa não falta nada, sobra. Ligue a base que filtra a pasta até ficar só o que preciso."
         }
       ],
       "solvedClues": [
@@ -136,7 +136,7 @@
         {
           "speaker": "marli",
           "mood": "happy_pleased",
-          "text": "Tirei um peso das costas."
+          "text": "Tirei um peso das costas!"
         }
       ]
     }

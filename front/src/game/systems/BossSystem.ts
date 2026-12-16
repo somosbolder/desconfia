@@ -69,6 +69,8 @@ export interface BossSystemHooks {
   isPlatform(x: number, y: number): boolean;
   /** Whether the floor's terminal is on, as when the test API solves it. */
   isFloorSolved(): boolean;
+  /** The boss showed up and the fight began. */
+  onFightBegun(): void;
   /** The last hit beat the boss, and it is gone. */
   onDefeated(): void;
 }
@@ -259,6 +261,7 @@ export class BossSystem {
     this.attackLeftMs = attackDelay();
     this.refreshSwitches();
     this.syncHealth();
+    this.hooks.onFightBegun();
   }
 
   /** Per frame, with the frame's game time in ms. After the lasers step. */

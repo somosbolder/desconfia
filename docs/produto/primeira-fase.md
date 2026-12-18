@@ -71,7 +71,7 @@ O feedback explica o erro, mostra o sinal que dava para ter observado e permite 
 
 > Refeita na [#35](https://github.com/bolder42/desconfia/issues/35), em 05/11/2026. Não vem do briefing da #27.
 
-Cada evento do jogo vai para a API do DesconfIA, que alimenta o dashboard institucional, e para o PostHog, que fica para diagnóstico técnico. O envio à API veio na [#273](https://github.com/bolder42/desconfia/issues/273). O código fica em `front/src/game/systems/AnalyticsSystem.ts`, que é o único lugar que envia eventos do jogo.
+Cada evento do jogo vai para a API do DesconfIA, que alimenta o dashboard institucional. O envio à API veio na [#273](https://github.com/bolder42/desconfia/issues/273). Os eventos anteriores à [#304](https://github.com/bolder42/desconfia/issues/304) também vão para o PostHog, que fica para diagnóstico técnico. Desde 16/12/2026, os eventos novos vão só para a API: `token_spend` e a progressão com `step = boss`. O código fica em `front/src/game/systems/AnalyticsSystem.ts`, que é o único lugar que envia eventos do jogo.
 
 ### Envio à API
 
@@ -85,9 +85,9 @@ O front manda cada evento em `POST /api/v1/events`, na mesma origem. O nginx enc
 | `schemaVersion` | `1` |
 | `contentVersion` | Versão do conteúdo da fase, na constante `CONTENT_VERSION` de `AnalyticsSystem.ts`. Hoje é `fase1-2026.11` |
 | `timestamp` | Hora do navegador, em ISO 8601 |
-| `metadata` | As propriedades do evento, as mesmas que vão ao PostHog |
+| `metadata` | As propriedades do evento. Num evento que também vai ao PostHog, são as mesmas |
 
-Na API, `clue_id`, `decision`, `rating` e `laser_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
+Na API, `clue_id`, `decision`, `rating`, `laser_id` e `token_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
 
 O evento entra numa fila no `localStorage` antes da primeira tentativa. A fila fica em `front/src/lib/gameEventsApi.ts`:
 
@@ -131,12 +131,13 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 
 | Evento | Quando dispara | Propriedades |
 |---|---|---|
-| `progression_start` | Uma etapa começa. O nível começa ao carregar o mapa do Arquivo Interno. O puzzle do andar começa na primeira conversa com a Maria ou na primeira tentativa. O reparo começa na primeira vez que o terminal abre | `level_id`, `step`, `floor` |
-| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo) |
-| `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating` |
+| `progression_start` | Uma etapa começa. O nível começa ao carregar o mapa do Arquivo Interno. O puzzle do andar começa na primeira conversa com a Maria ou na primeira tentativa. O reparo começa na primeira vez que o terminal abre. A luta contra o chefe começa quando ele termina de aparecer | `level_id`, `step`, `floor` |
+| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo. No chefe, a tentativa começa quando ele aparece e o evento sai no fim dela: com `is_correct` verdadeiro na derrota do chefe, ou falso quando o tempo da fase acaba ou a cena fecha no meio da luta. O `attempt` do chefe conta as lutas da fase na sessão de jogo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo) |
+| `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam. A luta contra o chefe termina quando ele some depois do último acerto | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating`. No chefe, `attempt_count` e o `duration_ms` da luta vencida |
 | `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
 | `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
 | `token_collect` | Cada token de IA que a Marli coleta no mapa | `level_id`, `floor`, `token_id`, `balance` |
+| `token_spend` | Cada vez que a Sof-IA gasta tokens de IA para ligar um terminal. Só vai para a API | `level_id`, `floor`, `cost`, `spent`, `balance` |
 | `laser_hit` | Cada vez que um laser acerta a Marli e ela renasce | `level_id`, `floor`, `laser_id`, `hit_count` |
 
 ### Propriedades
@@ -144,14 +145,15 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | Propriedade | Valores |
 |---|---|
 | `level_id` | `level_01` na Fase 1. O escritório não é etapa e não envia progressão |
-| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision`. Os terminais da Fase 2 enviam `context`, `ambiguity` ou `protocol` |
+| `step` | `level`, `puzzle`, `prompt`, `grounding`, `verification` ou `supervision`. Os terminais da Fase 2 enviam `context`, `ambiguity` ou `protocol`. A luta contra o chefe envia `boss` e só vai para a API |
 | `floor` | 1 a 4. Não existe quando `step` é `level` |
 | `attempt` | Número da tentativa naquela etapa, a partir de 1 |
 | `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |
 | `duration_ms` | Tempo da etapa, do `progression_start` ao `progression_complete` |
 | `decision` | Id da opção escolhida, nunca texto livre |
 | `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |
-| `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo |
+| `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo, ou depois do gasto |
+| `cost`, `spent` | Tokens que o terminal custa e tokens que a Sof-IA gastou. O gasto nunca passa do saldo |
 | `laser_id` | Nome do laser no Tiled, como `LZ_1`. Sem nome, o id do objeto no Tiled |
 | `hit_count` | Acertos de laser na fase até ali, contando o novo |
 | `environment` | `development`, `staging` ou `production`. O PostHog põe em todo evento |

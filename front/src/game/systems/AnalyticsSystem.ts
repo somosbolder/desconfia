@@ -11,6 +11,7 @@ import {
   type ProgressionWhere,
   type SupervisionSubmit,
   type TokenCollect,
+  type TokenSpend,
 } from "../types/AnalyticsTypes";
 
 /**
@@ -23,7 +24,13 @@ export const CONTENT_VERSION = "fase1-2026.11";
 const SCHEMA_VERSION = 1;
 
 /** Properties the API takes only as ids: `^[a-z0-9_-]{1,64}$`. */
-const ID_PROPERTIES = new Set(["clue_id", "decision", "rating", "laser_id"]);
+const ID_PROPERTIES = new Set([
+  "clue_id",
+  "decision",
+  "rating",
+  "laser_id",
+  "token_id",
+]);
 const MAX_DURATION_MS = 86_400_000;
 
 /**
@@ -63,9 +70,8 @@ function toMetadata(properties: Record<string, unknown>): GameEventMetadata {
   return metadata;
 }
 
-function track(type: GameEventType, properties: Record<string, unknown>) {
-  // PostHog stays for technical diagnosis, like replays and funnels.
-  posthog.capture(type, properties);
+/** Sends an event only to the API. Every new event goes only there. */
+function send(type: GameEventType, properties: Record<string, unknown>) {
   sendGameEvent({
     eventId: createId(),
     sessionId: getGameSessionId(),
@@ -77,6 +83,26 @@ function track(type: GameEventType, properties: Record<string, unknown>) {
   });
 }
 
+/** Sends an event to the API and to PostHog. */
+function track(type: GameEventType, properties: Record<string, unknown>) {
+  // PostHog stays for technical diagnosis, like replays and funnels.
+  posthog.capture(type, properties);
+  send(type, properties);
+}
+
+/**
+ * Sends a progression event. The boss's go only to the API, because they
+ * came after PostHog stopped taking new events.
+ */
+function progression(
+  type: GameEventType,
+  where: ProgressionWhere,
+  result: ProgressionAttempt | ProgressionComplete = {},
+) {
+  if (where.step === "boss") send(type, { ...where, ...result });
+  else track(type, { ...where, ...result });
+}
+
 /** The start and the completion of a phase go out once per game session. */
 function firstInSession(type: GameEventType, where: ProgressionWhere) {
   if (where.step !== "level") return true;
@@ -85,27 +111,34 @@ function firstInSession(type: GameEventType, where: ProgressionWhere) {
 
 /**
  * The only place the game sends events. Each event goes to the DesconfIA
- * API, which feeds the dashboard, and to PostHog, which records the session,
- * page views, clicks on the React panels and errors on its own.
+ * API, which feeds the dashboard. The events older than the boss's also go
+ * to PostHog, which records the session, page views, clicks on the React
+ * panels and errors on its own.
  *
  * Properties hold ids and counts, never what the player typed.
  */
 export const analytics = {
-  /** A level, a floor puzzle or a repair starts. Send it once per step. */
+  /**
+   * A level, a floor puzzle, a repair or a boss fight starts. Send it once
+   * per step.
+   */
   start(where: ProgressionWhere) {
     if (!firstInSession(GameEventType.PROGRESSION_START, where)) return;
-    track(GameEventType.PROGRESSION_START, { ...where });
+    progression(GameEventType.PROGRESSION_START, where);
   },
 
   /** One try at a puzzle or a repair. */
   attempt(where: ProgressionWhere, result: ProgressionAttempt) {
-    track(GameEventType.PROGRESSION_ATTEMPT, { ...where, ...result });
+    progression(GameEventType.PROGRESSION_ATTEMPT, where, result);
   },
 
-  /** A level, a floor puzzle or a repair is done. Send it once per step. */
+  /**
+   * A level, a floor puzzle, a repair or a boss fight is done. Send it once
+   * per step.
+   */
   complete(where: ProgressionWhere, result: ProgressionComplete = {}) {
     if (!firstInSession(GameEventType.PROGRESSION_COMPLETE, where)) return;
-    track(GameEventType.PROGRESSION_COMPLETE, { ...where, ...result });
+    progression(GameEventType.PROGRESSION_COMPLETE, where, result);
   },
 
   /** A talk with Maria on a floor, which counts as asking for a clue. */
@@ -120,7 +153,12 @@ export const analytics = {
 
   /** Marli picked an AI token up on the map. */
   tokenCollect(properties: TokenCollect) {
-    posthog.capture(GameEventType.TOKEN_COLLECT, { ...properties });
+    track(GameEventType.TOKEN_COLLECT, { ...properties });
+  },
+
+  /** Sof-IA spent AI tokens to turn a terminal on. */
+  tokenSpend(properties: TokenSpend) {
+    send(GameEventType.TOKEN_SPEND, { ...properties });
   },
 
   /** A laser hit Marli, who respawns. */

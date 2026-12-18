@@ -23,6 +23,7 @@ const step = z.enum([
   "context",
   "ambiguity",
   "protocol",
+  "boss",
 ]);
 const floor = z.int().min(1).max(4);
 const positiveCount = z.int().min(1);
@@ -86,6 +87,21 @@ const supervisionSubmit = z.strictObject({
   error_count: count,
 });
 
+const tokenCollect = z.strictObject({
+  level_id: levelId,
+  floor: floor.optional(),
+  token_id: id,
+  balance: positiveCount,
+});
+
+const tokenSpend = z.strictObject({
+  level_id: levelId,
+  floor,
+  cost: positiveCount,
+  spent: count,
+  balance: count,
+});
+
 const laserHit = z.strictObject({
   level_id: levelId,
   floor: floor.optional(),
@@ -126,6 +142,16 @@ export const gameEventBodySchema = z.discriminatedUnion("type", [
     ...envelope,
     type: z.literal("supervision_submit"),
     metadata: supervisionSubmit,
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("token_collect"),
+    metadata: tokenCollect,
+  }),
+  z.strictObject({
+    ...envelope,
+    type: z.literal("token_spend"),
+    metadata: tokenSpend,
   }),
   z.strictObject({
     ...envelope,

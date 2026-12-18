@@ -296,7 +296,7 @@ describe("analytics", () => {
     });
   });
 
-  it("sends an AI token pickup with the balance after it", () => {
+  it("sends an AI token pickup to PostHog and to the API, with the token as an id", () => {
     analytics.tokenCollect({
       level_id: "level_01",
       floor: 2,
@@ -309,6 +309,62 @@ describe("analytics", () => {
         "token_collect",
         { level_id: "level_01", floor: 2, token_id: "T_3", balance: 3 },
       ],
+    ]);
+    expect(sentBodies()).toMatchObject([
+      {
+        type: "token_collect",
+        metadata: {
+          level_id: "level_01",
+          floor: 2,
+          token_id: "t_3",
+          balance: 3,
+        },
+      },
+    ]);
+  });
+
+  it("sends an AI token spend only to the API", () => {
+    analytics.tokenSpend({
+      level_id: "level_02",
+      floor: 4,
+      cost: 3,
+      spent: 2,
+      balance: 0,
+    });
+
+    expect(capture).not.toHaveBeenCalled();
+    expect(sentBodies()).toMatchObject([
+      {
+        type: "token_spend",
+        metadata: {
+          level_id: "level_02",
+          floor: 4,
+          cost: 3,
+          spent: 2,
+          balance: 0,
+        },
+      },
+    ]);
+  });
+
+  it("sends the boss fight only to the API", () => {
+    const fight = { level_id: "level_02", step: "boss", floor: 4 } as const;
+
+    analytics.start(fight);
+    analytics.attempt(fight, { attempt: 2, is_correct: true });
+    analytics.complete(fight, { attempt_count: 2, duration_ms: 70_000 });
+
+    expect(capture).not.toHaveBeenCalled();
+    expect(sentBodies()).toMatchObject([
+      { type: "progression_start", metadata: fight },
+      {
+        type: "progression_attempt",
+        metadata: { ...fight, attempt: 2, is_correct: true },
+      },
+      {
+        type: "progression_complete",
+        metadata: { ...fight, attempt_count: 2, duration_ms: 70_000 },
+      },
     ]);
   });
 

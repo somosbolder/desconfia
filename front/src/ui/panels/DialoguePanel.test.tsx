@@ -103,7 +103,7 @@ describe("DialoguePanel", () => {
   it("shows the portrait of the speaker's mood beside the name", () => {
     render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
 
-    expect(screen.getByText("Rodrigo · Gestor")).toBeInTheDocument();
+    expect(screen.getByText("Rodrigo")).toBeInTheDocument();
     const portrait = document.querySelector('img[src^="/assets/characters/"]');
     expect(portrait).toHaveAttribute(
       "src",

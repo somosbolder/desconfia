@@ -69,6 +69,7 @@ const LINE_KEYS = [
   "repairClues",
   "repairSolvedClues",
   "clues",
+  "solvedClues",
 ] as const;
 
 type RawLines = Partial<Record<(typeof LINE_KEYS)[number], RawLine[]>> & {
@@ -221,6 +222,15 @@ describe("floor content", () => {
     const [one, , , four] = loadLevelFloors("level_02") as RawFloor[];
     expect(one?.intro?.length).toBeGreaterThan(0);
     expect(four?.outro?.length).toBeGreaterThan(0);
+  });
+
+  it("level_02 repeats no line of level_01", () => {
+    const texts = (levelId: string) =>
+      loadLevelFloors(levelId).flatMap((raw) =>
+        floorLines(raw as RawLines).map((line) => line.text),
+      );
+    const fase1 = new Set(texts("level_01"));
+    expect(texts("level_02").filter((text) => fase1.has(text))).toEqual([]);
   });
 
   it("gives Marli a line on each repair of floors 2 to 4 that she reacts to", () => {
@@ -377,6 +387,12 @@ describe("floor content", () => {
       ],
     });
     expect(result.ok).toBe(false);
+  });
+
+  it("takes solved clues on the floor only when it has no variants", () => {
+    const solvedClues = [marliLine("ligado")];
+    expect(parseFloorContent({ ...floor04(), solvedClues }).ok).toBe(true);
+    expect(parseFloorContent({ ...floor01(), solvedClues }).ok).toBe(false);
   });
 
   it("rejects two variants with the same answer", () => {
@@ -680,13 +696,84 @@ describe("level_02 floor 3", () => {
       );
     }
   });
+});
 
-  it("repeats no line of level_01 floor 3", () => {
-    const fase1 = new Set(floorLines(floor03() as RawLines));
-    const repeated = floorLines(floor() as RawLines).filter((line) =>
-      fase1.has(line),
+describe("level_02 floor 4", () => {
+  function floor(): RawFloor & { clues: RawLine[]; solvedClues?: RawLine[] } {
+    const [, , , raw] = loadLevelFloors("level_02");
+    return raw as RawFloor & { clues: RawLine[]; solvedClues?: RawLine[] };
+  }
+
+  it("names the invader, its switches and lasers, three hits and 3 tokens before Sof-IA vanishes", () => {
+    const text = floor()
+      .clues.map((line) => line.text)
+      .join(" ");
+    expect(text).toMatch(/invasor/);
+    expect(text).toMatch(/interruptores disparam os lasers/);
+    expect(text).toMatch(/três acertos/);
+    expect(text).toMatch(/\b3\b.*tokens/);
+    expect(text).toMatch(/ordens falsas/);
+  });
+
+  it("ends the clues with Sof-IA saying she comes back once the invader falls", () => {
+    const last = floor().clues.at(-1);
+    expect(last?.speaker).toBe("sofia");
+    expect(last?.text).toMatch(/Volto quando ele cair/);
+  });
+
+  it("waits for the invader's fall while off, without sending Marli to Sof-IA", () => {
+    for (const line of floor().poweredOffLines ?? []) {
+      expect(line.text).toMatch(/Supervisão/);
+      expect(line.text).toMatch(/invasor cair/);
+      expect(line.text).not.toMatch(/fale comigo/i);
+    }
+  });
+
+  it("comments on the invader's fall once, when the terminal powers on", () => {
+    const content = parseFloorOk(floor());
+    expect(content.solvedClues?.[0]?.speaker).toBe("sofia");
+    expect(content.solvedClues?.[0]?.text).toMatch(/invasor caiu/);
+  });
+});
+
+describe("level_02 lines", () => {
+  const floors = () => loadLevelFloors("level_02") as RawFloor[];
+
+  it.each([
+    [1, "Contexto", "Clareza"],
+    [2, "Clareza", "Protocolo"],
+    [3, "Protocolo", "Supervisão"],
+    [4, "Supervisão", "Supervisão"],
+  ])("floor %i names the terminal of %s when it is off or locked, and %s last", (floor, own, last) => {
+    const raw = floors()[floor - 1];
+    if (!raw) throw new Error(`level_02 has no floor ${floor}`);
+    const objectLines = [
+      ...(raw.poweredOffLines ?? []),
+      ...(raw.carryingPortalLines ?? []),
+      ...(raw.lockedPortalLines ?? []),
+    ];
+    for (const line of objectLines) {
+      expect(line.text).toContain(`terminal de ${own}`);
+    }
+    expect(raw.repairSolvedClues?.at(-1)?.text).toContain(
+      `terminal de ${last}`,
     );
-    expect(repeated).toEqual([]);
+  });
+
+  it("gives Marli a line on each repair of floors 1 to 4", () => {
+    for (const raw of floors()) {
+      expect(
+        raw.repairSolvedClues?.some((line) => line.speaker === "marli"),
+      ).toBe(true);
+    }
+  });
+
+  it("names the terminals of Fase 2 in Sof-IA's presentation", () => {
+    const [one] = floors();
+    const intro = (one?.intro ?? []).map((line) => line.text).join(" ");
+    for (const terminal of ["Contexto", "Clareza", "Protocolo", "Supervisão"]) {
+      expect(intro).toContain(terminal);
+    }
   });
 });
 

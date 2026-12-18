@@ -44,11 +44,35 @@ describe("AI chat content", () => {
     expect(result).toEqual(expect.objectContaining({ ok: true }));
   });
 
-  it("level_01 holds both of Rodrigo's calls, and level_02 none yet", () => {
+  it("level_01 holds both of Rodrigo's calls, and level_02 only the debriefing", () => {
     expect(parsedOfficeChat("level_01").chat.briefing).toBeDefined();
     expect(parsedOfficeChat("level_01").chat.debriefing).toBeDefined();
     expect(parsedOfficeChat("level_02").chat.briefing).toBeUndefined();
-    expect(parsedOfficeChat("level_02").chat.debriefing).toBeUndefined();
+    expect(parsedOfficeChat("level_02").chat.debriefing).toBeDefined();
+  });
+
+  it("level_02's debriefing repeats no line of its farewell nor of level_01's calls", () => {
+    const floors = LEVEL_REGISTRY.level_02?.data.floorPuzzles ?? [];
+    const lastFloor = JSON.parse(
+      readFileSync(
+        join(__dirname, "../../../public/assets", floors.at(-1) ?? ""),
+        "utf8",
+      ),
+    ) as { outro?: { text: string }[] };
+    const level01 = parsedOfficeChat("level_01").chat;
+    const elsewhere = new Set(
+      [
+        ...(lastFloor.outro ?? []),
+        ...(level01.briefing ?? []),
+        ...(level01.debriefing ?? []),
+      ].map((line) => line.text),
+    );
+    const debriefing = parsedOfficeChat("level_02").chat.debriefing ?? [];
+    expect(debriefing.length).toBeGreaterThan(0);
+    expect(lastFloor.outro?.length).toBeGreaterThan(0);
+    expect(
+      debriefing.filter((line) => elsewhere.has(line.text)).map((l) => l.text),
+    ).toEqual([]);
   });
 
   it("the level_02 conversation and its terminal are the second mission", () => {

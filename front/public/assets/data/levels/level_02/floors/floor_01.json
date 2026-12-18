@@ -10,69 +10,69 @@
   "intro": [
     {
       "speaker": "sofia",
-      "mood": "happy_pleased",
-      "text": "Bem-vinda ao Arquivo Interno, Marli! Aqui você vê por dentro como eu monto uma resposta."
+      "mood": "sad_worried",
+      "text": "De volta ao Arquivo Interno, Marli. O apagão chegou até aqui, e quase tudo ficou no escuro."
     },
     {
       "speaker": "marli",
-      "mood": "curious_inquisitive",
-      "text": "Então isso tudo é você pensando?"
+      "mood": "bored_unimpressed",
+      "text": "Da última vez, faltava luz só no seu terminal."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Agora falta na cidade toda. Os hospitais estão no gerador, com 12 horas de reserva, e o relógio lá em cima conta cada uma."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "O ataque também adulterou parte das instruções que recebo. Foi assim que o meu rascunho pediu as suas credenciais."
+    },
+    {
+      "speaker": "marli",
+      "mood": "skeptical_suspicious",
+      "text": "Então, até segunda ordem, não confio em nada do que você disser."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Eu não penso nem sinto como você. Calculo a próxima palavra mais provável, e estes andares são um desenho disso."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "sad_worried",
-      "text": "Meus terminais estão com defeito, um em cada andar. Vamos consertá-los juntas."
-    },
-    {
-      "speaker": "marli",
-      "mood": "curious_inquisitive",
-      "text": "Por onde eu começo? Me dá uma luz."
-    },
-    {
-      "speaker": "sofia",
-      "mood": "sad_worried",
-      "text": "Luz é justamente o que falta no meu terminal."
+      "text": "Ordem, agora, só a sua. Para separar as suas das falsas, conserte meus terminais de Contexto, Clareza, Protocolo e Supervisão."
     }
   ],
   "repairClues": [
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "A janela de contexto tem tamanho. Encha na medida certa: nem falta, nem sobra."
+      "text": "Leve ao terminal os blocos que ajudam a montar a linha do tempo. A janela de contexto tem tamanho: nem falta, nem sobra."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Cópia, registro antigo e assunto de fora ocupam espaço. Arquivo que dá ordens à IA não entra como instrução."
+      "text": "Cópia, registro antigo e assunto de fora só ocupam espaço. Arquivo que manda na IA é prova do ataque, não ordem sua."
     }
   ],
   "repairSolvedClues": [
     {
       "speaker": "sofia",
       "mood": "happy_pleased",
-      "text": "Janela completa! Só ficou o que responde ao pedido da Marli."
+      "text": "Janela na medida! Agora monto a linha do tempo com os registros do apagão, sem cópia nem assunto de fora."
     },
     {
-      "speaker": "sofia",
-      "mood": "happy_pleased",
-      "text": "Contexto certo não salva um pedido vago, e é disso que o andar de cima cuida."
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "Menos informação, mais foco. Devia valer para as reuniões também."
     },
     {
       "speaker": "sofia",
       "mood": "neutral_calm",
-      "text": "Suba para o próximo andar. O terminal de Clareza espera por você lá."
+      "text": "Só que, com um pedido vago, até o contexto certo vira resposta errada. O terminal de Clareza, no andar de cima, cuida disso."
     }
   ],
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
-      "text": "O terminal de Contexto ainda precisa de conserto. Só dá para subir depois dele."
+      "mood": "sad_worried",
+      "text": "O elevador só sobe com o terminal de Contexto consertado. E o relógio não para."
     }
   ],
   "variants": [
@@ -87,7 +87,7 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Me perguntaram a que horas a falha começou. O LOG_12H14 tem a resposta, mas ninguém me mandou esse arquivo."
+          "text": "A linha do tempo começa na primeira falha. O LOG_12H14 tem o horário, mas ninguém me mandou esse arquivo."
         },
         {
           "speaker": "sofia",
@@ -103,8 +103,8 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
-          "text": "Então você não lê pensamento. Lê anexo."
+          "mood": "bored_unimpressed",
+          "text": "Bem que você podia ler pensamento, né?"
         }
       ]
     },
@@ -119,12 +119,12 @@
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Me mandaram a pasta inteira, com agenda do RH e cardápio da festa. O log está lá, perdido no meio do resto."
+          "text": "Me mandaram a pasta inteira, com agenda do RH e cardápio da festa. O LOG_12H14 está lá, perdido no meio do resto."
         },
         {
           "speaker": "sofia",
           "mood": "neutral_calm",
-          "text": "Na conversa não falta nada, sobra. Ligue a base que afunila a pasta até ficar só o que responde."
+          "text": "Na conversa não falta nada, sobra. Ligue a base que filtra a pasta até ficar só o que preciso."
         }
       ],
       "solvedClues": [
@@ -135,8 +135,8 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
-          "text": "Tirei um peso das costas."
+          "mood": "happy_pleased",
+          "text": "Tirei um peso das costas!"
         }
       ]
     }

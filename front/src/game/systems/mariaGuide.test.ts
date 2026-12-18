@@ -133,6 +133,22 @@ describe("guideLines", () => {
       maria("pedido"),
     ]);
   });
+
+  it("tells once that the terminal of a floor without a challenge is on", () => {
+    const { variants: _, ...rest } = content;
+    const boss: FloorContent = {
+      ...rest,
+      clues: [maria("missão")],
+      solvedClues: [maria("o chefe caiu")],
+    };
+    expect(guideLines("repair", true, boss, undefined)).toEqual([
+      maria("o chefe caiu"),
+      maria("pedido"),
+    ]);
+    expect(guideLines("repair", false, boss, undefined)).toEqual([
+      maria("pedido"),
+    ]);
+  });
 });
 
 describe("portalLocked", () => {

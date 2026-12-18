@@ -12,15 +12,16 @@ export enum GameEventType {
   CLUE_OPEN = "clue_open",
   SUPERVISION_SUBMIT = "supervision_submit",
   TOKEN_COLLECT = "token_collect",
+  TOKEN_SPEND = "token_spend",
   LASER_HIT = "laser_hit",
 }
 
 /** The part of the game a progression event is about. */
-export type ProgressionStep = "level" | "puzzle" | RepairKind;
+export type ProgressionStep = "level" | "puzzle" | "boss" | RepairKind;
 
 /**
- * Where a progression event happens. A level has no floor. A puzzle or a
- * repair always has one.
+ * Where a progression event happens. A level has no floor. A puzzle, a
+ * repair or a boss always has one.
  */
 export type ProgressionWhere =
   | { level_id: string; step: "level" }
@@ -72,6 +73,17 @@ export interface TokenCollect {
   /** The token's Tiled name, or its Tiled id when it has none. */
   token_id: string;
   /** AI tokens Marli has, this one included. */
+  balance: number;
+}
+
+export interface TokenSpend {
+  level_id: string;
+  floor: number;
+  /** Tokens the terminal costs. */
+  cost: number;
+  /** Tokens Sof-IA spent, never more than Marli had. */
+  spent: number;
+  /** AI tokens Marli has after the spend. */
   balance: number;
 }
 

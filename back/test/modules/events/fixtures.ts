@@ -86,6 +86,27 @@ export const validEvents = {
       error_count: 0,
     },
   }),
+  token_collect: () => ({
+    ...envelope(),
+    type: "token_collect",
+    metadata: {
+      level_id: "level_02",
+      floor: 3,
+      token_id: "t_1",
+      balance: 2,
+    },
+  }),
+  token_spend: () => ({
+    ...envelope(),
+    type: "token_spend",
+    metadata: {
+      level_id: "level_02",
+      floor: 4,
+      cost: 3,
+      spent: 3,
+      balance: 1,
+    },
+  }),
   laser_hit: () => ({
     ...envelope(),
     type: "laser_hit",

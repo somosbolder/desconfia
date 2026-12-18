@@ -80,9 +80,13 @@ export interface FloorPuzzleHooks {
   shake(): void;
   /**
    * Sof-IA spends AI tokens to turn the terminal on. `at` is the top of the
-   * terminal, where the spend shows.
+   * terminal, where the spend shows. `floor` is the terminal's floor.
    */
-  spendAiTokens(amount: number, at: { x: number; y: number }): void;
+  spendAiTokens(
+    amount: number,
+    at: { x: number; y: number },
+    floor: number,
+  ): void;
   /** The level the floor belongs to, for the analytics events. */
   levelId: string;
 }
@@ -1096,7 +1100,7 @@ export class FloorPuzzleSystem {
       (sprite
         ? { x: sprite.x, y: spriteTop(sprite) }
         : { x: terminal.area.centerX, y: terminal.area.top });
-    this.hooks.spendAiTokens(cost, at);
+    this.hooks.spendAiTokens(cost, at, this.floor);
   }
 
   private terminalSprite(): Phaser.GameObjects.Sprite | null {

@@ -42,6 +42,9 @@ export interface CallVideo {
   ambientAfter?: number;
 }
 
+/** Light every object gets when its level sets no `ambientColor`. */
+export const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
+
 export interface LevelDefinition {
   id: string;
   levelNumber: number;
@@ -64,6 +67,12 @@ export interface LevelDefinition {
    * line ends the call, and the video plays right away.
    */
   debriefingVideo?: CallVideo;
+  /**
+   * Ambient light of the office once Rodrigo's call after this level
+   * begins. It fades in as he speaks and stays for the rest of the story.
+   * A debriefing video's `ambientAfter` takes its place.
+   */
+  debriefingAmbient?: number;
   /**
    * Video under `assets/` that plays once every mission is done, before
    * Maria's farewell and the result.
@@ -184,6 +193,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
         level_02: {
           frame: LEVEL_02_REPAIRS.frame,
           chat: "data/levels/level_02/chat.json",
+          calls: "data/levels/level_02/calls.json",
           sources: LEVEL_02_REPAIRS.sources,
         },
       },
@@ -227,12 +237,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       ],
     },
   },
-  // A copy of level_01 on the archive2 tilemap, the same map with the red
-  // tileset. Its content starts as a copy of level_01's, and its missions
-  // have their own ids. Floor 1 adds the context blocks Marli carries in
-  // her backpack. On floor 4, the supervision terminal turns on once the
-  // player beats the boss with the lasers of the floor's two switches. The
-  // office computer leads to it once level_01 is done.
+  // The blackout level, on the archive2 tilemap: the same map as level_01
+  // with the red tileset. Its missions have their own ids. Floors 1 to 3
+  // read the context blocks Marli carries in her backpack. On floor 4, the
+  // supervision terminal turns on once the player beats the boss with the
+  // lasers of the floor's two switches. The office computer leads to it
+  // once level_01 is done, and Rodrigo calls once it is won.
   level_02: {
     id: "level_02",
     levelNumber: 2,
@@ -241,6 +251,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0.82,
     // Darker than the default, so the red siren beams stand out.
     ambientColor: 0x6e6e6e,
+    // Winning it brings the power back: the office lights return.
+    debriefingAmbient: DEFAULT_AMBIENT_COLOR,
     clock: LEVEL_02_CLOCK,
     // The city gets its power back, or stays dark when time runs out.
     victoryVideo: "videos/Vitoria_fase_2.mp4",
@@ -259,7 +271,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive2",
     },
     data: {
-      collectibles: ["data/levels/level_02/collectibles.json"],
+      collectibles: [],
       repairs: LEVEL_02_REPAIRS,
       floorPuzzles: [
         "data/levels/level_02/floors/floor_01.json",

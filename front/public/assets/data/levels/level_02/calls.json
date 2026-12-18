@@ -1,0 +1,29 @@
+{
+  "debriefing": [
+    {
+      "speaker": "rodrigo",
+      "mood": "happy_pleased",
+      "text": "Marli, a energia voltou em toda Luminora. Sua revisão fez diferença."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "A Sof-IA ajudou a organizar, mas precisei conferir os registros e questionar as instruções dela."
+    },
+    {
+      "speaker": "rodrigo",
+      "mood": "neutral_calm",
+      "text": "Vou compartilhar os seus critérios de verificação com as outras equipes. Com processos claros, respondemos melhor a uma crise."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Uma resposta rápida pode parecer suficiente. A confiável exige contexto relevante, instruções claras e fontes verificáveis."
+    },
+    {
+      "speaker": "marli",
+      "mood": "happy_pleased",
+      "text": "E supervisão humana. Quando as decisões importam, desconfie antes de confiar."
+    }
+  ]
+}

@@ -19,6 +19,13 @@ const LINES: DialogueLine[] = [
   { speaker: "marli", mood: "curious_inquisitive", text: "Apagão?" },
 ];
 
+function showLines(lines: DialogueLine[]) {
+  act(() => {
+    useDialogueStore.getState().closeDialogue();
+    useDialogueStore.getState().showDialogue(lines, CALLBACK_ID);
+  });
+}
+
 describe("DialoguePanel", () => {
   beforeEach(() => {
     act(() => {
@@ -133,5 +140,39 @@ describe("DialoguePanel", () => {
     expect(
       document.querySelector('img[src^="/assets/characters/"]'),
     ).toBeNull();
+  });
+
+  it("puts Marli's portrait on the left and the others' on the right", () => {
+    showLines([{ speaker: "marli", mood: "neutral_calm", text: "Oi" }]);
+    const { unmount } = render(
+      <DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />,
+    );
+    expect(document.querySelector("[data-side]")).toHaveAttribute(
+      "data-side",
+      "left",
+    );
+    unmount();
+
+    showLines([{ speaker: "sofia", mood: "neutral_calm", text: "Oi" }]);
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    expect(document.querySelector("[data-side]")).toHaveAttribute(
+      "data-side",
+      "right",
+    );
+  });
+
+  it("speaks the line without advancing it", () => {
+    jest.useFakeTimers();
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    // Past the guard against the press that opened it, and past the typing.
+    act(() => jest.advanceTimersByTime(2000));
+
+    const icon = document.querySelector('img[src$="icon-text-to-speech.svg"]');
+    if (!icon) throw new Error("no speak icon");
+    act(() => {
+      fireEvent.click(icon);
+    });
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(0);
+    jest.useRealTimers();
   });
 });

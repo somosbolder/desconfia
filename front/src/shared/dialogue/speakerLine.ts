@@ -14,6 +14,13 @@ export const SPEAKER_NAMES: Record<SpeakerId, string> = {
   rodrigo: "Rodrigo · Gestor",
 };
 
+/** Which side of the bubble each speaker's portrait sits on. */
+export const SPEAKER_SIDE: Record<SpeakerId, "left" | "right"> = {
+  marli: "left",
+  sofia: "right",
+  rodrigo: "right",
+};
+
 /** The reaction a line's portrait shows. Each one is a file of the speaker. */
 export const MOODS = [
   "angry_annoyed",

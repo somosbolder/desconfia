@@ -13,7 +13,7 @@ describe("dialogue line", () => {
   it("names the speakers the way the dialogue shows them", () => {
     expect(SPEAKER_NAMES.marli).toBe("Marli");
     expect(SPEAKER_NAMES.sofia).toBe("Sof-IA");
-    expect(SPEAKER_NAMES.rodrigo).toBe("Rodrigo · Gestor");
+    expect(SPEAKER_NAMES.rodrigo).toBe("Rodrigo");
   });
 
   it("accepts a line with a known speaker and mood", () => {
@@ -77,7 +77,7 @@ describe("dialogue line", () => {
 
 describe("speakerInitials", () => {
   it("takes the first two letters of the name, in capitals", () => {
-    expect(speakerInitials("Rodrigo · Gestor")).toBe("RO");
+    expect(speakerInitials("Rodrigo")).toBe("RO");
     expect(speakerInitials("Marli")).toBe("MA");
   });
 });

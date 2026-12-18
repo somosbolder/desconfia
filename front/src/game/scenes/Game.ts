@@ -1775,6 +1775,10 @@ export class Game extends Scene implements GameDataAccessor {
         this.player.isInDialogue = true;
         this.player.setVelocity(0, 0);
       }
+      this.effects.setZoom(
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
+      );
       // The bubble opens right after this, and it reads the last sync to
       // point at the speaker on its first frame.
       this.syncDialogueCamera();
@@ -1782,6 +1786,10 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.onSceneEvent(GameEvents.DIALOGUE_ENDED, () => {
       this.isDialogueOpen = false;
+      this.effects.setZoom(
+        LayoutConfig.GAME.CAMERA.DEFAULT_ZOOM,
+        LayoutConfig.GAME.CAMERA.DIALOGUE_ZOOM_DURATION,
+      );
       // ESC on Maria's farewell skips her lines, not the result.
       if (this.levelEnding === "farewell") this.openLevelResult();
 

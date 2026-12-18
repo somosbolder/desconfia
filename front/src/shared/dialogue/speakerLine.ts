@@ -11,7 +11,7 @@ export type SpeakerId = (typeof SPEAKERS)[number];
 export const SPEAKER_NAMES: Record<SpeakerId, string> = {
   marli: "Marli",
   sofia: "Sof-IA",
-  rodrigo: "Rodrigo · Gestor",
+  rodrigo: "Rodrigo",
 };
 
 /** Which side of the bubble each speaker's portrait sits on. */
@@ -65,7 +65,7 @@ export type SpeakerPositions = Partial<
 >;
 
 /**
- * Two-letter badge for a speaker without a portrait: "Rodrigo · Gestor"
+ * Two-letter badge for a speaker without a portrait: "Rodrigo"
  * gives "RO".
  */
 export function speakerInitials(name: string): string {

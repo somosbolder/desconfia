@@ -2,6 +2,7 @@ import type * as Phaser from "phaser";
 import {
   LIGHT_DEFAULTS,
   LIGHT_TYPE,
+  luma,
   MapLightSet,
   parseMapLights,
   SIREN_DEFAULTS,
@@ -257,5 +258,18 @@ describe("MapLightSet", () => {
     set.setBlackout(2);
     expect(computer.intensity).toBe(2);
     expect(lamp.intensity).toBe(LIGHT_DEFAULTS.intensity);
+  });
+});
+
+describe("luma", () => {
+  it("weighs green most, then red, then blue", () => {
+    expect(luma(0x000000)).toBe(0);
+    expect(luma(0xffffff)).toBeCloseTo(255);
+    expect(luma(0x00ff00)).toBeGreaterThan(luma(0xff0000));
+    expect(luma(0xff0000)).toBeGreaterThan(luma(0x0000ff));
+  });
+
+  it("finds the office blackout darker than its default light", () => {
+    expect(luma(0x56607a)).toBeLessThan(luma(0xd9d9d9));
   });
 });

@@ -157,7 +157,7 @@ import {
   parseMapBadges,
   parseMapImages,
 } from "../systems/mapImages";
-import { MapLightSet, parseMapLights } from "../systems/mapLights";
+import { luma, MapLightSet, parseMapLights } from "../systems/mapLights";
 import { portalLocked } from "../systems/mariaGuide";
 import {
   clockSeconds,
@@ -309,6 +309,8 @@ export class Game extends Scene implements GameDataAccessor {
   private mapLights: MapLightSet | null = null;
   /** The ambient light the scene shows now, as an RGB integer. */
   private ambientColor: number = DEFAULT_AMBIENT_COLOR;
+  /** How lit the blackout lights are, from 0 to 1. See `blackoutFor`. */
+  private blackout = 0;
   /** The level's context blocks and Marli's backpack, or null without them. */
   private contextBlocks: ContextBlockSystem | null = null;
   private lasers: Laser[] = [];
@@ -1272,6 +1274,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.blackout = 0;
     this.mapLights = mapData
       ? new MapLightSet(
           this,
@@ -1425,10 +1428,7 @@ export class Game extends Scene implements GameDataAccessor {
           return;
         }
         this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
-        // The blackout lights, like the computer's, come on as it darkens.
-        this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume, (t) =>
-          this.mapLights?.setBlackout(t),
-        );
+        this.fadeStoryAmbient(video.ambientAfter, resume);
       });
     });
   }
@@ -1457,6 +1457,37 @@ export class Game extends Scene implements GameDataAccessor {
   private setAmbient(color: number) {
     this.ambientColor = color;
     if (this.renderer.type === WEBGL) this.lights.setAmbientColor(color);
+  }
+
+  private setBlackout(amount: number) {
+    this.blackout = amount;
+    this.mapLights?.setBlackout(amount);
+  }
+
+  /**
+   * The blackout lights, like the office computer's, shine while the story
+   * keeps the room darker than the level's own light: 1 for a darker
+   * `color`, else 0. Back from Fase 2 the office is lit again, so they go
+   * out.
+   */
+  private blackoutFor(color: number) {
+    const base = this.levelDef.ambientColor ?? DEFAULT_AMBIENT_COLOR;
+    return luma(color) < luma(base) ? 1 : 0;
+  }
+
+  /** Blends into a story light, with the blackout lights following it. */
+  private fadeStoryAmbient(color: number, onDone: () => void) {
+    const from = this.blackout;
+    const to = this.blackoutFor(color);
+    this.fadeAmbient(color, CALL_VIDEO_DIM_MS, onDone, (t) =>
+      this.setBlackout(from + (to - from) * t),
+    );
+  }
+
+  /** Keeps a story light, with the blackout lights to match. */
+  private setStoryAmbient(color: number) {
+    this.setAmbient(color);
+    this.setBlackout(this.blackoutFor(color));
   }
 
   /**
@@ -1501,8 +1532,7 @@ export class Game extends Scene implements GameDataAccessor {
   private applyStoryAmbient() {
     const inRun = this.registry.get(STORY_AMBIENT_KEY) as number | undefined;
     if (inRun !== undefined) {
-      this.setAmbient(inRun);
-      this.mapLights?.setBlackout(1);
+      this.setStoryAmbient(inRun);
       return;
     }
     for (const spot of this.levelTransitions) {
@@ -1513,8 +1543,7 @@ export class Game extends Scene implements GameDataAccessor {
         if (color === undefined || !this.isLevelCompleted(levelId)) continue;
         // Back from that level, its call still has to play the video.
         if (this.returnFromLevelId === levelId) continue;
-        this.setAmbient(color);
-        this.mapLights?.setBlackout(1);
+        this.setStoryAmbient(color);
       }
     }
   }
@@ -1585,7 +1614,7 @@ export class Game extends Scene implements GameDataAccessor {
         // The lights of a call without a video change as Rodrigo speaks.
         if (ambient !== undefined && !video?.ambientAfter) {
           this.registry.set(STORY_AMBIENT_KEY, ambient);
-          this.fadeAmbient(ambient, CALL_VIDEO_DIM_MS, () => {});
+          this.fadeStoryAmbient(ambient, () => {});
         }
         let videoPending = video !== undefined;
         const stopWatching = video

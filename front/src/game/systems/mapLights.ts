@@ -266,3 +266,11 @@ export class MapLightSet {
     }
   }
 }
+
+/** Perceived brightness of an RGB integer, from 0 to 255. */
+export function luma(color: number): number {
+  const r = (color >> 16) & 0xff;
+  const g = (color >> 8) & 0xff;
+  const b = color & 0xff;
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}

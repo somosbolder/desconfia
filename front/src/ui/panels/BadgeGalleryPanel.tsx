@@ -1,236 +1,252 @@
 "use client";
 
-import { Box, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import { Box } from "@mui/material";
+import { useRef } from "react";
+
 import type { BadgeConfig } from "@/game/types/BadgeTypes";
-import { badgeIconPath } from "@/lib/badgeCatalog";
+import { badgeIconPath, TEMP_SHOW_ALL_BADGES } from "@/lib/badgeCatalog";
+import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
+import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
+import { useFocusOnMount, useMenuKeys } from "@/ui/pause/menuKeys";
+import { RepairButton } from "@/ui/repairs/primitives";
+import {
+  labelXs,
+  REPAIR_ANIMATIONS,
+  REPAIR_FONTS,
+  REPAIR_RADIUS,
+  REPAIR_SHADOWS,
+  rc,
+} from "@/ui/repairs/repairTokens";
 import { UI_LAYERS } from "@/ui/theme/tokens";
 import { useGameUIStore } from "../state/game-ui-store";
 
+const TITLE = "CONQUISTAS";
+const CLOSE_HINT = "Aperte ESC para voltar ao jogo.";
+const CLOSE = "FECHAR";
+const RETRY = "TENTAR DE NOVO";
+const LOCKED = "Bloqueada";
+
+/** The badge art is 39 px, so twice that keeps its pixels whole. */
+const ICON_SIZE = 78;
+
+/** What the header says about the player's badges. */
+export function unlockedSummary(unlocked: number, total: number): string {
+  return `${unlocked} de ${total} ${total === 1 ? "conquista" : "conquistas"}`;
+}
+
+/**
+ * The badge panel, opened by E in front of the office board. It lists every
+ * badge with its name and description, the locked ones dimmed. While it is
+ * open the player stands still. ESC or FECHAR close it, and TAB moves
+ * between its buttons and never leaves it.
+ */
 export default function BadgeGalleryPanel() {
-  const badgeGalleryOpen = useGameUIStore((s) => s.badgeGalleryOpen);
-  const setBadgeGalleryOpen = useGameUIStore((s) => s.setBadgeGalleryOpen);
+  const open = useGameUIStore((s) => s.badgeGalleryOpen);
+  if (!open) return null;
+  return <BadgePanel />;
+}
+
+function BadgePanel() {
+  const viewport = useCanvasViewport();
+  const setOpen = useGameUIStore((s) => s.setBadgeGalleryOpen);
   const badges = useGameUIStore((s) => s.badges);
   const unlockedBadgeIds = useGameUIStore((s) => s.unlockedBadgeIds);
   const badgeError = useGameUIStore((s) => s.badgeError);
   const loadBadgeData = useGameUIStore((s) => s.loadBadgeData);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useFocusOnMount<HTMLButtonElement>();
 
-  if (!badgeGalleryOpen) return null;
+  const close = () => setOpen(false);
+  useMenuKeys(panelRef, close);
+
+  const isUnlocked = (badge: BadgeConfig) =>
+    TEMP_SHOW_ALL_BADGES || unlockedBadgeIds.includes(badge.id);
+  const unlockedCount = badges.filter(isUnlocked).length;
 
   return (
-    <Box
-      sx={{
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        pointerEvents: "auto",
-        zIndex: UI_LAYERS.PANEL,
-      }}
-    >
-      <Paper
-        elevation={0}
+    <CanvasViewportLayer viewport={viewport}>
+      <Box
         sx={{
-          width: { xs: "90vw", sm: 700, md: 1000 },
-          maxHeight: { xs: "80vh", md: 650 },
-          bgcolor: "#1c1d1d",
-          borderRadius: "16px",
-          border: "1px solid rgba(255,255,255,0.06)",
-          p: 3,
+          position: "absolute",
+          inset: 0,
           display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "center",
+          bgcolor: "rgba(0, 0, 0, 0.6)",
+          pointerEvents: "auto",
+          zIndex: UI_LAYERS.PANEL,
         }}
       >
         <Box
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={TITLE}
           sx={{
+            width: "min(92%, 820px)",
+            maxHeight: "92%",
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            mb: 2,
+            flexDirection: "column",
+            gap: 3,
+            p: { xs: 2.5, md: 3.5 },
+            bgcolor: rc("surface"),
+            color: rc("foreground"),
+            border: `1px solid ${rc("border")}`,
+            borderRadius: REPAIR_RADIUS.lg,
+            boxShadow: `${REPAIR_SHADOWS.panel}, 0 0 32px -12px ${rc("primary")}`,
+            fontFamily: REPAIR_FONTS.sans,
+            animation: REPAIR_ANIMATIONS.rise,
           }}
         >
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: "Jockey One",
-              color: "#af7e2f",
-              fontWeight: "bold",
-            }}
-          >
-            Galeria de Conquistas
-          </Typography>
-          <IconButton
-            onClick={() => setBadgeGalleryOpen(false)}
-            aria-label="Fechar galeria"
-            sx={{ color: "#f4eede", fontSize: "1.5rem" }}
-          >
-            X
-          </IconButton>
-        </Box>
-
-        {badgeError && (
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 2,
-              flex: 1,
-              justifyContent: "center",
-            }}
-          >
-            <Typography sx={{ color: "#ff4d4d" }}>{badgeError}</Typography>
-            <IconButton
-              onClick={() => void loadBadgeData()}
-              sx={{ color: "#af7e2f" }}
+          <Box sx={{ textAlign: "center" }}>
+            <Box
+              component="h2"
+              sx={{
+                m: 0,
+                fontFamily: REPAIR_FONTS.display,
+                fontSize: "1.5rem",
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+              }}
             >
-              Tentar novamente
-            </IconButton>
+              {TITLE}
+            </Box>
+            <Box
+              component="p"
+              sx={{ m: 0, mt: 0.75, color: rc("mutedForeground") }}
+            >
+              {badgeError
+                ? CLOSE_HINT
+                : `${unlockedSummary(unlockedCount, badges.length)}. ${CLOSE_HINT}`}
+            </Box>
           </Box>
-        )}
 
-        {!badgeError && (
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: 2,
-              overflowY: "auto",
-              flex: 1,
-              pr: 1,
-            }}
-          >
-            {badges.map((badge) => {
-              const isUnlocked = unlockedBadgeIds.includes(badge.id);
-              return (
-                <BadgeCard
+          {badgeError ? (
+            <Box
+              role="alert"
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 1.5,
+                p: 1.5,
+                border: `1px solid ${rc("destructive", 0.5)}`,
+                borderRadius: REPAIR_RADIUS.md,
+                bgcolor: rc("destructive", 0.08),
+              }}
+            >
+              <Box component="p" sx={{ m: 0 }}>
+                {badgeError}
+              </Box>
+              <RepairButton
+                variant="ghost"
+                onClick={() => void loadBadgeData()}
+              >
+                {RETRY}
+              </RepairButton>
+            </Box>
+          ) : (
+            <Box
+              component="ul"
+              aria-label={TITLE}
+              sx={{
+                m: 0,
+                p: 0,
+                pr: 0.5,
+                listStyle: "none",
+                overflowY: "auto",
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                },
+                gap: 1.25,
+              }}
+            >
+              {badges.map((badge) => (
+                <BadgeItem
                   key={badge.id}
                   badge={badge}
-                  isUnlocked={isUnlocked}
+                  unlocked={isUnlocked(badge)}
                 />
-              );
-            })}
-          </Box>
-        )}
-      </Paper>
-    </Box>
+              ))}
+            </Box>
+          )}
+
+          <RepairButton ref={closeRef} onClick={close}>
+            {CLOSE}
+          </RepairButton>
+        </Box>
+      </Box>
+    </CanvasViewportLayer>
   );
 }
 
-function BadgeCard({
+function BadgeItem({
   badge,
-  isUnlocked,
+  unlocked,
 }: {
   badge: BadgeConfig;
-  isUnlocked: boolean;
+  unlocked: boolean;
 }) {
   return (
-    <Tooltip
-      title={
-        <Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: "bold" }}>
-            {badge.name}
-          </Typography>
-          <Typography variant="body2">{badge.description}</Typography>
-        </Box>
-      }
-      arrow
-      placement="top"
+    <Box
+      component="li"
+      aria-label={unlocked ? badge.name : `${badge.name}, ${LOCKED}`}
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1.75,
+        p: 1.5,
+        border: `1px ${unlocked ? "solid" : "dashed"} ${rc("border")}`,
+        borderRadius: REPAIR_RADIUS.md,
+        bgcolor: unlocked ? rc("card") : "transparent",
+      }}
     >
-      <Paper
-        elevation={0}
+      <Box
+        component="img"
+        src={`/assets/${badgeIconPath(badge.icon_key)}`}
+        alt=""
         sx={{
-          width: "100%",
-          bgcolor: "#161717",
-          borderRadius: "12px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 1,
-          cursor: "default",
-          p: 1.5,
-          transition: "all 0.15s",
-          "&:hover": {
-            bgcolor: "#1e1f1f",
-          },
+          flexShrink: 0,
+          width: ICON_SIZE,
+          height: ICON_SIZE,
+          imageRendering: "pixelated",
+          filter: unlocked ? "none" : "grayscale(1)",
+          opacity: unlocked ? 1 : 0.3,
         }}
-      >
+      />
+      <Box sx={{ minWidth: 0 }}>
         <Box
+          component="h3"
           sx={{
-            width: 72,
-            height: 72,
-            borderRadius: "50%",
-            bgcolor: isUnlocked ? "transparent" : "rgb(74, 74, 74)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            overflow: "hidden",
+            m: 0,
+            fontFamily: REPAIR_FONTS.display,
+            fontSize: "1rem",
+            fontWeight: 700,
+            color: unlocked ? rc("foreground") : rc("mutedForeground"),
           }}
         >
-          {isUnlocked ? (
-            <Box
-              component="img"
-              src={`/assets/${badgeIconPath(badge.icon_key)}`}
-              alt={badge.name}
-              sx={{ width: "100%", height: "100%", objectFit: "contain" }}
-            />
-          ) : (
-            <Box
-              component="span"
-              sx={{
-                color: "#161717",
-                fontSize: "24px",
-                fontWeight: 600,
-              }}
-            >
-              ?
-            </Box>
-          )}
+          {badge.name}
         </Box>
-
+        {!unlocked && (
+          <Box component="span" sx={{ ...labelXs, display: "block", mt: 0.25 }}>
+            {LOCKED}
+          </Box>
+        )}
         <Box
+          component="p"
           sx={{
-            bgcolor: "rgba(217, 173, 86, 0.18)",
-            borderRadius: "8px",
-            px: 0.75,
-            py: 0.25,
-            textAlign: "center",
-          }}
-        >
-          <Typography
-            sx={{
-              fontFamily: "Inter",
-              fontSize: "15px",
-              fontWeight: 600,
-              color: "#f4eede",
-              lineHeight: 1.2,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {badge.name}
-          </Typography>
-        </Box>
-
-        <Typography
-          sx={{
-            fontFamily: "Inter",
-            fontSize: "12px",
-            fontWeight: 600,
-            color: isUnlocked ? "#f4eede" : "#666",
-            textAlign: "center",
-            lineHeight: 1.2,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
+            m: 0,
+            mt: 0.5,
+            fontSize: "0.875rem",
+            lineHeight: 1.45,
+            color: rc("mutedForeground"),
           }}
         >
           {badge.description}
-        </Typography>
-      </Paper>
-    </Tooltip>
+        </Box>
+      </Box>
+    </Box>
   );
 }

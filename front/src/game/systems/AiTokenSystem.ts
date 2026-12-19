@@ -40,6 +40,8 @@ export class AiTokenSystem {
   private readonly hooks: AiTokenHooks;
   /** The coins still on the map. */
   private coins: Coin[];
+  /** Coins the map placed when the level began. */
+  private readonly total: number;
   private collectedCount = 0;
   private carriedCount = 0;
   private spentCount = 0;
@@ -51,6 +53,7 @@ export class AiTokenSystem {
   ) {
     this.scene = scene;
     this.hooks = hooks;
+    this.total = spots.length;
     const spin = AiTokenSystem.ensureSpin(scene);
     this.coins = spots.map((spot, index) => {
       const sprite = scene.add
@@ -94,6 +97,11 @@ export class AiTokenSystem {
   /** Tokens picked up in this level. It never drops, even after a spend. */
   get collected(): number {
     return this.collectedCount;
+  }
+
+  /** Whether Marli picked up every coin of the map. False on a map without any. */
+  get allCollected(): boolean {
+    return this.total > 0 && this.collectedCount >= this.total;
   }
 
   /** Tokens the level started with, from the previous level. */

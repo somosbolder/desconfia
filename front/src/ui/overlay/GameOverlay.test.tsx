@@ -131,11 +131,11 @@ describe("GameOverlay", () => {
       expect(useGameUIStore.getState().pauseOpen).toBe(true);
     });
 
-    it("closes the badge gallery without pausing", () => {
+    // The badge panel closes itself on ESC, see BadgeGalleryPanel.
+    it("does not pause over the badge panel", () => {
       useGameUIStore.setState({ badgeGalleryOpen: true });
       render(<GameOverlay />);
       press("Escape");
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
       expect(useGameUIStore.getState().pauseOpen).toBe(false);
     });
 
@@ -192,62 +192,12 @@ describe("GameOverlay", () => {
     expect(screen.queryByTestId("toast-notification")).toBeNull();
   });
 
-  describe("B key", () => {
-    const pressB = () =>
-      act(() => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
-      });
-
-    beforeEach(() => {
-      useGameUIStore.setState({
-        gameStarted: true,
-        pauseOpen: false,
-        loadBadgeData: async () => {},
-      });
+  it("leaves B alone, since the office board opens the badges", () => {
+    useGameUIStore.setState({ gameStarted: true });
+    render(<GameOverlay />);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
     });
-
-    it("opens the gallery when no panel is open", () => {
-      render(<GameOverlay />);
-      pressB();
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(true);
-    });
-
-    it("closes the open gallery", () => {
-      useGameUIStore.setState({ badgeGalleryOpen: true });
-      render(<GameOverlay />);
-      pressB();
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
-    });
-
-    it.each([
-      ["a repair", { activeRepair: {} as ActiveRepair }],
-      [
-        "the AI terminal",
-        { levelTransition: { targetLevelId: "x", chat: null } },
-      ],
-      [
-        "the level result",
-        { levelResult: { stars: 0, maxStars: 4, rubrics: [] } },
-      ],
-    ])("does not open the gallery over %s", (_name, panel) => {
-      useGameUIStore.setState(panel);
-      render(<GameOverlay />);
-      pressB();
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
-    });
-
-    it("does not open the gallery over the pause menu", () => {
-      useGameUIStore.setState({ pauseOpen: true });
-      render(<GameOverlay />);
-      pressB();
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
-    });
-
-    it("does not open the gallery over a dialogue", () => {
-      mockDialogueOpen = true;
-      render(<GameOverlay />);
-      pressB();
-      expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
-    });
+    expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
   });
 });

@@ -18,6 +18,8 @@ export interface HintTarget {
   displayHeight: number;
   active: boolean;
   interactionDistance: number;
+  /** Where the hint key shows, when not over `x`. */
+  hintX?: number;
   hintY?: number;
   /** Only answers while the player carries an item, like a chip socket. */
   whileCarrying?: boolean;
@@ -93,7 +95,7 @@ export class HintKeySystem {
 
     if (closest) {
       const hintWorldY = closest.hintY ?? closest.y - closest.displayHeight;
-      this.show(closest.x, hintWorldY);
+      this.show(closest.hintX ?? closest.x, hintWorldY);
     } else {
       this.hide();
     }

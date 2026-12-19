@@ -54,10 +54,13 @@ export interface CollectiblesSyncData {
   }[];
 }
 
+/** `alert` marks a danger, like the clock running out. Default `info`. */
+export type ToastTone = "info" | "alert";
+
 export interface ToastShowData {
   message: string;
   duration: number;
-  iconSrc?: string;
+  tone?: ToastTone;
 }
 
 export interface DialogueShowData {

@@ -1,6 +1,5 @@
 import * as Phaser from "phaser";
 import { Scene } from "phaser";
-import { badgeIconPath } from "@/lib/badgeCatalog";
 import { createId } from "@/lib/createId";
 import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
@@ -14,6 +13,12 @@ import { registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
 import type { Game } from "./Game";
+
+/**
+ * Badge unlocks closer than this, in ms, play one sound. A level's end
+ * unlocks its badges in the same frame.
+ */
+const BADGE_SOUND_GAP_MS = 500;
 
 export class UIScene extends Scene {
   private questManager!: QuestManager;
@@ -120,17 +125,6 @@ export class UIScene extends Scene {
       },
     );
 
-    gameScene.events.on(
-      GameEvents.SHOW_BADGE_TOAST,
-      (badge: { name: string; icon_key: string }) => {
-        EventBus.emit("ui:toast-show", {
-          message: `Conquista Desbloqueada:\n${badge.name}`,
-          duration: 4000,
-          iconSrc: badgeIconPath(badge.icon_key),
-        });
-      },
-    );
-
     const unsubDialogueCompleted = EventBus.on("dialogue:completed", () => {
       if (this.dialogueEndHandled) return;
       if (this.isConfirmationPending) {
@@ -167,8 +161,13 @@ export class UIScene extends Scene {
       },
     );
 
-    // Badge unlock sound (triggered by BadgeSystem)
+    // Badge unlock sound, from BadgeSystem. Badges unlocked together share
+    // one popup, so they also share one sound.
+    let lastBadgeSoundAt = Number.NEGATIVE_INFINITY;
     const unsubBadgeUnlocked = EventBus.on("badge:unlocked", () => {
+      const now = performance.now();
+      if (now - lastBadgeSoundAt < BADGE_SOUND_GAP_MS) return;
+      lastBadgeSoundAt = now;
       AudioManager.playSfx("sfx.badge.unlock");
     });
 
@@ -195,7 +194,6 @@ export class UIScene extends Scene {
           onDialogueRequest,
         );
         gameScene.events.off(GameEvents.SHOW_CONFIRMATION_REQUEST);
-        gameScene.events.off(GameEvents.SHOW_BADGE_TOAST);
       }
     });
   }

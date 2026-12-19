@@ -15,6 +15,7 @@ import { IntroSequence } from "@/ui/intro/IntroSequence";
 import { LevelResultHost } from "@/ui/levelResult/LevelResultHost";
 import { LevelTransitionHost } from "@/ui/levelTransition/LevelTransitionHost";
 import BadgeGalleryPanel from "@/ui/panels/BadgeGalleryPanel";
+import { BadgeUnlockToast } from "@/ui/panels/BadgeUnlockToast";
 import { ConfirmationPanel } from "@/ui/panels/ConfirmationPanel";
 import { DialoguePanel } from "@/ui/panels/DialoguePanel";
 import { ToastNotification } from "@/ui/panels/ToastNotification";
@@ -41,16 +42,9 @@ export default function GameOverlay() {
 }
 
 function OverlayContent() {
-  const pauseOpen = useGameUIStore((s) => s.pauseOpen);
   const gameStarted = useGameUIStore((s) => s.gameStarted);
   const dialogueOpen = useDialogueStore((s) => s.dialogueOpen);
   const dialogueMode = useDialogueStore((s) => s.dialogueMode);
-  const badgeGalleryOpen = useGameUIStore((s) => s.badgeGalleryOpen);
-  const repairOpen = useGameUIStore((s) => s.activeRepair !== null);
-  const levelTransitionOpen = useGameUIStore((s) => s.levelTransition !== null);
-  const levelResultOpen = useGameUIStore((s) => s.levelResult !== null);
-  const gameOver = useGameUIStore((s) => s.gameOver);
-  const backpackOpen = useGameUIStore((s) => s.backpackOpen);
   const setPauseOpen = useGameUIStore((s) => s.setPauseOpen);
   const addToast = useGameUIStore((s) => s.addToast);
   const dequeueDialogue = useDialogueStore((s) => s.dequeueDialogue);
@@ -60,12 +54,12 @@ function OverlayContent() {
 
   useEventBridge();
   const { emitComplete, emitDismiss } = useDialogueBridge();
-  const setBadgeGalleryOpen = useGameUIStore((s) => s.setBadgeGalleryOpen);
   const addUnlockedBadge = useGameUIStore((s) => s.addUnlockedBadge);
+  const announceBadge = useGameUIStore((s) => s.announceBadge);
 
   useEffect(() => {
     const unsubToast = EventBus.on("ui:toast-show", (data) => {
-      addToast(data.message, data.duration, data.iconSrc);
+      addToast(data.message, data.duration, data.tone);
     });
 
     const unsubIntroStart = EventBus.on("intro:start", (data) => {
@@ -74,6 +68,7 @@ function OverlayContent() {
 
     const unsubBadgeUnlocked = EventBus.on("badge:unlocked", (data) => {
       addUnlockedBadge(data.badgeId);
+      announceBadge(data.badgeId);
     });
 
     return () => {
@@ -81,57 +76,23 @@ function OverlayContent() {
       unsubIntroStart();
       unsubBadgeUnlocked();
     };
-  }, [addToast, setIntroData, addUnlockedBadge]);
+  }, [addToast, setIntroData, addUnlockedBadge, announceBadge]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
 
-      // ESC closes the gallery, or else pauses. The dialogues, the panels
-      // and the open pause menu take ESC before it gets here.
-      if (e.key === "Escape") {
-        if (badgeGalleryOpen) {
-          e.preventDefault();
-          setBadgeGalleryOpen(false);
-          return;
-        }
-        if (canPause()) {
-          e.preventDefault();
-          setPauseOpen(true);
-          return;
-        }
-      }
-      if (e.key === "b" || e.key === "B") {
-        // B only closes the gallery while another panel holds the game.
-        const panelOpen =
-          pauseOpen ||
-          dialogueOpen ||
-          repairOpen ||
-          levelTransitionOpen ||
-          levelResultOpen ||
-          gameOver ||
-          backpackOpen;
-        if (gameStarted && (badgeGalleryOpen || !panelOpen)) {
-          setBadgeGalleryOpen(!badgeGalleryOpen);
-        }
+      // ESC pauses. The dialogues, the panels, the badge panel and the open
+      // pause menu take ESC before it gets here.
+      if (e.key === "Escape" && canPause()) {
+        e.preventDefault();
+        setPauseOpen(true);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    pauseOpen,
-    dialogueOpen,
-    gameStarted,
-    badgeGalleryOpen,
-    repairOpen,
-    levelTransitionOpen,
-    levelResultOpen,
-    gameOver,
-    backpackOpen,
-    setPauseOpen,
-    setBadgeGalleryOpen,
-  ]);
+  }, [setPauseOpen]);
 
   useEffect(() => {
     if (!dialogueOpen && useDialogueStore.getState().dialogueQueue.length > 0) {
@@ -176,6 +137,7 @@ function OverlayContent() {
       <MissionClockPanel />
       <TopRightHud />
       <ToastNotification />
+      <BadgeUnlockToast />
       <DialoguePanel onComplete={emitComplete} onDismiss={emitDismiss} />
       {dialogueOpen && dialogueMode === "confirmation" && (
         <ConfirmationPanel onComplete={emitComplete} onDismiss={emitDismiss} />

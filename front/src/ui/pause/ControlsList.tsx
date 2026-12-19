@@ -9,7 +9,6 @@ const CONTROLS = [
   { key: "ESPAÇO", action: "Pular" },
   { key: "E", action: "Interagir" },
   { key: "TAB", action: "Mochila" },
-  { key: "B", action: "Conquistas" },
   { key: "ESC", action: "Pausar ou fechar" },
 ];
 

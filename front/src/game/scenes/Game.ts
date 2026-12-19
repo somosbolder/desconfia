@@ -1,9 +1,15 @@
 import * as Phaser from "phaser";
 import { Scene, WEBGL } from "phaser";
 import {
+  AI_TOKEN_LEVELS_STAT,
+  aiTokenBadgeProgress,
   BADGE_CATALOG,
   badgeIconPath,
+  bossUnhurtStat,
   levelCompletedStat,
+  levelPerfectStat,
+  levelUnhurtStat,
+  TEMP_SHOW_ALL_BADGES,
 } from "@/lib/badgeCatalog";
 import { env } from "@/lib/env";
 import { countInSession } from "@/lib/gameSession";
@@ -103,6 +109,13 @@ import {
 } from "../systems/aiTokens";
 import { BadgeSystem } from "../systems/BadgeSystem";
 import { BossSystem } from "../systems/BossSystem";
+import {
+  BADGE_BOARD_RANGE,
+  type BadgeBoardSpot,
+  boardReachX,
+  findNearbyBadgeBoard,
+  parseBadgeBoards,
+} from "../systems/badgeBoard";
 import {
   bossSwitchNames,
   namedObject,
@@ -300,6 +313,10 @@ export class Game extends Scene implements GameDataAccessor {
   private contextBlocks: ContextBlockSystem | null = null;
   private lasers: Laser[] = [];
   private laserSystem: LaserSystem | null = null;
+  /** Laser hits in this run of the level, for its badges. */
+  private laserHits = 0;
+  /** Times the boss sent Marli back in this run, for its badges. */
+  private bossHits = 0;
   private weightButtons: WeightButtonSystem | null = null;
   /** The boss of a floor whose JSON has one, or null. */
   private bossSystem: BossSystem | null = null;
@@ -331,6 +348,8 @@ export class Game extends Scene implements GameDataAccessor {
   private backpackTutorialShown: boolean = false;
   private sceneEventUnsubs: Array<() => void> = [];
   private levelTransitions: LevelTransitionSpot[] = [];
+  /** The office boards whose E opens the badge panel. */
+  private badgeBoards: BadgeBoardSpot[] = [];
   /** Target of the open AI terminal, or the level being loaded after it. */
   private pendingLevelId: string | null = null;
   private isLevelTransitionOpen: boolean = false;
@@ -412,6 +431,8 @@ export class Game extends Scene implements GameDataAccessor {
     this.contextBlocks = null;
     this.weightButtons = null;
     this.laserSystem = null;
+    this.laserHits = 0;
+    this.bossHits = 0;
     this.aiTokens = null;
     this.tokenGates = [];
     this.floorLines = [];
@@ -421,6 +442,7 @@ export class Game extends Scene implements GameDataAccessor {
     this.isBackpackTutorialOpen = false;
     this.backpackTutorialShown = false;
     this.levelTransitions = [];
+    this.badgeBoards = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
     this.isBadgeGalleryOpen = false;
@@ -586,15 +608,23 @@ export class Game extends Scene implements GameDataAccessor {
     for (const spot of images) {
       if (!this.textures.exists(spot.textureKey)) continue;
 
+      const sized = spot.width > 0 && spot.height > 0;
+      const width = spot.width * this.mapScale;
+      // A sized image scales its art by a fraction, so it takes the smooth
+      // copy. Without a size it scales by the whole map scale, which nearest
+      // filtering draws evenly.
       const image = this.add
-        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+        .image(
+          Math.round(spot.x * this.mapScale),
+          Math.round(spot.y * this.mapScale),
+          sized
+            ? this.smoothScaledTexture(spot.textureKey, width)
+            : spot.textureKey,
+        )
         .setOrigin(0, 0)
         .setAngle(spot.rotation);
-      if (spot.width > 0 && spot.height > 0) {
-        image.setDisplaySize(
-          spot.width * this.mapScale,
-          spot.height * this.mapScale,
-        );
+      if (sized) {
+        image.setDisplaySize(width, spot.height * this.mapScale);
       } else {
         image.setScale(this.mapScale);
       }
@@ -605,17 +635,59 @@ export class Game extends Scene implements GameDataAccessor {
   /** Draws the map's `Badge` objects whose badge the player unlocked. */
   private createMapBadges(unlockedIds: readonly string[]) {
     for (const spot of this.mapBadges) {
-      if (!unlockedIds.includes(spot.badgeId)) continue;
+      if (!TEMP_SHOW_ALL_BADGES && !unlockedIds.includes(spot.badgeId)) {
+        continue;
+      }
       if (!this.textures.exists(spot.textureKey)) continue;
 
-      this.add
-        .image(spot.x * this.mapScale, spot.y * this.mapScale, spot.textureKey)
+      const width = spot.width * this.mapScale;
+      const height = spot.height * this.mapScale;
+      const image = this.add
+        .image(
+          Math.round(spot.x * this.mapScale),
+          Math.round(spot.y * this.mapScale),
+          this.smoothScaledTexture(spot.textureKey, width),
+        )
         .setOrigin(0, 0)
-        .setDisplaySize(
-          spot.width * this.mapScale,
-          spot.height * this.mapScale,
-        );
+        .setDisplaySize(width, height);
+      // The badges come after setupLighting lit the scene's objects, so
+      // they take the lights here and darken with the room.
+      if (this.renderer.type === WEBGL) image.setLighting(true);
     }
+  }
+
+  /**
+   * A copy of `key` for art the map scales by a fraction, like the badges on
+   * the board and the controls sign. The game's nearest filter would round
+   * each pixel of that art to an uneven number of screen px, a rounding that
+   * changes as the camera moves. The copy grows the art by a whole factor
+   * without smoothing, then draws with linear filtering, so edges stay sharp
+   * and the art holds still. Made once per game, since textures outlive the
+   * scene.
+   */
+  private smoothScaledTexture(key: string, displayWidth: number): string {
+    const smoothKey = `${key}:smooth`;
+    if (this.textures.exists(smoothKey)) return smoothKey;
+    const source = this.textures.get(key).getSourceImage();
+    if (
+      !(source instanceof HTMLImageElement) &&
+      !(source instanceof HTMLCanvasElement)
+    ) {
+      return key;
+    }
+    const factor = Math.max(1, Math.ceil(displayWidth / source.width));
+    const canvas = this.textures.createCanvas(
+      smoothKey,
+      source.width * factor,
+      source.height * factor,
+    );
+    if (!canvas) return key;
+    const context = canvas.getContext();
+    context.imageSmoothingEnabled = false;
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    canvas.refresh();
+    canvas.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    return smoothKey;
   }
 
   private processModularData() {
@@ -918,6 +990,7 @@ export class Game extends Scene implements GameDataAccessor {
       // Hides the computer's hint while the terminal is open or the scene
       // fades out to the next level.
       const isTransitionIdle = () => this.pendingLevelId === null;
+      const player = this.player;
 
       this.hintKeySystem.registerItems([
         ...this.draggableItems.map((item) => ({
@@ -1034,6 +1107,22 @@ export class Game extends Scene implements GameDataAccessor {
             return isTransitionIdle();
           },
           interactionDistance: LEVEL_TRANSITION_RANGE,
+        })),
+        // Marli reaches the board from anywhere along it, and the hint key
+        // stays over its middle, above the badges.
+        ...this.badgeBoards.map((spot) => ({
+          get x() {
+            return boardReachX(spot, player.x);
+          },
+          y: spot.top,
+          interactionY: spot.bottom,
+          displayHeight: spot.bottom - spot.top,
+          hintX: spot.x,
+          hintY: spot.top,
+          get active() {
+            return isTransitionIdle();
+          },
+          interactionDistance: BADGE_BOARD_RANGE,
         })),
       ]);
 
@@ -1336,7 +1425,10 @@ export class Game extends Scene implements GameDataAccessor {
           return;
         }
         this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
-        this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume);
+        // The blackout lights, like the computer's, come on as it darkens.
+        this.fadeAmbient(video.ambientAfter, CALL_VIDEO_DIM_MS, resume, (t) =>
+          this.mapLights?.setBlackout(t),
+        );
       });
     });
   }
@@ -1367,8 +1459,16 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.renderer.type === WEBGL) this.lights.setAmbientColor(color);
   }
 
-  /** Blends the ambient light into `color`, then calls `onDone`. */
-  private fadeAmbient(color: number, durationMs: number, onDone: () => void) {
+  /**
+   * Blends the ambient light into `color`, then calls `onDone`. `onProgress`
+   * gets how far the blend went, from 0 to 1, on every step.
+   */
+  private fadeAmbient(
+    color: number,
+    durationMs: number,
+    onDone: () => void,
+    onProgress?: (t: number) => void,
+  ) {
     const from = Phaser.Display.Color.IntegerToColor(this.ambientColor);
     const to = Phaser.Display.Color.IntegerToColor(color);
     this.tweens.addCounter({
@@ -1383,9 +1483,11 @@ export class Game extends Scene implements GameDataAccessor {
           tween.getValue() ?? 0,
         );
         this.setAmbient(Phaser.Display.Color.GetColor(mix.r, mix.g, mix.b));
+        onProgress?.((tween.getValue() ?? 0) / 100);
       },
       onComplete: () => {
         this.setAmbient(color);
+        onProgress?.(1);
         onDone();
       },
     });
@@ -1400,6 +1502,7 @@ export class Game extends Scene implements GameDataAccessor {
     const inRun = this.registry.get(STORY_AMBIENT_KEY) as number | undefined;
     if (inRun !== undefined) {
       this.setAmbient(inRun);
+      this.mapLights?.setBlackout(1);
       return;
     }
     for (const spot of this.levelTransitions) {
@@ -1411,6 +1514,7 @@ export class Game extends Scene implements GameDataAccessor {
         // Back from that level, its call still has to play the video.
         if (this.returnFromLevelId === levelId) continue;
         this.setAmbient(color);
+        this.mapLights?.setBlackout(1);
       }
     }
   }
@@ -1834,6 +1938,7 @@ export class Game extends Scene implements GameDataAccessor {
       mapData.objectLayers,
       this.mapScale,
     );
+    this.badgeBoards = parseBadgeBoards(mapData.objectLayers, this.mapScale);
 
     let spawnX = PLAYER_SPAWN.X;
     let spawnY = PLAYER_SPAWN.Y;
@@ -1923,6 +2028,10 @@ export class Game extends Scene implements GameDataAccessor {
       const transition = this.findNearbyTransition();
       if (transition) {
         this.openLevelTransition(transition);
+        return;
+      }
+      if (this.findNearbyBoard()) {
+        this.openBadgeBoard();
         return;
       }
       const floorInteraction = this.findFloorPuzzleInteraction();
@@ -2043,9 +2152,11 @@ export class Game extends Scene implements GameDataAccessor {
         new Date().toISOString(),
       );
     }
+    if (this.aiTokens?.allCollected) {
+      this.progressionManager.recordAllAiTokensCollected(this.levelId);
+    }
     void this.persistenceBridge.saveProgress();
-    // BadgeSystem watches the registry, so this unlocks the level's badge.
-    this.registry.set(levelCompletedStat(this.levelId), 1);
+    this.setLevelBadgeStats(payload.totalStars);
 
     this.levelManager.updateProgress();
 
@@ -2055,6 +2166,25 @@ export class Game extends Scene implements GameDataAccessor {
     if (!this.activeRepair) {
       this.time.delayedCall(0, () => this.startLevelEnding());
     }
+  }
+
+  /**
+   * Sets the registry stats of a completed level. BadgeSystem watches the
+   * registry, so this unlocks the level's badges.
+   */
+  private setLevelBadgeStats(totalStars: number) {
+    this.registry.set(levelCompletedStat(this.levelId), 1);
+    const maxStars = this.scoreManager.getMaxStars();
+    if (maxStars > 0 && totalStars >= maxStars) {
+      this.registry.set(levelPerfectStat(this.levelId), 1);
+    }
+    if (this.laserHits === 0 && this.bossHits === 0) {
+      this.registry.set(levelUnhurtStat(this.levelId), 1);
+    }
+    this.registry.set(
+      AI_TOKEN_LEVELS_STAT,
+      aiTokenBadgeProgress(this.progressionManager.allAiTokensLevels()),
+    );
   }
 
   // Subscribes to a global EventBus event for the lifetime of this scene instance.
@@ -2324,6 +2454,7 @@ export class Game extends Scene implements GameDataAccessor {
           }
         },
         onHit: (laser, hitCount) => {
+          this.laserHits = hitCount;
           const body = this.player.body as Phaser.Physics.Arcade.Body;
           const floor = floorOf(body.center.y, this.floorLines);
           analytics.laserHit({
@@ -2432,7 +2563,7 @@ export class Game extends Scene implements GameDataAccessor {
           else done();
         },
         sendPlayerBack: (spot) => {
-          laserSystem.sendBack(spot);
+          if (laserSystem.sendBack(spot)) this.bossHits += 1;
         },
         // One-way platforms let the drills and the orb through.
         isSolid: (x, y) => hasTile(mapData.colliders, x, y),
@@ -2449,6 +2580,9 @@ export class Game extends Scene implements GameDataAccessor {
         },
         onDefeated: () => {
           this.endBossAttempt(true);
+          if (this.bossHits === 0) {
+            this.registry.set(bossUnhurtStat(this.levelId), 1);
+          }
           puzzle.powerOnAfterBoss();
         },
       },
@@ -2964,6 +3098,21 @@ export class Game extends Scene implements GameDataAccessor {
     );
   }
 
+  private findNearbyBoard(): BadgeBoardSpot | null {
+    if (this.pendingLevelId) return null;
+    const body = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const footY = body ? body.bottom : this.player.y;
+    return findNearbyBadgeBoard(this.badgeBoards, this.player.x, footY);
+  }
+
+  /**
+   * Opens the badge panel. It lives in the React store, and the scene holds
+   * the player while it is open, see `setupBadgeGalleryEvents`.
+   */
+  private openBadgeBoard() {
+    useGameUIStore.getState().setBadgeGalleryOpen(true);
+  }
+
   /** Rodrigo's briefing: the call in the chat of a computer's first level. */
   private briefingLines(): DialogueLine[] | undefined {
     for (const spot of this.levelTransitions) {
@@ -3317,6 +3466,7 @@ export class Game extends Scene implements GameDataAccessor {
     EventBus.emit("ui:toast-show", {
       message: `TEMPO CRÍTICO: restam ${minutes} ${unit}.`,
       duration: CLOCK_ALERT_TOAST_MS,
+      tone: "alert",
     });
     AudioManager.playSfx("sfx.timer.alert");
   }

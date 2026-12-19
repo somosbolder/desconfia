@@ -35,4 +35,9 @@ export interface UserProgressState {
   clues: Record<string, ClueRecord>;
   /** By level id. Older saves have none. */
   aiTokens?: Record<string, AiTokenLevelRecord>;
+  /**
+   * Levels the player completed after picking up every AI token of the
+   * level's map in that run. Older saves have none.
+   */
+  allAiTokensLevels?: string[];
 }

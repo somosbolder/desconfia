@@ -148,6 +148,17 @@ describe("parseMapLights", () => {
     expect(spot.floor).toBe(2);
   });
 
+  it("reads whether a light waits for the blackout", () => {
+    const [waits, always] = parse(
+      tiledObject({
+        properties: [{ name: "blackout", type: "bool", value: true }],
+      }),
+      tiledObject({}),
+    ).lights;
+    expect(waits.blackout).toBe(true);
+    expect(always.blackout).toBeUndefined();
+  });
+
   it("skips objects of other types", () => {
     expect(parse(tiledObject({ type: "LevelTransition" }))).toEqual({
       lights: [],
@@ -158,10 +169,11 @@ describe("parseMapLights", () => {
 
 describe("MapLightSet", () => {
   function fakeScene() {
-    const lights: { visible: boolean }[] = [];
+    const lights: { visible: boolean; intensity: number }[] = [];
     const turns: { paused: boolean }[] = [];
-    const light = () => {
+    const light = (...args: number[]) => {
       const created = {
+        intensity: args[4],
         visible: true,
         setVisible(visible: boolean) {
           created.visible = visible;
@@ -220,5 +232,30 @@ describe("MapLightSet", () => {
     expect(second.visible).toBe(true);
     expect(beams.map((beam) => beam.visible)).toEqual([true, true]);
     expect(turns[0].paused).toBe(false);
+  });
+
+  it("keeps a blackout light off until the scene's light goes out", () => {
+    const { scene, lights } = fakeScene();
+    const set = new MapLightSet(
+      scene,
+      parse(
+        tiledObject({
+          properties: [
+            { name: "blackout", type: "bool", value: true },
+            { name: "intensity", type: "float", value: 2 },
+          ],
+        }),
+        tiledObject({}),
+      ),
+    );
+    const [computer, lamp] = lights;
+    expect(computer.intensity).toBe(0);
+    expect(lamp.intensity).toBe(LIGHT_DEFAULTS.intensity);
+
+    set.setBlackout(0.5);
+    expect(computer.intensity).toBe(1);
+    set.setBlackout(2);
+    expect(computer.intensity).toBe(2);
+    expect(lamp.intensity).toBe(LIGHT_DEFAULTS.intensity);
   });
 });

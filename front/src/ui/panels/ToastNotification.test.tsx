@@ -34,24 +34,24 @@ describe("ToastNotification", () => {
     expect(screen.getByText("Test message")).toBeDefined();
   });
 
-  it("renders icon when iconSrc is provided", () => {
+  it("shows an info toast as a status by default", () => {
     act(() => {
-      useGameUIStore
-        .getState()
-        .addToast("With icon", 3000, "data/badges/test.png");
+      useGameUIStore.getState().addToast("Info", 3000);
     });
     render(<ToastNotification />);
-    const img = screen.getByRole("presentation");
-    expect(img).toBeDefined();
-    expect(img.getAttribute("src")).toBe("/assets/data/badges/test.png");
+    const toast = screen.getByRole("status");
+    expect(toast.textContent).toBe("Info");
+    expect(toast.getAttribute("data-tone")).toBe("info");
   });
 
-  it("does not render icon when iconSrc is omitted", () => {
+  it("shows an alert toast as an alert", () => {
     act(() => {
-      useGameUIStore.getState().addToast("No icon", 3000);
+      useGameUIStore.getState().addToast("Perigo", 3000, "alert");
     });
     render(<ToastNotification />);
-    expect(screen.queryByRole("presentation")).toBeNull();
+    const toast = screen.getByRole("alert");
+    expect(toast.textContent).toBe("Perigo");
+    expect(toast.getAttribute("data-tone")).toBe("alert");
   });
 
   it("auto-dismiss calls dismissToast after duration", () => {

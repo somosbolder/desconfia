@@ -135,7 +135,7 @@ A suíte usa a porta do `FRONTEND_PORT` do `.env`, ou a 3000 sem ele. Ela confer
 - o escritório carrega e desenha a fase
 - `/game?andar=2`, `3` e `4` abrem o Arquivo Interno no andar pedido
 - `/game?andar=5` mostra a pontuação final completa e volta ao escritório
-- Tab esconde e mostra a barra lateral, e B abre e fecha a galeria de conquistas
+- Tab esconde e mostra a barra lateral, e o E no quadro do escritório abre e fecha o painel de conquistas
 - o computador do escritório abre o Arquivo Interno
 - no andar 1, a Maria entrega a missão, o interruptor certo liga o terminal e o reparo de instrução fecha
 - os reparos dos andares 2, 3 e 4 fecham, e o último leva à pontuação final

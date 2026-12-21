@@ -1,7 +1,6 @@
 import type { Scene } from "phaser";
 import type { GamePersistence } from "@/lib/persistence/gamePersistence";
 import { EventBus } from "../../shared/events/event-bus";
-import { GameEvents } from "../constants/GameEvents";
 import type { BadgeConfig } from "../types/BadgeTypes";
 
 const CONDITION_HANDLERS: Record<
@@ -79,7 +78,6 @@ export class BadgeSystem {
   private unlockBadge(badge: BadgeConfig) {
     this.unlockedBadges.add(badge.id);
 
-    this.scene.events.emit(GameEvents.SHOW_BADGE_TOAST, badge);
     EventBus.emit("badge:unlocked", {
       badgeId: badge.id,
       badgeName: badge.name,

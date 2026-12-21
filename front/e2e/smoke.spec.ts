@@ -382,19 +382,29 @@ test.describe("HUD keys", () => {
     await expect(menu).toBeHidden();
   });
 
-  test("B opens the badge gallery, Escape and the close button shut it", async ({
+  test("E at the office board opens the badges, Escape and FECHAR shut it", async ({
     page,
   }) => {
-    const gallery = page.getByText("Galeria de Conquistas", { exact: true });
+    const panel = page.getByRole("dialog", { name: "CONQUISTAS" });
 
+    // B no longer opens them.
     await page.keyboard.press("b");
-    await expect(gallery).toBeVisible();
+    await expect(panel).toBeHidden();
+
+    await placeMarli(page, "BadgeBoard");
+    await expect(async () => {
+      await pressE(page);
+      await expect(panel).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(panel.getByRole("listitem")).toHaveCount(8);
     await page.keyboard.press("Escape");
-    await expect(gallery).toBeHidden();
+    await expect(panel).toBeHidden();
+    // ESC closed the panel and did not pause.
+    await expect(pauseMenu(page)).toBeHidden();
 
-    await page.keyboard.press("b");
-    await expect(gallery).toBeVisible();
-    await page.getByRole("button", { name: "Fechar galeria" }).click();
-    await expect(gallery).toBeHidden();
+    await pressE(page);
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "FECHAR" }).click();
+    await expect(panel).toBeHidden();
   });
 });

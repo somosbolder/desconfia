@@ -121,7 +121,7 @@ function TokenChip({
         borderRadius: REPAIR_RADIUS.sm,
         border: `1px solid ${color}`,
         fontFamily: REPAIR_FONTS.mono,
-        fontSize: "0.625rem",
+        fontSize: "0.9rem",
         whiteSpace: "nowrap",
         color: rc("foreground"),
       }}

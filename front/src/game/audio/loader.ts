@@ -60,6 +60,11 @@ export function loadLevelAudio(scene: Phaser.Scene, levelId: string): void {
     assets.push(manifest.music);
   }
 
+  // Handle the music of a boss fight
+  if (manifest.bossMusic) {
+    assets.push(manifest.bossMusic);
+  }
+
   // Handle intro + loop music
   if (manifest.musicIntroLoop) {
     assets.push(manifest.musicIntroLoop.intro);

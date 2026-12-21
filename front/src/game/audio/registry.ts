@@ -80,14 +80,19 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
     levelId: "level_01",
     music: {
       key: "music.level_01.main",
-      path: "sound/music/suspense-sci-fi.mp3",
+      path: "sound/music/level1.mp3",
     },
   },
   level_02: {
     levelId: "level_02",
     music: {
       key: "music.level_02.main",
-      path: "sound/music/suspense-sci-fi.mp3",
+      path: "sound/music/level2.mp3",
+    },
+    // Replaces the level's music while the floor 4 boss fights.
+    bossMusic: {
+      key: "music.level_02.boss",
+      path: "sound/music/boss.mp3",
     },
     // The attacks of the floor 4 boss.
     sfx: [
@@ -142,6 +147,9 @@ export function getLevelAudioAssets(levelId: string): AudioAssetDefinition[] {
   const assets: AudioAssetDefinition[] = [];
   if (manifest.music) {
     assets.push(manifest.music);
+  }
+  if (manifest.bossMusic) {
+    assets.push(manifest.bossMusic);
   }
   if (manifest.musicLayers) {
     assets.push(...manifest.musicLayers);

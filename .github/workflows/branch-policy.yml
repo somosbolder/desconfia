@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   branch-policy:
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: ubuntu-latest
     steps:
       - name: Check branch name and base
         # Branch names come from the contributor, so they reach the script through

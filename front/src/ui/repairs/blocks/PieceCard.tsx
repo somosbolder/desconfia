@@ -66,7 +66,7 @@ export function PieceFace({
             sx={{
               ...labelXs,
               display: "block",
-              fontSize: "0.625rem",
+              fontSize: "0.9rem",
               color: rc("primary", 0.85),
             }}
           >

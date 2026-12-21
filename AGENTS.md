@@ -21,7 +21,7 @@ The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conve
 
 CI runs `typecheck`, `lint`, `build` and `test` on every PR, on GitHub-hosted `ubuntu-latest` runners by default. A PR needs green CI. There is no local check to run before opening it.
 
-Local environment: `cp .env.example .env`, then `make up`. The game opens at http://localhost. See the [README](./README.md) for details.
+Local environment: `cp .env.example .env`, then `make up`. The game opens at http://localhost. See [docs/tecnico/ambiente-local.md](./docs/tecnico/ambiente-local.md) for details.
 ## Writing
 
 Every issue, comment, PR, and document an agent writes, in the repository or in Drive, follows the [Escrita](./docs/CONTRIBUTING.md#escrita) rules: neutral tone, no em dashes, no parentheses, one idea per sentence, pending decisions in a single section, and nothing that cannot be verified. Definition of Ready items follow [Definition of Ready](./docs/CONTRIBUTING.md#definition-of-ready).

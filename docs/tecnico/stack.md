@@ -32,7 +32,7 @@ A base roda. Em 25/09, uma cópia limpa de `8376df17` passou pelos passos do CI 
 | TTS | ResponsiveVoice por proxy no Next.js, com fallback para Web Speech API | |
 | Lint e formatação | Biome | 2.4 |
 | Testes | Jest + Testing Library + happy-dom | 30 |
-| Testes no navegador | Playwright, só na máquina local. Veja [Testes no navegador](../../README.md#testes-no-navegador) | 1.64 |
+| Testes no navegador | Playwright, só na máquina local. Veja [Testes no navegador](./ambiente-local.md#testes-no-navegador) | 1.64 |
 | Hooks de git | Husky + commitlint + lint-staged | |
 | Infra | Docker Compose, nginx, Cloudflare Tunnel em produção | |
 | CI/CD | GitHub Actions → GHCR → VPS | |
@@ -82,7 +82,7 @@ A conta nasce pendente quando `REGISTRATION_REQUIRES_APPROVAL=true`. A Bolder li
 - `npm run institution:approve:prod -- <e-mail>` libera a conta e manda à instituição um e-mail com o link do login. Sem e-mail, o comando lista as contas pendentes. O código fica em `back/src/scripts/approve-institution.ts`
 - Desligar a variável não libera as contas que já estão pendentes
 
-O passo a passo de produção está em [Liberação de instituições](../../README.md#liberação-de-instituições), no README.
+O passo a passo de produção está em [Liberação de instituições](./deploy.md#liberação-de-instituições).
 
 ## Respostas da spike
 
@@ -94,7 +94,7 @@ O passo a passo de produção está em [Liberação de instituições](../../REA
 
 **P.4. Qual banco?** O jogo não usa banco. O que ele guarda fica no localStorage do navegador. O dashboard institucional usa PostgreSQL 16 com TypeORM, recolocado pela [#269](https://github.com/bolder42/desconfia/issues/269).
 
-**P.5. Onde hospedar?** Numa VPS própria. O CD publica as imagens do front e do back no GHCR, e a VPS confere a cada 5 minutos e atualiza o front e o back sozinha, com homologação e produção separadas. Até 07/12, o deploy rodava no Coolify da VPS antiga, na Contabo, por webhook. Os Compose dos dois ambientes sobem o Postgres junto e expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](../../README.md#deploy), no README.
+**P.5. Onde hospedar?** Numa VPS própria. O CD publica as imagens do front e do back no GHCR, e a VPS confere a cada 5 minutos e atualiza o front e o back sozinha, com homologação e produção separadas. Até 07/12, o deploy rodava no Coolify da VPS antiga, na Contabo, por webhook. Os Compose dos dois ambientes sobem o Postgres junto e expõem o app por Cloudflare Tunnel. Os passos estão em [Deploy](./deploy.md).
 
 **P.6. Qual ferramental mínimo para ter CI desde o primeiro dia?** O que a base já tem: `npm ci`, `typecheck`, `lint` (Biome), `build` e `test` (Jest), nessa ordem, no GitHub Actions com Node 24.15.0, nos runners do GitHub. Husky roda commitlint e typecheck no commit, e lint e testes no push.
 

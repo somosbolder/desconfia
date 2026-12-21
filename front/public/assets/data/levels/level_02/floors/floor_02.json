@@ -22,7 +22,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Leve ao terminal o bloco que diz sem dúvida quais unidades, de que horário e o que o Rodrigo recebe. Cada trecho fecha uma forma."
     }
   ],
@@ -46,7 +46,7 @@
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "angry_annoyed",
       "text": "Sem o terminal de Clareza consertado, o elevador não sai daqui."
     }
   ],
@@ -61,12 +61,12 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Sua instrução me remete à cores quentes, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Meu palpite é a cor laranja, mas nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
         }
       ],
@@ -93,12 +93,12 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Sua instrução me lembram as cores do semáforo, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Meu palpite é a cor verde, mas nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
         }
       ],
@@ -111,7 +111,7 @@
         {
           "speaker": "marli",
           "mood": "bored_unimpressed",
-          "text": "Semáforo tem três cores, mas eu só queria a que manda seguir."
+          "text": "Semáforo tem três cores, mas eu só queria seguir em frente."
         }
       ]
     },
@@ -125,12 +125,12 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Sua instrução me remete à cores frias, e o invasor embaralhou minha leitura."
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Meu palpite é a cor roxa, mas nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
         }
       ],
@@ -142,8 +142,8 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
-          "text": "Fria para mim é azul. Mas era roxo que eu queria dizer."
+          "mood": "bored_unimpressed",
+          "text": "Fria para mim é azul. Mas acabou que era roxo mesmo."
         }
       ]
     }

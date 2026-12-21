@@ -96,7 +96,7 @@ describe("DialoguePanel", () => {
   it("shows the portrait of the speaker's mood beside the name", () => {
     render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
 
-    expect(screen.getByText("Rodrigo · Gestor")).toBeInTheDocument();
+    expect(screen.getByText("Rodrigo")).toBeInTheDocument();
     const portrait = document.querySelector('img[src^="/assets/characters/"]');
     expect(portrait).toHaveAttribute(
       "src",
@@ -133,5 +133,20 @@ describe("DialoguePanel", () => {
     expect(
       document.querySelector('img[src^="/assets/characters/"]'),
     ).toBeNull();
+  });
+
+  it("speaks the line without advancing it", () => {
+    jest.useFakeTimers();
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    // Past the guard against the press that opened it, and past the typing.
+    act(() => jest.advanceTimersByTime(2000));
+
+    const icon = document.querySelector('img[src$="icon-text-to-speech.svg"]');
+    if (!icon) throw new Error("no speak icon");
+    act(() => {
+      fireEvent.click(icon);
+    });
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(0);
+    jest.useRealTimers();
   });
 });

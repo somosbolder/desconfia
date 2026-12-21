@@ -32,12 +32,12 @@
     },
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "happy_pleased",
       "text": "Então não basta falar do assunto. Tem que estar no registro."
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida."
     },
     {
@@ -49,7 +49,7 @@
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "O terminal de Evidência ainda precisa de conserto. Só dá para subir depois de resolver isto."
     }
   ],

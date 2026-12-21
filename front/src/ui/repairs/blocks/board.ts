@@ -87,6 +87,31 @@ export function firstCell(rows: readonly (readonly Cell[])[]): Cell | null {
 }
 
 /**
+ * The cell that takes the cursor when `cell` leaves the grid: the cell at the
+ * same column of its row, else the same column of the nearest row with cells,
+ * looking up first. Null when no other cell is left.
+ */
+export function cellAfterRemoval(
+  rows: readonly (readonly Cell[])[],
+  cell: Cell,
+): Cell | null {
+  const at = locate(rows, cell);
+  if (!at) return firstCell(rows);
+  const without = (r: number) => (rows[r] ?? []).filter((c) => c !== cell);
+  const pick = (cells: readonly Cell[]) =>
+    cells[Math.min(at.c, cells.length - 1)] ?? null;
+  const same = without(at.r);
+  if (same.length > 0) return pick(same);
+  for (const step of [-1, 1]) {
+    for (let r = at.r + step; r >= 0 && r < rows.length; r += step) {
+      const next = without(r);
+      if (next.length > 0) return pick(next);
+    }
+  }
+  return null;
+}
+
+/**
  * Moves the cursor over a grid of rows. Up and down skip empty rows and keep
  * the column as close as the new row allows. Left and right stop at the
  * ends. A cursor outside the grid lands on its first cell.

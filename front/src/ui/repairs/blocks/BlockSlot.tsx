@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { BlockPuzzleBase } from "@/shared/repairs/blockPuzzle";
 
 import { labelXs, REPAIR_FONTS, REPAIR_RADIUS, rc } from "../repairTokens";
-import { type AidPlacement, PieceCard } from "./PieceCard";
+import { type AidPlacement, PieceCard, PieceGap } from "./PieceCard";
 import type { Board, BoardPiece, BoardSlot } from "./useBlockBoard";
 
 const TAB_PX = 8;
@@ -130,23 +130,28 @@ export function BlockSlot({
         component="ul"
         sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.5 }}
       >
-        {pieces.map((piece) => (
-          <li key={piece.id}>
-            <PieceCard
-              piece={piece}
-              aid={piece.usable ? renderAid(piece) : null}
-              aidPlacement={aidPlacement}
-              placed={board.isPlaced(piece.id)}
-              placedLabel={labels.placed}
-              draggable={piece.usable && !locked}
-              look={{
-                cursor: board.cursor === `piece:${piece.id}`,
-                held: board.held === piece.id,
-              }}
-              onClick={() => board.click(`piece:${piece.id}`)}
-            />
-          </li>
-        ))}
+        {pieces.map((piece) => {
+          const aid = piece.usable ? renderAid(piece) : null;
+          return (
+            <li key={piece.id}>
+              {board.isPlaced(piece.id) ? (
+                <PieceGap piece={piece} aid={aid} aidPlacement={aidPlacement} />
+              ) : (
+                <PieceCard
+                  piece={piece}
+                  aid={aid}
+                  aidPlacement={aidPlacement}
+                  draggable={piece.usable && !locked}
+                  look={{
+                    cursor: board.cursor === `piece:${piece.id}`,
+                    held: board.held === piece.id,
+                  }}
+                  onClick={() => board.click(`piece:${piece.id}`)}
+                />
+              )}
+            </li>
+          );
+        })}
       </Box>
     </Box>
   );

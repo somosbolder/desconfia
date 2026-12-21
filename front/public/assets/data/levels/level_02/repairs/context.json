@@ -21,7 +21,6 @@
     "emptySlot": "Espaço para um bloco de contexto",
     "noBlocks": "Sem contexto, eu só adivinho.",
     "foreignBlock": "Este bloco é de outro andar e não responde a este pedido.",
-    "placed": "Na janela",
     "confirm": "CONFIRMA",
     "confirmDisabledHint": "Coloque ao menos um trecho na janela de contexto.",
     "conclude": "CONCLUIR"

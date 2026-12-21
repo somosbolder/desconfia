@@ -108,15 +108,13 @@ const cardSx = {
 } as const;
 
 /**
- * A piece in its block's slot. Once in the puzzle it stays as a dashed
- * outline, and a click brings it back.
+ * A piece in its block's slot. Once placed it leaves the slot: the puzzle
+ * area shows it, and a click on its chip brings it back.
  */
 export function PieceCard({
   piece,
   aid,
   aidPlacement,
-  placed,
-  placedLabel,
   draggable,
   look,
   onClick,
@@ -124,8 +122,6 @@ export function PieceCard({
   piece: BoardPiece;
   aid: ReactNode;
   aidPlacement: AidPlacement;
-  placed: boolean;
-  placedLabel: string;
   draggable: boolean;
   look: PieceLook;
   onClick: () => void;
@@ -135,42 +131,35 @@ export function PieceCard({
     <DraggablePiece
       pieceId={piece.id}
       origin="slot"
-      label={placed ? `${name} (${placedLabel})` : name}
-      draggable={draggable && !placed}
+      label={name}
+      draggable={draggable}
       clickable={piece.usable}
       onClick={onClick}
       testId={`piece-${piece.id}`}
-      sx={[
-        cardSx,
-        placed && {
-          borderStyle: "dashed",
-          bgcolor: "transparent",
-          opacity: 0.5,
-        },
-        !piece.usable && { opacity: 0.35 },
-        lookSx(look),
-      ]}
+      sx={[cardSx, !piece.usable && { opacity: 0.35 }, lookSx(look)]}
     >
-      <Box sx={{ position: "relative" }}>
-        <PieceFace piece={piece} aid={aid} aidPlacement={aidPlacement} />
-        {placed && (
-          <Box
-            component="span"
-            aria-hidden
-            sx={{
-              ...labelXs,
-              position: "absolute",
-              top: 0,
-              right: 0,
-              fontSize: "0.5625rem",
-              color: rc("primary"),
-            }}
-          >
-            {placedLabel}
-          </Box>
-        )}
-      </Box>
+      <PieceFace piece={piece} aid={aid} aidPlacement={aidPlacement} />
     </DraggablePiece>
+  );
+}
+
+/**
+ * The room a placed piece leaves in its block. It has the piece's size, so
+ * the block keeps its height, and it is hidden: nothing is drawn or read.
+ */
+export function PieceGap({
+  piece,
+  aid,
+  aidPlacement,
+}: {
+  piece: BoardPiece;
+  aid: ReactNode;
+  aidPlacement: AidPlacement;
+}) {
+  return (
+    <Box aria-hidden sx={[cardSx, { visibility: "hidden" }]}>
+      <PieceFace piece={piece} aid={aid} aidPlacement={aidPlacement} />
+    </Box>
   );
 }
 

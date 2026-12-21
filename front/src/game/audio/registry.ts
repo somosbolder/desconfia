@@ -36,7 +36,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     loop: true,
   },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
-  { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
   // Puzzle/quiz
   { key: "sfx.puzzle.success", path: "sound/sfx/score.ogg" },
   { key: "sfx.puzzle.failure", path: "sound/sfx/puzzle.error.mp3" },

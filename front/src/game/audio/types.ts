@@ -5,7 +5,6 @@ export type SfxKey =
   | "sfx.object.drop"
   | "sfx.player.footstep"
   | "sfx.player.jump"
-  | "sfx.player.land"
   | "sfx.phone.ring"
   | "sfx.puzzle.success"
   | "sfx.puzzle.failure"

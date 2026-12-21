@@ -10,7 +10,6 @@ import {
   type Mood,
   portraitPath,
   SPEAKER_NAMES,
-  SPEAKER_SIDE,
   type SpeakerId,
   speakerInitials,
 } from "@/shared/dialogue/speakerLine";
@@ -27,7 +26,7 @@ import { UI_LAYERS } from "@/ui/theme/tokens";
 
 const TYPING_SPEED = 30;
 const PORTRAIT_SIZE = 128;
-const TTS_SIZE = 24;
+const TTS_SIZE = 36;
 
 interface DialoguePanelProps {
   onComplete: (callbackId: string, confirmed?: boolean) => void;
@@ -211,8 +210,8 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
             bgcolor: tc("card"),
             border: `2px solid ${tc("accent")}`,
             borderRadius: TERMINAL_RADIUS.lg,
-            px: { xs: "20px", sm: "40px" },
-            py: "24px",
+            px: { xs: "20px", sm: "30px" },
+            py: "20px",
             maxWidth: "min(862px, 90vw)",
             width: "100%",
             overflow: "visible",
@@ -287,9 +286,10 @@ function SpeakerPortrait({
 }
 
 /**
- * The line's content in a grid. Marli's portrait stands left of the text, with
- * her name above it. Sof-IA and Rodrigo stand right of the text, with their
- * names below. CONTINUAR stays bottom left, and the speak icon top right.
+ * The line's content in a grid. The speaker's portrait stands left of the
+ * text, with the name above it. The speak icon sits top right, and CONTINUAR
+ * bottom right. A narration line has no portrait, so its text takes the whole
+ * width.
  */
 function DialogueContent({
   speaker,
@@ -306,25 +306,16 @@ function DialogueContent({
   onAdvance: () => void;
   onSpeak: () => void;
 }) {
-  const side = speaker ? SPEAKER_SIDE[speaker] : null;
-  const figureColumn = side === "right" ? 2 : 1;
-  const textColumn = side === "left" ? 2 : 1;
-  const gridColumns =
-    side === "left"
-      ? { xs: "96px 1fr", sm: "128px 1fr" }
-      : side === "right"
-        ? { xs: "1fr 96px", sm: "1fr 128px" }
-        : "1fr";
+  // Beside the portrait when there is one, otherwise the only column.
+  const contentColumn = speaker ? 2 : 1;
 
   return (
     <Box
-      data-side={side ?? undefined}
       onClick={onAdvance}
       sx={{
         display: "grid",
-        gridTemplateColumns: gridColumns,
+        gridTemplateColumns: speaker ? `${PORTRAIT_SIZE}px 1fr` : "1fr",
         columnGap: "24px",
-        rowGap: "16px",
         alignItems: "center",
         cursor: "pointer",
       }}
@@ -332,8 +323,8 @@ function DialogueContent({
       {speaker && (
         <Typography
           sx={{
-            gridRow: side === "left" ? 1 : 3,
-            gridColumn: figureColumn,
+            gridRow: 1,
+            gridColumn: 1,
             justifySelf: "center",
             textAlign: "center",
             fontFamily: TERMINAL_FONTS.sans,
@@ -350,7 +341,7 @@ function DialogueContent({
         <Box
           sx={{
             gridRow: 2,
-            gridColumn: figureColumn,
+            gridColumn: 1,
             justifySelf: "center",
           }}
         >
@@ -361,7 +352,7 @@ function DialogueContent({
         sx={{
           px: 1,
           gridRow: 2,
-          gridColumn: textColumn,
+          gridColumn: contentColumn,
           alignSelf: "center",
           minWidth: 0,
           m: 0,
@@ -377,8 +368,8 @@ function DialogueContent({
       <Box
         sx={{
           gridRow: 3,
-          gridColumn: 1,
-          justifySelf: "start",
+          gridColumn: contentColumn,
+          justifySelf: "end",
           display: "flex",
           alignItems: "center",
           gap: "8px",
@@ -398,7 +389,7 @@ function DialogueContent({
       <Box
         sx={{
           gridRow: 1,
-          gridColumn: speaker ? 2 : 1,
+          gridColumn: contentColumn,
           justifySelf: "end",
         }}
       >

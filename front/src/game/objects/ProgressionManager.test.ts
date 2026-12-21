@@ -11,6 +11,7 @@ describe("ProgressionManager", () => {
     completedLevels: {},
     clues: {},
     aiTokens: {},
+    allAiTokensLevels: [],
   };
 
   beforeEach(() => {
@@ -47,6 +48,7 @@ describe("ProgressionManager", () => {
             completedAt: "2024-01-01",
           },
         },
+        allAiTokensLevels: ["level-1"],
       };
       manager.hydrate(snapshot);
       expect(manager.getState()).toEqual(snapshot);
@@ -65,6 +67,7 @@ describe("ProgressionManager", () => {
         completedLevels: {},
         clues: {},
         aiTokens: {},
+        allAiTokensLevels: [],
       };
       manager.hydrate(snapshot);
       expect(manager.emit).toHaveBeenCalledWith(
@@ -246,6 +249,42 @@ describe("ProgressionManager", () => {
         } as unknown as UserProgressState["aiTokens"],
       });
       expect(Object.keys(manager.getState().aiTokens ?? {})).toEqual(["good"]);
+    });
+  });
+
+  describe("recordAllAiTokensCollected", () => {
+    it("marks each level once", () => {
+      manager.recordAllAiTokensCollected("level_01");
+      manager.recordAllAiTokensCollected("level_01");
+      manager.recordAllAiTokensCollected("level_02");
+      expect(manager.allAiTokensLevels()).toEqual(["level_01", "level_02"]);
+      expect(manager.getState().allAiTokensLevels).toEqual([
+        "level_01",
+        "level_02",
+      ]);
+    });
+
+    it("emits PROGRESSION_UPDATED only for a new level", () => {
+      manager.recordAllAiTokensCollected("level_01");
+      manager.recordAllAiTokensCollected("level_01");
+      expect(manager.emit).toHaveBeenCalledTimes(1);
+      expect(manager.emit).toHaveBeenCalledWith(
+        ProgressionEvents.PROGRESSION_UPDATED,
+        manager.getState(),
+      );
+    });
+
+    it("keeps the levels a save brings, without repeats or non-strings", () => {
+      manager.hydrate({
+        ...DEFAULT_STATE,
+        allAiTokensLevels: ["level_01", "level_01", 7] as unknown as string[],
+      });
+      expect(manager.allAiTokensLevels()).toEqual(["level_01"]);
+    });
+
+    it("starts empty from a save without the field", () => {
+      manager.hydrate({ ...DEFAULT_STATE, allAiTokensLevels: undefined });
+      expect(manager.allAiTokensLevels()).toEqual([]);
     });
   });
 });

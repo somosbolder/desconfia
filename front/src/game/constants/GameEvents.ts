@@ -16,8 +16,6 @@ export const GameEvents = {
   OPEN_INTERACTION_UI_REQUEST: "open-interaction-ui-request",
   INTERACTION_SUBMITTED: "interaction-submitted",
 
-  SHOW_BADGE_TOAST: "show-badge-toast",
-
   TUTORIAL_SHOWN: "tutorial-shown",
   TUTORIAL_DISMISSED: "tutorial-dismissed",
 

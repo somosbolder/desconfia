@@ -18,7 +18,18 @@ export interface ToastEntry {
   id: string;
   message: string;
   duration: number;
-  iconSrc?: string;
+  tone: ToastTone;
+  exiting: boolean;
+}
+
+/**
+ * The badge popup. Badges unlocked while it is on screen join it, so the
+ * badges a level's end unlocks together show as one popup.
+ */
+export interface BadgeAnnouncement {
+  id: string;
+  /** Catalog ids, in unlock order. */
+  badgeIds: string[];
   exiting: boolean;
 }
 
@@ -34,6 +45,7 @@ import type {
   LevelResult,
   MissionClockData,
   PlayerFloorData,
+  ToastTone,
 } from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
@@ -98,6 +110,7 @@ export interface GameUIState {
   missions: MissionProgress[];
   collectibles: CollectibleEntry[];
   toasts: ToastEntry[];
+  badgeAnnouncement: BadgeAnnouncement | null;
   badgeGalleryOpen: boolean;
   badges: BadgeConfig[];
   unlockedBadgeIds: string[];
@@ -160,9 +173,15 @@ export interface GameUIState {
   ) => void;
   setCollectibles: (entries: CollectibleEntry[]) => void;
   collectItem: (itemId: string) => void;
-  addToast: (message: string, duration: number, iconSrc?: string) => void;
+  addToast: (message: string, duration: number, tone?: ToastTone) => void;
   dismissToast: (id: string) => void;
   removeToast: (id: string) => void;
+  /** Shows the badge, in the popup on screen if one is not leaving. */
+  announceBadge: (badgeId: string) => void;
+  /** Starts the popup's exit. */
+  dismissBadgeAnnouncement: (id: string) => void;
+  /** Drops the popup once its exit played. */
+  removeBadgeAnnouncement: (id: string) => void;
   setBadgeGalleryOpen: (open: boolean) => void;
   setBadgeData: (badges: BadgeConfig[], unlockedIds: string[]) => void;
   loadBadgeData: () => Promise<void>;
@@ -209,6 +228,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     missions: [],
     collectibles: [],
     toasts: [],
+    badgeAnnouncement: null,
     badgeGalleryOpen: false,
     badges: [],
     unlockedBadgeIds: [],
@@ -312,7 +332,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           c.id === itemId ? { ...c, collected: true } : c,
         ),
       })),
-    addToast: (message, duration, iconSrc) =>
+    addToast: (message, duration, tone = "info") =>
       set((s) => {
         const clampedDuration = Math.max(
           MIN_TOAST_DURATION,
@@ -322,7 +342,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           id: createId(),
           message,
           duration: clampedDuration,
-          iconSrc,
+          tone,
           exiting: false,
         };
         return {
@@ -339,6 +359,36 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       set((s) => ({
         toasts: s.toasts.filter((t) => t.id !== id),
       })),
+    announceBadge: (badgeId) =>
+      set((s) => {
+        const current = s.badgeAnnouncement;
+        if (current && !current.exiting) {
+          if (current.badgeIds.includes(badgeId)) return {};
+          return {
+            badgeAnnouncement: {
+              ...current,
+              badgeIds: [...current.badgeIds, badgeId],
+            },
+          };
+        }
+        return {
+          badgeAnnouncement: {
+            id: createId(),
+            badgeIds: [badgeId],
+            exiting: false,
+          },
+        };
+      }),
+    dismissBadgeAnnouncement: (id) =>
+      set((s) =>
+        s.badgeAnnouncement?.id === id
+          ? { badgeAnnouncement: { ...s.badgeAnnouncement, exiting: true } }
+          : {},
+      ),
+    removeBadgeAnnouncement: (id) =>
+      set((s) =>
+        s.badgeAnnouncement?.id === id ? { badgeAnnouncement: null } : {},
+      ),
     setBadgeGalleryOpen: (open) => {
       set({ badgeGalleryOpen: open, badgeError: null });
       if (open) {

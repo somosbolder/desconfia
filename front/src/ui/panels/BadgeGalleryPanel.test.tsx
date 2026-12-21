@@ -4,10 +4,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { BadgeConfig } from "@/game/types/BadgeTypes";
 import { useGameUIStore } from "../state/game-ui-store";
-import BadgeGalleryPanel from "./BadgeGalleryPanel";
+import BadgeGalleryPanel, { unlockedSummary } from "./BadgeGalleryPanel";
+
+// The tests cover the panel as it ships, with locked badges.
+jest.mock("@/lib/badgeCatalog", () => ({
+  ...jest.requireActual("@/lib/badgeCatalog"),
+  TEMP_SHOW_ALL_BADGES: false,
+}));
 
 const MOCK_BADGES: BadgeConfig[] = [
   {
@@ -39,179 +46,120 @@ const MOCK_BADGES: BadgeConfig[] = [
   },
 ];
 
-function resetStore() {
+function openWith(state: Partial<ReturnType<typeof useGameUIStore.getState>>) {
+  act(() => {
+    useGameUIStore.setState({
+      badgeGalleryOpen: true,
+      badges: MOCK_BADGES,
+      unlockedBadgeIds: [],
+      badgeError: null,
+      ...state,
+    });
+  });
+}
+
+const item = (name: RegExp) => screen.getByRole("listitem", { name });
+
+beforeEach(() => {
   useGameUIStore.setState({
     badgeGalleryOpen: false,
     badges: [],
     unlockedBadgeIds: [],
     badgeError: null,
   });
-}
+});
 
-beforeEach(() => {
-  resetStore();
-  jest.clearAllMocks();
+describe("unlockedSummary", () => {
+  it("counts the unlocked badges against all of them", () => {
+    expect(unlockedSummary(2, 8)).toBe("2 de 8 conquistas");
+    expect(unlockedSummary(1, 1)).toBe("1 de 1 conquista");
+  });
 });
 
 describe("BadgeGalleryPanel", () => {
-  it("returns null when closed", () => {
+  it("renders nothing while closed", () => {
     const { container } = render(<BadgeGalleryPanel />);
     expect(container.innerHTML).toBe("");
   });
 
-  it("renders badges from store when open", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_first"],
-      });
-    });
-
+  it("lists every badge with its name and description", () => {
+    openWith({ unlockedBadgeIds: ["badge_first"] });
     render(<BadgeGalleryPanel />);
 
-    expect(screen.getByText("Primeira")).toBeDefined();
-    expect(screen.getByText("Segunda")).toBeDefined();
-    expect(screen.getByText("Terceira")).toBeDefined();
+    expect(screen.getByRole("dialog", { name: "CONQUISTAS" })).toBeDefined();
+    for (const badge of MOCK_BADGES) {
+      expect(screen.getByText(badge.name)).toBeDefined();
+      expect(screen.getByText(badge.description)).toBeDefined();
+    }
+    expect(screen.getByText(/^1 de 3 conquistas\./)).toBeDefined();
   });
 
-  it("shows earned badge icon and locked badge question mark", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_first"],
-      });
-    });
-
-    const { container } = render(<BadgeGalleryPanel />);
-
-    const images = container.querySelectorAll("img");
-    expect(images.length).toBe(1);
-    expect(images[0].getAttribute("src")).toContain("badge_first");
-
-    const questionMarks = screen.getAllByText("?");
-    expect(questionMarks.length).toBe(2);
-  });
-
-  it("calls setBadgeGalleryOpen(false) on close button click", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: [],
-      });
-    });
-
+  it("marks the locked badges and draws their icon in gray", () => {
+    openWith({ unlockedBadgeIds: ["badge_first"] });
     render(<BadgeGalleryPanel />);
 
+    expect(within(item(/^Primeira$/)).queryByText("Bloqueada")).toBeNull();
+    const locked = item(/^Segunda, Bloqueada$/);
+    expect(within(locked).getByText("Bloqueada")).toBeDefined();
+    expect(locked.querySelector("img")?.getAttribute("src")).toBe(
+      "/assets/badges/badge_second.png",
+    );
+  });
+
+  it("unlocks a badge as the store gets it", async () => {
+    openWith({});
+    render(<BadgeGalleryPanel />);
+    expect(screen.getAllByText("Bloqueada")).toHaveLength(3);
+
     act(() => {
-      fireEvent.click(screen.getByLabelText("Fechar galeria"));
+      useGameUIStore.getState().addUnlockedBadge("badge_first");
     });
 
+    await waitFor(() => {
+      expect(screen.getAllByText("Bloqueada")).toHaveLength(2);
+    });
+  });
+
+  it("focuses FECHAR, which closes it", () => {
+    openWith({});
+    render(<BadgeGalleryPanel />);
+
+    const close = screen.getByRole("button", { name: "FECHAR" });
+    expect(document.activeElement).toBe(close);
+    act(() => {
+      fireEvent.click(close);
+    });
     expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
   });
 
-  it("shows gallery title", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: [],
-      });
-    });
-
+  it("closes on ESC", () => {
+    openWith({});
     render(<BadgeGalleryPanel />);
-    expect(screen.getByText("Galeria de Conquistas")).toBeDefined();
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    expect(useGameUIStore.getState().badgeGalleryOpen).toBe(false);
   });
 
-  it("renders empty grid when no badges in store", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: [],
-        unlockedBadgeIds: [],
-      });
-    });
-
-    const { container } = render(<BadgeGalleryPanel />);
-    expect(screen.getByText("Galeria de Conquistas")).toBeDefined();
-    expect(container.querySelectorAll("img").length).toBe(0);
-  });
-
-  it("shows error message when badgeError is set", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: [],
-        unlockedBadgeIds: [],
-        badgeError: "Nao foi possivel carregar as conquistas.",
-      });
-    });
-
+  it("shows the error and a retry in place of the list", () => {
+    const loadBadgeData = jest.fn(async () => {});
+    openWith({ badgeError: "Nao foi possivel carregar.", loadBadgeData });
     render(<BadgeGalleryPanel />);
-    expect(
-      screen.getByText("Nao foi possivel carregar as conquistas."),
-    ).toBeDefined();
-    expect(screen.getByText("Tentar novamente")).toBeDefined();
+
+    expect(screen.getByRole("alert")).toBeDefined();
+    expect(screen.queryByRole("list")).toBeNull();
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "TENTAR DE NOVO" }));
+    });
+    expect(loadBadgeData).toHaveBeenCalled();
   });
 
-  it("hides error when gallery closes", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: [],
-        unlockedBadgeIds: [],
-        badgeError: "some error",
-      });
-    });
-
-    const { rerender } = render(<BadgeGalleryPanel />);
-    expect(screen.getByText("some error")).toBeDefined();
-
-    act(() => {
-      useGameUIStore.getState().setBadgeGalleryOpen(false);
-    });
-    rerender(<BadgeGalleryPanel />);
-    expect(screen.queryByText("some error")).toBeNull();
-  });
-
-  it("addUnlockedBadge updates store and triggers re-render", async () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: [],
-      });
-    });
-
-    const { rerender } = render(<BadgeGalleryPanel />);
-    expect(screen.getAllByText("?").length).toBe(3);
-
+  it("does not duplicate a badge the store already has", () => {
+    openWith({ unlockedBadgeIds: ["badge_first"] });
     act(() => {
       useGameUIStore.getState().addUnlockedBadge("badge_first");
     });
-
-    rerender(<BadgeGalleryPanel />);
-
-    await waitFor(() => {
-      expect(screen.getAllByText("?").length).toBe(2);
-    });
-  });
-
-  it("addUnlockedBadge does not duplicate existing badge", () => {
-    act(() => {
-      useGameUIStore.setState({
-        badgeGalleryOpen: true,
-        badges: MOCK_BADGES,
-        unlockedBadgeIds: ["badge_first"],
-      });
-    });
-
-    act(() => {
-      useGameUIStore.getState().addUnlockedBadge("badge_first");
-    });
-
     expect(useGameUIStore.getState().unlockedBadgeIds).toEqual(["badge_first"]);
   });
 });

@@ -97,3 +97,31 @@ export function fitShapes(
     clear: shapes.every((s) => fits[s.shape] === "exact"),
   };
 }
+
+/** The six orders the three shapes can take on the spots and the shapes row. */
+const SHAPE_ORDERS: readonly (readonly ShapeKind[])[] = [
+  ["square", "triangle", "circle"],
+  ["square", "circle", "triangle"],
+  ["triangle", "square", "circle"],
+  ["triangle", "circle", "square"],
+  ["circle", "square", "triangle"],
+  ["circle", "triangle", "square"],
+];
+
+/**
+ * The shapes in the order of a game session. The first eight hex digits of
+ * the session id pick one of the six orders, so a reload keeps the order
+ * and a new session may draw another. An id without hex digits keeps the
+ * order of the content.
+ */
+export function shapesInSessionOrder<T extends { shape: ShapeKind }>(
+  shapes: readonly T[],
+  sessionId: string,
+): T[] {
+  const seed = Number.parseInt(sessionId.slice(0, 8), 16);
+  const index = Number.isNaN(seed) ? 0 : seed % SHAPE_ORDERS.length;
+  const order: readonly ShapeKind[] = SHAPE_ORDERS[index] ?? SHAPES;
+  return [...shapes].sort(
+    (a, b) => order.indexOf(a.shape) - order.indexOf(b.shape),
+  );
+}

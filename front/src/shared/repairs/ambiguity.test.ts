@@ -10,6 +10,7 @@ import {
   fitShapes,
   SHAPES,
   type ShapeKind,
+  shapesInSessionOrder,
 } from "./ambiguity";
 
 function readAsset(path: string): unknown {
@@ -124,5 +125,37 @@ describe("the incomplete shapes of level_02", () => {
       const gap = gapOf(piece.shape);
       expect(Math.abs(piece.cut - gap) / gap).toBeGreaterThanOrEqual(0.15);
     }
+  });
+});
+
+describe("shapesInSessionOrder", () => {
+  const kinds = (sessionId: string) =>
+    shapesInSessionOrder(puzzle.shapes, sessionId).map((s) => s.shape);
+  const sessionWith = (seed: number) =>
+    `${seed.toString(16).padStart(8, "0")}-0000-4000-8000-000000000000`;
+
+  it("keeps the order of the content for a session without hex digits", () => {
+    expect(kinds("")).toEqual(puzzle.shapes.map((s) => s.shape));
+  });
+
+  it("gives the same order to every call of one session", () => {
+    expect(kinds(sessionWith(4))).toEqual(kinds(sessionWith(4)));
+  });
+
+  it("draws one of six orders, and each shape stays once", () => {
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 6; seed++) {
+      const order = kinds(sessionWith(seed));
+      expect([...order].sort()).toEqual([...SHAPES].sort());
+      orders.add(order.join(","));
+    }
+    expect(orders.size).toBe(6);
+  });
+
+  it("returns a new list and leaves the content as it was", () => {
+    const before = puzzle.shapes.map((s) => s.shape);
+    const sorted = shapesInSessionOrder(puzzle.shapes, sessionWith(5));
+    expect(sorted).not.toBe(puzzle.shapes);
+    expect(puzzle.shapes.map((s) => s.shape)).toEqual(before);
   });
 });

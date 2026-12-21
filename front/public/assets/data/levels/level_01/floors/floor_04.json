@@ -32,7 +32,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "angry_annoyed",
+      "mood": "bored_unimpressed",
       "text": "Sem fogo, por favor. Só falta ligar o terminal de Supervisão."
     },
     {
@@ -66,7 +66,7 @@
     },
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Desta vez, nada vai para o Rodrigo sem eu ler de novo."
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "happy_pleased",
       "text": "Agora vou mostrar o seu desempenho final."
     }
   ]

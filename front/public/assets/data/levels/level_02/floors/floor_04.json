@@ -34,12 +34,12 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "angry_annoyed",
       "text": "Ele mesmo. Os dois interruptores disparam os lasers, e três acertos derrubam o invasor."
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Quando ele cair, uso 3 dos seus tokens para ligar o terminal de Supervisão."
     },
     {
@@ -49,12 +49,12 @@
     },
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "angry_annoyed",
       "text": "Pode deixar. Some do mapa, que eu cuido dele."
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "surprised_shocked",
       "text": "Do mapa, não. Só deste andar. Volto quando ele cair."
     }
   ],
@@ -83,7 +83,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Antes do envio, escolha: aceitar, revisar ou rejeitar. Pese o que os registros confirmam e o que eles desmentem."
     }
   ],
@@ -117,7 +117,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Principalmente a minha. Uma resposta útil depende de contexto, clareza, fontes confiáveis e supervisão humana."
     },
     {

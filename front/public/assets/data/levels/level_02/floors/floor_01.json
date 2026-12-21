@@ -25,7 +25,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "sad_worried",
+      "mood": "skeptical_suspicious",
       "text": "O ataque também adulterou parte das instruções que recebo. Foi assim que o meu rascunho pediu as suas credenciais."
     },
     {
@@ -47,7 +47,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Cópia, registro antigo e assunto de fora só ocupam espaço. Arquivo que manda na IA é prova do ataque, não ordem sua."
     }
   ],
@@ -91,7 +91,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "bored_unimpressed",
           "text": "Na conversa não sobra nada, falta o log. Ligue a base que anexa o arquivo ao pedido."
         }
       ],
@@ -103,7 +103,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "bored_unimpressed",
+          "mood": "curious_inquisitive",
           "text": "Bem que você podia ler pensamento, né?"
         }
       ]
@@ -123,7 +123,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Na conversa não falta nada, sobra. Ligue a base que filtra a pasta até ficar só o que preciso."
         }
       ],

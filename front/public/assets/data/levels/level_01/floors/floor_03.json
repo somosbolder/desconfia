@@ -24,7 +24,7 @@
   "repairClues": [
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes."
     },
     {
@@ -46,7 +46,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida."
     },
     {
@@ -58,7 +58,7 @@
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "sad_worried",
       "text": "O terminal de Verificação ainda precisa de conserto. Só dá para subir depois de resolver isto."
     }
   ],
@@ -70,8 +70,8 @@
     },
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
-      "text": "Então não tem atalho. Vou juntar os tokens."
+      "mood": "bored_unimpressed",
+      "text": "Então não tem atalho. Vou ter que juntar estes tokens."
     },
     {
       "speaker": "sofia",
@@ -85,7 +85,7 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
         },
         {
@@ -95,7 +95,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Encaixe o chip especializado em cálculos."
         }
       ],
@@ -117,7 +117,7 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
         },
         {
@@ -127,7 +127,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Encaixe o chip especializado em calcular horas."
         }
       ],
@@ -139,7 +139,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Então, para calcular um prazo, você precisa saber que dia é hoje."
         }
       ]
@@ -149,7 +149,7 @@
       "clues": [
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Cada um destes chips liga uma ferramenta minha. Só um serve para a conferência de hoje."
         },
         {
@@ -159,7 +159,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Encaixe o chip que me ajuda a rodar programas."
         }
       ],
@@ -171,7 +171,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "bored_unimpressed",
+          "mood": "curious_inquisitive",
           "text": "Por isso você tropeça quando eu peço para contar letras."
         }
       ]

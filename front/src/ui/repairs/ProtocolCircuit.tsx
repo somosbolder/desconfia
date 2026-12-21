@@ -484,7 +484,7 @@ function LaneLabel({
         gap: 0.75,
         px: 0.5,
         fontFamily: REPAIR_FONTS.mono,
-        fontSize: "0.625rem",
+        fontSize: "0.9rem",
         letterSpacing: "0.08em",
         whiteSpace: "nowrap",
         color: label ? color : "transparent",

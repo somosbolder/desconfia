@@ -1418,9 +1418,11 @@ export class Game extends Scene implements GameDataAccessor {
     useDialogueStore.getState().setDialogueHeld(true);
     this.playVideo(video.src, () => {
       this.time.delayedCall(CALL_VIDEO_BEAT_MS, () => {
+        // A dimmed office stays silent: its ambience does not come back.
+        const dims = video.ambientAfter !== undefined;
         const resume = () => {
           useDialogueStore.getState().setDialogueHeld(false);
-          this.playLevelMusic();
+          if (!dims) this.playLevelMusic();
           onEnd?.();
         };
         if (video.ambientAfter === undefined) {
@@ -1428,6 +1430,8 @@ export class Game extends Scene implements GameDataAccessor {
           return;
         }
         this.registry.set(STORY_AMBIENT_KEY, video.ambientAfter);
+        // The ambience stops as the lights dim.
+        AudioManager.stopMusic();
         this.fadeStoryAmbient(video.ambientAfter, resume);
       });
     });
@@ -2614,6 +2618,9 @@ export class Game extends Scene implements GameDataAccessor {
             startedAt: Date.now(),
           };
           analytics.start(fight);
+          // The boss track starts at once, in place of the level's music.
+          const bossMusic = getLevelAudioManifest(this.levelId)?.bossMusic;
+          if (bossMusic) AudioManager.playMusic(bossMusic.key);
         },
         onDefeated: () => {
           this.endBossAttempt(true);
@@ -2621,6 +2628,8 @@ export class Game extends Scene implements GameDataAccessor {
             this.registry.set(bossUnhurtStat(this.levelId), 1);
           }
           puzzle.powerOnAfterBoss();
+          // The level's music restarts from the beginning.
+          this.playLevelMusic();
         },
       },
       this.mapScale,

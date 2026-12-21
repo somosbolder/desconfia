@@ -29,7 +29,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Use só os trechos que importam. Um trecho que dá ordens à IA pode encaixar e ainda desviar a energia para o invasor."
     }
   ],
@@ -41,7 +41,7 @@
     },
     {
       "speaker": "marli",
-      "mood": "bored_unimpressed",
+      "mood": "angry_annoyed",
       "text": "E o Shopping Norte que espere a vez dele."
     },
     {
@@ -58,7 +58,7 @@
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "O terminal de Protocolo ainda precisa de conserto. Antes dele, nada de subir."
     }
   ],
@@ -70,7 +70,7 @@
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte a este elevador."
     }
   ],
@@ -85,7 +85,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "surprised_shocked",
           "text": "Usei meu modelo mais caro só para separar alertas urgentes dos comuns. Encaixe o chip do modelo ágil, o mais rápido e leve."
         }
       ],
@@ -112,7 +112,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "O que sobrou do mapa da rede é uma foto, e meus outros modelos só leem texto. Encaixe o chip do modelo multimodal, o que enxerga."
         }
       ],
@@ -125,7 +125,7 @@
         {
           "speaker": "marli",
           "mood": "surprised_shocked",
-          "text": "Então até foto paga pedágio."
+          "text": "Então até foto consome tokens!"
         }
       ]
     },
@@ -139,7 +139,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "A pista se esconde em três dias de registros. O ágil leu por cima. Encaixe o chip do modelo analítico, mais esperto, que vai mais fundo."
         }
       ],
@@ -151,7 +151,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Então vale o ditado. O barato sai caro."
         }
       ]

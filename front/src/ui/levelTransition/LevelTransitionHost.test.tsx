@@ -250,7 +250,7 @@ describe("LevelTransitionHost", () => {
     clickButton("Histórico da missão");
 
     const panel = screen.getByRole("dialog", { name: "Histórico" });
-    expect(within(panel).getByText("Rodrigo · Gestor")).toBeVisible();
+    expect(within(panel).getByText("Rodrigo")).toBeVisible();
     expect(within(panel).getByText("Preciso de uma avaliação.")).toBeVisible();
     expect(within(panel).getByText("Marli · Analista")).toBeVisible();
     expect(within(panel).getByText("Vou conferir os registros.")).toBeVisible();

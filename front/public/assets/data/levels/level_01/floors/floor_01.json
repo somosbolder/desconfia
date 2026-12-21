@@ -15,7 +15,7 @@
     },
     {
       "speaker": "marli",
-      "mood": "curious_inquisitive",
+      "mood": "surprised_shocked",
       "text": "Então isso tudo é você pensando?"
     },
     {
@@ -30,12 +30,12 @@
     },
     {
       "speaker": "marli",
-      "mood": "curious_inquisitive",
+      "mood": "sad_worried",
       "text": "Por onde eu começo? Me dá uma luz."
     },
     {
       "speaker": "sofia",
-      "mood": "sad_worried",
+      "mood": "surprised_shocked",
       "text": "Luz é justamente o que falta no meu terminal."
     }
   ],
@@ -66,12 +66,12 @@
     },
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "curious_inquisitive",
       "text": "Aquele pedido era mesmo meio vago. Da próxima vez, já mando com contexto."
     },
     {
       "speaker": "sofia",
-      "mood": "neutral_calm",
+      "mood": "skeptical_suspicious",
       "text": "Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida."
     },
     {
@@ -83,7 +83,7 @@
   "lockedPortalLines": [
     {
       "speaker": "marli",
-      "mood": "neutral_calm",
+      "mood": "angry_annoyed",
       "text": "O terminal de Instrução ainda precisa de conserto. Só dá para subir depois de resolver isto."
     }
   ],
@@ -115,7 +115,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "happy_pleased",
           "text": "Então resposta criativa demais pode ser resposta inventada. Anotado."
         }
       ]
@@ -135,7 +135,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Aumente a temperatura. Ligue a cor do fogo."
         }
       ],
@@ -167,7 +167,7 @@
         },
         {
           "speaker": "sofia",
-          "mood": "neutral_calm",
+          "mood": "curious_inquisitive",
           "text": "Dê um reset no meu ajuste de temperatura. Ligue a cor da faísca."
         }
       ],
@@ -179,7 +179,7 @@
         },
         {
           "speaker": "marli",
-          "mood": "neutral_calm",
+          "mood": "skeptical_suspicious",
           "text": "Por isso a mesma pergunta às vezes rende respostas tão diferentes."
         }
       ]

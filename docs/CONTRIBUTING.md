@@ -99,8 +99,8 @@ O documento que cobre cada parte do código:
 | `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do DesconfIA |
 | Eventos do PostHog | [front/AGENTS.md](../front/AGENTS.md), seção Analytics, e [primeira-fase.md](./produto/primeira-fase.md) |
 | `package.json` e `front/package.json`, versões e dependências | [stack.md](./tecnico/stack.md) |
-| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [README](../README.md), seções Rodar com Docker e Deploy |
-| `.github/workflows`, CI e CD | [README](../README.md), seções Verificações do CI e Deploy, e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
+| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [ambiente-local.md](./tecnico/ambiente-local.md), seção Rodar com Docker, e [deploy.md](./tecnico/deploy.md) |
+| `.github/workflows`, CI e CD | [ambiente-local.md](./tecnico/ambiente-local.md), seção Verificações do CI, [deploy.md](./tecnico/deploy.md) e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
 | Branches, commits, PRs e issues | Este CONTRIBUTING e o [AGENTS.md](../AGENTS.md) |
 
 ## Fluxo de desenvolvimento

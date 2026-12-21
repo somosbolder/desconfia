@@ -30,6 +30,8 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | **Técnico** | | |
 | [tecnico/arquitetura.md](./tecnico/arquitetura.md) | Estrutura do monorepo, fronteiras entre Phaser e React, runner do CI, o que a importação traz | Repositório (#3) |
 | [tecnico/stack.md](./tecnico/stack.md) | Stack do DesconfIA, com as versões reais da base herdada | Repositório (#2) |
+| [tecnico/ambiente-local.md](./tecnico/ambiente-local.md) | Como subir o jogo, o back e o banco na máquina local, os testes no navegador e as verificações do CI | Repositório (#449) |
+| [tecnico/deploy.md](./tecnico/deploy.md) | Como as imagens chegam à homologação e à produção, logs, login com Google, e-mail e liberação de instituições | Repositório (#449) |
 | [tecnico/mapeamento-componentes.md](./tecnico/mapeamento-componentes.md) | Inventário Rouanet → DesconfIA, pontos de extensão, riscos de acoplamento, sequência técnica | Task #28 (espelho) |
 | [tecnico/reuso-rouanet-modulos.md](./tecnico/reuso-rouanet-modulos.md) | Stack e módulos reaproveitáveis quase 1:1 | Rouanet, módulos reutilizáveis (espelho) |
 | [tecnico/esquema-dashboard-institucional.md](./tecnico/esquema-dashboard-institucional.md) | O que volta do Guardião para o dashboard institucional, o fluxo de ponta a ponta e o esquema da v1 | Repositório (#268) |

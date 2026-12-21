@@ -17,7 +17,7 @@ Always follow the conventions in CONTRIBUTING.md unless the nearest AGENTS.md ex
 
 ## Commands
 
-The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS + TypeORM). Skills for Phaser 4, Next.js and the release flow are in `.agents/skills/`, and `.claude/skills` links to them. The back end in `back/` came back for the institutional dashboard, epic #267. It serves `/api/v1` behind nginx and stores data in Postgres.
+The codebase is a copy of `Labs-de-Games/gameplate` at `8376df17`. Package conventions live in `front/AGENTS.md` (Next.js + Phaser 4) and `back/AGENTS.md` (NestJS + TypeORM). Skills for the Phaser 4 migration, React and Next.js performance, commits, GitHub planning and the release flow are in `.agents/skills/`, and `.claude/skills` links to them. The back end in `back/` came back for the institutional dashboard, epic #267. It serves `/api/v1` behind nginx and stores data in Postgres.
 
 CI runs `typecheck`, `lint`, `build` and `test` on every PR, on GitHub-hosted `ubuntu-latest` runners by default. A PR needs green CI. There is no local check to run before opening it.
 

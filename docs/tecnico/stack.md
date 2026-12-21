@@ -43,7 +43,7 @@ A documentação anterior ([reuso-rouanet-modulos.md](./reuso-rouanet-modulos.md
 
 Todas as contas e e-mails do DesconfIA são @somosbolder. A conta do DesconfIA é `producao@somosbolder.com.br`. Ela vale para o SMTP, para o projeto do Google Cloud e para o cliente OAuth do login com Google. Nos termos de uso, quem oferece e responde pelo jogo continua sendo o Instituto 42 Rio.
 
-A troca no Coolify e no Google Cloud é manual e ainda está pendente. Até lá, o envio sai de `no-reply@somosbolder.com`, e o cliente OAuth continua no projeto do Google Cloud em que foi criado.
+A troca da conta de envio e do projeto do Google Cloud é manual e ainda está pendente. Até lá, o envio sai de outra conta da Bolder, e o cliente OAuth continua no projeto do Google Cloud em que foi criado.
 
 ## Envio de e-mail
 
@@ -52,7 +52,7 @@ O back envia os e-mails de confirmação de cadastro e de reset de senha por SMT
 | Item | Valor |
 |---|---|
 | Conta | `producao@somosbolder.com.br`, no Google Workspace da Bolder |
-| Conta em uso até a troca no Coolify | `no-reply@somosbolder.com`, do Lucas |
+| Conta em uso até a troca | Outra conta do Google Workspace da Bolder |
 | Servidor | `smtp.gmail.com`, porta 587, com STARTTLS |
 | Autenticação | Senha de app da conta. A senha de login da conta não entra no back |
 
@@ -64,11 +64,11 @@ O back envia os e-mails de confirmação de cadastro e de reset de senha por SMT
 | `SMTP_PASSWORD` | A senha de app da conta |
 | `EMAIL_FROM` | O remetente que aparece nos e-mails, por exemplo `DesconfIA <producao@somosbolder.com.br>` |
 
-As cinco variáveis ficam no Coolify, nas variáveis de ambiente dos recursos `desconfia-staging` e `desconfia-production` do projeto `desconfia`. Nenhuma credencial fica no repositório.
+As cinco variáveis ficam nas variáveis de ambiente de homologação e de produção. Nenhuma credencial fica no repositório.
 
-Depois do deploy, o log do serviço `back` no Coolify mostra `SMTP connection verified` quando o back conecta ao `smtp.gmail.com`. A mensagem `SMTP connection check failed` indica conta, senha de app ou porta errada. O back sobe mesmo com a falha, mas nenhum e-mail sai.
+Depois do deploy, o log do serviço `back` mostra `SMTP connection verified` quando o back conecta ao `smtp.gmail.com`. A mensagem `SMTP connection check failed` indica conta, senha de app ou porta errada. O back sobe mesmo com a falha, mas nenhum e-mail sai.
 
-Para trocar a senha de app, o dono da conta gera uma nova no Google, atualiza `SMTP_PASSWORD` nos dois recursos do Coolify e revoga a antiga. A troca só vale depois de um novo deploy.
+Para trocar a senha de app, o dono da conta gera uma nova no Google, atualiza `SMTP_PASSWORD` em homologação e em produção e revoga a antiga. A troca só vale depois de um novo deploy.
 
 ## Liberação de instituições
 

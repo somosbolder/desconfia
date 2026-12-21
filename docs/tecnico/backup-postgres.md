@@ -1,16 +1,16 @@
 # Backup e restauração do Postgres
 
-O Postgres de homologação e o de produção rodam como serviço `postgres` dos Compose `compose.staging.yaml` e `compose.production.yaml`, nos recursos `desconfia-staging` e `desconfia-production` do Coolify. Os dados ficam no volume `postgres_data` de cada recurso. Este documento mostra como tirar um backup, como restaurar e como foi o teste com dados fictícios.
+O Postgres de homologação e o de produção rodam como serviço `postgres` dos Compose `compose.staging.yaml` e `compose.production.yaml`. Os dados ficam no volume `postgres_data` de cada ambiente. Este documento mostra como tirar um backup, como restaurar e como foi o teste com dados fictícios.
 
 Os comandos rodam como root na VPS. Cada dump tem dados pessoais, como os e-mails das instituições. Ele fica só na VPS, com permissão `600`, e nunca entra no repositório nem num chat.
 
 ## Achar o container
 
-O Coolify dá a cada container o nome do serviço seguido do UUID do recurso. O UUID aparece na URL do recurso no Coolify.
+O nome do container depende de como o ambiente sobe o Compose. Liste os containers e guarde o nome do Postgres.
 
 ```bash
-docker ps --format '{{.Names}}' | grep '^postgres-'
-PG=postgres-<uuid do recurso>
+docker ps --format '{{.Names}}' | grep postgres
+PG=<nome do container do postgres>
 ```
 
 Confira o banco antes de seguir:
@@ -19,7 +19,7 @@ Confira o banco antes de seguir:
 docker exec "$PG" psql -U desconfia -d desconfia -c 'SELECT count(*) FROM migrations;'
 ```
 
-Se o recurso usa outro `POSTGRES_USER` ou `POSTGRES_DB`, troque `desconfia` nos comandos.
+Se o ambiente usa outro `POSTGRES_USER` ou `POSTGRES_DB`, troque `desconfia` nos comandos.
 
 ## Backup
 
@@ -55,7 +55,7 @@ As contagens precisam bater com as do banco `desconfia` no momento do backup.
 
 A restauração apaga o conteúdo atual do banco e põe o do dump no lugar.
 
-1. Pare o serviço `back` do recurso no Coolify, para nenhuma escrita entrar no meio
+1. Pare o serviço `back` do ambiente, para nenhuma escrita entrar no meio
 2. Tire um backup do estado atual, como na seção Backup, para poder voltar
 3. Restaure:
 
@@ -67,11 +67,11 @@ A restauração apaga o conteúdo atual do banco e põe o do dump no lugar.
 4. Rode a consulta de contagens da seção anterior no banco `desconfia`
 5. Suba o `back` de novo. Ele roda as migrations que o dump ainda não tinha e volta a responder em `/api/v1/health`
 
-Se o volume `postgres_data` se perdeu, faça um deploy do recurso antes. O Postgres cria um banco vazio, o back roda todas as migrations, e o passo 3 sobrescreve as tabelas com as do dump.
+Se o volume `postgres_data` se perdeu, suba o ambiente antes. O Postgres cria um banco vazio, o back roda todas as migrations, e o passo 3 sobrescreve as tabelas com as do dump.
 
 ## Teste com dados fictícios
 
-Em 23/11/2026 o procedimento rodou numa máquina de desenvolvimento, com o `compose.staging.yaml`, a imagem do back construída do `back/Dockerfile` e o `postgres:16-alpine`. Não rodou no Coolify.
+Em 23/11/2026 o procedimento rodou numa máquina de desenvolvimento, com o `compose.staging.yaml`, a imagem do back construída do `back/Dockerfile` e o `postgres:16-alpine`. Não rodou em homologação nem em produção.
 
 1. O back subiu e rodou as 30 migrations sozinho
 2. Entraram um usuário da instituição fictícia `empresa-ficticia`, dois links de convite e 50 eventos de jogo
@@ -84,5 +84,5 @@ O mesmo teste precisa rodar uma vez na homologação, depois do primeiro deploy 
 
 ## Decisões em aberto
 
-- **Backup agendado.** Hoje o backup é manual. Opções: um cron na VPS que roda o comando da seção Backup e apaga dumps com mais de 7 dias, ou mover o Postgres para um recurso Database do Coolify, que tem backup agendado próprio e envio para S3
+- **Backup agendado.** Hoje o backup é manual. Opções: um cron na VPS que roda o comando da seção Backup e apaga dumps com mais de 7 dias, ou um Postgres gerenciado, com backup agendado próprio e envio para S3
 - **Cópia fora da VPS.** Um dump que fica só na VPS se perde junto com ela. Opções: um bucket S3 compatível, ou uma cópia periódica para o Drive do projeto

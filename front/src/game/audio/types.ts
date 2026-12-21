@@ -24,7 +24,10 @@ export type SfxKey =
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */
-export type MusicKey = `music.level_${string}.main` | "music.menu";
+export type MusicKey =
+  | `music.level_${string}.main`
+  | `music.level_${string}.boss`
+  | "music.menu";
 export type MusicIntroKey = `music.level_${string}.intro`;
 export type MusicLoopKey = `music.level_${string}.loop`;
 /** Layer tracks that start muted and are unlocked individually (e.g. per-instrument band stems). */
@@ -68,6 +71,8 @@ export function isSoundPoolConfig(
 export interface LevelAudioManifest {
   levelId: string;
   music?: AudioAssetConfig; // Background music for this level
+  /** Music of a boss fight, replaces `music` until the boss is beaten. */
+  bossMusic?: AudioAssetConfig;
   /** Intro + loop music for seamless transition */
   musicIntroLoop?: {
     intro: AudioAssetConfig; // Intro track played once

@@ -226,8 +226,8 @@ describe("ContextRepair", () => {
       "placed-andar1_a.log_12h14",
     ]);
 
-    // Down three lines of the slots, then the tray's first chip.
-    key("s");
+    // The cursor sits beside the last piece placed. Down to the tray, then
+    // its first chip.
     key("s");
     key("s");
     key("Enter");

@@ -19,8 +19,6 @@ export const blockPuzzleLabelsSchema = z.object({
   noBlocks: z.string(),
   /** Under a block this terminal cannot read, such as one from another floor. */
   foreignBlock: z.string(),
-  /** On a snippet that is already in the puzzle. */
-  placed: z.string(),
   confirm: z.string(),
   /** Why CONFIRMA is still off. */
   confirmDisabledHint: z.string(),

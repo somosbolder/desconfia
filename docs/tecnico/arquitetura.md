@@ -206,6 +206,12 @@ Depois da importação, a base perde o conteúdo e as mecânicas que só faziam 
 
 O gameplate agora é público com o nome `Labs-de-Games/guardiao-da-cultura`. O endereço antigo, `Labs-de-Games/gameplate`, redireciona para o novo. O DesconfIA continua uma cópia privada, sem fork. Do upstream entram só correções pontuais de engine, Phaser, EventBus, CI e segurança, escolhidas uma a uma.
 
+### Origem do código
+
+Cópia de `Labs-de-Games/gameplate`, branch `develop`, commit `8376df17d165a27bca208068f546951d2a2251a9` (23/09/2026). O histórico anterior está no gameplate. Depois da importação, a base perdeu as fases, a música, a narrativa, os minijogos e as outras peças de conteúdo da Rouanet. O jogo abre numa fase vazia, e a seção [O que sai da Rouanet na limpeza](#o-que-sai-da-rouanet-na-limpeza) lista o que saiu e onde entra o conteúdo do DesconfIA.
+
+Para comparar com o upstream ou trazer uma correção, adicione o remote como em [Configurar o remote](#configurar-o-remote). O upstream reescreveu o histórico, e `8376df17` corresponde a `f5b39bd5` no histórico novo, como explica [Commit de origem no histórico novo](#commit-de-origem-no-histórico-novo).
+
 ### Configurar o remote
 
 ```bash

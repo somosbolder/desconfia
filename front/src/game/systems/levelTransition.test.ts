@@ -1,10 +1,13 @@
 import type * as Phaser from "phaser";
 import {
+  choiceUnlocked,
   findNearbyLevelTransition,
+  initialChoiceIndex,
   LEVEL_TRANSITION_TYPE,
   type LevelTransitionSpot,
   leadsTo,
   levelChain,
+  moveChoice,
   parseLevelTransitions,
   previousLevelOf,
   RETURN_OFFSET_X,
@@ -178,5 +181,47 @@ describe("previousLevelOf", () => {
 
   it("gives undefined for the first level", () => {
     expect(previousLevelOf("level_01", ids, nextOf)).toBeUndefined();
+  });
+});
+
+describe("choiceUnlocked", () => {
+  const chain = ["level_01", "level_02"];
+
+  it("stays closed until every level of the chain is completed", () => {
+    expect(choiceUnlocked(chain, (id) => id === "level_01")).toBe(false);
+  });
+
+  it("opens once every level of the chain is completed", () => {
+    expect(choiceUnlocked(chain, () => true)).toBe(true);
+  });
+
+  it("stays closed for an empty chain", () => {
+    expect(choiceUnlocked([], () => true)).toBe(false);
+  });
+});
+
+describe("moveChoice", () => {
+  it("moves the cursor by the step", () => {
+    expect(moveChoice(0, 1, 2)).toBe(1);
+    expect(moveChoice(1, -1, 2)).toBe(0);
+  });
+
+  it("stops at the first and the last row", () => {
+    expect(moveChoice(0, -1, 2)).toBe(0);
+    expect(moveChoice(1, 1, 2)).toBe(1);
+  });
+
+  it("gives row 0 for an empty menu", () => {
+    expect(moveChoice(0, 1, 0)).toBe(0);
+  });
+});
+
+describe("initialChoiceIndex", () => {
+  it("starts on the last row", () => {
+    expect(initialChoiceIndex(2)).toBe(1);
+  });
+
+  it("gives row 0 for an empty menu", () => {
+    expect(initialChoiceIndex(0)).toBe(0);
   });
 });

@@ -101,6 +101,8 @@ export interface GameUIState {
   loading: boolean;
   /** The pause menu is open, and the game waits behind it. */
   pauseOpen: boolean;
+  /** The office computer's level choice is open. The pause waits behind it. */
+  levelChoiceOpen: boolean;
   /** The level is a phase, which the pause menu can leave for the office. */
   isPhase: boolean;
   gameStarted: boolean;
@@ -151,6 +153,7 @@ export interface GameUIState {
 
   setLoading: (loading: boolean) => void;
   setPauseOpen: (open: boolean) => void;
+  setLevelChoiceOpen: (open: boolean) => void;
   setIsPhase: (isPhase: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
@@ -220,6 +223,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
     loading: true,
     pauseOpen: false,
+    levelChoiceOpen: false,
     isPhase: false,
     gameStarted: false,
     stars: 0,
@@ -253,6 +257,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
 
     setLoading: (loading) => set({ loading }),
     setPauseOpen: (open) => set({ pauseOpen: open }),
+    setLevelChoiceOpen: (open) => set({ levelChoiceOpen: open }),
     setIsPhase: (isPhase) => set({ isPhase }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
@@ -269,6 +274,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         set({
           gameStarted: false,
           pauseOpen: false,
+          levelChoiceOpen: false,
           score: 0,
           missions: [],
           collectibles: [],

@@ -704,6 +704,142 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
     });
   });
 
+  describe("boss and AI tokens (#462)", () => {
+    const at2 = (
+      user: string,
+      type: string,
+      metadata: Metadata,
+      extra: Extra = {},
+    ) =>
+      event({
+        user,
+        type,
+        metadata: { level_id: "level_02", floor: 4, ...metadata },
+        ...extra,
+      });
+    const fight = (user: string, won: boolean[], extra: Extra = {}) =>
+      won.reduce(async (before, isWin, index) => {
+        await before;
+        await at2(user, "progression_start", { step: "boss" }, extra);
+        await at2(
+          user,
+          "progression_attempt",
+          { step: "boss", attempt: index + 1, is_correct: isWin },
+          extra,
+        );
+        if (!isWin) return;
+        await at2(
+          user,
+          "progression_complete",
+          { step: "boss", attempt_count: index + 1, duration_ms: 60_000 },
+          extra,
+        );
+      }, Promise.resolve());
+
+    it("counts the fight apart from the challenges, the funnel and the retry", async () => {
+      await fight("p1", [false, false, true]);
+      await fight("p2", [false]);
+      await fight("p3", [true], { institution: "empresa-b" });
+
+      const result = await metrics("empresa-a");
+
+      expect(result.bosses).toEqual([
+        {
+          phase: "level_02",
+          started: 2,
+          insufficient: false,
+          completed: 1,
+          completionRate: 1 / 2,
+          medianAttempts: 2,
+          medianDurationMs: 60_000,
+        },
+      ]);
+      expect(result.summary.playersWithRetry).toBe(0);
+      expect(result.summary.playersWithRetryRate).toBeNull();
+      expect(result.challenges.map((c) => c.step)).not.toContain("boss");
+      expect(JSON.stringify(result.funnels)).not.toContain("boss");
+    });
+
+    it("counts each token once per player and reads the first spend", async () => {
+      await start("p1", "level");
+      await at2("p1", "progression_start", { step: "level" });
+      const collect = (user: string, token_id: string, extra?: Extra) =>
+        at2(user, "token_collect", { floor: 1, token_id, balance: 1 }, extra);
+      await collect("p1", "t_1");
+      await collect("p1", "t_1", { session: "session-p1-b" });
+      await collect("p1", "t_2");
+      await collect("p2", "t_1");
+      await collect("p9", "t_1", { institution: "empresa-b" });
+      const spend = (user: string, spent: number) =>
+        at2(user, "token_spend", { cost: 3, spent, balance: 0 });
+      await spend("p1", 2);
+      await spend("p1", 3);
+      await spend("p2", 3);
+
+      const result = await metrics("empresa-a");
+
+      expect(result.tokens).toEqual([
+        {
+          phase: "level_01",
+          collectors: 0,
+          avgCollected: null,
+          spenders: 0,
+          avgSpent: null,
+          fullCost: 0,
+          fullCostRate: null,
+        },
+        {
+          phase: "level_02",
+          collectors: 2,
+          avgCollected: 1.5,
+          spenders: 2,
+          avgSpent: 2.5,
+          fullCost: 1,
+          fullCostRate: 1 / 2,
+        },
+      ]);
+    });
+
+    it("hides the numbers of fewer than 10 players", async () => {
+      for (let i = 1; i <= 10; i++) {
+        const user = `p${i}`;
+        await at2(user, "progression_start", { step: "level" });
+        await at2(user, "token_collect", { token_id: "t_1", balance: 1 });
+      }
+      await fight("p1", [true]);
+      await at2("p1", "token_spend", { cost: 3, spent: 3, balance: 0 });
+
+      const result = await strictService.metrics(
+        "empresa-a",
+        { ...NOVEMBER, phase: "level_02" },
+        NOW,
+      );
+
+      expect(result.bosses).toEqual([
+        {
+          phase: "level_02",
+          started: 1,
+          insufficient: true,
+          completed: null,
+          completionRate: null,
+          medianAttempts: null,
+          medianDurationMs: null,
+        },
+      ]);
+      expect(result.tokens).toEqual([
+        {
+          phase: "level_02",
+          collectors: 10,
+          avgCollected: 1,
+          spenders: 1,
+          avgSpent: null,
+          fullCost: null,
+          fullCostRate: null,
+        },
+      ]);
+    });
+  });
+
   describe("sample size", () => {
     it("flags a group with fewer than 10 players and clears one with 10", async () => {
       for (let i = 1; i <= 10; i++) {
@@ -735,6 +871,8 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(small.phases).toEqual([]);
       expect(small.challenges).toEqual([]);
       expect(small.funnels).toEqual([]);
+      expect(small.bosses).toEqual([]);
+      expect(small.tokens).toEqual([]);
       expect(small.recommendations).toEqual([]);
       // A challenge hidden for its own small sample gets no classification.
       expect(

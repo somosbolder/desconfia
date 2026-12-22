@@ -51,6 +51,21 @@ export const INDICATOR_HELP = {
     "Pessoas que acertaram na primeira tentativa divididas pelas que fizeram alguma tentativa.",
   challengeDuration:
     "Mediana do tempo de resolução registrado na conclusão do desafio, entre quem concluiu.",
+  boss: "A luta mede o jogo, não uma competência de uso de IA. Por isso fica fora do diagnóstico, do funil e das recomendações.",
+  bossCompletion:
+    "Pessoas que derrotaram o chefe divididas pelas que começaram a luta.",
+  bossAttempts:
+    "Mediana de lutas por pessoa, entre quem terminou pelo menos uma.",
+  bossDuration:
+    "Mediana do tempo da primeira luta vencida, entre quem derrotou o chefe.",
+  tokens:
+    "Tokens de IA são coletados no mapa e pagam o terminal de Supervisão no andar 4.",
+  tokensCollected:
+    "Média de tokens diferentes por pessoa, entre quem coletou algum. Jogar a fase de novo não conta o mesmo token duas vezes.",
+  tokensSpent:
+    "Média gasta no terminal de Supervisão, na primeira vez que ele liga para cada pessoa.",
+  tokensFullCost:
+    "Pessoas que tinham tokens para o custo inteiro do terminal divididas pelas que o ligaram.",
   funnel:
     "Pessoas distintas que chegaram a cada etapa. A porcentagem é sobre quem iniciou a fase.",
   benchmark:

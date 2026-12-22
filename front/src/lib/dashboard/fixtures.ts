@@ -81,6 +81,18 @@ export function buildMetrics(
         ],
       },
     ],
+    bosses: [],
+    tokens: [
+      {
+        phase: "level_01",
+        collectors: 38,
+        avgCollected: 3.4,
+        spenders: 31,
+        avgSpent: 2.6,
+        fullCost: 25,
+        fullCostRate: 25 / 31,
+      },
+    ],
     groups: [
       { groupSlug: "equipe-vendas", players: 25, insufficient: false },
       { groupSlug: "rh-lideranca", players: 6, insufficient: true },
@@ -136,6 +148,29 @@ export function buildTwoPhaseMetrics(): DashboardMetrics {
       challenge("F2-AMB", "ambiguity", 20, "level_02"),
       challenge("F2-PROT", "protocol", 16, "level_02"),
       ...base.challenges,
+    ],
+    bosses: [
+      {
+        phase: "level_02",
+        started: 15,
+        insufficient: false,
+        completed: 12,
+        completionRate: 0.8,
+        medianAttempts: 2,
+        medianDurationMs: 95_000,
+      },
+    ],
+    tokens: [
+      ...base.tokens,
+      {
+        phase: "level_02",
+        collectors: 20,
+        avgCollected: 2.5,
+        spenders: 6,
+        avgSpent: null,
+        fullCost: null,
+        fullCostRate: null,
+      },
     ],
     funnels: [
       ...base.funnels,

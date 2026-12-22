@@ -2,6 +2,7 @@
 
 import { Box, Button, Grid, Skeleton, Typography } from "@mui/material";
 import { type ReactNode, useEffect, useState } from "react";
+import { BossCards } from "@/components/dashboard/BossCards";
 import { ChallengeTable } from "@/components/dashboard/ChallengeTable";
 import { DashboardState } from "@/components/dashboard/DashboardState";
 import { FilterBar } from "@/components/dashboard/FilterBar";
@@ -15,6 +16,7 @@ import { RateCard } from "@/components/dashboard/RateCard";
 import { RecommendationList } from "@/components/dashboard/RecommendationList";
 import { RetryComparison } from "@/components/dashboard/RetryComparison";
 import { Section } from "@/components/dashboard/Section";
+import { TokenCards } from "@/components/dashboard/TokenCards";
 import {
   fetchDashboardBenchmark,
   fetchDashboardMetrics,
@@ -178,6 +180,16 @@ function Indicators({ metrics }: { metrics: DashboardMetrics }) {
             </Box>
           ))}
         </Box>
+      </Section>
+
+      {metrics.bosses.length > 0 ? (
+        <Section title="Luta contra o chefe" description={INDICATOR_HELP.boss}>
+          <BossCards bosses={metrics.bosses} />
+        </Section>
+      ) : null}
+
+      <Section title="Tokens de IA" description={INDICATOR_HELP.tokens}>
+        <TokenCards tokens={metrics.tokens} />
       </Section>
 
       <Section

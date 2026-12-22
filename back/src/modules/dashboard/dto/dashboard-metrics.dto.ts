@@ -158,6 +158,80 @@ export class DashboardFunnelDto {
   steps!: DashboardFunnelStepDto[];
 }
 
+export class DashboardBossDto {
+  @ApiProperty({ example: "level_02" })
+  phase!: string;
+
+  @ApiProperty({ description: "Players who faced the boss" })
+  started!: number;
+
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Players who beat the boss",
+  })
+  completed!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completionRate!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  medianAttempts!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Median time of the fight each player won first",
+  })
+  medianDurationMs!: number | null;
+}
+
+export class DashboardTokensDto {
+  @ApiProperty({ example: "level_02" })
+  phase!: string;
+
+  @ApiProperty({ description: "Players who collected at least one token" })
+  collectors!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Different tokens per collector. Null below ${MINIMUM_SAMPLE} collectors`,
+  })
+  avgCollected!: number | null;
+
+  @ApiProperty({
+    description: "Players for whom Sof-IA turned the paid terminal on",
+  })
+  spenders!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Tokens per spender. Null below ${MINIMUM_SAMPLE} spenders`,
+  })
+  avgSpent!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Spenders with the whole cost. Null below ${MINIMUM_SAMPLE} spenders`,
+  })
+  fullCost!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "fullCost / spenders",
+  })
+  fullCostRate!: number | null;
+}
+
 export class DashboardGroupDto {
   @ApiProperty({ example: "equipe-1" })
   groupSlug!: string;
@@ -256,6 +330,18 @@ export class DashboardMetricsDto {
     description: "One per phase of `phases`, in the same order",
   })
   funnels!: DashboardFunnelDto[];
+
+  @ApiProperty({
+    type: [DashboardBossDto],
+    description: "One per phase of `phases` that has a boss",
+  })
+  bosses!: DashboardBossDto[];
+
+  @ApiProperty({
+    type: [DashboardTokensDto],
+    description: "AI tokens, one per phase of `phases`",
+  })
+  tokens!: DashboardTokensDto[];
 
   @ApiProperty({ type: [DashboardGroupDto] })
   groups!: DashboardGroupDto[];

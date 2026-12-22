@@ -144,6 +144,38 @@ describe("InstitutionDashboardPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the boss and the tokens, and hides a side with few people", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildTwoPhaseMetrics()));
+
+    render(<InstitutionDashboardPage />);
+
+    const boss = await screen.findByRole("region", {
+      name: "Vitória contra o chefe da Fase 2",
+    });
+    expect(within(boss).getByText("80%")).toBeInTheDocument();
+    expect(within(boss).getByText("12 de 15 pessoas")).toBeInTheDocument();
+    const collected = screen.getByRole("region", {
+      name: "Tokens coletados na Fase 2",
+    });
+    expect(within(collected).getByText("2,5")).toBeInTheDocument();
+    const spent = screen.getByRole("region", {
+      name: "Tokens gastos na Fase 2",
+    });
+    expect(within(spent).getByText("Sem dados")).toBeInTheDocument();
+    expect(within(spent).queryByText(/^6/)).toBeNull();
+  });
+
+  it("leaves the boss section out when no phase shown has one", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+
+    render(<InstitutionDashboardPage />);
+
+    await screen.findByRole("region", { name: "Tokens de IA" });
+    expect(
+      screen.queryByRole("region", { name: "Luta contra o chefe" }),
+    ).toBeNull();
+  });
+
   it("gives every indicator one line explaining its calculation", async () => {
     metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 

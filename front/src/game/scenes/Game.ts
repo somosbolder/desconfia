@@ -1304,6 +1304,7 @@ export class Game extends Scene implements GameDataAccessor {
       // A restart in between shuts this run of the scene down.
       if (this.sys !== scene || !scene.isActive()) return;
       this.aiTokens?.setCarried(this.carriedAiTokens());
+      this.markFinishedFromSave();
       this.startOpening();
     });
   }
@@ -1345,6 +1346,24 @@ export class Game extends Scene implements GameDataAccessor {
       Boolean(this.registry.get(levelCompletedStat(levelId))) ||
       levelId in this.progressionManager.getState().completedLevels
     );
+  }
+
+  /**
+   * Saves from before the game-finished mark have the last debriefing of a
+   * computer's chain heard, but no mark. Sets it once, so the computer keeps
+   * offering the level choice.
+   */
+  private markFinishedFromSave() {
+    if (this.progressionManager.isGameFinished()) return;
+    const heard = this.levelTransitions.some((spot) => {
+      const last = levelChain(spot.targetLevelId, nextLevelOf).at(-1);
+      return (
+        last !== undefined && this.progressionManager.hasHeardDebriefing(last)
+      );
+    });
+    if (!heard) return;
+    this.progressionManager.markGameFinished();
+    void this.persistenceBridge.saveProgress();
   }
 
   /**
@@ -1582,6 +1601,8 @@ export class Game extends Scene implements GameDataAccessor {
     if (returnFrom) {
       if (this.progressionManager.hasHeardDebriefing(returnFrom)) return;
       this.progressionManager.markDebriefingHeard(returnFrom);
+      // The last level of the story has no next one: its call ends the game.
+      if (!nextLevelOf(returnFrom)) this.progressionManager.markGameFinished();
       void this.persistenceBridge.saveProgress();
     } else {
       if (this.registry.get(BRIEFING_PLAYED_KEY)) return;
@@ -3211,12 +3232,15 @@ export class Game extends Scene implements GameDataAccessor {
   /**
    * Opens what the computer offers. While a level of its chain is not done,
    * the computer hands the AI terminal the first one that is not. Once every
-   * level is done, it opens the level choice instead.
+   * level is done, or the game is finished, it opens the level choice instead.
    */
   private openLevelTransition(spot: LevelTransitionSpot) {
     const chain = levelChain(spot.targetLevelId, nextLevelOf);
     const isCompleted = (levelId: string) => this.isLevelCompleted(levelId);
-    if (choiceUnlocked(chain, isCompleted)) {
+    if (
+      this.progressionManager.isGameFinished() ||
+      choiceUnlocked(chain, isCompleted)
+    ) {
       this.openLevelChoice(spot, chain);
       return;
     }
@@ -3227,10 +3251,10 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * The level choice, once every level of the computer's chain is done. The
-   * rows follow the story, and the cursor starts on the last one, the level
-   * the computer opened before. A pick opens that level's terminal, see
-   * `setupLevelChoiceEvents`.
+   * The level choice, once every level of the computer's chain is done or the
+   * game is finished. The rows follow the story, and the cursor starts on the
+   * last one, the level the computer opened before. A pick opens that level's
+   * terminal, see `setupLevelChoiceEvents`.
    */
   private openLevelChoice(spot: LevelTransitionSpot, chain: string[]) {
     const options = chain.map((levelId) => ({

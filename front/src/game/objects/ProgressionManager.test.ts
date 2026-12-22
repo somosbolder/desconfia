@@ -13,6 +13,7 @@ describe("ProgressionManager", () => {
     aiTokens: {},
     allAiTokensLevels: [],
     debriefingsHeard: [],
+    gameFinished: false,
   };
 
   beforeEach(() => {
@@ -51,6 +52,7 @@ describe("ProgressionManager", () => {
         },
         allAiTokensLevels: ["level-1"],
         debriefingsHeard: ["level-1"],
+        gameFinished: true,
       };
       manager.hydrate(snapshot);
       expect(manager.getState()).toEqual(snapshot);
@@ -71,6 +73,7 @@ describe("ProgressionManager", () => {
         aiTokens: {},
         allAiTokensLevels: [],
         debriefingsHeard: [],
+        gameFinished: false,
       };
       manager.hydrate(snapshot);
       expect(manager.emit).toHaveBeenCalledWith(
@@ -331,6 +334,37 @@ describe("ProgressionManager", () => {
 
     it("emits PROGRESSION_UPDATED when a level is marked", () => {
       manager.markDebriefingHeard("level_02");
+      expect(manager.emit).toHaveBeenCalledWith(
+        ProgressionEvents.PROGRESSION_UPDATED,
+        manager.getState(),
+      );
+    });
+  });
+
+  describe("game finished", () => {
+    it("starts unfinished", () => {
+      expect(manager.isGameFinished()).toBe(false);
+    });
+
+    it("is set by markGameFinished and keeps the mark", () => {
+      manager.markGameFinished();
+      manager.markGameFinished();
+      expect(manager.isGameFinished()).toBe(true);
+      expect(manager.getState().gameFinished).toBe(true);
+    });
+
+    it("keeps the mark a save brings", () => {
+      manager.hydrate({ ...DEFAULT_STATE, gameFinished: true });
+      expect(manager.isGameFinished()).toBe(true);
+    });
+
+    it("treats a save without the field as unfinished", () => {
+      manager.hydrate({} as UserProgressState);
+      expect(manager.isGameFinished()).toBe(false);
+    });
+
+    it("emits PROGRESSION_UPDATED when the mark is set", () => {
+      manager.markGameFinished();
       expect(manager.emit).toHaveBeenCalledWith(
         ProgressionEvents.PROGRESSION_UPDATED,
         manager.getState(),

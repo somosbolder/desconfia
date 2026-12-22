@@ -11,6 +11,7 @@ type ProgressState = UserProgressState & {
   aiTokens: Record<string, AiTokenLevelRecord>;
   allAiTokensLevels: string[];
   debriefingsHeard: string[];
+  gameFinished: boolean;
 };
 
 const DEFAULT_STATE: ProgressState = {
@@ -21,6 +22,7 @@ const DEFAULT_STATE: ProgressState = {
   aiTokens: {},
   allAiTokensLevels: [],
   debriefingsHeard: [],
+  gameFinished: false,
 };
 
 /** A whole count of tokens, never below zero. */
@@ -84,6 +86,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       debriefingsHeard: Array.isArray(snapshot.debriefingsHeard)
         ? validLevelIds(snapshot.debriefingsHeard)
         : Object.keys(snapshot.completedLevels ?? {}),
+      gameFinished: snapshot.gameFinished === true,
     };
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
@@ -191,6 +194,18 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
 
+  /** Whether the story's last debriefing has been heard, in any run. */
+  isGameFinished(): boolean {
+    return this.state.gameFinished;
+  }
+
+  /** Marks the game as finished. The mark is kept, so it is set once. */
+  markGameFinished(): void {
+    if (this.state.gameFinished) return;
+    this.state.gameFinished = true;
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
+  }
+
   getState(): UserProgressState {
     return {
       currentLevel: this.state.currentLevel,
@@ -200,6 +215,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       aiTokens: { ...this.state.aiTokens },
       allAiTokensLevels: [...this.state.allAiTokensLevels],
       debriefingsHeard: [...this.state.debriefingsHeard],
+      gameFinished: this.state.gameFinished,
     };
   }
 }

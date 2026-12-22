@@ -24,42 +24,53 @@ interface LevelChoiceState {
   cursor: number;
 }
 
+const GUEST_ID = "e2e-guest";
+const SAVE_KEY = "desconfia:guest:persistence:v1";
+
 /**
- * A finished run: both levels done, and both debriefing calls heard, as the
- * game saves them. The init script runs again on every reload, so it seeds
- * only an empty store.
+ * Seeds the saved progression of a guest, as the game saves it. The init
+ * script runs again on every reload, so it seeds only an empty store.
  */
-async function seedFinishedRun(page: Page) {
-  await page.addInitScript(() => {
-    const guestId = "e2e-guest";
-    const key = "desconfia:guest:persistence:v1";
-    if (localStorage.getItem(key)) return;
-    localStorage.setItem("desconfia_fallback_guest_id", guestId);
-    const completedAt = "2026-11-27T00:00:00.000Z";
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        version: 1,
-        guests: {
-          [guestId]: {
-            scores: [],
-            collectiblesByLevel: {},
-            events: [],
-            progression: {
-              currentLevel: 2,
-              totalStars: 6,
-              completedLevels: {
-                level_01: { completedAt, score: 16, stars: 3 },
-                level_02: { completedAt, score: 16, stars: 3 },
-              },
-              clues: {},
-              aiTokens: {},
-              debriefingsHeard: ["level_01", "level_02"],
+async function seedSave(page: Page, progression: Record<string, unknown>) {
+  await page.addInitScript(
+    ({ guestId, key, progression }) => {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem("desconfia_fallback_guest_id", guestId);
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          guests: {
+            [guestId]: {
+              scores: [],
+              collectiblesByLevel: {},
+              events: [],
+              progression,
             },
           },
-        },
-      }),
-    );
+        }),
+      );
+    },
+    { guestId: GUEST_ID, key: SAVE_KEY, progression },
+  );
+}
+
+/**
+ * A finished run: both levels done, and both debriefing calls heard, as the
+ * game saves them before the finished flag existed.
+ */
+function seedFinishedRun(page: Page) {
+  const completedAt = "2026-11-27T00:00:00.000Z";
+  return seedSave(page, {
+    currentLevel: 2,
+    totalStars: 6,
+    completedLevels: {
+      level_01: { completedAt, score: 16, stars: 3 },
+      level_02: { completedAt, score: 16, stars: 3 },
+    },
+    clues: {},
+    aiTokens: {},
+    debriefingsHeard: ["level_01", "level_02"],
   });
 }
 
@@ -158,4 +169,49 @@ test("Enter picks a level, and its terminal loads it when the chat ends", async 
   }
   await expect(terminal).toBeHidden();
   await expect(floorIndicator(page)).toBeVisible({ timeout: 60_000 });
+});
+
+test("the saved finished flag opens the choice on its own, after a reload", async ({
+  page,
+}) => {
+  // Only level 1 is done, so the completed levels cannot open the choice.
+  const completedAt = "2026-11-27T00:00:00.000Z";
+  await seedSave(page, {
+    currentLevel: 2,
+    totalStars: 3,
+    completedLevels: { level_01: { completedAt, score: 16, stars: 3 } },
+    clues: {},
+    aiTokens: {},
+    debriefingsHeard: ["level_01"],
+    gameFinished: true,
+  });
+
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await placeMarli(page, "Computer");
+  await openLevelChoice(page);
+
+  await expect
+    .poll(() => levelChoice(page))
+    .toEqual({ open: true, levelIds: ["level_01", "level_02"], cursor: 1 });
+});
+
+test("a save from before the flag gets it once the office opens", async ({
+  page,
+}) => {
+  await seedFinishedRun(page);
+
+  await page.goto("/game");
+  await waitForGameReady(page);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) =>
+          JSON.parse(localStorage.getItem(key) ?? "null")?.guests?.["e2e-guest"]
+            ?.progression?.gameFinished,
+        SAVE_KEY,
+      ),
+    )
+    .toBe(true);
 });

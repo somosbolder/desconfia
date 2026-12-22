@@ -102,6 +102,7 @@ export const LayoutConfig = {
       TUTORIAL: 8600,
       TOAST: 8800,
       DIALOGUE: 8900,
+      LEVEL_CHOICE: 8950,
       INVENTORY: 9000,
     },
   },

@@ -5,11 +5,17 @@ import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 import { AudioManager } from "../audio";
 import { GameEvents } from "../constants/GameEvents";
+import { Actions } from "../constants/KeyBindings";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { SceneNames } from "../constants/SceneNames";
+import {
+  LevelChoiceMenu,
+  type LevelChoiceOption,
+  type LevelChoiceSnapshot,
+} from "../objects/LevelChoiceMenu";
 import type { QuestManager } from "../objects/QuestManager";
 import { CallbackRegistry } from "../systems/CallbackRegistry";
-import { registerScene } from "../systems/InputManager";
+import { onKeyDown, registerScene } from "../systems/InputManager";
 import type { PlaceholderSystem } from "../systems/PlaceholderSystem";
 import type { UIInitData } from "../types/GameDataTypes";
 import type { Game } from "./Game";
@@ -25,6 +31,7 @@ export class UIScene extends Scene {
   private placeholderSystem!: PlaceholderSystem;
 
   private root!: Phaser.GameObjects.Container;
+  private levelChoice!: LevelChoiceMenu;
   private callbackRegistry!: CallbackRegistry;
   private dialogueEndHandled: boolean = false;
   private isConfirmationPending: boolean = false;
@@ -45,6 +52,8 @@ export class UIScene extends Scene {
     this.callbackRegistry = new CallbackRegistry();
     this.callbackRegistry.setupListeners();
 
+    this.levelChoice = new LevelChoiceMenu(this);
+    this.setupLevelChoiceInput();
     this.setupEventListeners();
     registerScene(this);
 
@@ -89,6 +98,15 @@ export class UIScene extends Scene {
       });
     };
     gameScene.events.on(GameEvents.SHOW_DIALOGUE_REQUEST, onDialogueRequest);
+
+    const onLevelChoiceRequest = (request: {
+      options: LevelChoiceOption[];
+      index: number;
+    }) => this.levelChoice.show(request.options, request.index);
+    gameScene.events.on(
+      GameEvents.SHOW_LEVEL_CHOICE_REQUEST,
+      onLevelChoiceRequest,
+    );
 
     gameScene.events.on(
       GameEvents.SHOW_CONFIRMATION_REQUEST,
@@ -194,8 +212,39 @@ export class UIScene extends Scene {
           onDialogueRequest,
         );
         gameScene.events.off(GameEvents.SHOW_CONFIRMATION_REQUEST);
+        gameScene.events.off(
+          GameEvents.SHOW_LEVEL_CHOICE_REQUEST,
+          onLevelChoiceRequest,
+        );
       }
     });
+  }
+
+  /**
+   * The level choice's keys. Each handler acts only while the choice is open.
+   * A pick or a cancel goes to the Game scene, which owns the locks.
+   */
+  private setupLevelChoiceInput() {
+    const gameScene = this.scene.get(SceneNames.GAME) as unknown as Game;
+
+    onKeyDown(this, Actions.UI_NAV_UP, () => this.levelChoice.move(-1));
+    onKeyDown(this, Actions.UI_NAV_DOWN, () => this.levelChoice.move(1));
+    onKeyDown(this, Actions.CONFIRM, () => {
+      const levelId = this.levelChoice.pick();
+      if (levelId) {
+        gameScene.events.emit(GameEvents.LEVEL_CHOICE_PICKED, levelId);
+      }
+    });
+    onKeyDown(this, Actions.CLOSE, () => {
+      if (!this.levelChoice.isOpen) return;
+      this.levelChoice.hide();
+      gameScene.events.emit(GameEvents.LEVEL_CHOICE_CANCELLED);
+    });
+  }
+
+  /** What the level choice shows now, for the browser tests. */
+  levelChoiceState(): LevelChoiceSnapshot {
+    return this.levelChoice.snapshot();
   }
 
   private layout() {

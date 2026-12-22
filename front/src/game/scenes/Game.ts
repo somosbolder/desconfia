@@ -83,6 +83,7 @@ import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { Laser } from "../objects/Laser";
 import { LASER } from "../objects/LaserConfig";
+import type { LevelChoiceSnapshot } from "../objects/LevelChoiceMenu";
 import { LevelManager } from "../objects/LevelManager";
 import { MapManager } from "../objects/MapManager";
 import { MovingPlatform } from "../objects/MovingPlatform";
@@ -138,7 +139,9 @@ import { offKeyDown, onKeyDown } from "../systems/InputManager";
 import { LaserSystem } from "../systems/LaserSystem";
 import { respawnPosition } from "../systems/laser";
 import {
+  choiceUnlocked,
   findNearbyLevelTransition,
+  initialChoiceIndex,
   LEVEL_TRANSITION_RANGE,
   type LevelTransitionSpot,
   leadsTo,
@@ -186,6 +189,7 @@ import type { UserProgressState } from "../types/ProgressionTypes";
 import type { ScoringPayload } from "../types/ScoringTypes";
 import { resolveFollowOffsetY } from "../utils/CameraFraming";
 import { TiledUtils } from "../utils/TiledUtils";
+import type { UIScene } from "./UIScene";
 
 /** Black circle closing on one level and opening on the next, in ms. */
 const LEVEL_TRANSITION_IRIS_MS = 1500;
@@ -203,12 +207,6 @@ const LEVEL_MUSIC_FADE_IN_MS = 1500;
 
 /** Registry flag: Rodrigo's briefing already played in this run. */
 const BRIEFING_PLAYED_KEY = "office_briefing_played";
-
-/**
- * Registry flag prefix: Rodrigo's call after a level already played in this
- * run. The level's id follows it.
- */
-const DEBRIEFING_PLAYED_KEY = "office_debriefing_played";
 
 /** The level after another one in the story. */
 const nextLevelOf: NextLevelOf = (levelId) =>
@@ -355,6 +353,10 @@ export class Game extends Scene implements GameDataAccessor {
   /** Target of the open AI terminal, or the level being loaded after it. */
   private pendingLevelId: string | null = null;
   private isLevelTransitionOpen: boolean = false;
+  /** The office computer's level choice is open, with the menu in the UI scene. */
+  private isLevelChoiceOpen: boolean = false;
+  /** The computer spot whose level choice is open. */
+  private choiceSpot: LevelTransitionSpot | null = null;
   /** Mirrors the React badge gallery, which holds the player while open. */
   private isBadgeGalleryOpen: boolean = false;
   /**
@@ -447,6 +449,9 @@ export class Game extends Scene implements GameDataAccessor {
     this.badgeBoards = [];
     this.pendingLevelId = null;
     this.isLevelTransitionOpen = false;
+    this.isLevelChoiceOpen = false;
+    this.choiceSpot = null;
+    useGameUIStore.getState().setLevelChoiceOpen(false);
     this.isBadgeGalleryOpen = false;
     this.levelEnding = "none";
     this.irisOpenOnCreate = data?.irisOpen ?? false;
@@ -991,7 +996,8 @@ export class Game extends Scene implements GameDataAccessor {
 
       // Hides the computer's hint while the terminal is open or the scene
       // fades out to the next level.
-      const isTransitionIdle = () => this.pendingLevelId === null;
+      const isTransitionIdle = () =>
+        this.pendingLevelId === null && !this.isLevelChoiceOpen;
       const player = this.player;
 
       this.hintKeySystem.registerItems([
@@ -1236,6 +1242,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.setupRepairEvents();
     this.setupLevelTransitionEvents();
+    this.setupLevelChoiceEvents();
     this.setupLevelResultEvents();
     this.setupBadgeGalleryEvents();
     this.setupPauseEvents();
@@ -1556,27 +1563,30 @@ export class Game extends Scene implements GameDataAccessor {
    * Rodrigo calls Marli as soon as the office shows: when the loading
    * screen goes away, once the intro video ends, or once the circle opens
    * after a level. He briefs her the first time, and calls about the report
-   * once she is back from the level the computer opens. Each call plays once
-   * per run. The game registry outlives scene restarts, and skipping a call
-   * with ESC counts as heard. A return never plays the briefing. Rodrigo has
-   * no place in the map, so his lines show at the top.
+   * once she is back from a level. The briefing plays once per run, kept in
+   * the registry. Each level's debriefing plays once, and the save keeps the
+   * mark, so a reload does not play it again. Skipping a call with ESC counts
+   * as heard. A return never plays the briefing. Rodrigo has no place in the
+   * map, so his lines show at the top.
    */
   private scheduleRodrigoCall() {
     const returnFrom = this.returnSpot ? this.returnFromLevelId : null;
-    const { lines, playedKey, video, ambient } = returnFrom
+    const { lines, video, ambient } = returnFrom
       ? {
           lines: this.aiChats.get(returnFrom)?.chat.debriefing,
-          playedKey: `${DEBRIEFING_PLAYED_KEY}:${returnFrom}`,
           video: LEVEL_REGISTRY[returnFrom]?.debriefingVideo,
           ambient: LEVEL_REGISTRY[returnFrom]?.debriefingAmbient,
         }
-      : {
-          lines: this.isOpeningDone() ? undefined : this.briefingLines(),
-          playedKey: BRIEFING_PLAYED_KEY,
-        };
+      : { lines: this.isOpeningDone() ? undefined : this.briefingLines() };
     if (!lines) return;
-    if (this.registry.get(playedKey)) return;
-    this.registry.set(playedKey, true);
+    if (returnFrom) {
+      if (this.progressionManager.hasHeardDebriefing(returnFrom)) return;
+      this.progressionManager.markDebriefingHeard(returnFrom);
+      void this.persistenceBridge.saveProgress();
+    } else {
+      if (this.registry.get(BRIEFING_PLAYED_KEY)) return;
+      this.registry.set(BRIEFING_PLAYED_KEY, true);
+    }
 
     // Keys reach the game behind the loading screen, so Marli waits for the
     // call from the start.
@@ -1695,6 +1705,7 @@ export class Game extends Scene implements GameDataAccessor {
       collectAiTokens: (count) => this.collectAiTokensForTest(count),
       ambientColor: () =>
         this.renderer.type === WEBGL ? this.ambientColor : null,
+      levelChoice: () => this.levelChoiceForTest(),
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1715,11 +1726,21 @@ export class Game extends Scene implements GameDataAccessor {
     return [...terminals, ...tiled.filter((target) => !names.has(target.name))];
   }
 
+  /** The office computer's level choice, as the browser tests read it. */
+  private levelChoiceForTest(): LevelChoiceSnapshot {
+    const ui = this.scene.get(SceneNames.UI) as UIScene | null;
+    return ui?.levelChoiceState() ?? { open: false, levelIds: [], cursor: 0 };
+  }
+
   private placeMarliForTest(
     name: string,
     tiled: readonly TestTarget[],
   ): Promise<void> {
-    if (this.activeRepair || this.isLevelTransitionOpen) {
+    if (
+      this.activeRepair ||
+      this.isLevelTransitionOpen ||
+      this.isLevelChoiceOpen
+    ) {
       return Promise.reject(new Error("A panel is open"));
     }
     if (this.player.isInDialogue) {
@@ -3188,15 +3209,49 @@ export class Game extends Scene implements GameDataAccessor {
   }
 
   /**
-   * Freezes the player and the world, then hands the AI terminal to React.
-   * The spot leads to the first level of its chain that is not done yet.
+   * Opens what the computer offers. While a level of its chain is not done,
+   * the computer hands the AI terminal the first one that is not. Once every
+   * level is done, it opens the level choice instead.
    */
   private openLevelTransition(spot: LevelTransitionSpot) {
-    const targetLevelId = resolveLevelTarget(
-      spot.targetLevelId,
-      nextLevelOf,
-      (levelId) => this.isLevelCompleted(levelId),
+    const chain = levelChain(spot.targetLevelId, nextLevelOf);
+    const isCompleted = (levelId: string) => this.isLevelCompleted(levelId);
+    if (choiceUnlocked(chain, isCompleted)) {
+      this.openLevelChoice(spot, chain);
+      return;
+    }
+    this.openTerminal(
+      spot,
+      resolveLevelTarget(spot.targetLevelId, nextLevelOf, isCompleted),
     );
+  }
+
+  /**
+   * The level choice, once every level of the computer's chain is done. The
+   * rows follow the story, and the cursor starts on the last one, the level
+   * the computer opened before. A pick opens that level's terminal, see
+   * `setupLevelChoiceEvents`.
+   */
+  private openLevelChoice(spot: LevelTransitionSpot, chain: string[]) {
+    const options = chain.map((levelId) => ({
+      levelId,
+      label: LEVEL_REGISTRY[levelId]?.title ?? levelId,
+    }));
+    this.choiceSpot = spot;
+    this.isLevelChoiceOpen = true;
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+
+    useGameUIStore.getState().setLevelChoiceOpen(true);
+    this.events.emit(GameEvents.SHOW_LEVEL_CHOICE_REQUEST, {
+      options,
+      index: initialChoiceIndex(options.length),
+    });
+  }
+
+  /** Freezes the player and the world, then hands the AI terminal to React. */
+  private openTerminal(spot: LevelTransitionSpot, targetLevelId: string) {
     this.pendingLevelId = targetLevelId;
     this.isLevelTransitionOpen = true;
     this.player.isInDialogue = true;
@@ -3226,6 +3281,38 @@ export class Game extends Scene implements GameDataAccessor {
       this.isLevelTransitionOpen = false;
       this.travelTo(targetLevelId);
     });
+  }
+
+  /**
+   * The UI scene reports a pick or a cancel of the level choice. A pick opens
+   * that level's terminal, which holds the player like any other. A cancel
+   * frees the player, as closing a terminal does.
+   */
+  private setupLevelChoiceEvents() {
+    this.onSceneEvent(GameEvents.LEVEL_CHOICE_PICKED, (levelId: string) => {
+      const spot = this.choiceSpot;
+      if (!spot) return;
+      this.closeLevelChoice();
+      useGameUIStore.getState().setLevelChoiceOpen(false);
+      this.openTerminal(spot, levelId);
+    });
+    this.onSceneEvent(GameEvents.LEVEL_CHOICE_CANCELLED, () => {
+      this.closeLevelChoice();
+      // The ESC that closed the choice also reaches the React overlay, after
+      // this scene. The store keeps the choice open until the next frame, so
+      // that ESC cannot open the pause over the choice it just closed.
+      this.time.delayedCall(0, () =>
+        useGameUIStore.getState().setLevelChoiceOpen(false),
+      );
+      this.physics.resume();
+      this.checkDialogState();
+    });
+  }
+
+  /** Clears the scene's side of the level choice. The caller clears the store. */
+  private closeLevelChoice() {
+    this.isLevelChoiceOpen = false;
+    this.choiceSpot = null;
   }
 
   /**
@@ -3584,6 +3671,7 @@ export class Game extends Scene implements GameDataAccessor {
       !this.isDialogueOpen &&
       !this.activeRepair &&
       !this.isLevelTransitionOpen &&
+      !this.isLevelChoiceOpen &&
       !this.isBadgeGalleryOpen &&
       !this.isBackpackOpen &&
       !this.isBackpackTutorialOpen &&
@@ -3730,6 +3818,7 @@ export class Game extends Scene implements GameDataAccessor {
         this.isDialogueOpen ||
         this.activeRepair !== null ||
         this.isLevelTransitionOpen ||
+        this.isLevelChoiceOpen ||
         this.isBadgeGalleryOpen ||
         this.isBackpackOpen ||
         this.isBackpackTutorialOpen ||

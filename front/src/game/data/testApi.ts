@@ -1,4 +1,7 @@
-import type { LevelChoiceSnapshot } from "../objects/LevelChoiceMenu";
+import type {
+  LevelChoiceLayout,
+  LevelChoiceSnapshot,
+} from "../objects/LevelChoiceMenu";
 
 // Test hook for the browser tests: `window.__desconfiaTest` puts Marli next
 // to a Tiled object and solves a floor challenge, so a test reaches a spot
@@ -47,6 +50,11 @@ export interface DesconfiaTestApi {
    * row order and the cursor row. Closed, with no rows, outside the choice.
    */
   levelChoice(): LevelChoiceSnapshot;
+  /**
+   * The level choice's game size and the box of each row, in game pixels, so
+   * a browser test can move the mouse over a row.
+   */
+  levelChoiceLayout(): LevelChoiceLayout;
 }
 
 declare global {

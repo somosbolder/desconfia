@@ -9,6 +9,7 @@ import { Actions } from "../constants/KeyBindings";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { SceneNames } from "../constants/SceneNames";
 import {
+  type LevelChoiceLayout,
   LevelChoiceMenu,
   type LevelChoiceOption,
   type LevelChoiceSnapshot,
@@ -52,7 +53,12 @@ export class UIScene extends Scene {
     this.callbackRegistry = new CallbackRegistry();
     this.callbackRegistry.setupListeners();
 
-    this.levelChoice = new LevelChoiceMenu(this);
+    const gameScene = this.scene.get(SceneNames.GAME) as unknown as Game;
+    this.levelChoice = new LevelChoiceMenu(this, {
+      onPick: (levelId) =>
+        gameScene.events.emit(GameEvents.LEVEL_CHOICE_PICKED, levelId),
+      onCancel: () => gameScene.events.emit(GameEvents.LEVEL_CHOICE_CANCELLED),
+    });
     this.setupLevelChoiceInput();
     this.setupEventListeners();
     registerScene(this);
@@ -225,26 +231,20 @@ export class UIScene extends Scene {
    * A pick or a cancel goes to the Game scene, which owns the locks.
    */
   private setupLevelChoiceInput() {
-    const gameScene = this.scene.get(SceneNames.GAME) as unknown as Game;
-
     onKeyDown(this, Actions.UI_NAV_UP, () => this.levelChoice.move(-1));
     onKeyDown(this, Actions.UI_NAV_DOWN, () => this.levelChoice.move(1));
-    onKeyDown(this, Actions.CONFIRM, () => {
-      const levelId = this.levelChoice.pick();
-      if (levelId) {
-        gameScene.events.emit(GameEvents.LEVEL_CHOICE_PICKED, levelId);
-      }
-    });
-    onKeyDown(this, Actions.CLOSE, () => {
-      if (!this.levelChoice.isOpen) return;
-      this.levelChoice.hide();
-      gameScene.events.emit(GameEvents.LEVEL_CHOICE_CANCELLED);
-    });
+    onKeyDown(this, Actions.CONFIRM, () => this.levelChoice.confirm());
+    onKeyDown(this, Actions.CLOSE, () => this.levelChoice.cancel());
   }
 
   /** What the level choice shows now, for the browser tests. */
   levelChoiceState(): LevelChoiceSnapshot {
     return this.levelChoice.snapshot();
+  }
+
+  /** The level choice's size and row boxes, for the browser tests. */
+  levelChoiceLayout(): LevelChoiceLayout {
+    return this.levelChoice.layout();
   }
 
   private layout() {

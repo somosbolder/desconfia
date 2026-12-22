@@ -83,7 +83,10 @@ import { CarryableItem } from "../objects/interactives/CarryableItem";
 import { DraggableItem } from "../objects/interactives/DraggableItem";
 import { Laser } from "../objects/Laser";
 import { LASER } from "../objects/LaserConfig";
-import type { LevelChoiceSnapshot } from "../objects/LevelChoiceMenu";
+import type {
+  LevelChoiceLayout,
+  LevelChoiceSnapshot,
+} from "../objects/LevelChoiceMenu";
 import { LevelManager } from "../objects/LevelManager";
 import { MapManager } from "../objects/MapManager";
 import { MovingPlatform } from "../objects/MovingPlatform";
@@ -1727,6 +1730,7 @@ export class Game extends Scene implements GameDataAccessor {
       ambientColor: () =>
         this.renderer.type === WEBGL ? this.ambientColor : null,
       levelChoice: () => this.levelChoiceForTest(),
+      levelChoiceLayout: () => this.levelChoiceLayoutForTest(),
     };
     window.__desconfiaTest = api;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1751,6 +1755,11 @@ export class Game extends Scene implements GameDataAccessor {
   private levelChoiceForTest(): LevelChoiceSnapshot {
     const ui = this.scene.get(SceneNames.UI) as UIScene | null;
     return ui?.levelChoiceState() ?? { open: false, levelIds: [], cursor: 0 };
+  }
+
+  private levelChoiceLayoutForTest(): LevelChoiceLayout {
+    const ui = this.scene.get(SceneNames.UI) as UIScene | null;
+    return ui?.levelChoiceLayout() ?? { width: 0, height: 0, rows: [] };
   }
 
   private placeMarliForTest(

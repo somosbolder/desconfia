@@ -24,6 +24,12 @@ interface LevelChoiceState {
   cursor: number;
 }
 
+interface LevelChoiceLayout {
+  width: number;
+  height: number;
+  rows: { x: number; y: number; width: number; height: number }[];
+}
+
 const GUEST_ID = "e2e-guest";
 const SAVE_KEY = "desconfia:guest:persistence:v1";
 
@@ -79,6 +85,24 @@ function levelChoice(page: Page): Promise<LevelChoiceState> {
     const api = window.__desconfiaTest;
     return api ? api.levelChoice() : { open: false, levelIds: [], cursor: -1 };
   });
+}
+
+function levelChoiceLayout(page: Page): Promise<LevelChoiceLayout> {
+  return page.evaluate(() => {
+    const api = window.__desconfiaTest;
+    return api ? api.levelChoiceLayout() : { width: 0, height: 0, rows: [] };
+  });
+}
+
+/** The page point over a game-pixel point of the canvas. */
+async function pagePoint(page: Page, x: number, y: number) {
+  const canvas = await page.locator("canvas").first().boundingBox();
+  const layout = await levelChoiceLayout(page);
+  if (!canvas) throw new Error("the game canvas has no box");
+  return {
+    x: canvas.x + (x / layout.width) * canvas.width,
+    y: canvas.y + (y / layout.height) * canvas.height,
+  };
 }
 
 /** Presses E at the computer until the level choice is open. */
@@ -214,4 +238,52 @@ test("a save from before the flag gets it once the office opens", async ({
       ),
     )
     .toBe(true);
+});
+
+test("the mouse moves the cursor over a row, and a click picks that row", async ({
+  page,
+}) => {
+  const level1 = await levelContent<TerminalChat>(
+    page,
+    "chat.json",
+    "level_01",
+  );
+
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await placeMarli(page, "Computer");
+  await openLevelChoice(page);
+
+  // The cursor starts on the last row, so the hover is what moves it.
+  await expect.poll(async () => (await levelChoice(page)).cursor).toBe(1);
+  const [first] = (await levelChoiceLayout(page)).rows;
+  const over = await pagePoint(
+    page,
+    first.x + first.width / 2,
+    first.y + first.height / 2,
+  );
+  await page.mouse.move(over.x, over.y);
+  await expect.poll(async () => (await levelChoice(page)).cursor).toBe(0);
+
+  await page.mouse.click(over.x, over.y);
+  await expect.poll(async () => (await levelChoice(page)).open).toBe(false);
+
+  const terminal = page.getByRole("dialog", { name: level1.terminal.label });
+  await expect(terminal).toBeVisible();
+});
+
+test("a click outside the panel closes the choice without a pick", async ({
+  page,
+}) => {
+  await page.goto("/game");
+  await waitForGameReady(page);
+  await placeMarli(page, "Computer");
+  await openLevelChoice(page);
+
+  const corner = await pagePoint(page, 8, 8);
+  await page.mouse.click(corner.x, corner.y);
+
+  await expect.poll(async () => (await levelChoice(page)).open).toBe(false);
+  await expect(pauseMenu(page)).toBeHidden();
+  await expect(floorIndicator(page)).toBeHidden();
 });

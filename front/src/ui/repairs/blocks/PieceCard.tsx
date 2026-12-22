@@ -81,7 +81,7 @@ export function PieceFace({
             WebkitLineClamp: lines,
             WebkitBoxOrient: "vertical",
             overflow: "hidden",
-            fontSize: "0.8125rem",
+            fontSize: "0.95rem",
             lineHeight: 1.35,
           }}
         >

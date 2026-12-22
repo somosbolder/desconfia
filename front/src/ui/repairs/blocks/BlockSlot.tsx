@@ -110,7 +110,7 @@ export function BlockSlot({
               ...labelXs,
               m: 0,
               flexShrink: 0,
-              fontSize: "0.625rem",
+              fontSize: "0.8rem",
               letterSpacing: "0.08em",
             }}
           >

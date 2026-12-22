@@ -85,10 +85,7 @@ O check não roda a regra em dois casos:
 - PR com título `refactor`, `test` ou `style`, porque esses tipos não mudam comportamento
 - PR que muda só arquivos `*.test.ts` ou `*.test.tsx`
 
-Quando a mudança não afeta nenhum documento, ou o documento afetado fica no Drive, o corpo do PR diz isso numa linha própria:
-
-- `Documentação: não se aplica, porque` seguido do motivo
-- `Documentação: atualizada no Drive,` seguido do link
+Quando a mudança não afeta nenhum documento do repositório, o corpo do PR diz isso numa linha própria: `Documentação: não se aplica, porque` seguido do motivo. Se o documento afetado fica no Drive, o motivo dá o nome do documento, sem o link.
 
 O documento que cobre cada parte do código:
 

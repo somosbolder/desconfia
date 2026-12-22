@@ -1,4 +1,4 @@
-import { CHALLENGE_STEPS } from "./dashboard.constants";
+import { PHASE_CHALLENGES } from "./dashboard.constants";
 
 // SQL of the dashboard metrics. Every query starts from the `scoped` CTE, so
 // no query can read another institution's events. The one exception is the
@@ -15,7 +15,10 @@ import { CHALLENGE_STEPS } from "./dashboard.constants";
 // The step and type names below are constants of the event contract, never
 // request input.
 
-const STEPS = ["level", ...CHALLENGE_STEPS].map((s) => `'${s}'`).join(", ");
+/** Every phase and step that is a challenge, as SQL pairs. */
+const PHASE_STEPS = Object.entries(PHASE_CHALLENGES)
+  .flatMap(([phase, list]) => list.map(({ step }) => `('${phase}', '${step}')`))
+  .join(", ");
 
 /**
  * Events of the institution in the period, phase and, optionally, group.
@@ -93,7 +96,9 @@ function perPlayerCte(withOwn: boolean): string {
       FROM scoped
      WHERE "type" IN ('progression_start', 'progression_attempt',
                       'progression_complete')
-       AND "metadata"->>'step' IN (${STEPS})
+       AND ("metadata"->>'step' = 'level'
+            OR ("metadata"->>'level_id', "metadata"->>'step')
+               IN (${PHASE_STEPS}))
      GROUP BY 1, 2, 3
   )`;
 }

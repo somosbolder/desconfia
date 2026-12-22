@@ -6,6 +6,10 @@ export const CHALLENGE_NAMES: Record<ChallengeId, string> = {
   "F1-EVID": "Reparo de Evidências",
   "F1-VERIF": "Reparo de Verificação",
   "F1-SUP": "Decisão de Supervisão",
+  "F2-CONT": "Reparo de Contexto",
+  "F2-AMB": "Reparo de Clareza",
+  "F2-PROT": "Reparo de Protocolo",
+  "F2-SUP": "Decisão de Supervisão",
 };
 
 /** Display order of the challenges, the same as the funnel. */
@@ -14,6 +18,10 @@ export const CHALLENGE_ORDER: ChallengeId[] = [
   "F1-EVID",
   "F1-VERIF",
   "F1-SUP",
+  "F2-CONT",
+  "F2-AMB",
+  "F2-PROT",
+  "F2-SUP",
 ];
 
 /**

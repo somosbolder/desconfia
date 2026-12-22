@@ -50,6 +50,21 @@ export const COMPETENCE_ACTIONS: Record<
     action:
       "Estudo de casos sobre quando a decisão precisa de revisão humana antes de seguir.",
   },
+  context: {
+    focus: "seleção de contexto",
+    action:
+      "Exercício de montar o contexto de um pedido só com os documentos que respondem à tarefa, sem cópias, dados antigos ou material de outro assunto.",
+  },
+  ambiguity: {
+    focus: "clareza da instrução",
+    action:
+      "Oficina de reescrita de instruções vagas, trocando cada expressão com mais de uma leitura por critério, prazo e responsável verificáveis.",
+  },
+  protocol: {
+    focus: "economia de tokens",
+    action:
+      "Exercício de planejar uma tarefa em etapas dentro de um orçamento de tokens, com o modelo e o nível de detalhe que cada etapa pede.",
+  },
 };
 
 const INSUFFICIENT_TEXT =

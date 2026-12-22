@@ -162,7 +162,22 @@ function Indicators({ metrics }: { metrics: DashboardMetrics }) {
       </Section>
 
       <Section title="Funil" description={INDICATOR_HELP.funnel}>
-        <FunnelChart steps={toFunnelSteps(metrics.funnel)} />
+        <Box sx={{ display: "grid", gap: 4 }}>
+          {metrics.funnels.map(({ phase, steps }) => (
+            <Box
+              key={phase}
+              component="section"
+              aria-label={`Funil da ${phaseLabel(phase)}`}
+            >
+              {metrics.funnels.length > 1 ? (
+                <Typography variant="subtitle1" component="h3" sx={{ mb: 2 }}>
+                  {phaseLabel(phase)}
+                </Typography>
+              ) : null}
+              <FunnelChart steps={toFunnelSteps(steps)} />
+            </Box>
+          ))}
+        </Box>
       </Section>
 
       <Section

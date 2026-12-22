@@ -3,7 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { GameEvent } from "../analytics/game-event.entity";
 import {
-  CHALLENGES,
+  challengesOf,
   DASHBOARD_TIME_ZONE,
   DEFAULT_PHASE,
   MINIMUM_SAMPLE,
@@ -188,7 +188,7 @@ export class DashboardBenchmarkService {
 
     const challenges: DashboardBenchmarkChallengeDto[] = phaseIds.flatMap(
       (phaseId) =>
-        CHALLENGES.map(({ id, step }) => {
+        challengesOf(phaseId).map(({ id, step }) => {
           const own = rowOf(institutionRows, phaseId, step);
           const all = rowOf(overallRows, phaseId, step);
           const institution = institutionInsufficient

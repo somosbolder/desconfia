@@ -6,7 +6,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { buildBenchmark, buildMetrics } from "@/lib/dashboard/fixtures";
+import {
+  buildBenchmark,
+  buildMetrics,
+  buildTwoPhaseMetrics,
+} from "@/lib/dashboard/fixtures";
 import InstitutionDashboardPage from "./page";
 
 const fetchMock = jest.fn();
@@ -120,6 +124,24 @@ describe("InstitutionDashboardPage", () => {
     expect(within(funnel).getByText("Início da Fase 1")).toBeInTheDocument();
     expect(within(funnel).getByText("(30)")).toBeInTheDocument();
     expect(screen.getByText(/Amostra de 42 jogadores/)).toBeInTheDocument();
+  });
+
+  it("shows one funnel per phase", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildTwoPhaseMetrics()));
+
+    render(<InstitutionDashboardPage />);
+
+    const phase2 = await screen.findByRole("region", {
+      name: "Funil da Fase 2",
+    });
+    expect(within(phase2).getByText("Reparo de Contexto")).toBeInTheDocument();
+    expect(within(phase2).getByText("(22)")).toBeInTheDocument();
+    expect(
+      within(phase2).queryByText("Reparo de Instrução"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Funil da Fase 1" }),
+    ).toBeInTheDocument();
   });
 
   it("gives every indicator one line explaining its calculation", async () => {

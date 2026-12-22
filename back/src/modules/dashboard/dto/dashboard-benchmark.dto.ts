@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
-  CHALLENGES,
+  CHALLENGE_IDS,
+  CHALLENGE_STEPS,
   type ChallengeId,
   type ChallengeStep,
   MINIMUM_SAMPLE,
@@ -84,10 +85,10 @@ export class DashboardBenchmarkSideDto {
 }
 
 export class DashboardBenchmarkChallengeDto {
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  @ApiProperty({ enum: CHALLENGE_IDS })
   id!: ChallengeId;
 
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  @ApiProperty({ enum: CHALLENGE_STEPS })
   step!: ChallengeStep;
 
   @ApiProperty({ example: "level_01" })

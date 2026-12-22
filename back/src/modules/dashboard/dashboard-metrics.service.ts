@@ -3,7 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { GameEvent } from "../analytics/game-event.entity";
 import {
-  CHALLENGES,
+  challengesOf,
   DASHBOARD_TIME_ZONE,
   DEFAULT_PHASE,
   MINIMUM_SAMPLE,
@@ -18,7 +18,7 @@ import { resolvePeriod } from "./dashboard-period";
 import { recommendTraining } from "./dashboard-recommendations";
 import type {
   DashboardChallengeDto,
-  DashboardFunnelStepDto,
+  DashboardFunnelDto,
   DashboardMetricsDto,
   DashboardPhaseDto,
 } from "./dto/dashboard-metrics.dto";
@@ -139,9 +139,8 @@ export class DashboardMetricsService {
         },
       );
 
-    const funnelPhase = phase ?? DEFAULT_PHASE;
     const phaseIds = [
-      ...new Set([funnelPhase, ...steps.map((row) => row.phase)]),
+      ...new Set([phase ?? DEFAULT_PHASE, ...steps.map((row) => row.phase)]),
     ].sort();
     const stepOf = (phaseId: string, step: string): StepRow => ({
       phase: phaseId,
@@ -173,7 +172,7 @@ export class DashboardMetricsService {
     });
 
     const challenges: DashboardChallengeDto[] = phaseIds.flatMap((phaseId) =>
-      CHALLENGES.map(({ id, step }) => {
+      challengesOf(phaseId).map(({ id, step }) => {
         const row = stepOf(phaseId, step);
         if (row.started < this.minimumSample) {
           return {
@@ -212,30 +211,35 @@ export class DashboardMetricsService {
       }),
     );
 
-    const n = phaseNumber(funnelPhase);
-    const level = stepOf(funnelPhase, "level");
     // A step that fewer than the minimum started hides who completed it, as
     // `phases` and `challenges` do.
     const completedOf = (row: StepRow): number | null =>
       row.started < this.minimumSample ? null : row.completed;
-    const funnel: DashboardFunnelStepDto[] = [
-      {
-        id: `${funnelPhase}:start`,
-        label: `Início da Fase ${n}`,
-        players: level.started,
-      },
-      ...CHALLENGES.map(({ id, step, name }) => ({
-        id,
-        label: name,
-        // Decided with the PO on 19/11: each challenge step counts who completed it.
-        players: completedOf(stepOf(funnelPhase, step)),
-      })),
-      {
-        id: `${funnelPhase}:complete`,
-        label: `Conclusão da Fase ${n}`,
-        players: completedOf(level),
-      },
-    ];
+    const funnels: DashboardFunnelDto[] = phaseIds.map((phaseId) => {
+      const n = phaseNumber(phaseId);
+      const level = stepOf(phaseId, "level");
+      return {
+        phase: phaseId,
+        steps: [
+          {
+            id: `${phaseId}:start`,
+            label: `Início da Fase ${n}`,
+            players: level.started,
+          },
+          ...challengesOf(phaseId).map(({ id, step, name }) => ({
+            id,
+            label: name,
+            // Decided with the PO on 19/11: each challenge step counts who completed it.
+            players: completedOf(stepOf(phaseId, step)),
+          })),
+          {
+            id: `${phaseId}:complete`,
+            label: `Conclusão da Fase ${n}`,
+            players: completedOf(level),
+          },
+        ],
+      };
+    });
 
     // Below the minimum sample, the response keeps only how many players and
     // sessions there are. Any rate, funnel or per-challenge number of fewer
@@ -266,7 +270,7 @@ export class DashboardMetricsService {
       },
       phases: insufficient ? [] : phases,
       challenges: insufficient ? [] : challenges,
-      funnel: insufficient ? [] : funnel,
+      funnels: insufficient ? [] : funnels,
       groups: groups.map((row) => ({
         groupSlug: row.groupSlug,
         players: row.players,

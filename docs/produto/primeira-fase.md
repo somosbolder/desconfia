@@ -83,11 +83,11 @@ O front manda cada evento em `POST /api/v1/events`, na mesma origem. O nginx enc
 | `sessionId` | uuid v4 da sessão de jogo, guardado no `sessionStorage`. Recarregar a página mantém a sessão, e uma aba nova começa outra |
 | `type` | O nome do evento, como na tabela abaixo |
 | `schemaVersion` | `1` |
-| `contentVersion` | Versão do conteúdo da fase, na constante `CONTENT_VERSION` de `AnalyticsSystem.ts`. Hoje é `fase1-2026.11` |
+| `contentVersion` | Versão única do conteúdo do jogo, igual em todas as fases, na constante `CONTENT_VERSION` de `AnalyticsSystem.ts`. Ela muda quando o conteúdo de qualquer fase muda. Hoje é `2026.12` |
 | `timestamp` | Hora do navegador, em ISO 8601 |
-| `metadata` | As propriedades do evento. Num evento que também vai ao PostHog, são as mesmas |
+| `metadata` | As propriedades do evento. Num evento que também vai ao PostHog, são as mesmas, menos `choice_ids`, que vai só à API |
 
-Na API, `clue_id`, `decision`, `rating`, `laser_id` e `token_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
+Na API, `clue_id`, `decision`, `rating`, `laser_id` e `token_id` só aceitam id em minúsculas, sem acento e sem espaço. O front converte antes de enviar: `HS_1_P` vira `hs_1_p` e `ótimo` vira `otimo`. Cada item de `choice_ids` segue o mesmo formato, com um `:` opcional entre o destino e a opção. A lista leva até 32 itens. Um `duration_ms` acima de um dia sai do evento, porque a API recusa. O PostHog recebe os valores originais.
 
 O evento entra numa fila no `localStorage` antes da primeira tentativa. A fila fica em `front/src/lib/gameEventsApi.ts`:
 
@@ -132,7 +132,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | Evento | Quando dispara | Propriedades |
 |---|---|---|
 | `progression_start` | Uma etapa começa. O nível começa ao carregar o mapa do Arquivo Interno. O puzzle do andar começa na primeira conversa com a Maria ou na primeira tentativa. O reparo começa na primeira vez que o terminal abre. A luta contra o chefe começa quando ele termina de aparecer | `level_id`, `step`, `floor` |
-| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo. No chefe, a tentativa começa quando ele aparece e o evento sai no fim dela: com `is_correct` verdadeiro na derrota do chefe, ou falso quando o tempo da fase acaba ou a cena fecha no meio da luta. O `attempt` do chefe conta as lutas da fase na sessão de jogo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo) |
+| `progression_attempt` | Cada tentativa no puzzle do andar ou cada validação no reparo. No chefe, a tentativa começa quando ele aparece e o evento sai no fim dela: com `is_correct` verdadeiro na derrota do chefe, ou falso quando o tempo da fase acaba ou a cena fecha no meio da luta. O `attempt` do chefe conta as lutas da fase na sessão de jogo | `level_id`, `step`, `floor`, `attempt`, `is_correct`, `wrong_item_count` (só reparo), `choice_ids` (só API, menos no chefe) |
 | `progression_complete` | Uma etapa termina. O nível termina quando as quatro missões acabam. A luta contra o chefe termina quando ele some depois do último acerto | `level_id`, `step`, `floor`, `attempt_count`, `error_count`, `duration_ms`. No nível, também `score`, `stars` e `rating`. No chefe, `attempt_count` e o `duration_ms` da luta vencida |
 | `clue_open` | Cada conversa com a Maria num andar | `level_id`, `floor`, `clue_id`, `open_count` |
 | `supervision_submit` | Cada decisão no reparo do andar 4 | `level_id`, `floor`, `decision`, `is_correct`, `error_count` |
@@ -149,6 +149,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `floor` | 1 a 4. Não existe quando `step` é `level` |
 | `attempt` | Número da tentativa naquela etapa, a partir de 1 |
 | `attempt_count`, `error_count` | Total de tentativas e de erros na etapa. No nível, `error_count` soma os erros dos puzzles e dos reparos |
+| `choice_ids` | Ids das opções escolhidas na tentativa, nunca o texto. No andar, os nomes no Tiled dos interruptores, do carregador ou do chip. No reparo, `destino:opção`, como `contexto:b2`. Na supervisão, a decisão |
 | `duration_ms` | Tempo da etapa, do `progression_start` ao `progression_complete` |
 | `decision` | Id da opção escolhida, nunca texto livre |
 | `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |

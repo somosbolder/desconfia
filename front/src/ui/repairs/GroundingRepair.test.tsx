@@ -128,7 +128,9 @@ describe("GroundingRepair", () => {
 
     confirmWithKeyboard();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(onSolved).not.toHaveBeenCalled();
   });
 
@@ -138,7 +140,13 @@ describe("GroundingRepair", () => {
 
     confirmWithKeyboard();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+        choices: claims.map((c) => `${c.id}:${c.answer}`),
+      }),
+    );
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

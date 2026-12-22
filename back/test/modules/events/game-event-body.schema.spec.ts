@@ -238,6 +238,37 @@ describe("game event contract, schemaVersion 1", () => {
     });
 
     it.each([
+      [[]],
+      [["sw_1"]],
+      [["objetivo:b1", "contexto:b2"]],
+    ])("accepts progression_attempt.choice_ids = %j", (choice_ids) => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids };
+      expect(parse({ ...event, metadata }).success).toBe(true);
+    });
+
+    it.each([
+      [["Texto livre"]],
+      [["a:b:c"]],
+      [["sw_1:"]],
+      [["x".repeat(65)]],
+    ])("rejects progression_attempt.choice_ids = %j", (choice_ids) => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids };
+      expect(issuePaths({ ...event, metadata })).toEqual([
+        "metadata.choice_ids.0",
+      ]);
+    });
+
+    it("rejects more than 32 choice_ids", () => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids: Array(33).fill("a") };
+      expect(issuePaths({ ...event, metadata })).toEqual([
+        "metadata.choice_ids",
+      ]);
+    });
+
+    it.each([
       ["attempt_count", 0],
       ["error_count", -1],
       ["duration_ms", -1],

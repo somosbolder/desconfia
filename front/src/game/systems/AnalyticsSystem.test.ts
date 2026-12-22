@@ -169,6 +169,33 @@ describe("analytics", () => {
       });
     });
 
+    it("sends the picked options as ids, only to the API", () => {
+      analytics.attempt(
+        { level_id: "level_02", step: "ambiguity", floor: 2 },
+        {
+          attempt: 1,
+          is_correct: true,
+          choice_ids: ["SW_1", "círculo:andar2_a.unidades"],
+        },
+      );
+
+      expect(sentBodies()[0].metadata).toEqual({
+        level_id: "level_02",
+        step: "ambiguity",
+        floor: 2,
+        attempt: 1,
+        is_correct: true,
+        choice_ids: ["sw_1", "circulo:andar2_a_unidades"],
+      });
+      expect(capture).toHaveBeenCalledWith("progression_attempt", {
+        level_id: "level_02",
+        step: "ambiguity",
+        floor: 2,
+        attempt: 1,
+        is_correct: true,
+      });
+    });
+
     it("sends the level completion with the rating as an id", () => {
       analytics.complete(
         { level_id: "level_01", step: "level" },

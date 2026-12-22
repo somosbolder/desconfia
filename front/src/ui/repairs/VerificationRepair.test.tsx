@@ -200,7 +200,13 @@ describe("VerificationRepair", () => {
     present(wrong.key, wrong.action);
 
     expect(onAttempt).toHaveBeenCalledTimes(1);
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: false,
+        wrongCount: 1,
+        choices: ["s1:contestar", "s1:e02-0"],
+      }),
+    );
     expect(integrity()).toBe(maxIntegrity - 1);
   });
 
@@ -223,15 +229,19 @@ describe("VerificationRepair", () => {
     const other = cardKeys().find((k) => k !== right.key) ?? null;
 
     present(other, "confere");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: false,
-      wrongCount: 1,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: false,
+        wrongCount: 1,
+      }),
+    );
     present(right.key, "confere");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: true,
-      wrongCount: 0,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+      }),
+    );
   });
 
   it("contests a segment a source contradicts with that source", () => {
@@ -241,15 +251,19 @@ describe("VerificationRepair", () => {
     const right = rightAnswer(index);
 
     present(right.key, "sem-evidencia");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: false,
-      wrongCount: 1,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: false,
+        wrongCount: 1,
+      }),
+    );
     present(right.key, "contestar");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: true,
-      wrongCount: 0,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+      }),
+    );
   });
 
   it("a segment without support takes SEM EVIDÊNCIA, not CONTESTAR, whatever card is shown", () => {
@@ -257,19 +271,23 @@ describe("VerificationRepair", () => {
     reach(noEvidenceIndex);
 
     present(cardKeys()[1] ?? null, "contestar");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: false,
-      wrongCount: 1,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: false,
+        wrongCount: 1,
+      }),
+    );
     expect(
       screen.getByText(segments[noEvidenceIndex]?.explanation ?? ""),
     ).toBeInTheDocument();
 
     present(null, "sem-evidencia");
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: true,
-      wrongCount: 0,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+      }),
+    );
   });
 
   it("shows the rule of the selected answer", () => {
@@ -371,10 +389,12 @@ describe("VerificationRepair", () => {
     });
 
     expect(onAttempt).toHaveBeenCalledTimes(segments.length);
-    expect(onAttempt).toHaveBeenLastCalledWith({
-      correct: true,
-      wrongCount: 0,
-    });
+    expect(onAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+      }),
+    );
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

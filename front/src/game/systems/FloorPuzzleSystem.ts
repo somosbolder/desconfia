@@ -666,7 +666,7 @@ export class FloorPuzzleSystem {
       ? nearestWithin(kiosk.x, kiosk.y, this.chargers, DOCK_RANGE)
       : undefined;
     if (charger) {
-      this.recordAttempt(charger.correct);
+      this.recordAttempt(charger.correct, [charger.name]);
       if (charger.correct) {
         this.dock(kiosk, charger);
         this.powerOn();
@@ -712,7 +712,7 @@ export class FloorPuzzleSystem {
     const socket = chipSlot(slot.x, slot.y, slot.scale);
     if (Math.hypot(socket.x - feet.x, slot.y - feet.y) >= INSERT_RANGE) return;
 
-    this.recordAttempt(chip.correct);
+    this.recordAttempt(chip.correct, [chip.item.itemId]);
     if (!chip.correct) {
       this.eject(chip.item, socket.x, socket.bottom);
       return;
@@ -853,7 +853,7 @@ export class FloorPuzzleSystem {
       return;
     }
     if (!entry.correct) {
-      this.recordAttempt(false);
+      this.recordAttempt(false, [entry.name]);
       this.revertSwitch(entry);
       return;
     }
@@ -868,8 +868,13 @@ export class FloorPuzzleSystem {
       AudioManager.playSfx("sfx.puzzle.success");
       return;
     }
-    this.recordAttempt(true);
+    this.recordAttempt(true, this.switchesOn());
     this.powerOn();
+  }
+
+  /** Names of the right switches already on. */
+  private switchesOn(): string[] {
+    return this.switches.filter((entry) => entry.on).map((entry) => entry.name);
   }
 
   /** Whether the drawn variant answers this switch color or mark. */
@@ -879,14 +884,16 @@ export class FloorPuzzleSystem {
 
   /**
    * Counts a try at the puzzle. A wrong one shakes the screen, plays the
-   * error sound and counts an error for the floor.
+   * error sound and counts an error for the floor. `choices` are the Tiled
+   * names of what the player picked: switches, a charger or a chip.
    */
-  private recordAttempt(correct: boolean) {
+  private recordAttempt(correct: boolean, choices: readonly string[]) {
     this.attempts += 1;
     this.markStarted();
     analytics.attempt(this.progressionWhere, {
       attempt: this.attempts,
       is_correct: correct,
+      choice_ids: choices,
     });
     if (correct) return;
 
@@ -1039,7 +1046,8 @@ export class FloorPuzzleSystem {
     } else if (slot && chip) {
       this.seat(chip.item, chipSlot(slot.x, slot.y, slot.scale));
     }
-    this.recordAttempt(true);
+    const docked = charger?.name ?? chip?.item.itemId;
+    this.recordAttempt(true, docked ? [docked] : this.switchesOn());
     this.powerOn();
   }
 

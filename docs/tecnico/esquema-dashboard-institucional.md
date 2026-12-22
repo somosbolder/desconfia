@@ -247,7 +247,7 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 
 - `POST /api/v1/events` é pública e recebe um evento por requisição.
 - O corpo tem `eventId` e `sessionId` em uuid v4, `type`, `schemaVersion` igual a 1, `contentVersion`, `timestamp` em ISO 8601 e `metadata`.
-- O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision`, `rating` e `laser_id` são ids no formato `^[a-z0-9_-]{1,64}$`.
+- O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision`, `rating` e `laser_id` são ids no formato `^[a-z0-9_-]{1,64}$`. `choice_ids`, do `progression_attempt`, é uma lista de até 32 ids nesse formato, cada um sozinho ou como `destino:opção`.
 - O evento novo e o repetido respondem `202 { "accepted": true }`. O back grava com `ON CONFLICT ("eventId") DO NOTHING`.
 - `userId` vem do cookie `gp_distinct_id`. Sem o cookie, ou com um valor que não é uuid, o back responde `400` e não grava o evento.
 - `institutionSlug` e `groupSlug` vêm do cookie `gp_invite`, que o back grava quando o jogador abre um link de convite, na [#272](https://github.com/bolder42/desconfia/issues/272). O valor leva o par e um HMAC-SHA256 dele, com a chave `INVITE_COOKIE_SECRET`, no formato `v1.<par em base64url>.<assinatura>`. O código fica em `back/src/modules/events/invite-cookie.ts`. Um cookie sem assinatura válida conta como ausente, então ninguém manda evento para o painel de outra instituição adivinhando os slugs. O par também só vale se existir em `invite_link`. Senão, os dois ficam nulos. O corpo nunca traz instituição nem grupo.

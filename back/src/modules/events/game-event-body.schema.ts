@@ -30,6 +30,9 @@ const positiveCount = z.int().min(1);
 const count = z.int().min(0);
 const durationMs = z.int().min(0).max(86_400_000);
 const id = z.string().regex(/^[a-z0-9_-]{1,64}$/);
+/** An option the player picked, or `target:option` when it goes somewhere. */
+const choiceId = z.string().regex(/^[a-z0-9_-]{1,64}(:[a-z0-9_-]{1,64})?$/);
+const MAX_CHOICES = 32;
 
 /** A level has no floor. Every other step happens on a floor. */
 function requireFloorOutsideLevel(
@@ -56,6 +59,7 @@ const progressionAttempt = z.strictObject({
   attempt: positiveCount,
   is_correct: z.boolean(),
   wrong_item_count: count.optional(),
+  choice_ids: z.array(choiceId).max(MAX_CHOICES).optional(),
 });
 
 const progressionComplete = z

@@ -200,8 +200,13 @@ export interface LevelResult {
 
 export interface RepairAttemptData extends RepairEventData {
   correct: boolean;
-  /** How many answers were wrong in this attempt. Never the answers themselves. */
+  /** How many answers were wrong in this attempt. */
   wrongCount: number;
+  /**
+   * Ids of the options picked, or `target:option` when the option goes
+   * somewhere. Never the text of an answer.
+   */
+  choices: readonly string[];
   /** The decision registered, on the supervision terminal only. */
   choice?: string;
 }

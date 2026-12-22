@@ -445,6 +445,7 @@ export function PromptRepair({
     onAttempt({
       correct: misplaced.length === 0,
       wrongCount: misplaced.length,
+      choices: placed.map((b) => `${placement[b.id]}:${b.id}`),
     });
     if (misplaced.length === 0) {
       onSolved();

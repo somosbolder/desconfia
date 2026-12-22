@@ -91,6 +91,7 @@ export function ProtocolRepair({
     onAttempt,
     // AUTORIZAR is the human approval: the stamp shows, then the terminal
     // closes.
+    authorize: true,
     onSolved: () => {
       if (authorizedRef.current) return;
       authorizedRef.current = true;

@@ -87,11 +87,13 @@ function FakeArea({ board, tray }: { board: Board; tray: boolean }) {
 function FakeRepair({
   blocks,
   tray = true,
+  authorize = false,
   onAttempt,
   onSolved,
 }: {
   blocks: BackpackBlock[];
   tray?: boolean;
+  authorize?: boolean;
   onAttempt: jest.Mock;
   onSolved: jest.Mock;
 }) {
@@ -122,6 +124,7 @@ function FakeRepair({
     },
     runMs: () => RUN_MS,
     onAttempt,
+    authorize,
     onSolved,
   });
   return (
@@ -139,11 +142,16 @@ function FakeRepair({
   );
 }
 
-function renderPanel(blocks: BackpackBlock[], tray = true) {
+function renderPanel(blocks: BackpackBlock[], tray = true, authorize = false) {
   const props = { onAttempt: jest.fn(), onSolved: jest.fn() };
   const view = render(
     <RepairModal label="Terminal" closeLabel="Fechar" onClose={jest.fn()}>
-      <FakeRepair blocks={blocks} tray={tray} {...props} />
+      <FakeRepair
+        blocks={blocks}
+        tray={tray}
+        authorize={authorize}
+        {...props}
+      />
     </RepairModal>,
   );
   return { ...props, ...view };
@@ -296,7 +304,7 @@ describe("BlockPuzzlePanel", () => {
     expect(tray()).toHaveTextContent("A.1A.2");
   });
 
-  it("solves with the right check, and CONCLUIR closes it", () => {
+  it("solves with the right check, and closes once the check ends", () => {
     const { onAttempt, onSolved } = renderPanel([A, B]);
     key("Enter");
     key("s");
@@ -306,11 +314,20 @@ describe("BlockPuzzlePanel", () => {
     act(() => jest.advanceTimersByTime(RUN_MS));
 
     expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      "Tudo certo. Os trechos encaixaram.",
-    );
-    expect(confirmButton()).toHaveTextContent("CONCLUIR");
+    expect(onSolved).toHaveBeenCalledTimes(1);
+  });
 
+  it("waits for CONCLUIR when the board asks for authorization", () => {
+    const { onSolved } = renderPanel([A, B], true, true);
+    key("Enter");
+    key("s");
+    key("Enter");
+
+    fireEvent.click(confirmButton());
+    act(() => jest.advanceTimersByTime(RUN_MS));
+
+    expect(onSolved).not.toHaveBeenCalled();
+    expect(confirmButton()).toHaveTextContent("CONCLUIR");
     key("Enter");
     expect(onSolved).toHaveBeenCalledTimes(1);
   });

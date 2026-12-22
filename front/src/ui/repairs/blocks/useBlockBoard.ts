@@ -72,6 +72,11 @@ export interface BoardOptions {
   /** How long the area animates a check, in ms. */
   runMs: (placement: Placement) => number;
   onAttempt: RepairPanelProps["onAttempt"];
+  /**
+   * Whether a solved board waits for CONCLUIR, the player's approval. Off,
+   * the terminal closes as soon as the right check ends its animation.
+   */
+  authorize?: boolean;
   onSolved: () => void;
 }
 
@@ -245,6 +250,7 @@ export function useBlockBoard(options: BoardOptions): Board {
     const ms = prefersReducedMotion() ? 0 : options.runMs(placement);
     const settle = () => {
       if (!result.correct) setFailTick((n) => n + 1);
+      else if (!options.authorize) options.onSolved();
     };
     if (ms <= 0) {
       settle();

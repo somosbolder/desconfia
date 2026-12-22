@@ -167,11 +167,6 @@ describe("ContextRepair", () => {
     pour();
 
     expect(gauge()).toHaveAttribute("data-fill", "exact");
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      `${puzzle?.success.title}.`,
-    );
-    expect(button()).toHaveTextContent("CONCLUIR");
-    key("Enter");
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

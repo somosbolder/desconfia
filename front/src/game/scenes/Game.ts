@@ -366,8 +366,13 @@ export class Game extends Scene implements GameDataAccessor {
    * How far the end of the level went: the victory video, Maria's farewell,
    * then the result panel, then the way back to the office.
    */
-  private levelEnding: "none" | "video" | "farewell" | "result" | "leaving" =
-    "none";
+  private levelEnding:
+    | "none"
+    | "video"
+    | "farewell"
+    | "result"
+    | "credits"
+    | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
   /** The level whose result sent Marli here, or null. */
   private returnFromLevelId: string | null = null;
@@ -3458,10 +3463,24 @@ export class Game extends Scene implements GameDataAccessor {
     });
   }
 
-  /** The result's button leads to the office, with the world still paused. */
+  /**
+   * The result's button leads to the office, with the world still paused. The
+   * last level of the story shows the credits first, and they lead on.
+   */
   private setupLevelResultEvents() {
     this.onEventBus("level-result:confirm", () => {
       if (this.levelEnding !== "result") return;
+      if (nextLevelOf(this.levelId)) {
+        this.levelEnding = "leaving";
+        this.travelTo(START_LEVEL_ID, this.levelId);
+        return;
+      }
+      this.levelEnding = "credits";
+      useGameUIStore.getState().openCredits();
+    });
+
+    this.onEventBus("credits:close", () => {
+      if (this.levelEnding !== "credits") return;
       this.levelEnding = "leaving";
       this.travelTo(START_LEVEL_ID, this.levelId);
     });

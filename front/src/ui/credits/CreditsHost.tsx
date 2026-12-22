@@ -9,9 +9,9 @@ import { useGameUIStore } from "@/ui/state/game-ui-store";
 import { CreditsScreen } from "./CreditsScreen";
 
 /**
- * Shows the credits over the game when `openCredits` runs: at the end of the
- * last level, and from the pause menu. Closing emits `credits:close`, which
- * the level reads to know the credits are done.
+ * Shows the credits over the game when `openCredits` runs: once Rodrigo's call
+ * after the last level ends, and from the pause menu. Closing emits
+ * `credits:close`, which the scene reads to know the credits are done.
  */
 export function CreditsHost() {
   const open = useGameUIStore((s) => s.creditsOpen);

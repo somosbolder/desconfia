@@ -116,7 +116,16 @@ O repositório tem duas branches fixas:
 
 Uma release é um PR da `develop` para a `main`. Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge do hotfix, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
 
-O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
+O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção.
+
+A `develop` e a `main` têm rulesets em `.github/rulesets/`. Eles bloqueiam push direto, force push e exclusão das duas branches. Todo PR para elas precisa de uma aprovação e dos checks `CI`, `Branch policy` e `Docs policy` verdes. Na `develop`, a aprovação precisa ser de um code owner. A `main` aceita só merge commit. Quem tem o papel Admin no repositório pode contornar os dois rulesets.
+
+O plano da organização não tem rulesets para repositório privado. Até o repositório ficar público, a regra vale pelo check e pela revisão. Com o repositório público, quem tem o papel Admin aplica os rulesets pela API:
+
+```bash
+gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/develop.json
+gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/main.json
+```
 
 Crie branches curtas a partir da `develop`, com nomes descritivos:
 

@@ -26,4 +26,14 @@ export const GameEvents = {
   PORTAL_ENTERED: "portal-entered",
   /** The player came out of a portal. Carries the portal they came out of. */
   PORTAL_EXITED: "portal-exited",
+
+  /**
+   * The office computer offers the level choice. Carries the rows, in order,
+   * and the row the cursor starts on.
+   */
+  SHOW_LEVEL_CHOICE_REQUEST: "show-level-choice-request",
+  /** The player picked a level in the choice. Carries its id. */
+  LEVEL_CHOICE_PICKED: "level-choice-picked",
+  /** The player closed the choice without picking a level. */
+  LEVEL_CHOICE_CANCELLED: "level-choice-cancelled",
 } as const;

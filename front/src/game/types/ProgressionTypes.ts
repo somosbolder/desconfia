@@ -40,4 +40,9 @@ export interface UserProgressState {
    * level's map in that run. Older saves have none.
    */
   allAiTokensLevels?: string[];
+  /**
+   * Levels whose office debriefing Rodrigo has started, one call per level.
+   * Older saves have none, so they start from the levels completed.
+   */
+  debriefingsHeard?: string[];
 }

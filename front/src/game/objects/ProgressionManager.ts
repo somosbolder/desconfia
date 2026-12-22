@@ -10,6 +10,7 @@ import {
 type ProgressState = UserProgressState & {
   aiTokens: Record<string, AiTokenLevelRecord>;
   allAiTokensLevels: string[];
+  debriefingsHeard: string[];
 };
 
 const DEFAULT_STATE: ProgressState = {
@@ -19,6 +20,7 @@ const DEFAULT_STATE: ProgressState = {
   clues: {},
   aiTokens: {},
   allAiTokensLevels: [],
+  debriefingsHeard: [],
 };
 
 /** A whole count of tokens, never below zero. */
@@ -65,6 +67,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       clues: {},
       aiTokens: {},
       allAiTokensLevels: [],
+      debriefingsHeard: [],
     };
   }
 
@@ -76,6 +79,11 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       clues: { ...(snapshot.clues ?? {}) },
       aiTokens: validAiTokens(snapshot.aiTokens),
       allAiTokensLevels: validLevelIds(snapshot.allAiTokensLevels),
+      // A save from before the record counts its completed levels as heard:
+      // their calls played when those levels were finished.
+      debriefingsHeard: Array.isArray(snapshot.debriefingsHeard)
+        ? validLevelIds(snapshot.debriefingsHeard)
+        : Object.keys(snapshot.completedLevels ?? {}),
     };
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
@@ -168,6 +176,21 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
     return this.state.aiTokens[levelId]?.balance ?? 0;
   }
 
+  /** Whether Rodrigo's debriefing for `levelId` has started in any run. */
+  hasHeardDebriefing(levelId: string): boolean {
+    return this.state.debriefingsHeard.includes(levelId);
+  }
+
+  /**
+   * Marks Rodrigo's debriefing for `levelId` as started, and keeps the mark.
+   * A call skipped with ESC counts as heard.
+   */
+  markDebriefingHeard(levelId: string): void {
+    if (this.state.debriefingsHeard.includes(levelId)) return;
+    this.state.debriefingsHeard.push(levelId);
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
+  }
+
   getState(): UserProgressState {
     return {
       currentLevel: this.state.currentLevel,
@@ -176,6 +199,7 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       clues: { ...this.state.clues },
       aiTokens: { ...this.state.aiTokens },
       allAiTokensLevels: [...this.state.allAiTokensLevels],
+      debriefingsHeard: [...this.state.debriefingsHeard],
     };
   }
 }

@@ -12,6 +12,7 @@ const PLAYING = {
   gameOver: false,
   backpackOpen: false,
   badgeGalleryOpen: false,
+  levelChoiceOpen: false,
 };
 
 describe("pauseAllowed", () => {
@@ -44,6 +45,7 @@ describe("pauseAllowed", () => {
     ["the Game Over", { gameOver: true }],
     ["the backpack", { backpackOpen: true }],
     ["the badge gallery", { badgeGalleryOpen: true }],
+    ["the level choice", { levelChoiceOpen: true }],
   ])("does not open over %s", (_name, panel) => {
     expect(pauseAllowed({ ...PLAYING, ...panel }, false)).toBe(false);
   });

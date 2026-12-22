@@ -12,6 +12,7 @@ describe("ProgressionManager", () => {
     clues: {},
     aiTokens: {},
     allAiTokensLevels: [],
+    debriefingsHeard: [],
   };
 
   beforeEach(() => {
@@ -49,6 +50,7 @@ describe("ProgressionManager", () => {
           },
         },
         allAiTokensLevels: ["level-1"],
+        debriefingsHeard: ["level-1"],
       };
       manager.hydrate(snapshot);
       expect(manager.getState()).toEqual(snapshot);
@@ -68,6 +70,7 @@ describe("ProgressionManager", () => {
         clues: {},
         aiTokens: {},
         allAiTokensLevels: [],
+        debriefingsHeard: [],
       };
       manager.hydrate(snapshot);
       expect(manager.emit).toHaveBeenCalledWith(
@@ -285,6 +288,53 @@ describe("ProgressionManager", () => {
     it("starts empty from a save without the field", () => {
       manager.hydrate({ ...DEFAULT_STATE, allAiTokensLevels: undefined });
       expect(manager.allAiTokensLevels()).toEqual([]);
+    });
+  });
+
+  describe("debriefings heard", () => {
+    it("starts with none", () => {
+      expect(manager.hasHeardDebriefing("level_01")).toBe(false);
+    });
+
+    it("counts the completed levels as heard for a save without the record", () => {
+      manager.hydrate({
+        currentLevel: 2,
+        totalStars: 3,
+        completedLevels: {
+          level_01: { completedAt: "t", score: 100, stars: 3 },
+        },
+        clues: {},
+      });
+      expect(manager.hasHeardDebriefing("level_01")).toBe(true);
+      expect(manager.hasHeardDebriefing("level_02")).toBe(false);
+    });
+
+    it("keeps the record a save brings over its completed levels", () => {
+      manager.hydrate({
+        currentLevel: 2,
+        totalStars: 3,
+        completedLevels: {
+          level_01: { completedAt: "t", score: 100, stars: 3 },
+        },
+        clues: {},
+        debriefingsHeard: [],
+      });
+      expect(manager.hasHeardDebriefing("level_01")).toBe(false);
+    });
+
+    it("marks a level once and keeps the mark", () => {
+      manager.markDebriefingHeard("level_02");
+      manager.markDebriefingHeard("level_02");
+      expect(manager.hasHeardDebriefing("level_02")).toBe(true);
+      expect(manager.getState().debriefingsHeard).toEqual(["level_02"]);
+    });
+
+    it("emits PROGRESSION_UPDATED when a level is marked", () => {
+      manager.markDebriefingHeard("level_02");
+      expect(manager.emit).toHaveBeenCalledWith(
+        ProgressionEvents.PROGRESSION_UPDATED,
+        manager.getState(),
+      );
     });
   });
 });

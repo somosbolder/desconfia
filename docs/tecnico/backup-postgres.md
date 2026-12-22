@@ -2,7 +2,7 @@
 
 O Postgres de homologação e o de produção rodam como serviço `postgres` dos Compose `compose.staging.yaml` e `compose.production.yaml`. Os dados ficam no volume `postgres_data` de cada ambiente. Este documento mostra como tirar um backup, como restaurar e como foi o teste com dados fictícios.
 
-Os comandos rodam como root na VPS. Cada dump tem dados pessoais, como os e-mails das instituições. Ele fica só na VPS, com permissão `600`, e nunca entra no repositório nem num chat.
+Os comandos rodam na VPS. Cada dump tem dados pessoais, como os e-mails das instituições. Ele fica só na VPS, com permissão `600`, e nunca entra no repositório nem num chat.
 
 ## Achar o container
 
@@ -24,10 +24,11 @@ Se o ambiente usa outro `POSTGRES_USER` ou `POSTGRES_DB`, troque `desconfia` nos
 ## Backup
 
 ```bash
-mkdir -p /root/backups/desconfia
+BACKUP_DIR=<pasta dos backups>
+mkdir -p "$BACKUP_DIR"
 umask 077
 docker exec "$PG" pg_dump -U desconfia -d desconfia -Fc \
-  > /root/backups/desconfia/staging-$(date +%Y%m%d-%H%M).dump
+  > "$BACKUP_DIR/staging-$(date +%Y%m%d-%H%M).dump"
 ```
 
 Troque `staging` por `production` no nome do arquivo quando o container for o da produção. O formato `-Fc` é o comprimido do `pg_restore`. O backup roda com o back no ar.
@@ -37,7 +38,7 @@ Troque `staging` por `production` no nome do arquivo quando o container for o da
 Restaure numa cópia, no mesmo container, sem tocar no banco do back:
 
 ```bash
-DUMP=/root/backups/desconfia/<arquivo>.dump
+DUMP="$BACKUP_DIR/<arquivo>.dump"
 docker exec "$PG" createdb -U desconfia desconfia_restore
 docker exec -i "$PG" pg_restore -U desconfia -d desconfia_restore \
   --no-owner --exit-on-error < "$DUMP"

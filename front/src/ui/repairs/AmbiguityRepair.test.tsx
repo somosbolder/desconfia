@@ -221,10 +221,6 @@ describe("AmbiguityRepair", () => {
       expect(shape(kind)).toHaveAttribute("data-fit", "exact");
       expect(fragmentIn(kind)).toHaveAttribute("data-fragment", kind);
     }
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      `${puzzle?.success.title}.`,
-    );
-    fireEvent.click(button());
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

@@ -16,6 +16,11 @@ export interface RepairPanelProps {
     wrongCount: number;
     choice?: string;
   }) => void;
+  /**
+   * A wrong check's feedback shows now, after its animation if it has one.
+   * The host plays the error sound then.
+   */
+  onFail?: () => void;
   /** The repair is solved. The host reports it and closes the panel. */
   onSolved: () => void;
 }

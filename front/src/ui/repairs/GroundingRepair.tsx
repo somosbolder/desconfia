@@ -283,6 +283,7 @@ export function GroundingRepair({
   instanceId,
   content,
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const grounding = content.grounding;
@@ -354,6 +355,7 @@ export function GroundingRepair({
       onSolved();
       return;
     }
+    onFail?.();
     setWrong(misses);
     // The right connections lock, so the next try only goes over the misses.
     setProgress((p) => ({

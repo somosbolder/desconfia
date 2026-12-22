@@ -35,7 +35,7 @@ const VIEWBOX = `0 0 100 ${LANES_PX}`;
 const STEP_LABEL_PX = 14;
 /** The dashed border of a step, which also pushes its lanes down. */
 const STEP_BORDER_PX = 1;
-const TOKEN_PX = 12;
+const TOKEN_PX = 28;
 
 // The power reaches a step: its link lights up.
 const flow = keyframes`
@@ -121,7 +121,7 @@ function TokenChip({
         borderRadius: REPAIR_RADIUS.sm,
         border: `1px solid ${color}`,
         fontFamily: REPAIR_FONTS.mono,
-        fontSize: "0.625rem",
+        fontSize: "0.9rem",
         whiteSpace: "nowrap",
         color: rc("foreground"),
       }}
@@ -484,7 +484,7 @@ function LaneLabel({
         gap: 0.75,
         px: 0.5,
         fontFamily: REPAIR_FONTS.mono,
-        fontSize: "0.625rem",
+        fontSize: "0.9rem",
         letterSpacing: "0.08em",
         whiteSpace: "nowrap",
         color: label ? color : "transparent",
@@ -533,7 +533,7 @@ function TokenMeter({
       data-budget={budget}
       sx={{ display: "flex", alignItems: "center", gap: 1, pr: 10 }}
     >
-      <Box component="span" sx={{ ...labelXs, fontSize: "0.625rem" }}>
+      <Box component="span" sx={{ ...labelXs, fontSize: "0.8rem" }}>
         {label}
       </Box>
       <Box sx={{ display: "flex", gap: "2px" }}>
@@ -545,7 +545,7 @@ function TokenMeter({
             data-color={i < budget ? (cells[i] ?? "") : rc("destructive")}
             sx={{
               width: TOKEN_PX,
-              height: 10,
+              height: 28,
               borderRadius: "1px",
               ...(i >= budget
                 ? { bgcolor: rc("destructive"), ml: i === budget ? "6px" : 0 }
@@ -560,7 +560,7 @@ function TokenMeter({
         component="span"
         sx={{
           fontFamily: REPAIR_FONTS.mono,
-          fontSize: "0.75rem",
+          fontSize: "0.9",
           color: over > 0 ? rc("destructive") : rc("foreground"),
         }}
       >

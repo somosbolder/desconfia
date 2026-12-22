@@ -26,6 +26,7 @@ export function ContextRepair({
   content,
   blocks = [],
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const puzzle = blockContent(content.context, "context");
@@ -61,6 +62,7 @@ export function ContextRepair({
     runMs: (placement) =>
       piecesIn(placement, TRAY).length * POUR_STEP_MS + POUR_SETTLE_MS,
     onAttempt,
+    onFail,
     onSolved,
   });
 

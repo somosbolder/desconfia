@@ -188,7 +188,7 @@ export function ShapeBoard({
                   ...labelXs,
                   display: "block",
                   mb: 0.5,
-                  fontSize: "0.625rem",
+                  fontSize: "0.8",
                   color: rc("warning"),
                 }}
               >
@@ -226,7 +226,7 @@ export function ShapeBoard({
                       borderRadius: REPAIR_RADIUS.md,
                       border: `1px dashed ${rc("border")}`,
                       color: rc("mutedForeground"),
-                      fontSize: "0.75rem",
+                      fontSize: "0.9rem",
                       cursor: board.held ? "pointer" : "default",
                     }}
                   >
@@ -359,7 +359,7 @@ function RequestLine({
       sx={{
         m: 0,
         fontFamily: REPAIR_FONTS.mono,
-        fontSize: "0.875rem",
+        fontSize: "1.2rem",
         lineHeight: 1.6,
         color: rc("foreground"),
       }}

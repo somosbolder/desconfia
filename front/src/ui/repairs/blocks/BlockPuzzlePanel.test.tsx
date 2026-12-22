@@ -29,7 +29,6 @@ const content: BlockPuzzleBase & {
     emptySlot: "Espaço vazio do terminal",
     noBlocks: "Sem contexto, eu só adivinho.",
     foreignBlock: "Bloco de outro andar.",
-    placed: "No painel",
     confirm: "CONFIRMA",
     confirmDisabledHint: "Coloque um trecho.",
     conclude: "CONCLUIR",
@@ -88,12 +87,16 @@ function FakeArea({ board, tray }: { board: Board; tray: boolean }) {
 function FakeRepair({
   blocks,
   tray = true,
+  authorize = false,
   onAttempt,
+  onFail,
   onSolved,
 }: {
   blocks: BackpackBlock[];
   tray?: boolean;
+  authorize?: boolean;
   onAttempt: jest.Mock;
+  onFail: jest.Mock;
   onSolved: jest.Mock;
 }) {
   const board = useBlockBoard({
@@ -123,6 +126,8 @@ function FakeRepair({
     },
     runMs: () => RUN_MS,
     onAttempt,
+    authorize,
+    onFail,
     onSolved,
   });
   return (
@@ -140,11 +145,20 @@ function FakeRepair({
   );
 }
 
-function renderPanel(blocks: BackpackBlock[], tray = true) {
-  const props = { onAttempt: jest.fn(), onSolved: jest.fn() };
+function renderPanel(blocks: BackpackBlock[], tray = true, authorize = false) {
+  const props = {
+    onAttempt: jest.fn(),
+    onFail: jest.fn(),
+    onSolved: jest.fn(),
+  };
   const view = render(
     <RepairModal label="Terminal" closeLabel="Fechar" onClose={jest.fn()}>
-      <FakeRepair blocks={blocks} tray={tray} {...props} />
+      <FakeRepair
+        blocks={blocks}
+        tray={tray}
+        authorize={authorize}
+        {...props}
+      />
     </RepairModal>,
   );
   return { ...props, ...view };
@@ -197,17 +211,21 @@ describe("BlockPuzzlePanel", () => {
     expect(onAttempt).not.toHaveBeenCalled();
   });
 
-  it("places and takes back the piece under the cursor with ENTER", () => {
+  it("moves the piece under the cursor to the tray with ENTER, and takes it back from the area", () => {
     renderPanel([A, B]);
 
     key("Enter");
     expect(tray()).toHaveTextContent("A.1");
-    expect(screen.getByTestId("piece-A.1")).toHaveAccessibleName(
-      "Primeiro trecho de A (No painel)",
-    );
+    expect(screen.queryByTestId("piece-A.1")).not.toBeInTheDocument();
 
+    // The cursor stays in the slots, on B.1. S, S reach the tray's chip.
+    key("s");
+    key("s");
     key("Enter");
     expect(tray()).toBeEmptyDOMElement();
+    expect(screen.getByTestId("piece-A.1")).toHaveAccessibleName(
+      "Primeiro trecho de A",
+    );
   });
 
   it("walks the slots with the keyboard: D to the other block, S to the next line", () => {
@@ -228,13 +246,48 @@ describe("BlockPuzzlePanel", () => {
     fireEvent.click(screen.getByTestId("piece-B.2"));
 
     expect(tray()).toHaveTextContent("B.2");
+    expect(screen.queryByTestId("piece-B.2")).not.toBeInTheDocument();
+  });
+
+  it("keeps the title of a block whose pieces have all left it", () => {
+    renderPanel([A]);
+
+    fireEvent.click(screen.getByTestId("piece-A.1"));
+    fireEvent.click(screen.getByTestId("piece-A.2"));
+
+    expect(screen.getByRole("region", { name: "Bloco A" })).toBeInTheDocument();
+    expect(screen.queryByTestId("piece-A.1")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("piece-A.2")).not.toBeInTheDocument();
+  });
+
+  it("leaves a hidden gap for each piece that left, so the block keeps its height", () => {
+    renderPanel([A]);
+
+    fireEvent.click(screen.getByTestId("piece-A.1"));
+
+    const block = screen.getByRole("region", { name: "Bloco A" });
+    const items = block.querySelectorAll("li");
+    expect(items).toHaveLength(2);
+    expect(items[0]?.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(items[1]).toHaveTextContent("Segundo trecho de A");
+  });
+
+  it("calls onFail once a wrong check's animation ends, not at the press", () => {
+    const { onFail } = renderPanel([A, B]);
+    key("Enter");
+    fireEvent.click(screen.getByTestId("piece-B.1"));
+
+    fireEvent.click(confirmButton());
+    expect(onFail).not.toHaveBeenCalled();
+
+    act(() => jest.advanceTimersByTime(RUN_MS));
+    expect(onFail).toHaveBeenCalledTimes(1);
   });
 
   it("reports a wrong check, then explains each wrong piece after the animation", () => {
     const { onAttempt } = renderPanel([A, B]);
     key("Enter");
-    key("d");
-    key("Enter");
+    fireEvent.click(screen.getByTestId("piece-B.1"));
 
     fireEvent.click(confirmButton());
 
@@ -251,15 +304,15 @@ describe("BlockPuzzlePanel", () => {
     // The player changes something before trying again.
     expect(confirmButton()).toBeDisabled();
 
-    fireEvent.click(screen.getByTestId("piece-B.1"));
+    fireEvent.click(screen.getByTestId("piece-A.2"));
     expect(screen.queryByTestId("verdict")).not.toBeInTheDocument();
     expect(confirmButton()).toBeEnabled();
   });
 
   it("ignores the keys while a check animates", () => {
     const { onSolved } = renderPanel([A]);
+    // A.1 leaves the slot, so the cursor lands on A.2, the piece below it.
     key("Enter");
-    key("s");
     key("Enter");
     fireEvent.click(confirmButton());
 
@@ -270,7 +323,7 @@ describe("BlockPuzzlePanel", () => {
     expect(tray()).toHaveTextContent("A.1A.2");
   });
 
-  it("solves with the right check, and CONCLUIR closes it", () => {
+  it("solves with the right check, and closes once the check ends", () => {
     const { onAttempt, onSolved } = renderPanel([A, B]);
     key("Enter");
     key("s");
@@ -280,11 +333,20 @@ describe("BlockPuzzlePanel", () => {
     act(() => jest.advanceTimersByTime(RUN_MS));
 
     expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      "Tudo certo. Os trechos encaixaram.",
-    );
-    expect(confirmButton()).toHaveTextContent("CONCLUIR");
+    expect(onSolved).toHaveBeenCalledTimes(1);
+  });
 
+  it("waits for CONCLUIR when the board asks for authorization", () => {
+    const { onSolved } = renderPanel([A, B], true, true);
+    key("Enter");
+    key("s");
+    key("Enter");
+
+    fireEvent.click(confirmButton());
+    act(() => jest.advanceTimersByTime(RUN_MS));
+
+    expect(onSolved).not.toHaveBeenCalled();
+    expect(confirmButton()).toHaveTextContent("CONCLUIR");
     key("Enter");
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
@@ -292,7 +354,6 @@ describe("BlockPuzzlePanel", () => {
   it("reopens a solved terminal at CONCLUIR, without a new attempt", () => {
     const first = renderPanel([A]);
     key("Enter");
-    key("s");
     key("Enter");
     fireEvent.click(confirmButton());
     // Closed before the animation ends.

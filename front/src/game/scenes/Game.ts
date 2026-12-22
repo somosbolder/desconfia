@@ -3476,6 +3476,12 @@ export class Game extends Scene implements GameDataAccessor {
       if (this.levelCompleted) this.startLevelEnding();
     });
 
+    // The error sound comes with the feedback, which a board shows after its
+    // check animation, so it is not part of the attempt.
+    this.onEventBus("repair:fail", () => {
+      AudioManager.playSfx("sfx.puzzle.failure");
+    });
+
     this.onEventBus(
       "repair:attempt",
       ({ instanceId, kind, correct, wrongCount, choice }) => {

@@ -215,7 +215,7 @@ describe("GET /dashboard/metrics (e2e)", () => {
     });
     expect(body.phases).toEqual([]);
     expect(body.challenges).toEqual([]);
-    expect(body.funnel).toEqual([]);
+    expect(body.funnels).toEqual([]);
     expect(body.recommendations).toEqual([]);
   });
 

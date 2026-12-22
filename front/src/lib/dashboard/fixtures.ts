@@ -9,11 +9,12 @@ function challenge(
   id: ChallengeMetrics["id"],
   step: ChallengeMetrics["step"],
   started: number,
+  phase = "level_01",
 ): ChallengeMetrics {
   return {
     id,
     step,
-    phase: "level_01",
+    phase,
     started,
     insufficient: false,
     completed: started - 2,
@@ -63,13 +64,22 @@ export function buildMetrics(
       challenge("F1-EVID", "grounding", 36),
       challenge("F1-VERIF", "verification", 33),
     ],
-    funnel: [
-      { id: "level_01:start", label: "Início da Fase 1", players: 40 },
-      { id: "F1-INSTR", label: "Reparo de Instrução", players: 40 },
-      { id: "F1-EVID", label: "Reparo de Evidências", players: 36 },
-      { id: "F1-VERIF", label: "Reparo de Verificação", players: 33 },
-      { id: "F1-SUP", label: "Decisão de Supervisão", players: 31 },
-      { id: "level_01:complete", label: "Conclusão da Fase 1", players: 30 },
+    funnels: [
+      {
+        phase: "level_01",
+        steps: [
+          { id: "level_01:start", label: "Início da Fase 1", players: 40 },
+          { id: "F1-INSTR", label: "Reparo de Instrução", players: 40 },
+          { id: "F1-EVID", label: "Reparo de Evidências", players: 36 },
+          { id: "F1-VERIF", label: "Reparo de Verificação", players: 33 },
+          { id: "F1-SUP", label: "Decisão de Supervisão", players: 31 },
+          {
+            id: "level_01:complete",
+            label: "Conclusão da Fase 1",
+            players: 30,
+          },
+        ],
+      },
     ],
     groups: [
       { groupSlug: "equipe-vendas", players: 25, insufficient: false },
@@ -101,6 +111,50 @@ export function buildMetrics(
       },
     ],
     ...overrides,
+  };
+}
+
+/** `buildMetrics` with the Fase 2 played too. */
+export function buildTwoPhaseMetrics(): DashboardMetrics {
+  const base = buildMetrics();
+  return {
+    ...base,
+    phases: [
+      ...base.phases,
+      {
+        phase: "level_02",
+        started: 24,
+        insufficient: false,
+        completed: 12,
+        completionRate: 0.5,
+        medianDurationMs: 1_500_000,
+      },
+    ],
+    challenges: [
+      challenge("F2-SUP", "supervision", 13, "level_02"),
+      challenge("F2-CONT", "context", 24, "level_02"),
+      challenge("F2-AMB", "ambiguity", 20, "level_02"),
+      challenge("F2-PROT", "protocol", 16, "level_02"),
+      ...base.challenges,
+    ],
+    funnels: [
+      ...base.funnels,
+      {
+        phase: "level_02",
+        steps: [
+          { id: "level_02:start", label: "Início da Fase 2", players: 24 },
+          { id: "F2-CONT", label: "Reparo de Contexto", players: 22 },
+          { id: "F2-AMB", label: "Reparo de Clareza", players: 18 },
+          { id: "F2-PROT", label: "Reparo de Protocolo", players: 14 },
+          { id: "F2-SUP", label: "Decisão de Supervisão", players: 11 },
+          {
+            id: "level_02:complete",
+            label: "Conclusão da Fase 2",
+            players: 11,
+          },
+        ],
+      },
+    ],
   };
 }
 

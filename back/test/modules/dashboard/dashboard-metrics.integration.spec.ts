@@ -399,7 +399,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       });
 
       it("builds the funnel in the fixed order", () => {
-        expect(result.funnel).toEqual([
+        expect(result.funnels[0].steps).toEqual([
           { id: "level_01:start", label: "Início da Fase 1", players: 5 },
           // Each challenge counts who completed it: p1, p2 and p3 in prompt,
           // nobody in grounding.
@@ -493,7 +493,10 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         "F1-VERIF",
         "F1-SUP",
       ]);
-      expect(result.funnel.every((step) => step.players === 0)).toBe(true);
+      expect(result.funnels.map((f) => f.phase)).toEqual(["level_01"]);
+      expect(result.funnels[0].steps.every((step) => step.players === 0)).toBe(
+        true,
+      );
       expect(JSON.stringify(result)).not.toMatch(/NaN|Infinity/);
       for (const c of result.challenges) {
         for (const value of Object.values(c)) {
@@ -563,7 +566,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       await event({
         user: "p2",
         type: "progression_start",
-        metadata: { level_id: "level_02", step: "prompt", floor: 1 },
+        metadata: { level_id: "level_02", step: "context", floor: 1 },
       });
     });
 
@@ -574,12 +577,104 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         "level_01",
         "level_02",
       ]);
-      expect(result.challenges).toHaveLength(8);
-      expect(result.funnel[0]).toEqual({
+      expect(result.challenges.map((c) => c.id)).toEqual([
+        "F1-INSTR",
+        "F1-EVID",
+        "F1-VERIF",
+        "F1-SUP",
+        "F2-CONT",
+        "F2-AMB",
+        "F2-PROT",
+        "F2-SUP",
+      ]);
+      expect(result.funnels.map((f) => f.phase)).toEqual([
+        "level_01",
+        "level_02",
+      ]);
+      expect(result.funnels[0].steps[0]).toEqual({
         id: "level_01:start",
         label: "Início da Fase 1",
         players: 1,
       });
+    });
+
+    it("counts the repairs of the Fase 2 apart from the Fase 1", async () => {
+      const phase2 = (type: string, step: string, rest: Metadata = {}) =>
+        event({
+          user: "p2",
+          type,
+          metadata: { level_id: "level_02", step, floor: 1, ...rest },
+        });
+      await phase2("progression_attempt", "context", {
+        attempt: 1,
+        is_correct: false,
+        choice_ids: ["tray:andar1_b_log"],
+      });
+      await phase2("progression_attempt", "context", {
+        attempt: 2,
+        is_correct: true,
+      });
+      await phase2("progression_complete", "context", { duration_ms: 4000 });
+      await phase2("progression_start", "supervision");
+      await start("p1", "supervision");
+      await complete("p1", "supervision", 1000);
+
+      const result = await metrics("empresa-a");
+
+      expect(challenge(result, "context", "level_02")).toMatchObject({
+        id: "F2-CONT",
+        started: 1,
+        completed: 1,
+        playersWithRetry: 1,
+        totalRetries: 1,
+        firstTryRate: 0,
+        medianDurationMs: 4000,
+      });
+      expect(challenge(result, "supervision", "level_01")).toMatchObject({
+        id: "F1-SUP",
+        completed: 1,
+      });
+      expect(challenge(result, "supervision", "level_02")).toMatchObject({
+        id: "F2-SUP",
+        started: 1,
+        completed: 0,
+      });
+      expect(result.summary.playersWithRetry).toBe(1);
+      expect(result.funnels[1].steps.map((step) => step.players)).toEqual([
+        1, 1, 0, 0, 0, 0,
+      ]);
+      expect(result.recommendations.map((r) => r.challengeId)).toEqual(
+        result.challenges.map((c) => c.id),
+      );
+
+      const compared = await benchmarkService.benchmark(
+        "empresa-a",
+        NOVEMBER,
+        NOW,
+      );
+      expect(compared.challenges.map((c) => c.id)).toEqual(
+        result.challenges.map((c) => c.id),
+      );
+      expect(
+        compared.challenges.find((c) => c.id === "F2-CONT")?.institution,
+      ).toMatchObject({ started: 1, playersWithRetry: 1 });
+    });
+
+    it("leaves out a step that is not a challenge of its phase", async () => {
+      const stray = { level_id: "level_02", step: "grounding", floor: 2 };
+      await event({ user: "p3", type: "progression_start", metadata: stray });
+      for (const n of [1, 2]) {
+        await event({
+          user: "p3",
+          type: "progression_attempt",
+          metadata: { ...stray, attempt: n, is_correct: false },
+        });
+      }
+
+      const result = await metrics("empresa-a", { phase: "level_02" });
+
+      expect(result.summary.playersWithRetry).toBe(0);
+      expect(result.challenges.map((c) => c.step)).not.toContain("grounding");
     });
 
     it("keeps only the events of the phase asked for", async () => {
@@ -596,16 +691,16 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           insufficient: false,
         },
       ]);
-      expect(challenge(result, "prompt", "level_02").started).toBe(1);
-      expect(result.funnel.map((step) => step.id)).toEqual([
+      expect(challenge(result, "context", "level_02").started).toBe(1);
+      expect(result.funnels[0].steps.map((step) => step.id)).toEqual([
         "level_02:start",
-        "F1-INSTR",
-        "F1-EVID",
-        "F1-VERIF",
-        "F1-SUP",
+        "F2-CONT",
+        "F2-AMB",
+        "F2-PROT",
+        "F2-SUP",
         "level_02:complete",
       ]);
-      expect(result.funnel[0].label).toBe("Início da Fase 2");
+      expect(result.funnels[0].steps[0].label).toBe("Início da Fase 2");
     });
   });
 
@@ -639,7 +734,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       });
       expect(small.phases).toEqual([]);
       expect(small.challenges).toEqual([]);
-      expect(small.funnel).toEqual([]);
+      expect(small.funnels).toEqual([]);
       expect(small.recommendations).toEqual([]);
       // A challenge hidden for its own small sample gets no classification.
       expect(
@@ -676,7 +771,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
         insufficient: true,
         completed: null,
       });
-      expect(result.funnel).toEqual([
+      expect(result.funnels[0].steps).toEqual([
         { id: "level_01:start", label: "Início da Fase 1", players: 12 },
         { id: "F1-INSTR", label: "Reparo de Instrução", players: null },
         { id: "F1-EVID", label: "Reparo de Evidências", players: null },

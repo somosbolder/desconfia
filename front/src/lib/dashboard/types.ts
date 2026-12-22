@@ -5,13 +5,24 @@
  * A row with `insufficient: true` has fewer than 10 players who started, and
  * every number in it but `started` is null.
  */
-export type ChallengeId = "F1-INSTR" | "F1-EVID" | "F1-VERIF" | "F1-SUP";
+export type ChallengeId =
+  | "F1-INSTR"
+  | "F1-EVID"
+  | "F1-VERIF"
+  | "F1-SUP"
+  | "F2-CONT"
+  | "F2-AMB"
+  | "F2-PROT"
+  | "F2-SUP";
 
 export type ChallengeStep =
   | "prompt"
   | "grounding"
   | "verification"
-  | "supervision";
+  | "supervision"
+  | "context"
+  | "ambiguity"
+  | "protocol";
 
 export interface PhaseMetrics {
   /** `level_id`, like `level_01`. */
@@ -49,6 +60,12 @@ export interface FunnelStepMetrics {
   players: number | null;
 }
 
+/** The funnel of one phase. */
+export interface PhaseFunnel {
+  phase: string;
+  steps: FunnelStepMetrics[];
+}
+
 export interface GroupOption {
   groupSlug: string;
   players: number;
@@ -80,7 +97,8 @@ export interface DashboardMetrics {
   };
   phases: PhaseMetrics[];
   challenges: ChallengeMetrics[];
-  funnel: FunnelStepMetrics[];
+  /** One per phase of `phases`, in the same order. */
+  funnels: PhaseFunnel[];
   groups: GroupOption[];
   /** One per challenge, in funnel order. Empty when the sample is insufficient. */
   recommendations: TrainingRecommendation[];

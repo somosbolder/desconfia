@@ -57,6 +57,9 @@ O back avalia as regras nesta ordem. A primeira que casa define a recomendação
 | `grounding` | Reparo de Evidências | Evidências e seleção de contexto | Exercício de escolher as fontes e os trechos certos antes de pedir a resposta à IA |
 | `verification` | Reparo de Verificação | Validação de respostas | Checklist de validação, com conferência de números, nomes e fontes contra o material original |
 | `supervision` | Decisão de Supervisão | Supervisão humana | Estudo de casos sobre quando a decisão precisa de revisão humana |
+| `context` | Reparo de Contexto | Seleção de contexto | Exercício de montar o contexto de um pedido só com os documentos que respondem à tarefa, sem cópias, dados antigos ou material de outro assunto |
+| `ambiguity` | Reparo de Clareza | Clareza da instrução | Oficina de reescrita de instruções vagas, trocando cada expressão com mais de uma leitura por critério, prazo e responsável verificáveis |
+| `protocol` | Reparo de Protocolo | Economia de tokens | Exercício de planejar uma tarefa em etapas dentro de um orçamento de tokens, com o modelo e o nível de detalhe que cada etapa pede |
 
 O nível muda a abertura do texto:
 

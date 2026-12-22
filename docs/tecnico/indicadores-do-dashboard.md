@@ -8,7 +8,7 @@
 - A rota exige o token de acesso de uma conta de instituição com onboarding concluído. A instituição sai do token, nunca da query. Sem token, `401`. Conta que não é de instituição ou sem `institutionSlug`, `403`.
 - Todo número de pessoas conta jogadores únicos, pelo `userId`. Tentativas e eventos nunca entram no lugar de pessoas.
 - Taxas são frações de 0 a 1. Quando o denominador é zero, a taxa é `null`.
-- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges`, `funnel` e `recommendations` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
+- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges`, `funnels` e `recommendations` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
 - Num escopo com 10 jogadores ou mais, uma fase ou um desafio com menos de 10 jogadores que começaram vem com `insufficient: true`. A linha mantém `started` e leva `null` em todos os outros números.
 - `GET /api/v1/dashboard/benchmark` compara as tentativas por desafio da instituição com as de todas as pessoas que jogaram, da issue [#388](https://github.com/bolder42/desconfia/issues/388). As regras estão em [Comparação com o geral](#comparação-com-o-geral).
 - O código fica em `back/src/modules/dashboard`. O SQL está em `dashboard-metrics.sql.ts`.
@@ -42,14 +42,18 @@ O escopo são os eventos da instituição no período, no grupo e na fase pedido
 
 ## Desafios e fases
 
-Os desafios são os quatro reparos de cada fase, identificados pelo `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador.
+Cada fase tem quatro desafios, os reparos dela, identificados por `level_id` e `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador. Um `step` que não é desafio da fase também fica fora. Os ids existem só no dashboard. Os eventos levam `level_id` e `step`. A lista fica em `PHASE_CHALLENGES`, em `dashboard.constants.ts`.
 
-| `step` | `id` | Nome |
-|---|---|---|
-| `prompt` | `F1-INSTR` | Reparo de Instrução |
-| `grounding` | `F1-EVID` | Reparo de Evidências |
-| `verification` | `F1-VERIF` | Reparo de Verificação |
-| `supervision` | `F1-SUP` | Decisão de Supervisão |
+| Fase | `step` | `id` | Nome |
+|---|---|---|---|
+| `level_01` | `prompt` | `F1-INSTR` | Reparo de Instrução |
+| `level_01` | `grounding` | `F1-EVID` | Reparo de Evidências |
+| `level_01` | `verification` | `F1-VERIF` | Reparo de Verificação |
+| `level_01` | `supervision` | `F1-SUP` | Decisão de Supervisão |
+| `level_02` | `context` | `F2-CONT` | Reparo de Contexto |
+| `level_02` | `ambiguity` | `F2-AMB` | Reparo de Clareza |
+| `level_02` | `protocol` | `F2-PROT` | Reparo de Protocolo |
+| `level_02` | `supervision` | `F2-SUP` | Decisão de Supervisão |
 
 A fase é o `level_id`. `step = level` marca o início e a conclusão da fase.
 
@@ -95,7 +99,7 @@ Tentativa é uma linha de `progression_attempt`. Um evento reenviado é gravado 
 
 ### Funil
 
-Ordem fixa: início da fase, os quatro desafios e a conclusão da fase. A fase é a do filtro, ou `level_01` sem filtro.
+`funnels` traz um funil para cada fase de `phases`, na mesma ordem. Cada um tem `phase` e `steps`, em ordem fixa: início da fase, os quatro desafios e a conclusão da fase. O exemplo é o da Fase 1.
 
 | `id` | `players` |
 |---|---|

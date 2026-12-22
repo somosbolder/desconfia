@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
-  CHALLENGES,
+  CHALLENGE_IDS,
+  CHALLENGE_STEPS,
   type ChallengeId,
   type ChallengeStep,
   MINIMUM_SAMPLE,
@@ -85,10 +86,10 @@ export class DashboardPhaseDto {
 }
 
 export class DashboardChallengeDto {
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  @ApiProperty({ enum: CHALLENGE_IDS })
   id!: ChallengeId;
 
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  @ApiProperty({ enum: CHALLENGE_STEPS })
   step!: ChallengeStep;
 
   @ApiProperty({ example: "level_01" })
@@ -149,6 +150,14 @@ export class DashboardFunnelStepDto {
   players!: number | null;
 }
 
+export class DashboardFunnelDto {
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty({ type: [DashboardFunnelStepDto] })
+  steps!: DashboardFunnelStepDto[];
+}
+
 export class DashboardGroupDto {
   @ApiProperty({ example: "equipe-1" })
   groupSlug!: string;
@@ -184,10 +193,10 @@ export class RecommendationIndicatorDto {
 }
 
 export class DashboardRecommendationDto {
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  @ApiProperty({ enum: CHALLENGE_IDS })
   challengeId!: ChallengeId;
 
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  @ApiProperty({ enum: CHALLENGE_STEPS })
   step!: ChallengeStep;
 
   @ApiProperty({ example: "level_01" })
@@ -242,8 +251,11 @@ export class DashboardMetricsDto {
   @ApiProperty({ type: [DashboardChallengeDto] })
   challenges!: DashboardChallengeDto[];
 
-  @ApiProperty({ type: [DashboardFunnelStepDto] })
-  funnel!: DashboardFunnelStepDto[];
+  @ApiProperty({
+    type: [DashboardFunnelDto],
+    description: "One per phase of `phases`, in the same order",
+  })
+  funnels!: DashboardFunnelDto[];
 
   @ApiProperty({ type: [DashboardGroupDto] })
   groups!: DashboardGroupDto[];

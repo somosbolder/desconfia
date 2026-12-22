@@ -124,6 +124,10 @@ describe("recommendFor", () => {
         ["F1-EVID", "grounding"],
         ["F1-VERIF", "verification"],
         ["F1-SUP", "supervision"],
+        ["F2-CONT", "context"],
+        ["F2-AMB", "ambiguity"],
+        ["F2-PROT", "protocol"],
+        ["F2-SUP", "supervision"],
       ] as const
     ).map(
       ([id, step]) =>

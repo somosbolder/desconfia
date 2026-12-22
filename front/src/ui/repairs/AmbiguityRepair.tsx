@@ -34,6 +34,7 @@ export function AmbiguityRepair({
   content,
   blocks = [],
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const authored = blockContent(content.ambiguity, "ambiguity");
@@ -72,6 +73,7 @@ export function AmbiguityRepair({
     },
     runMs: () => order.length * FIT_STEP_MS + FIT_SETTLE_MS,
     onAttempt,
+    onFail,
     onSolved,
   });
 

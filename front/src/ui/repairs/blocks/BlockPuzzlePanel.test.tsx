@@ -89,12 +89,14 @@ function FakeRepair({
   tray = true,
   authorize = false,
   onAttempt,
+  onFail,
   onSolved,
 }: {
   blocks: BackpackBlock[];
   tray?: boolean;
   authorize?: boolean;
   onAttempt: jest.Mock;
+  onFail: jest.Mock;
   onSolved: jest.Mock;
 }) {
   const board = useBlockBoard({
@@ -125,6 +127,7 @@ function FakeRepair({
     runMs: () => RUN_MS,
     onAttempt,
     authorize,
+    onFail,
     onSolved,
   });
   return (
@@ -143,7 +146,11 @@ function FakeRepair({
 }
 
 function renderPanel(blocks: BackpackBlock[], tray = true, authorize = false) {
-  const props = { onAttempt: jest.fn(), onSolved: jest.fn() };
+  const props = {
+    onAttempt: jest.fn(),
+    onFail: jest.fn(),
+    onSolved: jest.fn(),
+  };
   const view = render(
     <RepairModal label="Terminal" closeLabel="Fechar" onClose={jest.fn()}>
       <FakeRepair
@@ -263,6 +270,18 @@ describe("BlockPuzzlePanel", () => {
     expect(items).toHaveLength(2);
     expect(items[0]?.firstElementChild).toHaveAttribute("aria-hidden", "true");
     expect(items[1]).toHaveTextContent("Segundo trecho de A");
+  });
+
+  it("calls onFail once a wrong check's animation ends, not at the press", () => {
+    const { onFail } = renderPanel([A, B]);
+    key("Enter");
+    fireEvent.click(screen.getByTestId("piece-B.1"));
+
+    fireEvent.click(confirmButton());
+    expect(onFail).not.toHaveBeenCalled();
+
+    act(() => jest.advanceTimersByTime(RUN_MS));
+    expect(onFail).toHaveBeenCalledTimes(1);
   });
 
   it("reports a wrong check, then explains each wrong piece after the animation", () => {

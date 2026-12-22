@@ -269,6 +269,7 @@ export interface GameEventMap {
   "repair:open": RepairEventData;
   "repair:close": RepairEventData;
   "repair:attempt": RepairAttemptData;
+  "repair:fail": RepairEventData;
   "repair:complete": RepairEventData;
   "level-transition:open": LevelTransitionEventData;
   "level-transition:close": LevelTransitionEventData;

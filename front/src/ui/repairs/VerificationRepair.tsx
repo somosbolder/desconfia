@@ -435,6 +435,7 @@ export function VerificationRepair({
   instanceId,
   content,
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const verification = content.verification;
@@ -511,6 +512,7 @@ export function VerificationRepair({
       chosen === seg.verdict &&
       (chosen === "sem-evidencia" || seg.evidence.includes(key));
     onAttempt({ correct, wrongCount: correct ? 0 : 1 });
+    if (!correct) onFail?.();
 
     if (correct) {
       setStamp(chosen);

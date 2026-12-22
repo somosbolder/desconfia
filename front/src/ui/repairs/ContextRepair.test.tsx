@@ -163,7 +163,9 @@ describe("ContextRepair", () => {
     placeAllOfA();
 
     fireEvent.click(button());
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: true, wrongCount: 0 }),
+    );
     pour();
 
     expect(gauge()).toHaveAttribute("data-fill", "exact");
@@ -179,7 +181,9 @@ describe("ContextRepair", () => {
     fireEvent.click(button());
     pour();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(gauge()).toHaveAttribute("data-fill", "under");
     expect(screen.getByTestId("context-gap")).toBeInTheDocument();
     const verdict = screen.getByTestId("verdict");
@@ -195,7 +199,9 @@ describe("ContextRepair", () => {
     fireEvent.click(button());
     pour();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(gauge()).toHaveAttribute("data-fill", "over");
     expect(gauge()).toHaveAttribute("data-total", "29");
     expect(screen.getByTestId("context-overflow")).toBeInTheDocument();

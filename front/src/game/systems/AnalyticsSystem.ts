@@ -15,10 +15,11 @@ import {
 } from "../types/AnalyticsTypes";
 
 /**
- * Version of the game content the events refer to. Change it when the
- * content of a phase changes in a way the dashboard must tell apart.
+ * Version of the content of the whole game, one for every phase. Change it
+ * when the content of any phase changes in a way the dashboard must tell
+ * apart.
  */
-export const CONTENT_VERSION = "fase1-2026.11";
+export const CONTENT_VERSION = "2026.12";
 
 /** Version of the event body the API takes. */
 const SCHEMA_VERSION = 1;
@@ -47,11 +48,18 @@ export function toEventId(value: string): string {
   return id || "unknown";
 }
 
+/** An option id, or `target:option`, each side as an id the API takes. */
+function toChoiceId(value: string): string {
+  return value.split(":", 2).map(toEventId).join(":");
+}
+
 function toMetadata(properties: Record<string, unknown>): GameEventMetadata {
   const metadata: GameEventMetadata = {};
   for (const [key, value] of Object.entries(properties)) {
     if (value === undefined || value === null) continue;
-    if (ID_PROPERTIES.has(key)) {
+    if (key === "choice_ids" && Array.isArray(value)) {
+      metadata[key] = value.map((choice) => toChoiceId(String(choice)));
+    } else if (ID_PROPERTIES.has(key)) {
       metadata[key] = toEventId(String(value));
     } else if (key === "duration_ms") {
       // The API refuses a duration over a day, so a longer one goes without it.
@@ -86,7 +94,9 @@ function send(type: GameEventType, properties: Record<string, unknown>) {
 /** Sends an event to the API and to PostHog. */
 function track(type: GameEventType, properties: Record<string, unknown>) {
   // PostHog stays for technical diagnosis, like replays and funnels.
-  posthog.capture(type, properties);
+  // It takes no new properties, so the picked options go only to the API.
+  const { choice_ids: _choices, ...known } = properties;
+  posthog.capture(type, known);
   send(type, properties);
 }
 

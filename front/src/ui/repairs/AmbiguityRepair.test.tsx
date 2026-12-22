@@ -214,7 +214,17 @@ describe("AmbiguityRepair", () => {
     put("andar2_a.entrega", "circle");
 
     fireEvent.click(button());
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+        choices: [
+          "square:andar2_a.unidades",
+          "triangle:andar2_a.alertas",
+          "circle:andar2_a.entrega",
+        ],
+      }),
+    );
     act(() => jest.advanceTimersByTime(10_000));
 
     for (const kind of ["square", "triangle", "circle"]) {
@@ -233,7 +243,9 @@ describe("AmbiguityRepair", () => {
     fireEvent.click(button());
     act(() => jest.advanceTimersByTime(10_000));
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(shape("triangle")).toHaveAttribute("data-fit", "small");
     expect(shape("square")).toHaveAttribute("data-fit", "exact");
     const verdict = screen.getByTestId("verdict");
@@ -252,7 +264,9 @@ describe("AmbiguityRepair", () => {
     fireEvent.click(button());
     act(() => jest.advanceTimersByTime(10_000));
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(shape("triangle")).toHaveAttribute("data-fit", "other");
     expect(fragmentIn("triangle")).toHaveAttribute("data-fragment", "square");
     expect(shape("square")).toHaveAttribute("data-fit", "other");

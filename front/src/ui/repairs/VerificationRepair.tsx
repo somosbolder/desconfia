@@ -511,7 +511,12 @@ export function VerificationRepair({
     const correct =
       chosen === seg.verdict &&
       (chosen === "sem-evidencia" || seg.evidence.includes(key));
-    onAttempt({ correct, wrongCount: correct ? 0 : 1 });
+    onAttempt({
+      correct,
+      wrongCount: correct ? 0 : 1,
+      // The verdict of the segment and the evidence on screen with it.
+      choices: [`${seg.id}:${chosen}`, ...(key ? [`${seg.id}:${key}`] : [])],
+    });
     if (!correct) onFail?.();
 
     if (correct) {

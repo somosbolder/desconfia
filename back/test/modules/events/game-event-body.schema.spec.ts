@@ -274,7 +274,10 @@ describe("game event contract, schemaVersion 1", () => {
       ["duration_ms", -1],
       ["duration_ms", 86_400_001],
       ["score", -1],
-      ["stars", 1.5],
+      ["stars", -0.25],
+      ["stars", 1.1],
+      ["stars", 5.25],
+      ["stars", 1e20],
     ] as const)("rejects progression_complete.%s = %j", (field, value) => {
       const event = validEvents.progression_complete();
       const body = {
@@ -282,6 +285,12 @@ describe("game event contract, schemaVersion 1", () => {
         metadata: { ...event.metadata, [field]: value },
       };
       expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it.each([0, 3, 4.5, 4.75, 5])("accepts %j stars, in quarters", (stars) => {
+      const event = validEvents.progression_complete();
+      const metadata = { ...event.metadata, stars };
+      expect(parse({ ...event, metadata }).success).toBe(true);
     });
 
     it("accepts token_collect without a floor", () => {

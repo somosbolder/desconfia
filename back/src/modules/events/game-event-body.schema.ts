@@ -28,8 +28,11 @@ const step = z.enum([
 const floor = z.int().min(1).max(4);
 const positiveCount = z.int().min(1);
 const count = z.int().min(0);
-/** The score counts in quarters, so a level can end with 4.75 stars. */
-const stars = z.number().min(0).multipleOf(0.25);
+/**
+ * The score counts in quarters, so a level can end with 4.75 stars. Every
+ * level adds up to 20 quarters, so none ends above 5.
+ */
+const stars = z.number().min(0).max(5).multipleOf(0.25);
 const durationMs = z.int().min(0).max(86_400_000);
 const id = z.string().regex(/^[a-z0-9_-]{1,64}$/);
 

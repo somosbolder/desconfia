@@ -16,6 +16,7 @@ import {
   REPAIR_SHADOWS,
   rc,
 } from "@/ui/repairs/repairTokens";
+import { useDialogueStore } from "@/ui/state/dialogue-store";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 import { UI_LAYERS } from "@/ui/theme/tokens";
 
@@ -25,6 +26,13 @@ const BASE_MS = 4000;
 const PER_EXTRA_BADGE_MS = 1000;
 const MAX_MS = 7000;
 const EXIT_MS = 250;
+/** The move to its other place, when a dialogue opens or closes. */
+const MOVE_MS = 200;
+
+/** Where the popup shows without a dialogue. */
+const TOP = "6%";
+/** Space between the dialogue box and the popup, in px. */
+const DIALOGUE_GAP = 16;
 
 /** The badge art is 39 px, so twice that keeps its pixels whole. */
 const ICON_SIZE = 78;
@@ -50,15 +58,17 @@ export function announcementLabel(count: number): string {
 }
 
 /**
- * The popup of the badges just unlocked, at the top of the game. One badge
- * shows its icon, name and description. Badges unlocked together share one
- * popup, each with its icon and name. A badge that comes while the popup is
- * on screen joins it and restarts its time.
+ * The popup of the badges just unlocked, at the top of the game, or below the
+ * dialogue box while one shows. One badge shows its icon, name and
+ * description. Badges unlocked together share one popup, each with its icon
+ * and name. A badge that comes while the popup is on screen joins it and
+ * restarts its time.
  */
 export function BadgeUnlockToast() {
   const announcement = useGameUIStore((s) => s.badgeAnnouncement);
   const dismiss = useGameUIStore((s) => s.dismissBadgeAnnouncement);
   const remove = useGameUIStore((s) => s.removeBadgeAnnouncement);
+  const dialogueBottom = useDialogueStore((s) => s.dialogueBottom);
   const viewport = useCanvasViewport();
 
   const id = announcement?.id;
@@ -87,7 +97,8 @@ export function BadgeUnlockToast() {
         aria-live="polite"
         sx={{
           position: "absolute",
-          top: "6%",
+          top: dialogueBottom === null ? TOP : dialogueBottom + DIALOGUE_GAP,
+          transition: `top ${MOVE_MS}ms ease-out`,
           left: "50%",
           transform: "translateX(-50%)",
           width: "max-content",

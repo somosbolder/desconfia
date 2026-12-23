@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { BADGE_CATALOG } from "@/lib/badgeCatalog";
+import { useDialogueStore } from "../state/dialogue-store";
 import { useGameUIStore } from "../state/game-ui-store";
 import {
   announcementDuration,
@@ -18,6 +19,7 @@ const announce = (...ids: string[]) =>
 beforeEach(() => {
   jest.useFakeTimers();
   useGameUIStore.setState({ badgeAnnouncement: null });
+  useDialogueStore.setState({ dialogueBottom: null });
 });
 
 afterEach(() => {
@@ -91,6 +93,22 @@ describe("BadgeUnlockToast", () => {
     expect(within(popup).getByText("3 conquistas desbloqueadas")).toBeDefined();
     expect(within(popup).getAllByRole("listitem")).toHaveLength(3);
     expect(within(popup).queryByText(FIRST.description)).toBeNull();
+  });
+
+  it.each([
+    ["one badge", [FIRST.id]],
+    ["badges together", [FIRST.id, SECOND.id, THIRD.id]],
+  ])("shows %s below the dialogue box, and at the top without one", (_, ids) => {
+    announce(...ids);
+    render(<BadgeUnlockToast />);
+    const popup = screen.getByRole("status");
+    expect(popup).toHaveStyle({ top: "6%" });
+
+    act(() => useDialogueStore.getState().setDialogueBottom(268));
+    expect(popup).toHaveStyle({ top: "284px" });
+
+    act(() => useDialogueStore.getState().setDialogueBottom(null));
+    expect(popup).toHaveStyle({ top: "6%" });
   });
 
   it("leaves after its time, and a badge joining it restarts the time", () => {

@@ -2,7 +2,13 @@
 
 import ArrowRight from "@mui/icons-material/ArrowRight";
 import { Box, Typography } from "@mui/material";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { useAudioAccessibility } from "@/lib/audio";
 import {
@@ -186,11 +192,31 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
     return () => window.removeEventListener("keydown", handler, true);
   }, [open, handleAdvance, handleDismiss]);
 
-  if (!open || mode !== "dialogue") return null;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const setDialogueBottom = useDialogueStore((s) => s.setDialogueBottom);
+  const visible = open && mode === "dialogue";
+
+  // The box grows with its text and with a narrow canvas, so its end is
+  // measured. The badge popup shows below it.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!visible || !box) return;
+    const measure = () => setDialogueBottom(box.offsetTop + box.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+      setDialogueBottom(null);
+    };
+  }, [visible, setDialogueBottom]);
+
+  if (!visible) return null;
 
   return (
     <CanvasViewportLayer viewport={viewport}>
       <Box
+        ref={boxRef}
         sx={{
           position: "absolute",
           top: 24,

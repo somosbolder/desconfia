@@ -149,4 +149,24 @@ describe("DialoguePanel", () => {
     expect(useDialogueStore.getState().dialogueCurrentLine).toBe(0);
     jest.useRealTimers();
   });
+
+  it("says where the box ends while it shows", () => {
+    jest.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(24);
+    jest
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(244);
+    const bottom = () => useDialogueStore.getState().dialogueBottom;
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    expect(bottom()).toBe(268);
+
+    // A held dialogue is off screen.
+    act(() => useDialogueStore.getState().setDialogueHeld(true));
+    expect(bottom()).toBeNull();
+    act(() => useDialogueStore.getState().setDialogueHeld(false));
+    expect(bottom()).toBe(268);
+
+    act(() => useDialogueStore.getState().closeDialogue());
+    expect(bottom()).toBeNull();
+    jest.restoreAllMocks();
+  });
 });

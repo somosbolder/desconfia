@@ -43,6 +43,11 @@ export interface DialogueState {
    * between two lines. It shows again, on the same line, once released.
    */
   dialogueHeld: boolean;
+  /**
+   * Where the dialogue box ends, in px from the top of the canvas, or null
+   * while no box shows. What shows with a dialogue goes below it.
+   */
+  dialogueBottom: number | null;
 
   showDialogue: (
     lines: DialogueLine[],
@@ -63,6 +68,7 @@ export interface DialogueState {
   closeDialogue: () => void;
   dequeueDialogue: () => void;
   setDialogueHeld: (held: boolean) => void;
+  setDialogueBottom: (bottom: number | null) => void;
 }
 
 const getActiveState = (item: DialogueQueueItem) => {
@@ -107,6 +113,7 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
   dialoguePosition: null,
   dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
   dialogueHeld: false,
+  dialogueBottom: null,
 
   showDialogue: (lines, callbackId, position, speakerPositions) =>
     set((s) => {
@@ -198,6 +205,8 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
     }),
 
   setDialogueHeld: (held) => set({ dialogueHeld: held }),
+
+  setDialogueBottom: (bottom) => set({ dialogueBottom: bottom }),
 
   dequeueDialogue: () =>
     set((s) => {

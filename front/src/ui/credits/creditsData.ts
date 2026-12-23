@@ -26,10 +26,133 @@ export const CREDITS_CLOSE_HINT = "Aperte ESC para fechar";
  * change both in the same pull request, and update `ASSETS-LICENSE.md` when the
  * licence terms of an entry change.
  *
- * The team's names are not here yet. Each person must confirm that their name
- * and link may be published before they are added to a section.
+ * The team sections come from the product owner's list in #472. Each person
+ * must still confirm that their name and link may be published.
  */
 export const CREDITS_SECTIONS: CreditSection[] = [
+  {
+    heading: "Realização",
+    entries: [
+      { name: "42 Rio", url: "https://42.rio" },
+      { name: "Visit Rio" },
+      { name: "ISS é Cultura" },
+    ],
+  },
+  {
+    heading: "Patrocínio",
+    entries: [
+      { name: "Prefeitura do Rio — Cultura" },
+      { name: "Wilson Sons" },
+      { name: "Vinci Compass" },
+      { name: "Bemobi", url: "https://www.bemobi.com/" },
+    ],
+  },
+  {
+    heading: "Desenvolvedores",
+    entries: [
+      {
+        name: "Alessandro Soares",
+        url: "https://www.linkedin.com/in/alessandro-soares-51a08327a/",
+      },
+      {
+        name: "César Augusto do Nascimento",
+        url: "https://www.linkedin.com/in/cesaran42/",
+      },
+      {
+        name: "Gabriel Salgado",
+        url: "https://www.linkedin.com/in/abg2jz/",
+      },
+      {
+        name: "Henrique Jarbas",
+        url: "https://www.linkedin.com/in/henrique-jarbas-71a0b6bb/",
+      },
+      {
+        name: "Yuri Faustino",
+        url: "https://www.linkedin.com/in/yuri-faustino-7b08a2193/",
+      },
+    ],
+  },
+  {
+    heading: "Designer",
+    entries: [
+      {
+        name: "Ana Carla César",
+        url: "https://www.linkedin.com/in/anacarlacesar/",
+      },
+    ],
+  },
+  {
+    heading: "Product Owner",
+    entries: [
+      {
+        name: "Ana Carla César",
+        url: "https://www.linkedin.com/in/anacarlacesar/",
+      },
+    ],
+  },
+  {
+    heading: "Tech Lead",
+    entries: [
+      {
+        name: "João Lima",
+        url: "https://www.linkedin.com/in/joao-paulo-gomes-lima-008",
+      },
+    ],
+  },
+  {
+    heading: "Lives Formação Digital",
+    entries: [
+      {
+        name: "Felipe Dórea",
+        url: "https://www.linkedin.com/in/flpdorea/",
+      },
+      {
+        name: "Rodrigo Teixeira (Bemobi)",
+        url: "https://br.linkedin.com/in/rodrigoteixeira03",
+      },
+      {
+        name: "Eduardo Nascimento (Minha Coleta)",
+        url: "https://www.minhacoleta.com.br",
+      },
+      {
+        name: "Rodrigo Cirne (Plantah)",
+        url: "https://br.linkedin.com/in/rodrigo-cirne-00191b197",
+      },
+      { name: "Jane Mistinghini (intérprete de Libras)" },
+    ],
+  },
+  {
+    heading: "Apresentação",
+    entries: [
+      {
+        name: "César Augusto do Nascimento",
+        url: "https://www.linkedin.com/in/cesaran42/",
+      },
+    ],
+  },
+  {
+    heading: "Licenças",
+    entries: [
+      {
+        name: "Phaser",
+        url: "https://phaser.io/",
+        license: "MIT License — https://opensource.org/license/MIT",
+      },
+      {
+        name: "ResponsiveVoice-NonCommercial",
+        url: "https://responsivevoice.org",
+        license: "Creative Commons BY-NC-ND 4.0",
+      },
+    ],
+  },
+  {
+    heading: "Consultoria",
+    entries: [{ name: "RKF Consultoria" }],
+  },
+  {
+    heading: "Agradecimentos",
+    entries: [{ name: "Minha Coleta" }, { name: "Plantah" }],
+  },
   {
     heading: "Equipe do DesconfIA",
     entries: [{ name: "DesconfIA, equipe do DesconfIA, CC BY 4.0" }],

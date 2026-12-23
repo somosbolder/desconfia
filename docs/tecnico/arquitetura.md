@@ -66,7 +66,7 @@ Os workflows de `.github/workflows/` rodam nos runners hospedados pelo GitHub, c
 
 Os workflows que rodam em PR têm no máximo permissão de leitura do conteúdo. As actions deles ficam fixadas pelo SHA do commit, com a tag num comentário.
 
-Os dois workflows de CD só constroem e publicam as imagens no repositório `bolder42/desconfia`. Num fork, o job do CD é pulado.
+Os dois workflows de CD só constroem e publicam as imagens no repositório `somosbolder/desconfia`. Num fork, o job do CD é pulado.
 
 Para ver os jobs que esperam runner:
 

@@ -9,7 +9,7 @@ import { INDICATOR_HELP } from "@/lib/dashboard/indicators";
 import type { TokenMetrics } from "@/lib/dashboard/types";
 import { KPICard } from "./KPICard";
 
-/** An average, or why it is missing: the back hides a small sample. */
+/** How many people the average counts, or why the back hid it. */
 function people(count: number, average: number | null): string {
   return average === null ? SMALL_SAMPLE : `${formatCount(count)} pessoas`;
 }

@@ -98,10 +98,10 @@ Os cartões de tokens de IA mostram cada fase. Jogar a fase de novo não conta o
 
 ## Para desenvolvedores
 
-Você precisa de Node.js 24.15.0 com npm 11, Docker com Compose e Git. Peça acesso à organização bolder42 no GitHub antes de clonar.
+Você precisa de Node.js 24.15.0 com npm 11, Docker com Compose e Git.
 
 ```bash
-git clone git@github.com:bolder42/desconfia.git
+git clone https://github.com/somosbolder/desconfia.git
 cd desconfia
 cp .env.example .env
 make up

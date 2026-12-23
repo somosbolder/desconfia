@@ -120,8 +120,8 @@ A `develop` e a `main` têm rulesets em `.github/rulesets/`. Eles bloqueiam push
 O plano da organização não tem rulesets para repositório privado. Até o repositório ficar público, a regra vale pelo check e pela revisão. Com o repositório público, quem tem o papel Admin aplica os rulesets pela API:
 
 ```bash
-gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/develop.json
-gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/main.json
+gh api --method POST repos/somosbolder/desconfia/rulesets --input .github/rulesets/develop.json
+gh api --method POST repos/somosbolder/desconfia/rulesets --input .github/rulesets/main.json
 ```
 
 Crie branches curtas a partir da `develop`, com nomes descritivos:

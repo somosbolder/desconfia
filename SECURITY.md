@@ -6,7 +6,7 @@ Não abra uma issue pública para um problema de segurança.
 
 Relate pelo reporte privado de vulnerabilidades do GitHub:
 
-1. Abra a [aba Security](https://github.com/bolder42/desconfia/security) do repositório.
+1. Abra a [aba Security](https://github.com/somosbolder/desconfia/security) do repositório.
 2. Escolha **Report a vulnerability**.
 3. Descreva o problema, como reproduzi-lo e o que um atacante conseguiria fazer com ele.
 

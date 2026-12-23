@@ -38,6 +38,7 @@ Este índice é a entrada de toda a documentação. A documentação oficial fic
 | [tecnico/dicionario-de-dados.md](./tecnico/dicionario-de-dados.md) | Tabelas do Postgres do back, colunas, origem de cada valor e retenção proposta | Repositório (#270) |
 | [tecnico/backup-postgres.md](./tecnico/backup-postgres.md) | Backup e restauração do Postgres de homologação e produção, com o teste feito com dados fictícios | Repositório (#311) |
 | [tecnico/indicadores-do-dashboard.md](./tecnico/indicadores-do-dashboard.md) | Rota de indicadores do dashboard, filtros e o denominador de cada métrica | Repositório (#274) |
+| [tecnico/matriz-de-assets.md](./tecnico/matriz-de-assets.md) | Autor, fonte, licença, veredito, crédito e evidência de cada arquivo de `front/public/` | Repositório (#444) |
 | [tecnico/recomendacoes-de-capacitacao.md](./tecnico/recomendacoes-de-capacitacao.md) | Regras, limiares e textos das recomendações de capacitação por competência | Repositório (#278) |
 | [tecnico/runner-self-hosted.md](./tecnico/runner-self-hosted.md) | Por que o CI saiu dos runners do GitHub para a VPS da Contabo e por que voltou, em uma página | Repositório |
 | **Contexto** | | |

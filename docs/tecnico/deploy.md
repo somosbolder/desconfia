@@ -2,7 +2,11 @@
 
 Os workflows de CD publicam a imagem do front em `ghcr.io/somosbolder/desconfia-front` e a do back em `ghcr.io/somosbolder/desconfia-back`. As duas imagens saem no mesmo job, uma depois da outra, para que o runner nunca construa duas ao mesmo tempo. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. O job de build não tem limite de tempo próprio. Um build sem cache, depois de mudar dependências ou um Dockerfile, pode passar de 30 minutos entre as duas imagens e a gravação do cache. Se o job cai durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
 
-Os Compose de homologação e produção sobem cinco serviços: `cloudflared`, `nginx`, `front`, `back` e `postgres`. O nginx manda `/api/v1/` para o back e o resto para o front. Ele não espera o back para subir. Se o back cair, o jogo continua no ar e `/api/v1/` responde 502 até o back voltar.
+Os Compose de homologação e produção sobem quatro serviços: `nginx`, `front`, `back` e `postgres`. O nginx manda `/api/v1/` para o back e o resto para o front. Ele não espera o back para subir. Se o back cair, o jogo continua no ar e `/api/v1/` responde 502 até o back voltar.
+
+A Cloudflare faz o proxy de `desconf-ia.com` e `staging.desconf-ia.com` direto para a VPS. Na VPS, um Caddy recebe o tráfego e o repassa ao nginx de cada ambiente. O nginx só escuta no `127.0.0.1`. A configuração do Caddy fica fora deste repositório.
+
+O Caddy recusa o acesso direto pelo IP aos dois domínios. Por isso, o proxy da Cloudflare precisa ficar ligado nos registros de DNS dos dois. Com o proxy desligado, o site sai do ar.
 
 O back roda as migrations pendentes toda vez que o container sobe, antes de abrir a porta. Não existe passo manual de migration no deploy. Se uma migration falha, o container sai com erro e o health check não passa. O erro aparece no log do serviço `back`, como mostra [Logs](#logs).
 

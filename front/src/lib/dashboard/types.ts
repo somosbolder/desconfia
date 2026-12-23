@@ -66,6 +66,31 @@ export interface PhaseFunnel {
   steps: FunnelStepMetrics[];
 }
 
+/**
+ * The boss fight of a phase, apart from the challenges because it is not a
+ * competence. With `insufficient: true` every number but `started` is null.
+ */
+export interface BossMetrics {
+  phase: string;
+  started: number;
+  insufficient: boolean;
+  completed: number | null;
+  completionRate: number | null;
+  medianAttempts: number | null;
+  medianDurationMs: number | null;
+}
+
+/**
+ * AI tokens of a phase. `avgCollected` is null with fewer than 10
+ * collectors. `spenders` had the paid terminal turned on.
+ */
+export interface TokenMetrics {
+  phase: string;
+  collectors: number;
+  avgCollected: number | null;
+  spenders: number;
+}
+
 export interface GroupOption {
   groupSlug: string;
   players: number;
@@ -97,8 +122,14 @@ export interface DashboardMetrics {
   };
   phases: PhaseMetrics[];
   challenges: ChallengeMetrics[];
+  // The three lists below are missing while a deploy has the new front and
+  // the old back.
   /** One per phase of `phases`, in the same order. */
-  funnels: PhaseFunnel[];
+  funnels?: PhaseFunnel[];
+  /** One per phase of `phases` that has a boss. */
+  bosses?: BossMetrics[];
+  /** One per phase of `phases`. */
+  tokens?: TokenMetrics[];
   groups: GroupOption[];
   /** One per challenge, in funnel order. Empty when the sample is insufficient. */
   recommendations: TrainingRecommendation[];

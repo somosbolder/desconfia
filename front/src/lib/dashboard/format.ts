@@ -1,6 +1,9 @@
 /** Shown in place of a number the back could not compute, like 0/0. */
 export const NO_DATA = "Sem dados";
 
+/** Why a number is missing when the back hid a small sample. */
+export const SMALL_SAMPLE = "Menos de 10 pessoas neste recorte";
+
 export function formatCount(value: number | null): string {
   if (value === null) return NO_DATA;
   return value.toLocaleString("pt-BR");

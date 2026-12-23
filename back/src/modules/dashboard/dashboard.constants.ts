@@ -64,6 +64,13 @@ export function challengesOf(phase: string): readonly Challenge[] {
   return PHASE_CHALLENGES[phase] ?? [];
 }
 
+/**
+ * The phases with a boss fight. The fight is not a competence, so it has its
+ * own indicator and stays out of the challenges, the funnel and the retry.
+ */
+export const BOSS_STEP = "boss";
+export const BOSS_PHASES: readonly string[] = ["level_02"];
+
 const ALL_CHALLENGES = Object.values(PHASE_CHALLENGES).flat();
 
 export const CHALLENGE_IDS = ALL_CHALLENGES.map((c) => c.id);

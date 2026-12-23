@@ -8,7 +8,7 @@
 - A rota exige o token de acesso de uma conta de instituição com onboarding concluído. A instituição sai do token, nunca da query. Sem token, `401`. Conta que não é de instituição ou sem `institutionSlug`, `403`.
 - Todo número de pessoas conta jogadores únicos, pelo `userId`. Tentativas e eventos nunca entram no lugar de pessoas.
 - Taxas são frações de 0 a 1. Quando o denominador é zero, a taxa é `null`.
-- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges`, `funnels` e `recommendations` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
+- Escopo com menos de 10 jogadores vem com `insufficient: true`, e a resposta leva só `sample` e a contagem de jogadores e sessões em `summary`. `phases`, `challenges`, `funnels`, `bosses`, `tokens` e `recommendations` vêm vazios, e as taxas, nulas. O épico pede esconder os segmentos pequenos, então esses números nem saem do back.
 - Num escopo com 10 jogadores ou mais, uma fase ou um desafio com menos de 10 jogadores que começaram vem com `insufficient: true`. A linha mantém `started` e leva `null` em todos os outros números.
 - `GET /api/v1/dashboard/benchmark` compara as tentativas por desafio da instituição com as de todas as pessoas que jogaram, da issue [#388](https://github.com/bolder42/desconfia/issues/388). As regras estão em [Comparação com o geral](#comparação-com-o-geral).
 - O código fica em `back/src/modules/dashboard`. O SQL está em `dashboard-metrics.sql.ts`.
@@ -31,7 +31,7 @@ Todos opcionais. Filtro com formato inválido ou desconhecido responde `400`.
 
 ## Escopo
 
-O escopo são os eventos da instituição no período, no grupo e na fase pedidos. Cada consulta começa dele, então nenhuma lê evento de outra instituição. As quatro consultas rodam numa única transação `REPEATABLE READ` somente leitura, para contarem os mesmos eventos.
+O escopo são os eventos da instituição no período, no grupo e na fase pedidos. Cada consulta começa dele, então nenhuma lê evento de outra instituição. As cinco consultas rodam numa única transação `REPEATABLE READ` somente leitura, para contarem os mesmos eventos.
 
 | Campo | Definição |
 |---|---|
@@ -42,7 +42,7 @@ O escopo são os eventos da instituição no período, no grupo e na fase pedido
 
 ## Desafios e fases
 
-Cada fase tem quatro desafios, os reparos dela, identificados por `level_id` e `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador. Um `step` que não é desafio da fase também fica fora. Os ids existem só no dashboard. Os eventos levam `level_id` e `step`. A lista fica em `PHASE_CHALLENGES`, em `dashboard.constants.ts`.
+Cada fase tem quatro desafios, os reparos dela, identificados por `level_id` e `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador. Um `step` que não é desafio da fase também fica fora, menos o `boss`, que tem indicador próprio na seção [Chefe](#chefe). Os ids existem só no dashboard. Os eventos levam `level_id` e `step`. A lista fica em `PHASE_CHALLENGES`, em `dashboard.constants.ts`.
 
 | Fase | `step` | `id` | Nome |
 |---|---|---|---|
@@ -109,6 +109,36 @@ Tentativa é uma linha de `progression_attempt`. Um evento reenviado é gravado 
 
 Um desafio ou uma fase com menos de 10 jogadores que começaram leva `null` em `players`, como em `phases` e `challenges`. O início da fase mostra sempre quantos começaram.
 
+### Chefe
+
+`bosses` traz a luta contra o chefe, uma linha para cada fase de `phases` que tem chefe. Hoje só a `level_02` tem. A luta fica fora de `challenges`, de `funnels`, de `recommendations`, da comparação com o geral e do retry do resumo. A coorte é a mesma dos desafios, com `step = boss`.
+
+| Campo | Definição |
+|---|---|
+| `started` | Jogadores com `progression_start` da luta |
+| `completed` | Jogadores da coorte com `progression_complete` da luta |
+| `completionRate` | `completed / started` |
+| `medianAttempts` | Mediana de `progression_attempt` por jogador, entre os da coorte com pelo menos um. O evento sai no fim da luta |
+| `medianDurationMs` | Mediana do `duration_ms` da primeira luta vencida de cada jogador da coorte |
+
+Com menos de 10 jogadores em `started`, `insufficient` é `true` e os outros números vêm `null`.
+
+### Tokens de IA
+
+`tokens` traz uma linha para cada fase de `phases`. Quem coletou e quem gastou são contados à parte, sem a coorte dos desafios.
+
+| Campo | Definição |
+|---|---|
+| `collectors` | Jogadores com pelo menos um `token_collect` na fase |
+| `avgCollected` | Média de `token_id` distintos por jogador de `collectors`. Coletar o mesmo token em outra partida não conta de novo |
+| `spenders` | Jogadores com pelo menos um `token_spend` na fase. São os que ligaram o terminal de Supervisão |
+
+Com menos de 10 jogadores em `collectors`, `avgCollected` vem `null`. `spenders` é só uma contagem de pessoas e aparece sempre, como `started` nos desafios.
+
+O valor gasto não vira indicador. O elevador do andar 4 só abre com os tokens do custo inteiro, então todo gasto em produção é igual ao custo.
+
+Quem não coletou nenhum token fica fora de `avgCollected`. A API só recebe `token_collect` desde a [#461](https://github.com/bolder42/desconfia/pull/461), então uma partida anterior não tem esse evento e não dá para separar os dois casos.
+
 ## Comparação com o geral
 
 `GET /api/v1/dashboard/benchmark` aceita os mesmos filtros e exige o mesmo token de `/metrics`. Ela põe lado a lado, por desafio, as tentativas da instituição e as de todas as pessoas que jogaram o DesconfIA. O serviço fica em `dashboard-benchmark.service.ts`.
@@ -159,4 +189,5 @@ O Reparo de Verificação manda uma tentativa por trecho avaliado. Uma partida s
 - **Funil de aprendizagem.** Cada desafio conta quem o concluiu. A entrada do funil é quem iniciou a fase, e a saída, quem a concluiu. Decisão da PO de 19/11/2026.
 - **Tentativas.** Cada tentativa conta uma vez e pertence a uma pessoa. Uma pessoa pode ter várias tentativas, com resultados diferentes, inclusive ao jogar a fase de novo, e todas somam. Decisão da PO de 19/11/2026.
 - **Fonte do tempo.** O épico pede não usar só a hora do cliente. A ingestão confere o `timestamp` contra o relógio do servidor, a data da última atualização vem do `createdAt` do servidor, e o período e as durações seguem com a hora do cliente, já limitada pela ingestão. Decisão de 19/11/2026.
+- **Chefe e tokens.** A luta contra o chefe tem indicador próprio, fora da tabela e do funil. A tela mostra, por fase, a média de tokens coletados e quantas pessoas ligaram o terminal de Supervisão. O `F2-BOSS` do mapa de competências da [#267](https://github.com/bolder42/desconfia/issues/267) não é a luta: as competências dele são medidas por `F2-PROT` e `F2-SUP`. Decisão de 22/12/2026, registrada na [#462](https://github.com/bolder42/desconfia/issues/462).
 - **Amostra pequena.** Abaixo de 10 jogadores o back não manda os números, em vez de só marcar `insufficient`. Decisão de 19/11/2026.

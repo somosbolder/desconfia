@@ -3,6 +3,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { GameEvent } from "../analytics/game-event.entity";
 import {
+  BOSS_PHASES,
+  BOSS_STEP,
   challengesOf,
   DASHBOARD_TIME_ZONE,
   DEFAULT_PHASE,
@@ -13,14 +15,17 @@ import {
   SAMPLE_SQL,
   STEPS_SQL,
   SUMMARY_SQL,
+  TOKENS_SQL,
 } from "./dashboard-metrics.sql";
 import { resolvePeriod } from "./dashboard-period";
 import { recommendTraining } from "./dashboard-recommendations";
 import type {
+  DashboardBossDto,
   DashboardChallengeDto,
   DashboardFunnelDto,
   DashboardMetricsDto,
   DashboardPhaseDto,
+  DashboardTokensDto,
 } from "./dto/dashboard-metrics.dto";
 import type { DashboardMetricsQueryDto } from "./dto/dashboard-metrics-query.dto";
 
@@ -53,6 +58,19 @@ interface SummaryRow {
   startedChallenge: number;
   playersWithRetry: number;
 }
+
+interface TokensRow {
+  phase: string;
+  collectors: number;
+  avgCollected: number | null;
+  spenders: number;
+}
+
+const EMPTY_TOKENS: Omit<TokensRow, "phase"> = {
+  collectors: 0,
+  avgCollected: null,
+  spenders: 0,
+};
 
 const EMPTY_STEP: Omit<StepRow, "phase" | "step"> = {
   started: 0,
@@ -120,7 +138,7 @@ export class DashboardMetricsService {
 
     // One read-only snapshot, so the sample, the groups and the rates all
     // count the same events even while new ones arrive.
-    const [sample, groups, steps, summary] =
+    const [sample, groups, steps, summary, tokenRows] =
       await this.events.manager.transaction(
         "REPEATABLE READ",
         async (manager: EntityManager) => {
@@ -135,7 +153,17 @@ export class DashboardMetricsService {
             SUMMARY_SQL,
             params,
           );
-          return [sampleRow, groupRows, stepRows, summaryRow] as const;
+          const tokensRows: TokensRow[] = await manager.query(
+            TOKENS_SQL,
+            params,
+          );
+          return [
+            sampleRow,
+            groupRows,
+            stepRows,
+            summaryRow,
+            tokensRows,
+          ] as const;
         },
       );
 
@@ -211,6 +239,38 @@ export class DashboardMetricsService {
       }),
     );
 
+    const bosses: DashboardBossDto[] = phaseIds
+      .filter((phaseId) => BOSS_PHASES.includes(phaseId))
+      .map((phaseId) => {
+        const row = stepOf(phaseId, BOSS_STEP);
+        const hidden = row.started < this.minimumSample;
+        return {
+          phase: phaseId,
+          started: row.started,
+          insufficient: hidden,
+          completed: hidden ? null : row.completed,
+          completionRate: hidden ? null : rate(row.completed, row.started),
+          medianAttempts: hidden ? null : row.medianAttempts,
+          medianDurationMs: hidden ? null : roundMs(row.medianDurationMs),
+        };
+      });
+
+    // `spenders` is only a count of people, so it always shows, as `started`
+    // does in the other lists.
+    const tokens: DashboardTokensDto[] = phaseIds.map((phaseId) => {
+      const row = {
+        ...EMPTY_TOKENS,
+        ...tokenRows.find((item) => item.phase === phaseId),
+      };
+      const hideCollected = row.collectors < this.minimumSample;
+      return {
+        phase: phaseId,
+        collectors: row.collectors,
+        avgCollected: hideCollected ? null : row.avgCollected,
+        spenders: row.spenders,
+      };
+    });
+
     // A step that fewer than the minimum started hides who completed it, as
     // `phases` and `challenges` do.
     const completedOf = (row: StepRow): number | null =>
@@ -271,6 +331,8 @@ export class DashboardMetricsService {
       phases: insufficient ? [] : phases,
       challenges: insufficient ? [] : challenges,
       funnels: insufficient ? [] : funnels,
+      bosses: insufficient ? [] : bosses,
+      tokens: insufficient ? [] : tokens,
       groups: groups.map((row) => ({
         groupSlug: row.groupSlug,
         players: row.players,

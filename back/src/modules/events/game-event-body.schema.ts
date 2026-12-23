@@ -103,13 +103,21 @@ const tokenCollect = z.strictObject({
   balance: positiveCount,
 });
 
-const tokenSpend = z.strictObject({
-  level_id: levelId,
-  floor,
-  cost: positiveCount,
-  spent: count,
-  balance: count,
-});
+/** Far above what a terminal costs, 3 tokens in both levels. */
+const MAX_TOKEN_COST = 100;
+
+const tokenSpend = z
+  .strictObject({
+    level_id: levelId,
+    floor,
+    cost: positiveCount.max(MAX_TOKEN_COST),
+    spent: count.max(MAX_TOKEN_COST),
+    balance: count,
+  })
+  .refine(({ spent, cost }) => spent <= cost, {
+    path: ["spent"],
+    message: "spent must not be greater than cost",
+  });
 
 const laserHit = z.strictObject({
   level_id: levelId,

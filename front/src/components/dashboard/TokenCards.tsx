@@ -1,0 +1,43 @@
+import { Grid } from "@mui/material";
+import {
+  formatCount,
+  formatDecimal,
+  phaseLabel,
+  SMALL_SAMPLE,
+} from "@/lib/dashboard/format";
+import { INDICATOR_HELP } from "@/lib/dashboard/indicators";
+import type { TokenMetrics } from "@/lib/dashboard/types";
+import { KPICard } from "./KPICard";
+
+/** How many people the average counts, or why the back hid it. */
+function people(count: number, average: number | null): string {
+  return average === null ? SMALL_SAMPLE : `${formatCount(count)} pessoas`;
+}
+
+/** AI tokens collected and spent in each phase (#462). */
+export function TokenCards({ tokens }: { tokens: TokenMetrics[] }) {
+  return (
+    <Grid container spacing={3}>
+      {tokens.map((item) => {
+        const phase = phaseLabel(item.phase);
+        return [
+          <Grid key={`${item.phase}:collected`} size={{ xs: 12, sm: 6 }}>
+            <KPICard
+              title={`Tokens coletados na ${phase}`}
+              value={formatDecimal(item.avgCollected)}
+              subtitle={people(item.collectors, item.avgCollected)}
+              description={INDICATOR_HELP.tokensCollected}
+            />
+          </Grid>,
+          <Grid key={`${item.phase}:spenders`} size={{ xs: 12, sm: 6 }}>
+            <KPICard
+              title={`Terminal de Supervisão ligado na ${phase}`}
+              value={formatCount(item.spenders)}
+              description={INDICATOR_HELP.tokensSpenders}
+            />
+          </Grid>,
+        ];
+      })}
+    </Grid>
+  );
+}

@@ -1,4 +1,8 @@
-import { PHASE_CHALLENGES } from "./dashboard.constants";
+import {
+  BOSS_PHASES,
+  BOSS_STEP,
+  PHASE_CHALLENGES,
+} from "./dashboard.constants";
 
 // SQL of the dashboard metrics. Every query starts from the `scoped` CTE, so
 // no query can read another institution's events. The one exception is the
@@ -15,10 +19,18 @@ import { PHASE_CHALLENGES } from "./dashboard.constants";
 // The step and type names below are constants of the event contract, never
 // request input.
 
-/** Every phase and step that is a challenge, as SQL pairs. */
-const PHASE_STEPS = Object.entries(PHASE_CHALLENGES)
-  .flatMap(([phase, list]) => list.map(({ step }) => `('${phase}', '${step}')`))
+/** Every phase and step the dashboard reads, as SQL pairs. */
+const PHASE_STEPS = [
+  ...Object.entries(PHASE_CHALLENGES).flatMap(([phase, list]) =>
+    list.map(({ step }) => [phase, step]),
+  ),
+  ...BOSS_PHASES.map((phase) => [phase, BOSS_STEP]),
+]
+  .map(([phase, step]) => `('${phase}', '${step}')`)
   .join(", ");
+
+/** The steps of `per_player` that are not challenges. */
+const NOT_CHALLENGES = `'level', '${BOSS_STEP}'`;
 
 /**
  * Events of the institution in the period, phase and, optionally, group.
@@ -146,9 +158,37 @@ export const SUMMARY_SQL = `
              bool_or("started") AS "startedAny",
              bool_or("started" AND "attempts" >= 2) AS "retriedAny"
         FROM per_player
-       WHERE "step" <> 'level'
+       WHERE "step" NOT IN (${NOT_CHALLENGES})
        GROUP BY "player"
     ) AS players`;
+
+/**
+ * AI tokens per phase. `collected` counts each token of the map once per
+ * player, so playing the phase again adds nothing. A spender is who had
+ * Sof-IA turn the terminal on. The amounts are not read: the elevator to the
+ * floor asks for the whole cost, so every spend is the same.
+ * Each side has its own players: those who collected and those who spent.
+ */
+export const TOKENS_SQL = `
+  WITH ${scopeCte(true)},
+  token_player AS (
+    SELECT "metadata"->>'level_id' AS "phase",
+           "userId" AS "player",
+           count(DISTINCT "metadata"->>'token_id')
+             FILTER (WHERE "type" = 'token_collect') AS "collected",
+           bool_or("type" = 'token_spend') AS "spent"
+      FROM scoped
+     WHERE "type" IN ('token_collect', 'token_spend')
+     GROUP BY 1, 2
+  )
+  SELECT "phase",
+         count(*) FILTER (WHERE "collected" > 0)::int AS "collectors",
+         (avg("collected") FILTER (WHERE "collected" > 0))::float8
+           AS "avgCollected",
+         count(*) FILTER (WHERE "spent")::int AS "spenders"
+    FROM token_player
+   GROUP BY "phase"
+   ORDER BY "phase"`;
 
 /**
  * Events of every player in the period and phase, with or without an
@@ -207,7 +247,7 @@ function benchmarkStepsSql(scope: string): string {
          count(*) FILTER (WHERE "started" AND "attempts" = 3)::int AS "attempts3",
          count(*) FILTER (WHERE "started" AND "attempts" >= 4)::int AS "attempts4"
     FROM per_player
-   WHERE "step" <> 'level'
+   WHERE "step" NOT IN (${NOT_CHALLENGES})
    GROUP BY "phase", "step"
    ORDER BY "phase", "step"`;
 }

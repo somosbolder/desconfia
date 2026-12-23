@@ -154,7 +154,7 @@ Os nomes seguem o padrão `objeto_ação` do PostHog, em snake_case e com o verb
 | `decision` | Id da opção escolhida, nunca texto livre |
 | `token_id` | Nome do token no Tiled, como `T_1`. Sem nome, o id do objeto no Tiled |
 | `balance` | Tokens de IA que a Marli tem depois da coleta, contando o novo, ou depois do gasto |
-| `cost`, `spent` | Tokens que o terminal custa e tokens que a Sof-IA gastou. O gasto nunca passa do saldo |
+| `cost`, `spent` | Tokens que o terminal custa e tokens que a Sof-IA gastou. O gasto nunca passa do saldo nem do custo. A API aceita até 100 em cada um |
 | `score`, `stars` | Pontos da fase em quartos de estrela e o total em estrelas. O total pode ter fração, como 4,75 |
 | `laser_id` | Nome do laser no Tiled, como `LZ_1`. Sem nome, o id do objeto no Tiled |
 | `hit_count` | Acertos de laser na fase até ali, contando o novo |

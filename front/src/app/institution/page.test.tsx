@@ -144,6 +144,57 @@ describe("InstitutionDashboardPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the boss and the tokens", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildTwoPhaseMetrics()));
+
+    render(<InstitutionDashboardPage />);
+
+    const boss = await screen.findByRole("region", {
+      name: "Vitória contra o chefe da Fase 2",
+    });
+    expect(within(boss).getByText("80%")).toBeInTheDocument();
+    expect(within(boss).getByText("12 de 15 pessoas")).toBeInTheDocument();
+    const collected = screen.getByRole("region", {
+      name: "Tokens coletados na Fase 2",
+    });
+    expect(within(collected).getByText("2,5")).toBeInTheDocument();
+    const spent = screen.getByRole("region", {
+      name: "Terminal de Supervisão ligado na Fase 2",
+    });
+    expect(within(spent).getByText("6")).toBeInTheDocument();
+  });
+
+  it("leaves the boss section out when no phase shown has one", async () => {
+    metricsMock.mockResolvedValue(respondWith(buildMetrics()));
+
+    render(<InstitutionDashboardPage />);
+
+    await screen.findByRole("region", { name: "Tokens de IA" });
+    expect(
+      screen.queryByRole("region", { name: "Luta contra o chefe" }),
+    ).toBeNull();
+  });
+
+  it("still opens with a back that does not send the new lists", async () => {
+    const {
+      funnels: _funnels,
+      bosses: _bosses,
+      tokens: _tokens,
+      ...old
+    } = buildMetrics();
+    metricsMock.mockResolvedValue(respondWith(old));
+
+    render(<InstitutionDashboardPage />);
+
+    await screen.findByRole("region", { name: "Jogadores únicos" });
+    for (const name of ["Funil", "Luta contra o chefe", "Tokens de IA"]) {
+      expect(screen.queryByRole("region", { name })).toBeNull();
+    }
+    expect(
+      screen.getByRole("region", { name: "Diagnóstico por desafio" }),
+    ).toBeInTheDocument();
+  });
+
   it("gives every indicator one line explaining its calculation", async () => {
     metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 

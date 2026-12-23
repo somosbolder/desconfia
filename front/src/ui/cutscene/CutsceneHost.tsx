@@ -4,6 +4,7 @@ import { Box, styled, Typography } from "@mui/material";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
+import { FreeGameLabel } from "@/ui/panels/FreeGameLabel";
 import { RepairButton } from "@/ui/repairs/primitives";
 import { labelXs } from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
@@ -41,6 +42,7 @@ export function CutsceneHost() {
       src={cutscene.src}
       muted={cutscene.muted}
       playing={cutscene.playing}
+      showFreeLabel={cutscene.showFreeLabel ?? false}
     />
   );
 }
@@ -49,10 +51,12 @@ function CutscenePlayer({
   src,
   muted,
   playing,
+  showFreeLabel,
 }: {
   src: string;
   muted: boolean;
   playing: boolean;
+  showFreeLabel: boolean;
 }) {
   const closeCutscene = useGameUIStore((s) => s.closeCutscene);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -173,6 +177,7 @@ function CutscenePlayer({
         onEnded={finish}
         onError={fail}
       />
+      {showFreeLabel && <FreeGameLabel />}
       {playing && held && (
         <Typography
           role="status"

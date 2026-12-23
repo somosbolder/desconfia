@@ -51,7 +51,7 @@ export interface TerminalBar {
   /** Shows the text as the player's own words, not as a hint. */
   emphasis?: boolean;
   /** The button that sends the reply, when the step has one. */
-  reply?: { label: string; onClick: () => void } | null;
+  reply?: { label: string; onClick: () => void; disabled?: boolean } | null;
 }
 
 /**
@@ -509,7 +509,11 @@ function BottomBar({ frame, bar }: { frame: TerminalFrame; bar: TerminalBar }) {
           {bar.text}
         </Box>
         {bar.reply && (
-          <TerminalButton size="sm" onClick={bar.reply.onClick}>
+          <TerminalButton
+            size="sm"
+            onClick={bar.reply.onClick}
+            disabled={bar.reply.disabled}
+          >
             {bar.reply.label}
           </TerminalButton>
         )}

@@ -1,4 +1,5 @@
 export interface CreditEntry {
+  /** The credit text, the same line `CREDITS.md` gives for the asset. */
   name: string;
   url?: string;
   license?: string;
@@ -24,125 +25,64 @@ export const CREDITS_CLOSE_HINT = "Aperte ESC para fechar";
  * condition that credit is always given, so the two must never drift apart —
  * change both in the same pull request, and update `ASSETS-LICENSE.md` when the
  * licence terms of an entry change.
+ *
+ * The team's names are not here yet. Each person must confirm that their name
+ * and link may be published before they are added to a section.
  */
 export const CREDITS_SECTIONS: CreditSection[] = [
   {
-    heading: "Realização",
-    entries: [{ name: "XXXXX", url: "https://www.nono.com/" }],
+    heading: "Equipe do DesconfIA",
+    entries: [{ name: "DesconfIA, equipe do DesconfIA, CC BY 4.0" }],
   },
   {
-    heading: "Desenvolvedores",
+    heading: "Guardião da Cultura",
     entries: [
-      {
-        name: "Alessandro Soares",
-        url: "https://www.linkedin.com/in/alessandro-soares-51a08327a/",
-      },
-      {
-        name: "César Augusto do Nascimento",
-        url: "https://www.linkedin.com/in/cesaran42/",
-      },
-      {
-        name: "Gabriel Salgado",
-        url: "https://www.linkedin.com/in/abg2jz/",
-      },
-      {
-        name: "Henrique Jarbas",
-        url: "https://www.linkedin.com/in/henrique-jarbas-71a0b6bb/",
-      },
-      {
-        name: "Yuri Faustino",
-        url: "https://www.linkedin.com/in/yuri-faustino-7b08a2193/",
-      },
+      { name: "Guardião da Cultura — Labs de Games / 42 Rio — CC BY 4.0" },
     ],
   },
   {
-    heading: "Product Owner",
+    heading: "Assets de terceiros",
     entries: [
       {
-        name: "Ana Carla César",
-        url: "https://www.linkedin.com/in/anacarlacesar/",
+        name: "Heavy object drop por mokasza",
+        url: "https://freesound.org/s/810170/",
+        license: "CC BY 4.0",
+      },
+      {
+        name: "2D - Puzzle Elements por Jan Schneider, cores alteradas pela equipe do DesconfIA",
+        url: "https://jan-schneider.itch.io/color-switches",
+        license: "CC BY 4.0",
+      },
+      {
+        name: "text_to_speech, Material Symbols do Google",
+        url: "https://github.com/google/material-design-icons/blob/master/symbols/web/text_to_speech/materialsymbolsoutlined/text_to_speech_24px.svg",
+        license: "Apache 2.0",
+      },
+      {
+        name: "Sons de Kenney, kenney.nl",
+        url: "https://kenney.nl/assets/category:Audio",
+        license: "CC0 1.0",
+      },
+      {
+        name: "Office Ambience por Dean-Raul_DiArchangeli, publicado por freesound_community no Pixabay",
+        url: "https://pixabay.com/sound-effects/city-office-ambience-6322/",
+        license: "Pixabay Content License",
+      },
+      {
+        name: "Suspense Sci Fi Underscore Music Loop por Cyberwave-Orchestra",
+        url: "https://pixabay.com/pt/music/ambiente-suspense-sci-fi-underscore-music-loop-300215/",
+        license: "Pixabay Content License",
+      },
+      {
+        name: "Telephone Electronic SFX por Sdanezis",
+        url: "https://pixabay.com/sound-effects/film-special-effects-telephone-electronic-sfx-317343/",
+        license: "Pixabay Content License",
+      },
+      {
+        name: "Pulo por Leohpaz",
+        url: "https://leohpaz.itch.io/90-retro-player-movement-sfx",
+        license: "termos do pacote no itch.io",
       },
     ],
-  },
-  {
-    heading: "Tech Lead",
-    entries: [
-      {
-        name: "XXXX XXXXX",
-        url: "https://www.linkedin.com/in/nonono/",
-      },
-    ],
-  },
-  {
-    heading: "Oficina de Games",
-    entries: [
-      {
-        name: "Felipe Fernandes",
-        url: "https://mentoriasgamesbr.ementor.com.br/mentor/felipefernandes/",
-      },
-      {
-        name: "Thiago Croft",
-        url: "https://www.instagram.com/thiagocroft/",
-      },
-      {
-        name: "Matheus Viana",
-        url: "https://www.linkedin.com/in/matheus-viana-viuge-antunes-380587246/",
-      },
-      { name: "Rodrigo Mendes", url: "https://rodoes.art/3d-work" },
-      {
-        name: "Gabriel Salgado",
-        url: "https://www.linkedin.com/in/abg2jz/",
-      },
-      {
-        name: "Tamir Nadav (in memoriam)",
-        url: "https://linkedin.com/in/aquajew",
-      },
-      { name: "Antônio Ibrahine", url: "https://www.antonioibrahine.com/" },
-      { name: "Daniel Martins", url: "https://linktr.ee/dmaisumoficial" },
-    ],
-  },
-  {
-    heading: "Apresentação",
-    entries: [
-      {
-        name: "César Augusto do Nascimento",
-        url: "https://www.linkedin.com/in/cesaran42/",
-      },
-      {
-        name: "Fabrício De Martino",
-        url: "https://www.instagram.com/mediadorcriativo/",
-      },
-    ],
-  },
-  {
-    heading: "Licenças",
-    entries: [
-      {
-        name: "Phaser",
-        url: "https://phaser.io/",
-        license: "MIT License — https://opensource.org/license/MIT",
-      },
-      {
-        name: "ResponsiveVoice-NonCommercial",
-        url: "https://responsivevoice.org",
-        license: "Creative Commons BY-NC-ND 4.0",
-      },
-    ],
-  },
-  {
-    heading: "Músicas",
-    entries: [{ name: "XXXX", url: "https://www.nono.com" }],
-  },
-  {
-    heading: "Efeitos Sonoros",
-    entries: [{ name: "XXXX", url: "https://nono.com" }],
-  },
-  {
-    heading: "Ícones",
-    entries: [{ name: "XXX", url: "https://www.nono.com" }],
-  },
-  {
-    heading: "Agradecimentos",
-    entries: [{ name: "NONO", url: "https://nono.com" }],
   },
 ];

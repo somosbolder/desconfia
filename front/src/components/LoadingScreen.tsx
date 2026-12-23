@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { LayoutConfig } from "@/game/constants/LayoutConfig";
 import { FreeGameLabel } from "@/ui/panels/FreeGameLabel";
-import { GAME_UI_TOKENS } from "@/ui/theme/tokens";
+import { TERMINAL_FONTS, tc } from "@/ui/terminal/terminalTokens";
+
+const DOTS = "...";
 
 export default function LoadingScreen() {
   const [dots, setDots] = useState("");
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setDots((prev) => (prev.length >= 3 ? "" : `${prev}.`));
+      setDots((prev) => (prev.length >= DOTS.length ? "" : `${prev}.`));
     }, 500);
     return () => clearInterval(interval);
   }, []);
@@ -28,16 +30,17 @@ export default function LoadingScreen() {
     >
       <div
         style={{
-          width: 260,
-          textAlign: "left",
-          color: GAME_UI_TOKENS.colors.accentGold,
-          fontFamily: `${LayoutConfig.FONTS.TITLE}, sans-serif`,
+          color: tc("electric"),
+          fontFamily: TERMINAL_FONTS.sans,
+          fontWeight: 600,
           fontSize: LayoutConfig.FONTS.SIZES.TITLE_LARGE,
         }}
         aria-live="polite"
         aria-busy="true"
       >
         Carregando{dots}
+        {/* The dots to come hold their place, so the text does not move. */}
+        <span style={{ visibility: "hidden" }}>{DOTS.slice(dots.length)}</span>
       </div>
       <FreeGameLabel />
     </div>

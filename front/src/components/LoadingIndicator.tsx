@@ -1,6 +1,7 @@
 "use client";
 
 import { LayoutConfig } from "@/game/constants/LayoutConfig";
+import { TERMINAL_FONTS, tc } from "@/ui/terminal/terminalTokens";
 import { GAME_UI_TOKENS } from "@/ui/theme/tokens";
 
 export interface LoadingIndicatorProps {
@@ -44,8 +45,9 @@ export function LoadingIndicator({ progress }: LoadingIndicatorProps) {
       >
         <div
           style={{
-            color: GAME_UI_TOKENS.colors.accentGold,
-            fontFamily: `${LayoutConfig.FONTS.TITLE}, sans-serif`,
+            color: tc("electric"),
+            fontFamily: TERMINAL_FONTS.sans,
+            fontWeight: 600,
             fontSize: LayoutConfig.FONTS.SIZES.TITLE_LARGE,
             marginBottom: 16,
           }}
@@ -76,7 +78,7 @@ export function LoadingIndicator({ progress }: LoadingIndicatorProps) {
               height: "100%",
               width: "30%",
               borderRadius: 999,
-              backgroundColor: GAME_UI_TOKENS.colors.accentGold,
+              backgroundColor: tc("electric"),
               animation: "loadingIndicatorCycle 1.6s linear infinite",
             }}
           />

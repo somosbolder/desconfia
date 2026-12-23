@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { TERMINAL_FONTS, tc } from "@/ui/terminal/terminalTokens";
 import LoadingGameScreen from "./LoadingGameScreen";
 import { LOADING_BACKGROUNDS } from "./loadingBackgrounds";
 
@@ -20,6 +21,15 @@ describe("LoadingGameScreen", () => {
   it("says the game is free", () => {
     render(<LoadingGameScreen />);
     expect(screen.getByText("Jogo gratuito")).toBeInTheDocument();
+  });
+
+  it("writes the label and the bar in the blue of the interface", () => {
+    render(<LoadingGameScreen />);
+    const { style } = screen.getByText("Carregando...");
+    expect(style.color).toBe(tc("electric"));
+    expect(style.fontFamily).toBe(TERMINAL_FONTS.sans);
+    const bar = screen.getByRole("progressbar").firstElementChild;
+    expect((bar as HTMLElement).style.backgroundColor).toBe(tc("electric"));
   });
 
   it("keeps the same image while the progress changes", () => {

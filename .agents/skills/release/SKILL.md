@@ -11,7 +11,7 @@ A skill para uma vez só, no passo 3. Depois do OK, ela faz push, abre e mergeia
 
 Qualquer falha de check, merge ou deploy encerra a skill. Mostre o erro e o link e devolva a decisão a quem pediu.
 
-Todos os comandos usam `R=bolder42/desconfia`. Os textos de PR e de CHANGELOG seguem a seção [Escrita](../../../docs/CONTRIBUTING.md#escrita). Todo corpo de PR abre com `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>` e segue o `.github/pull_request_template.md`.
+Todos os comandos usam `R=somosbolder/desconfia`. Os textos de PR e de CHANGELOG seguem a seção [Escrita](../../../docs/CONTRIBUTING.md#escrita). Todo corpo de PR abre com `> <sub><i>Feito com IA, sob direção e revisão humanas.</i></sub>` e segue o `.github/pull_request_template.md`.
 
 ## 1. Pré-checagem
 
@@ -43,7 +43,7 @@ gh pr list -R $R --base develop --state merged --search "merged:>=<data da tag>"
 **Seção do CHANGELOG.** Entra no topo do `docs/CHANGELOG.md`, logo depois do parágrafo de abertura, como `## [X.Y.Z] - AAAA-MM-DD`. A data é a do dia em que a release sai, em `TZ=America/Sao_Paulo date +%F`.
 
 - As categorias são as do Keep a Changelog já usadas no arquivo: Adicionado, Alterado, Corrigido, Removido e Problemas conhecidos
-- Cada linha descreve uma mudança que quem joga ou quem opera o jogo percebe. Termina com o link da issue no formato `na [#N](https://github.com/bolder42/desconfia/issues/N)`
+- Cada linha descreve uma mudança que quem joga ou quem opera o jogo percebe. Termina com o link da issue no formato `na [#N](https://github.com/somosbolder/desconfia/issues/N)`
 - PRs de documentação, CI ou processo ficam fora
 - Os Problemas conhecidos da versão anterior continuam se a issue ainda está aberta
 

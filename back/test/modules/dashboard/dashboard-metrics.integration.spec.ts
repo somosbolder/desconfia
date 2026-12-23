@@ -774,6 +774,21 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(compared.challenges.map((c) => c.phase)).not.toContain("level_02");
     });
 
+    it("sends no fight and no token in a scope of fewer than 10 players", async () => {
+      await fight("p1", [true]);
+      await at2("p1", "token_collect", { token_id: "t_1", balance: 1 });
+
+      const result = await strictService.metrics(
+        "empresa-a",
+        { ...NOVEMBER, phase: "level_02" },
+        NOW,
+      );
+
+      expect(result.sample).toMatchObject({ players: 1, insufficient: true });
+      expect(result.bosses).toEqual([]);
+      expect(result.tokens).toEqual([]);
+    });
+
     it("counts each token and each spender once per player", async () => {
       await start("p1", "level");
       await at2("p1", "progression_start", { step: "level" });
@@ -914,8 +929,6 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(small.phases).toEqual([]);
       expect(small.challenges).toEqual([]);
       expect(small.funnels).toEqual([]);
-      expect(small.bosses).toEqual([]);
-      expect(small.tokens).toEqual([]);
       expect(small.recommendations).toEqual([]);
       // A challenge hidden for its own small sample gets no classification.
       expect(

@@ -760,7 +760,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(JSON.stringify(result.funnels)).not.toContain("boss");
     });
 
-    it("counts each token once per player and reads the first spend", async () => {
+    it("counts each token and each spender once per player", async () => {
       await start("p1", "level");
       await at2("p1", "progression_start", { step: "level" });
       const collect = (user: string, token_id: string, extra?: Extra) =>
@@ -770,11 +770,11 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       await collect("p1", "t_2");
       await collect("p2", "t_1");
       await collect("p9", "t_1", { institution: "empresa-b" });
-      const spend = (user: string, spent: number) =>
-        at2(user, "token_spend", { cost: 3, spent, balance: 0 });
-      await spend("p1", 2);
-      await spend("p1", 3);
-      await spend("p2", 3);
+      const spend = (user: string) =>
+        at2(user, "token_spend", { cost: 3, spent: 3, balance: 0 });
+      await spend("p1");
+      await spend("p1");
+      await spend("p2");
 
       const result = await metrics("empresa-a");
 
@@ -784,18 +784,12 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           collectors: 0,
           avgCollected: null,
           spenders: 0,
-          avgSpent: null,
-          fullCost: 0,
-          fullCostRate: null,
         },
         {
           phase: "level_02",
           collectors: 2,
           avgCollected: 1.5,
           spenders: 2,
-          avgSpent: 2.5,
-          fullCost: 1,
-          fullCostRate: 1 / 2,
         },
       ]);
     });
@@ -810,10 +804,7 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
 
       const result = await metrics("empresa-a", { phase: "level_02" });
 
-      // More than the cost never comes from the game, so p2 does not count.
-      expect(result.tokens).toMatchObject([
-        { phase: "level_02", spenders: 1, avgSpent: 3, fullCost: 1 },
-      ]);
+      expect(result.tokens).toMatchObject([{ phase: "level_02", spenders: 2 }]);
     });
 
     it("hides the numbers of fewer than 10 players", async () => {
@@ -848,9 +839,6 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
           collectors: 10,
           avgCollected: 1,
           spenders: 1,
-          avgSpent: null,
-          fullCost: null,
-          fullCostRate: null,
         },
       ]);
     });

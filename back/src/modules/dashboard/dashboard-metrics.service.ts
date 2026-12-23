@@ -64,16 +64,12 @@ interface TokensRow {
   collectors: number;
   avgCollected: number | null;
   spenders: number;
-  avgSpent: number | null;
-  fullCost: number;
 }
 
 const EMPTY_TOKENS: Omit<TokensRow, "phase"> = {
   collectors: 0,
   avgCollected: null,
   spenders: 0,
-  avgSpent: null,
-  fullCost: 0,
 };
 
 const EMPTY_STEP: Omit<StepRow, "phase" | "step"> = {
@@ -259,23 +255,19 @@ export class DashboardMetricsService {
         };
       });
 
-    // Who collected and who spent are different players, so each side has
-    // its own minimum sample.
+    // `spenders` is only a count of people, so it always shows, as `started`
+    // does in the other lists.
     const tokens: DashboardTokensDto[] = phaseIds.map((phaseId) => {
       const row = {
         ...EMPTY_TOKENS,
         ...tokenRows.find((item) => item.phase === phaseId),
       };
       const hideCollected = row.collectors < this.minimumSample;
-      const hideSpent = row.spenders < this.minimumSample;
       return {
         phase: phaseId,
         collectors: row.collectors,
         avgCollected: hideCollected ? null : row.avgCollected,
         spenders: row.spenders,
-        avgSpent: hideSpent ? null : row.avgSpent,
-        fullCost: hideSpent ? null : row.fullCost,
-        fullCostRate: hideSpent ? null : rate(row.fullCost, row.spenders),
       };
     });
 

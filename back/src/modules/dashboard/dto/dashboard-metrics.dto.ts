@@ -209,27 +209,6 @@ export class DashboardTokensDto {
     description: "Players for whom Sof-IA turned the paid terminal on",
   })
   spenders!: number;
-
-  @ApiProperty({
-    type: Number,
-    nullable: true,
-    description: `Tokens per spender. Null below ${MINIMUM_SAMPLE} spenders`,
-  })
-  avgSpent!: number | null;
-
-  @ApiProperty({
-    type: Number,
-    nullable: true,
-    description: `Spenders with the whole cost. Null below ${MINIMUM_SAMPLE} spenders`,
-  })
-  fullCost!: number | null;
-
-  @ApiProperty({
-    type: Number,
-    nullable: true,
-    description: "fullCost / spenders",
-  })
-  fullCostRate!: number | null;
 }
 
 export class DashboardGroupDto {

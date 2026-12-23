@@ -3,7 +3,6 @@ import { formatCount, formatDecimal, phaseLabel } from "@/lib/dashboard/format";
 import { INDICATOR_HELP } from "@/lib/dashboard/indicators";
 import type { TokenMetrics } from "@/lib/dashboard/types";
 import { KPICard } from "./KPICard";
-import { RateCard } from "./RateCard";
 
 /** An average, or why it is missing: the back hides a small sample. */
 function people(count: number, average: number | null): string {
@@ -19,7 +18,7 @@ export function TokenCards({ tokens }: { tokens: TokenMetrics[] }) {
       {tokens.map((item) => {
         const phase = phaseLabel(item.phase);
         return [
-          <Grid key={`${item.phase}:collected`} size={{ xs: 12, sm: 6, lg: 4 }}>
+          <Grid key={`${item.phase}:collected`} size={{ xs: 12, sm: 6 }}>
             <KPICard
               title={`Tokens coletados na ${phase}`}
               value={formatDecimal(item.avgCollected)}
@@ -27,22 +26,11 @@ export function TokenCards({ tokens }: { tokens: TokenMetrics[] }) {
               description={INDICATOR_HELP.tokensCollected}
             />
           </Grid>,
-          <Grid key={`${item.phase}:spent`} size={{ xs: 12, sm: 6, lg: 4 }}>
+          <Grid key={`${item.phase}:spenders`} size={{ xs: 12, sm: 6 }}>
             <KPICard
-              title={`Tokens gastos na ${phase}`}
-              value={formatDecimal(item.avgSpent)}
-              subtitle={people(item.spenders, item.avgSpent)}
-              description={INDICATOR_HELP.tokensSpent}
-            />
-          </Grid>,
-          <Grid key={`${item.phase}:full`} size={{ xs: 12, sm: 6, lg: 4 }}>
-            <RateCard
-              title={`Custo inteiro pago na ${phase}`}
-              rate={item.fullCostRate}
-              numerator={item.fullCost}
-              denominator={item.spenders}
-              insufficient={item.fullCostRate === null}
-              description={INDICATOR_HELP.tokensFullCost}
+              title={`Terminal de Supervisão ligado na ${phase}`}
+              value={formatCount(item.spenders)}
+              description={INDICATOR_HELP.tokensSpenders}
             />
           </Grid>,
         ];

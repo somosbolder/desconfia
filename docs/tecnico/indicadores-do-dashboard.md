@@ -131,12 +131,11 @@ Com menos de 10 jogadores em `started`, `insufficient` é `true` e os outros nú
 |---|---|
 | `collectors` | Jogadores com pelo menos um `token_collect` na fase |
 | `avgCollected` | Média de `token_id` distintos por jogador de `collectors`. Coletar o mesmo token em outra partida não conta de novo |
-| `spenders` | Jogadores com `token_spend` na fase |
-| `avgSpent` | Média do `spent` no primeiro `token_spend` de cada jogador |
-| `fullCost` | Jogadores cujo primeiro `token_spend` teve `spent` igual ao `cost` |
-| `fullCostRate` | `fullCost / spenders` |
+| `spenders` | Jogadores com pelo menos um `token_spend` na fase. São os que ligaram o terminal de Supervisão |
 
-Com menos de 10 jogadores em `collectors`, `avgCollected` vem `null`. Com menos de 10 em `spenders`, `avgSpent`, `fullCost` e `fullCostRate` vêm `null`.
+Com menos de 10 jogadores em `collectors`, `avgCollected` vem `null`. `spenders` é só uma contagem de pessoas e aparece sempre, como `started` nos desafios.
+
+O valor gasto não vira indicador. O elevador do andar 4 só abre com os tokens do custo inteiro, então todo gasto em produção é igual ao custo.
 
 Quem não coletou nenhum token fica fora de `avgCollected`. A API só recebe `token_collect` desde a [#461](https://github.com/bolder42/desconfia/pull/461), então uma partida anterior não tem esse evento e não dá para separar os dois casos.
 

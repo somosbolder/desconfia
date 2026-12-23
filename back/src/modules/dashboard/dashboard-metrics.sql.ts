@@ -163,17 +163,10 @@ export const SUMMARY_SQL = `
     ) AS players`;
 
 /**
- * The game never spends more than the cost. The casts are `numeric`, because
- * one number too big for an `int` would fail the whole transaction.
- */
-const VALID_SPEND = `"type" = 'token_spend'
-                AND ("metadata"->>'spent')::numeric
-                    <= ("metadata"->>'cost')::numeric`;
-
-/**
  * AI tokens per phase. `collected` counts each token of the map once per
- * player, so playing the phase again adds nothing. `spent` and `fullCost`
- * read the player's earliest spend, when Sof-IA turns the terminal on.
+ * player, so playing the phase again adds nothing. A spender is who had
+ * Sof-IA turn the terminal on. The amounts are not read: the elevator to the
+ * floor asks for the whole cost, so every spend is the same.
  * Each side has its own players: those who collected and those who spent.
  */
 export const TOKENS_SQL = `
@@ -183,12 +176,7 @@ export const TOKENS_SQL = `
            "userId" AS "player",
            count(DISTINCT "metadata"->>'token_id')
              FILTER (WHERE "type" = 'token_collect') AS "collected",
-           (array_agg(("metadata"->>'spent')::numeric
-                      ORDER BY "timestamp", "eventId")
-              FILTER (WHERE ${VALID_SPEND}))[1] AS "spent",
-           (array_agg(("metadata"->>'cost')::numeric
-                      ORDER BY "timestamp", "eventId")
-              FILTER (WHERE ${VALID_SPEND}))[1] AS "cost"
+           bool_or("type" = 'token_spend') AS "spent"
       FROM scoped
      WHERE "type" IN ('token_collect', 'token_spend')
      GROUP BY 1, 2
@@ -197,9 +185,7 @@ export const TOKENS_SQL = `
          count(*) FILTER (WHERE "collected" > 0)::int AS "collectors",
          (avg("collected") FILTER (WHERE "collected" > 0))::float8
            AS "avgCollected",
-         count("spent")::int AS "spenders",
-         avg("spent")::float8 AS "avgSpent",
-         count(*) FILTER (WHERE "spent" >= "cost")::int AS "fullCost"
+         count(*) FILTER (WHERE "spent")::int AS "spenders"
     FROM token_player
    GROUP BY "phase"
    ORDER BY "phase"`;

@@ -81,17 +81,14 @@ export interface BossMetrics {
 }
 
 /**
- * AI tokens of a phase. Who collected and who spent are counted apart, and
- * the numbers of a side with fewer than 10 players are null.
+ * AI tokens of a phase. `avgCollected` is null with fewer than 10
+ * collectors. `spenders` had the paid terminal turned on.
  */
 export interface TokenMetrics {
   phase: string;
   collectors: number;
   avgCollected: number | null;
   spenders: number;
-  avgSpent: number | null;
-  fullCost: number | null;
-  fullCostRate: number | null;
 }
 
 export interface GroupOption {

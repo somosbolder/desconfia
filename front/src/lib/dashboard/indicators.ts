@@ -62,10 +62,8 @@ export const INDICATOR_HELP = {
     "Tokens de IA são coletados no mapa e pagam o terminal de Supervisão no andar 4.",
   tokensCollected:
     "Média de tokens diferentes por pessoa, entre quem coletou algum. Jogar a fase de novo não conta o mesmo token duas vezes.",
-  tokensSpent:
-    "Média gasta no terminal de Supervisão, na primeira vez que ele liga para cada pessoa.",
-  tokensFullCost:
-    "Pessoas que tinham tokens para o custo inteiro do terminal divididas pelas que o ligaram.",
+  tokensSpenders:
+    "Pessoas distintas que gastaram tokens para ligar o terminal. O custo é o mesmo para todas.",
   funnel:
     "Pessoas distintas que chegaram a cada etapa. A porcentagem é sobre quem iniciou a fase.",
   benchmark:

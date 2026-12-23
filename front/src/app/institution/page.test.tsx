@@ -144,7 +144,7 @@ describe("InstitutionDashboardPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the boss and the tokens, and hides a side with few people", async () => {
+  it("shows the boss and the tokens", async () => {
     metricsMock.mockResolvedValue(respondWith(buildTwoPhaseMetrics()));
 
     render(<InstitutionDashboardPage />);
@@ -159,10 +159,9 @@ describe("InstitutionDashboardPage", () => {
     });
     expect(within(collected).getByText("2,5")).toBeInTheDocument();
     const spent = screen.getByRole("region", {
-      name: "Tokens gastos na Fase 2",
+      name: "Terminal de Supervisão ligado na Fase 2",
     });
-    expect(within(spent).getByText("Sem dados")).toBeInTheDocument();
-    expect(within(spent).queryByText(/^6/)).toBeNull();
+    expect(within(spent).getByText("6")).toBeInTheDocument();
   });
 
   it("leaves the boss section out when no phase shown has one", async () => {

@@ -88,9 +88,6 @@ export function buildMetrics(
         collectors: 38,
         avgCollected: 3.4,
         spenders: 31,
-        avgSpent: 2.6,
-        fullCost: 25,
-        fullCostRate: 25 / 31,
       },
     ],
     groups: [
@@ -167,9 +164,6 @@ export function buildTwoPhaseMetrics(): DashboardMetrics {
         collectors: 20,
         avgCollected: 2.5,
         spenders: 6,
-        avgSpent: null,
-        fullCost: null,
-        fullCostRate: null,
       },
     ],
     funnels: [

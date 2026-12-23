@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LayoutConfig } from "@/game/constants/LayoutConfig";
+import { FreeGameLabel } from "@/ui/panels/FreeGameLabel";
 import { GAME_UI_TOKENS } from "@/ui/theme/tokens";
 
 export default function LoadingScreen() {
@@ -38,6 +39,7 @@ export default function LoadingScreen() {
       >
         Carregando{dots}
       </div>
+      <FreeGameLabel />
     </div>
   );
 }

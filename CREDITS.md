@@ -99,6 +99,22 @@ O `object.drag_loop.mp3` virou loop no [TunePocket Loop Maker](https://tunepocke
 
 Os sons da Pixabay e de Leohpaz ficam fora da CC BY 4.0. O [ASSETS-LICENSE.md](./ASSETS-LICENSE.md) explica o que os termos deles permitem.
 
+## Softwares de terceiros
+
+Estes softwares não são assets. A tela de créditos do jogo lista os créditos deles, por isso eles ficam aqui também.
+
+### Phaser
+
+- Crédito: `Phaser`
+- Fonte: https://phaser.io/
+- Licença: [MIT License](https://opensource.org/license/MIT)
+
+### ResponsiveVoice-NonCommercial
+
+- Crédito: `ResponsiveVoice-NonCommercial`
+- Fonte: https://responsivevoice.org
+- Licença: Creative Commons BY-NC-ND 4.0
+
 ## Marca
 
 O ícone da mariposa, em `favicon.ico`, é marca de Instituto 42 Rio e não tem licença. O [NOTICE](./NOTICE) explica o que fica reservado.

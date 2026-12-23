@@ -57,6 +57,20 @@ describe("CutsceneHost", () => {
     expect(screen.getByRole("button", { name: "Pular" })).toBeInTheDocument();
   });
 
+  it("says the game is free when the video asks for it", () => {
+    useGameUIStore
+      .getState()
+      .openCutscene({ src: SRC, muted: false, showFreeLabel: true });
+    render(<CutsceneHost />);
+    expect(screen.getByText("Jogo gratuito")).toBeInTheDocument();
+  });
+
+  it("leaves the free label out of the other videos", () => {
+    useGameUIStore.getState().openCutscene({ src: SRC, muted: false });
+    render(<CutsceneHost />);
+    expect(screen.queryByText("Jogo gratuito")).toBeNull();
+  });
+
   it("plays muted when the game audio is muted", () => {
     useGameUIStore.getState().openCutscene({ src: SRC, muted: true });
     render(<CutsceneHost />);

@@ -224,6 +224,8 @@ export interface CutsceneData {
   src: string;
   /** The game's audio is muted, so the video plays without sound. */
   muted: boolean;
+  /** Tells the player the game is free. Only the game's intro video does. */
+  showFreeLabel?: boolean;
 }
 
 export interface GameEventMap {
@@ -281,6 +283,8 @@ export interface GameEventMap {
   "level-transition:confirm": LevelTransitionEventData;
   "level-result:open": LevelResult;
   "level-result:confirm": undefined;
+  /** The credits closed, by ESC or at the end of the crawl. */
+  "credits:close": undefined;
   /** Null when the level has no clock. */
   "mission-clock:changed": MissionClockData | null;
   "game-over:open": undefined;

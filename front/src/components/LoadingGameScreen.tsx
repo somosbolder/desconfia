@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LayoutConfig } from "@/game/constants/LayoutConfig";
+import { FreeGameLabel } from "@/ui/panels/FreeGameLabel";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { pickLoadingBackground } from "./loadingBackgrounds";
 
@@ -36,6 +37,7 @@ export default function LoadingGameScreen({
       }}
     >
       <LoadingIndicator progress={progress} />
+      <FreeGameLabel />
     </div>
   );
 }

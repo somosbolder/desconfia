@@ -20,6 +20,7 @@ import type {
   AiTokenShortfallData,
   BackpackBlock,
   CollectiblesSyncData,
+  CutsceneData,
   GameEventMap,
 } from "../../shared/events/game-events";
 import { REPAIR_BLOCK_SLOTS } from "../../shared/repairs/blockPuzzle";
@@ -366,8 +367,13 @@ export class Game extends Scene implements GameDataAccessor {
    * How far the end of the level went: the victory video, Maria's farewell,
    * then the result panel, then the way back to the office.
    */
-  private levelEnding: "none" | "video" | "farewell" | "result" | "leaving" =
-    "none";
+  private levelEnding:
+    | "none"
+    | "video"
+    | "farewell"
+    | "result"
+    | "credits"
+    | "leaving" = "none";
   private irisOpenOnCreate: boolean = false;
   /** The level whose result sent Marli here, or null. */
   private returnFromLevelId: string | null = null;
@@ -1409,7 +1415,7 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
     this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
 
-    this.openCutscene(src);
+    this.openCutscene(src, { showFreeLabel: true });
 
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
@@ -1424,8 +1430,15 @@ export class Game extends Scene implements GameDataAccessor {
    * Mounts the full-screen player with a video under `assets/`. The video
    * waits for `playCutscene`, so it can buffer before it shows.
    */
-  private openCutscene(src: string) {
-    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
+  private openCutscene(
+    src: string,
+    options: Pick<CutsceneData, "showFreeLabel"> = {},
+  ) {
+    const cutscene: CutsceneData = {
+      src: `/assets/${src}`,
+      muted: AudioManager.isMuted(),
+      ...options,
+    };
     useGameUIStore.getState().openCutscene(cutscene);
     EventBus.emit("cutscene:open", cutscene);
   }
@@ -1612,13 +1625,20 @@ export class Game extends Scene implements GameDataAccessor {
       this.registry.set(BRIEFING_PLAYED_KEY, true);
     }
 
+    // The call after the last level is the end of the story: the credits
+    // roll once she hangs up.
+    const onDone =
+      returnFrom && !nextLevelOf(returnFrom)
+        ? () => this.openEndingCredits()
+        : undefined;
+
     // Keys reach the game behind the loading screen, so Marli waits for the
     // call from the start.
     this.player.isHeld = true;
 
     if (this.irisOpenOnCreate) {
       this.time.delayedCall(LEVEL_TRANSITION_IRIS_MS, () =>
-        this.callMarli(lines, video, ambient),
+        this.callMarli(lines, video, ambient, onDone),
       );
       return;
     }
@@ -1628,7 +1648,7 @@ export class Game extends Scene implements GameDataAccessor {
       () => {
         if (!waiting) return;
         waiting = false;
-        this.callMarli(lines, video, ambient);
+        this.callMarli(lines, video, ambient, onDone);
       },
     );
   }
@@ -1639,12 +1659,13 @@ export class Game extends Scene implements GameDataAccessor {
    * them. She moves again after she puts the phone away. A call with a
    * video plays it once the lines move past the video's line. When ESC ends
    * the call before that, the video plays right away, and she hangs up
-   * after it.
+   * after it. `onDone` runs once she has put the phone away.
    */
   private callMarli(
     lines: DialogueLine[],
     video?: CallVideo,
     ambient?: number,
+    onDone?: () => void,
   ) {
     this.player.ringPhone();
     this.time.delayedCall(PHONE_RING_MS, () =>
@@ -1670,10 +1691,10 @@ export class Game extends Scene implements GameDataAccessor {
           stopWatching?.();
           if (video && videoPending) {
             videoPending = false;
-            this.playCallVideo(video, () => this.player.hangUpPhone());
+            this.playCallVideo(video, () => this.player.hangUpPhone(onDone));
             return;
           }
-          this.player.hangUpPhone();
+          this.player.hangUpPhone(onDone);
         });
         this.events.emit(
           GameEvents.SHOW_DIALOGUE_REQUEST,
@@ -3458,13 +3479,37 @@ export class Game extends Scene implements GameDataAccessor {
     });
   }
 
-  /** The result's button leads to the office, with the world still paused. */
+  /**
+   * The result's button leads to the office, with the world still paused,
+   * for every level. After the last level, the office shows the credits once
+   * Rodrigo's call ends.
+   */
   private setupLevelResultEvents() {
     this.onEventBus("level-result:confirm", () => {
       if (this.levelEnding !== "result") return;
       this.levelEnding = "leaving";
       this.travelTo(START_LEVEL_ID, this.levelId);
     });
+
+    // Marli is already in the office, so closing the credits frees her there.
+    this.onEventBus("credits:close", () => {
+      if (this.levelEnding !== "credits") return;
+      this.levelEnding = "none";
+      this.physics.resume();
+      this.checkDialogState();
+    });
+  }
+
+  /**
+   * Rolls the credits over the office, with Marli held as she is for the
+   * result panel.
+   */
+  private openEndingCredits() {
+    this.levelEnding = "credits";
+    this.player.isInDialogue = true;
+    this.player.setVelocity(0, 0);
+    this.physics.pause();
+    useGameUIStore.getState().openCredits();
   }
 
   private setupRepairEvents() {

@@ -35,7 +35,7 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 ## Deploy
 
 - In staging and production the container runs `npm run migration:run:prod` before `node dist/main.js`, so every pending migration runs on deploy. A migration that fails stops the back from starting. Keep each migration safe to run against the data already in production
-- The image is `ghcr.io/bolder42/desconfia-back`, built by the CD workflows. The Compose files and the variables are in `docs/tecnico/deploy.md`
+- The image is `ghcr.io/somosbolder/desconfia-back`, built by the CD workflows. The Compose files and the variables are in `docs/tecnico/deploy.md`
 
 ## Commands
 

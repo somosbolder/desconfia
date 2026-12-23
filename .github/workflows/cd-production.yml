@@ -5,8 +5,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  FRONT_IMAGE: ghcr.io/bolder42/desconfia-front
-  BACK_IMAGE: ghcr.io/bolder42/desconfia-back
+  FRONT_IMAGE: ghcr.io/somosbolder/desconfia-front
+  BACK_IMAGE: ghcr.io/somosbolder/desconfia-back
 
 # One deploy at a time. A running deploy is never cancelled, and only the newest
 # waiting run stays queued, so an older commit never deploys after a newer one.
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-and-push:
     # Forks keep the workflow file but must never build or push the images.
-    if: github.repository == 'bolder42/desconfia'
+    if: github.repository == 'somosbolder/desconfia'
     runs-on: ubuntu-latest
     permissions:
       contents: read

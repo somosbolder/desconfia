@@ -122,12 +122,14 @@ export interface DashboardMetrics {
   };
   phases: PhaseMetrics[];
   challenges: ChallengeMetrics[];
+  // The three lists below are missing while a deploy has the new front and
+  // the old back.
   /** One per phase of `phases`, in the same order. */
-  funnels: PhaseFunnel[];
+  funnels?: PhaseFunnel[];
   /** One per phase of `phases` that has a boss. */
-  bosses: BossMetrics[];
+  bosses?: BossMetrics[];
   /** One per phase of `phases`. */
-  tokens: TokenMetrics[];
+  tokens?: TokenMetrics[];
   groups: GroupOption[];
   /** One per challenge, in funnel order. Empty when the sample is insufficient. */
   recommendations: TrainingRecommendation[];

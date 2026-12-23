@@ -175,6 +175,26 @@ describe("InstitutionDashboardPage", () => {
     ).toBeNull();
   });
 
+  it("still opens with a back that does not send the new lists", async () => {
+    const {
+      funnels: _funnels,
+      bosses: _bosses,
+      tokens: _tokens,
+      ...old
+    } = buildMetrics();
+    metricsMock.mockResolvedValue(respondWith(old));
+
+    render(<InstitutionDashboardPage />);
+
+    await screen.findByRole("region", { name: "Jogadores únicos" });
+    for (const name of ["Funil", "Luta contra o chefe", "Tokens de IA"]) {
+      expect(screen.queryByRole("region", { name })).toBeNull();
+    }
+    expect(
+      screen.getByRole("region", { name: "Diagnóstico por desafio" }),
+    ).toBeInTheDocument();
+  });
+
   it("gives every indicator one line explaining its calculation", async () => {
     metricsMock.mockResolvedValue(respondWith(buildMetrics()));
 

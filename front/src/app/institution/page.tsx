@@ -104,7 +104,7 @@ const SKELETON = (
 );
 
 function Indicators({ metrics }: { metrics: DashboardMetrics }) {
-  const { summary } = metrics;
+  const { summary, funnels = [], bosses = [], tokens = [] } = metrics;
 
   return (
     <>
@@ -163,34 +163,38 @@ function Indicators({ metrics }: { metrics: DashboardMetrics }) {
         <ChallengeTable challenges={metrics.challenges} />
       </Section>
 
-      <Section title="Funil" description={INDICATOR_HELP.funnel}>
-        <Box sx={{ display: "grid", gap: 4 }}>
-          {metrics.funnels.map(({ phase, steps }) => (
-            <Box
-              key={phase}
-              component="section"
-              aria-label={`Funil da ${phaseLabel(phase)}`}
-            >
-              {metrics.funnels.length > 1 ? (
-                <Typography variant="subtitle1" component="h3" sx={{ mb: 2 }}>
-                  {phaseLabel(phase)}
-                </Typography>
-              ) : null}
-              <FunnelChart steps={toFunnelSteps(steps)} />
-            </Box>
-          ))}
-        </Box>
-      </Section>
-
-      {metrics.bosses.length > 0 ? (
-        <Section title="Luta contra o chefe" description={INDICATOR_HELP.boss}>
-          <BossCards bosses={metrics.bosses} />
+      {funnels.length > 0 ? (
+        <Section title="Funil" description={INDICATOR_HELP.funnel}>
+          <Box sx={{ display: "grid", gap: 4 }}>
+            {funnels.map(({ phase, steps }) => (
+              <Box
+                key={phase}
+                component="section"
+                aria-label={`Funil da ${phaseLabel(phase)}`}
+              >
+                {funnels.length > 1 ? (
+                  <Typography variant="subtitle1" component="h3" sx={{ mb: 2 }}>
+                    {phaseLabel(phase)}
+                  </Typography>
+                ) : null}
+                <FunnelChart steps={toFunnelSteps(steps)} />
+              </Box>
+            ))}
+          </Box>
         </Section>
       ) : null}
 
-      <Section title="Tokens de IA" description={INDICATOR_HELP.tokens}>
-        <TokenCards tokens={metrics.tokens} />
-      </Section>
+      {bosses.length > 0 ? (
+        <Section title="Luta contra o chefe" description={INDICATOR_HELP.boss}>
+          <BossCards bosses={bosses} />
+        </Section>
+      ) : null}
+
+      {tokens.length > 0 ? (
+        <Section title="Tokens de IA" description={INDICATOR_HELP.tokens}>
+          <TokenCards tokens={tokens} />
+        </Section>
+      ) : null}
 
       <Section
         title="Recomendações de capacitação"

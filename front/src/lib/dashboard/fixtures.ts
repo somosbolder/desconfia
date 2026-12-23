@@ -158,7 +158,7 @@ export function buildTwoPhaseMetrics(): DashboardMetrics {
       },
     ],
     tokens: [
-      ...base.tokens,
+      ...(base.tokens ?? []),
       {
         phase: "level_02",
         collectors: 20,
@@ -167,7 +167,7 @@ export function buildTwoPhaseMetrics(): DashboardMetrics {
       },
     ],
     funnels: [
-      ...base.funnels,
+      ...(base.funnels ?? []),
       {
         phase: "level_02",
         steps: [

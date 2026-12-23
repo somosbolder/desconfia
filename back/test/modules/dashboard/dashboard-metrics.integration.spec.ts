@@ -800,6 +800,22 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       ]);
     });
 
+    it("answers with a stored spend that overflows an int", async () => {
+      await at2("p1", "token_spend", { cost: 3, spent: 3, balance: 0 });
+      await at2("p2", "token_spend", {
+        cost: 3,
+        spent: 3_000_000_000,
+        balance: 0,
+      });
+
+      const result = await metrics("empresa-a", { phase: "level_02" });
+
+      // More than the cost never comes from the game, so p2 does not count.
+      expect(result.tokens).toMatchObject([
+        { phase: "level_02", spenders: 1, avgSpent: 3, fullCost: 1 },
+      ]);
+    });
+
     it("hides the numbers of fewer than 10 players", async () => {
       for (let i = 1; i <= 10; i++) {
         const user = `p${i}`;

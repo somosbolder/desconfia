@@ -163,6 +163,14 @@ export const SUMMARY_SQL = `
     ) AS players`;
 
 /**
+ * The game never spends more than the cost. The casts are `numeric`, because
+ * one number too big for an `int` would fail the whole transaction.
+ */
+const VALID_SPEND = `"type" = 'token_spend'
+                AND ("metadata"->>'spent')::numeric
+                    <= ("metadata"->>'cost')::numeric`;
+
+/**
  * AI tokens per phase. `collected` counts each token of the map once per
  * player, so playing the phase again adds nothing. `spent` and `fullCost`
  * read the player's earliest spend, when Sof-IA turns the terminal on.
@@ -175,12 +183,12 @@ export const TOKENS_SQL = `
            "userId" AS "player",
            count(DISTINCT "metadata"->>'token_id')
              FILTER (WHERE "type" = 'token_collect') AS "collected",
-           (array_agg(("metadata"->>'spent')::int
+           (array_agg(("metadata"->>'spent')::numeric
                       ORDER BY "timestamp", "eventId")
-              FILTER (WHERE "type" = 'token_spend'))[1] AS "spent",
-           (array_agg(("metadata"->>'cost')::int
+              FILTER (WHERE ${VALID_SPEND}))[1] AS "spent",
+           (array_agg(("metadata"->>'cost')::numeric
                       ORDER BY "timestamp", "eventId")
-              FILTER (WHERE "type" = 'token_spend'))[1] AS "cost"
+              FILTER (WHERE ${VALID_SPEND}))[1] AS "cost"
       FROM scoped
      WHERE "type" IN ('token_collect', 'token_spend')
      GROUP BY 1, 2

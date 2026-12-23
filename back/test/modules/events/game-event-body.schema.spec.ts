@@ -261,13 +261,15 @@ describe("game event contract, schemaVersion 1", () => {
 
     it.each([
       ["cost", 0],
+      ["cost", 101],
       ["spent", -1],
+      ["spent", 4],
       ["balance", -1],
     ] as const)("rejects token_spend.%s = %j", (field, value) => {
       const event = validEvents.token_spend();
       const body = {
         ...event,
-        metadata: { ...event.metadata, [field]: value },
+        metadata: { ...event.metadata, spent: 0, [field]: value },
       };
       expect(issuePaths(body)).toEqual([`metadata.${field}`]);
     });

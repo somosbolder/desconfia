@@ -323,6 +323,7 @@ export function PromptRepair({
   instanceId,
   content,
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const prompt = content.prompt;
@@ -444,10 +445,12 @@ export function PromptRepair({
     onAttempt({
       correct: misplaced.length === 0,
       wrongCount: misplaced.length,
+      choices: placed.map((b) => `${placement[b.id]}:${b.id}`),
     });
     if (misplaced.length === 0) {
       onSolved();
     } else {
+      onFail?.();
       setWrong(misplaced);
       setWrongChecks((n) => n + 1);
       setProgress((prev) => ({

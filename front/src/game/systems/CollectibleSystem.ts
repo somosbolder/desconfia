@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { narration } from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
@@ -321,7 +322,7 @@ export class CollectibleSystem {
 
       this.scene.events.emit(
         GameEvents.SHOW_DIALOGUE_REQUEST,
-        [opinion],
+        [narration(opinion)],
         () => {
           if (!this.activeCollectible || this.activeCollectible !== instance) {
             return;

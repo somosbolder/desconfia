@@ -7,55 +7,181 @@
     "challengeQuarters": 2,
     "repairQuarters": 2
   },
+  "intro": [
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Bem-vinda ao Arquivo Interno, Marli! Aqui você vê por dentro como eu monto uma resposta."
+    },
+    {
+      "speaker": "marli",
+      "mood": "surprised_shocked",
+      "text": "Então isso tudo é você pensando?"
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu não penso nem sinto como você. Calculo a próxima palavra mais provável, e estes andares são um desenho disso."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meus terminais estão com defeito, um em cada andar. Vamos consertá-los juntas."
+    },
+    {
+      "speaker": "marli",
+      "mood": "sad_worried",
+      "text": "Por onde eu começo? Me dá uma luz."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "surprised_shocked",
+      "text": "Luz é justamente o que falta no meu terminal."
+    }
+  ],
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meu terminal de Instrução está sem energia. Fale comigo para saber como religá-lo."
+    }
   ],
   "repairClues": [
-    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
-    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Você me pediu um relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
-    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
-    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
-    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório."
+    },
+    {
+      "speaker": "marli",
+      "mood": "curious_inquisitive",
+      "text": "Aquele pedido era mesmo meio vago. Da próxima vez, já mando com contexto."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "skeptical_suspicious",
+      "text": "Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "angry_annoyed",
+      "text": "O terminal de Instrução ainda precisa de conserto. Só dá para subir depois de resolver isto."
+    }
   ],
   "variants": [
     {
       "answer": "blue",
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Só um destes três circuitos religa o terminal."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Baixe a temperatura. Ligue a cor que representa o frio."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
-        "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, literalmente."
+        },
+        {
+          "speaker": "marli",
+          "mood": "happy_pleased",
+          "text": "Então resposta criativa demais pode ser resposta inventada. Anotado."
+        }
+      ]
+    },
+    {
+      "answer": "red",
+      "clues": [
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Só um destes três circuitos religa o terminal."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "Aumente a temperatura. Ligue a cor do fogo."
+        }
+      ],
+      "solvedClues": [
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuito certo! Esquentei o bastante para variar as palavras."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Por isso às vezes você me devolve o mesmo texto de sempre."
+        }
       ]
     },
     {
       "answer": "yellow",
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Só um destes três circuitos religa o terminal."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "Dê um reset no meu ajuste de temperatura. Ligue a cor da faísca."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
-        "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
-      ]
-    },
-    {
-      "answer": "purple",
-      "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
-      ],
-      "solvedClues": [
-        "Sof-IA: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
-        "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto."
+        },
+        {
+          "speaker": "marli",
+          "mood": "skeptical_suspicious",
+          "text": "Por isso a mesma pergunta às vezes rende respostas tão diferentes."
+        }
       ]
     }
   ]

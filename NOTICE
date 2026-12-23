@@ -1,8 +1,62 @@
-NOTICE
+NOTICE do DesconfIA
+===================
+
+Este arquivo registra obrigações que acompanham o repositório e que a licença
+MIT do LICENSE não concede. Leia junto com:
+
+    LICENSE              licença MIT, só para o código-fonte
+    ASSETS-LICENSE.md    termos dos arquivos de mídia e de conteúdo do jogo
+    CREDITS.md           crédito de cada asset
+
+
+1. Marcas reservadas
+--------------------
+
+O nome DesconfIA e o ícone da mariposa, em front/public/favicon.ico, são marcas
+de Instituto 42 Rio. Nenhuma licença deste repositório dá direito de usá-los.
+
+Os nomes Instituto 42 Rio e Bolder aparecem no jogo e na documentação para
+identificar quem faz o DesconfIA. Eles são marcas dos seus donos. Este
+repositório também não dá direito de usá-los.
+
+Quem publica um fork, uma adaptação ou uma redistribuição troca antes o nome
+do jogo e o ícone da mariposa. Também tira as menções a Instituto 42 Rio e a
+Bolder que indicariam apoio ou autoria dessas organizações.
+
+
+2. Crédito obrigatório dos assets
+---------------------------------
+
+A maior parte dos assets exige crédito. Quem usa um arquivo de front/public/
+leva junto o crédito do CREDITS.md, num lugar que as pessoas usuárias consigam
+ver. Publicar só o LICENSE não cumpre essa obrigação.
+
+Alguns assets de terceiros têm termos próprios e ficam fora da CC BY 4.0. O
+ASSETS-LICENSE.md lista cada um deles.
+
+
+3. Código que veio do gameplate e do Guardião da Cultura
+--------------------------------------------------------
 
 O código-fonte do DesconfIA deriva do repositório Labs-de-Games/gameplate, hoje
 Labs-de-Games/guardiao-da-cultura. A cópia partiu do commit
 8376df17d165a27bca208068f546951d2a2251a9 da branch develop.
+
+Depois da cópia, estes arquivos receberam código adaptado do Guardião da
+Cultura. O comentário de cada um indica a origem.
+
+    back/src/modules/events/events.service.ts
+    back/src/modules/invite-links/invite-links.service.ts
+    front/src/app/api/institution/dashboard/metrics/route.ts
+    front/src/app/institution/links/page.tsx
+    front/src/components/dashboard/DashboardState.tsx
+    front/src/components/dashboard/FilterBar.tsx
+    front/src/components/dashboard/FunnelChart.tsx
+    front/src/components/dashboard/GroupSelect.tsx
+    front/src/components/dashboard/KPICard.tsx
+    front/src/components/institution/InstitutionShell.tsx
+    front/src/lib/dashboard/useAsyncData.ts
+    front/src/lib/inviteAttribution.ts
 
 O gameplate licencia o código-fonte sob a licença MIT. O aviso de copyright e
 o texto de permissão abaixo são reproduzidos sem alteração do arquivo LICENSE
@@ -34,3 +88,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+
+4. Software de terceiros
+------------------------
+
+As dependências do projeto têm as próprias licenças, registradas nos
+package.json e no package-lock.json. O Phaser 4, motor do jogo, usa a licença
+MIT.

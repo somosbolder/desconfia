@@ -346,7 +346,7 @@
                         {
                          "name":"texture",
                          "type":"string",
-                         "value":"switch_purple"
+                         "value":"switch_yellow"
                         }],
                  "rotation":0,
                  "type":"Switch",
@@ -370,7 +370,7 @@
                         {
                          "name":"texture",
                          "type":"string",
-                         "value":"switch_yellow"
+                         "value":"switch_red"
                         }],
                  "rotation":0,
                  "type":"Switch",
@@ -1072,12 +1072,12 @@
         {
          "draworder":"topdown",
          "id":28,
-         "name":"Battery",
+         "name":"Chip",
          "objects":[
                 {
                  "height":0,
                  "id":107,
-                 "name":"BT_1",
+                 "name":"CP_1",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1092,7 +1092,7 @@
                          "value":"PH_3"
                         }],
                  "rotation":0,
-                 "type":"Battery",
+                 "type":"Chip",
                  "visible":true,
                  "width":0,
                  "x":136,
@@ -1101,7 +1101,7 @@
                 {
                  "height":0,
                  "id":108,
-                 "name":"BT_2",
+                 "name":"CP_2",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1116,7 +1116,7 @@
                          "value":"PH_3"
                         }],
                  "rotation":0,
-                 "type":"Battery",
+                 "type":"Chip",
                  "visible":true,
                  "width":0,
                  "x":440,
@@ -1125,7 +1125,7 @@
                 {
                  "height":0,
                  "id":109,
-                 "name":"BT_3",
+                 "name":"CP_3",
                  "opacity":1,
                  "point":true,
                  "properties":[
@@ -1140,7 +1140,7 @@
                          "value":"PH_3"
                         }],
                  "rotation":0,
-                 "type":"Battery",
+                 "type":"Chip",
                  "visible":true,
                  "width":0,
                  "x":721,

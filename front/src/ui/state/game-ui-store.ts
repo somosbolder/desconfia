@@ -18,20 +18,34 @@ export interface ToastEntry {
   id: string;
   message: string;
   duration: number;
-  iconSrc?: string;
+  tone: ToastTone;
+  exiting: boolean;
+}
+
+/**
+ * The badge popup. Badges unlocked while it is on screen join it, so the
+ * badges a level's end unlocks together show as one popup.
+ */
+export interface BadgeAnnouncement {
+  id: string;
+  /** Catalog ids, in unlock order. */
+  badgeIds: string[];
   exiting: boolean;
 }
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
+import type { DialogueLine } from "@/shared/dialogue/speakerLine";
 import type {
   AiTokenShortfallData,
   AiTokensData,
   BackpackBlock,
   BackpackState,
+  BossHealthData,
   CutsceneData,
   LevelResult,
   MissionClockData,
   PlayerFloorData,
+  ToastTone,
 } from "@/shared/events/game-events";
 import type { RepairContentBundle, RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
@@ -41,7 +55,7 @@ export interface ActiveRepair {
   kind: RepairKind;
   content: RepairContentBundle;
   /** Lines said on the terminal's floor so far, oldest first. */
-  history: string[];
+  history: DialogueLine[];
   /**
    * Context blocks inserted in the terminal when it opened. Only the Fase 2
    * block terminals read them.
@@ -87,6 +101,8 @@ export interface GameUIState {
   loading: boolean;
   /** The pause menu is open, and the game waits behind it. */
   pauseOpen: boolean;
+  /** The office computer's level choice is open. The pause waits behind it. */
+  levelChoiceOpen: boolean;
   /** The level is a phase, which the pause menu can leave for the office. */
   isPhase: boolean;
   gameStarted: boolean;
@@ -96,6 +112,7 @@ export interface GameUIState {
   missions: MissionProgress[];
   collectibles: CollectibleEntry[];
   toasts: ToastEntry[];
+  badgeAnnouncement: BadgeAnnouncement | null;
   badgeGalleryOpen: boolean;
   badges: BadgeConfig[];
   unlockedBadgeIds: string[];
@@ -107,6 +124,8 @@ export interface GameUIState {
   levelTransition: LevelTransition | null;
   /** The result of the level just completed, or null when not showing. */
   levelResult: LevelResult | null;
+  /** The credits roll over the game, from the last level or the pause menu. */
+  creditsOpen: boolean;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
   /** The countdown of a timed level, or null when the level has none. */
@@ -116,12 +135,18 @@ export interface GameUIState {
   /** What Marli carries, or null in a level without context blocks. */
   backpack: BackpackState | null;
   backpackOpen: boolean;
+  /** The tutorial on picking up and dropping blocks is showing. */
+  backpackTutorialOpen: boolean;
+  /** Whether Marli stands where the backpack opens: a floor with blocks. */
+  backpackUsable: boolean;
   /** Marli's AI tokens, or null in a level without them. */
   aiTokens: AiTokensData | null;
   /** Tokens missing for the elevator up from Marli's floor, or null. */
   aiTokenShortfall: AiTokenShortfallData | null;
   /** The floor Marli is on, or null in a level without floors. */
   playerFloor: PlayerFloorData | null;
+  /** The life of the boss Marli fights, or null while none fights. */
+  bossHealth: BossHealthData | null;
   /**
    * The full-screen video before the level, or null when none shows.
    * `playing` turns true once the loading screen is gone.
@@ -130,6 +155,7 @@ export interface GameUIState {
 
   setLoading: (loading: boolean) => void;
   setPauseOpen: (open: boolean) => void;
+  setLevelChoiceOpen: (open: boolean) => void;
   setIsPhase: (isPhase: boolean) => void;
   setGameStarted: (started: boolean) => void;
   startGame: () => void;
@@ -152,9 +178,15 @@ export interface GameUIState {
   ) => void;
   setCollectibles: (entries: CollectibleEntry[]) => void;
   collectItem: (itemId: string) => void;
-  addToast: (message: string, duration: number, iconSrc?: string) => void;
+  addToast: (message: string, duration: number, tone?: ToastTone) => void;
   dismissToast: (id: string) => void;
   removeToast: (id: string) => void;
+  /** Shows the badge, in the popup on screen if one is not leaving. */
+  announceBadge: (badgeId: string) => void;
+  /** Starts the popup's exit. */
+  dismissBadgeAnnouncement: (id: string) => void;
+  /** Drops the popup once its exit played. */
+  removeBadgeAnnouncement: (id: string) => void;
   setBadgeGalleryOpen: (open: boolean) => void;
   setBadgeData: (badges: BadgeConfig[], unlockedIds: string[]) => void;
   loadBadgeData: () => Promise<void>;
@@ -167,6 +199,8 @@ export interface GameUIState {
   closeLevelTransition: () => void;
   openLevelResult: (result: LevelResult) => void;
   closeLevelResult: () => void;
+  openCredits: () => void;
+  closeCredits: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   /** Drops one terminal's progress, so its panel starts over. */
   clearRepairProgress: (instanceId: string) => void;
@@ -177,9 +211,13 @@ export interface GameUIState {
   setBackpack: (backpack: BackpackState | null) => void;
   openBackpack: () => void;
   closeBackpack: () => void;
+  openBackpackTutorial: () => void;
+  closeBackpackTutorial: () => void;
+  setBackpackUsable: (usable: boolean) => void;
   setAiTokens: (aiTokens: AiTokensData | null) => void;
   setAiTokenShortfall: (shortfall: AiTokenShortfallData | null) => void;
   setPlayerFloor: (floor: PlayerFloorData | null) => void;
+  setBossHealth: (health: BossHealthData | null) => void;
   openCutscene: (cutscene: CutsceneData) => void;
   playCutscene: () => void;
   closeCutscene: () => void;
@@ -189,6 +227,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
   return {
     loading: true,
     pauseOpen: false,
+    levelChoiceOpen: false,
     isPhase: false,
     gameStarted: false,
     stars: 0,
@@ -197,6 +236,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     missions: [],
     collectibles: [],
     toasts: [],
+    badgeAnnouncement: null,
     badgeGalleryOpen: false,
     badges: [],
     unlockedBadgeIds: [],
@@ -206,18 +246,23 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     activeRepair: null,
     levelTransition: null,
     levelResult: null,
+    creditsOpen: false,
     repairProgress: {},
     missionClock: null,
     gameOver: false,
     backpack: null,
     backpackOpen: false,
+    backpackTutorialOpen: false,
+    backpackUsable: false,
     aiTokens: null,
     aiTokenShortfall: null,
     playerFloor: null,
+    bossHealth: null,
     cutscene: null,
 
     setLoading: (loading) => set({ loading }),
     setPauseOpen: (open) => set({ pauseOpen: open }),
+    setLevelChoiceOpen: (open) => set({ levelChoiceOpen: open }),
     setIsPhase: (isPhase) => set({ isPhase }),
     setGameStarted: (started) => set({ gameStarted: started }),
     startGame: () => {
@@ -234,6 +279,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
         set({
           gameStarted: false,
           pauseOpen: false,
+          levelChoiceOpen: false,
           score: 0,
           missions: [],
           collectibles: [],
@@ -297,7 +343,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           c.id === itemId ? { ...c, collected: true } : c,
         ),
       })),
-    addToast: (message, duration, iconSrc) =>
+    addToast: (message, duration, tone = "info") =>
       set((s) => {
         const clampedDuration = Math.max(
           MIN_TOAST_DURATION,
@@ -307,7 +353,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
           id: createId(),
           message,
           duration: clampedDuration,
-          iconSrc,
+          tone,
           exiting: false,
         };
         return {
@@ -324,6 +370,36 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       set((s) => ({
         toasts: s.toasts.filter((t) => t.id !== id),
       })),
+    announceBadge: (badgeId) =>
+      set((s) => {
+        const current = s.badgeAnnouncement;
+        if (current && !current.exiting) {
+          if (current.badgeIds.includes(badgeId)) return {};
+          return {
+            badgeAnnouncement: {
+              ...current,
+              badgeIds: [...current.badgeIds, badgeId],
+            },
+          };
+        }
+        return {
+          badgeAnnouncement: {
+            id: createId(),
+            badgeIds: [badgeId],
+            exiting: false,
+          },
+        };
+      }),
+    dismissBadgeAnnouncement: (id) =>
+      set((s) =>
+        s.badgeAnnouncement?.id === id
+          ? { badgeAnnouncement: { ...s.badgeAnnouncement, exiting: true } }
+          : {},
+      ),
+    removeBadgeAnnouncement: (id) =>
+      set((s) =>
+        s.badgeAnnouncement?.id === id ? { badgeAnnouncement: null } : {},
+      ),
     setBadgeGalleryOpen: (open) => {
       set({ badgeGalleryOpen: open, badgeError: null });
       if (open) {
@@ -365,6 +441,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     closeLevelTransition: () => set({ levelTransition: null }),
     openLevelResult: (result) => set({ levelResult: result }),
     closeLevelResult: () => set({ levelResult: null }),
+    openCredits: () => set({ creditsOpen: true }),
+    closeCredits: () => set({ creditsOpen: false }),
     setRepairProgress: (instanceId, progress) =>
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },
@@ -386,9 +464,13 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
       })),
     openBackpack: () => set({ backpackOpen: true }),
     closeBackpack: () => set({ backpackOpen: false }),
+    openBackpackTutorial: () => set({ backpackTutorialOpen: true }),
+    closeBackpackTutorial: () => set({ backpackTutorialOpen: false }),
+    setBackpackUsable: (backpackUsable) => set({ backpackUsable }),
     setAiTokens: (aiTokens) => set({ aiTokens }),
     setAiTokenShortfall: (aiTokenShortfall) => set({ aiTokenShortfall }),
     setPlayerFloor: (playerFloor) => set({ playerFloor }),
+    setBossHealth: (bossHealth) => set({ bossHealth }),
     openCutscene: (cutscene) =>
       set({ cutscene: { ...cutscene, playing: false } }),
     playCutscene: () =>

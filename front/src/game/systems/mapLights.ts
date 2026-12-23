@@ -5,7 +5,9 @@ import type { TiledProperty } from "../utils/TiledUtils";
 // Lights placed in Tiled. Each one is a point, a rectangle or a tile object,
 // and shines from its center. Every property is optional. A light with a
 // `floor` only shines while the player is on that floor, so a map with many
-// floors keeps few lights on at once.
+// floors keeps few lights on at once. A light with `blackout` set to true
+// stays off until the scene's light goes out, like the office computer
+// after the blackout news.
 
 /** Tiled object type of a round light that shines all around. */
 export const LIGHT_TYPE = "Light";
@@ -60,6 +62,8 @@ export interface LightSpot {
   intensity: number;
   /** Floor the light belongs to. Without it, the light is always on. */
   floor?: number;
+  /** Only shines once the scene's light goes out, see `setBlackout`. */
+  blackout?: boolean;
 }
 
 /** A siren from the tilemap, already scaled to world px. */
@@ -93,8 +97,8 @@ function numberProperty(
 }
 
 /**
- * Center, `color`, `radius` in map px, `intensity` and `floor` of a light
- * object.
+ * Center, `color`, `radius` in map px, `intensity`, `floor` and `blackout`
+ * of a light object.
  */
 function readLight(
   obj: Phaser.Types.Tilemaps.TiledObject,
@@ -117,6 +121,9 @@ function readLight(
     radius: (numberProperty(properties, "radius") ?? defaults.radius) * scale,
     intensity: numberProperty(properties, "intensity") ?? defaults.intensity,
     floor: numberProperty(properties, "floor"),
+    ...(properties?.find((p) => p.name === "blackout")?.value === true && {
+      blackout: true,
+    }),
   };
 }
 
@@ -164,6 +171,8 @@ interface PlacedLight {
   floor: number | undefined;
   lights: Phaser.GameObjects.Light[];
   turn?: Phaser.Tweens.Tween;
+  /** The intensity of a `blackout` light once the light is fully out. */
+  blackoutIntensity?: number;
 }
 
 /** Two opposite beams that keep turning in the plane of the map. */
@@ -200,7 +209,8 @@ function createSiren(scene: Phaser.Scene, spot: SirenSpot): PlacedLight {
 }
 
 /**
- * The map's lights in the scene. They all start on. Lights are WebGL only,
+ * The map's lights in the scene. They all start on, except the `blackout`
+ * ones, which wait for `setBlackout`. Lights are WebGL only,
  * so Canvas gets none. Phaser drops the lights and the tweens when the
  * scene shuts down.
  */
@@ -216,13 +226,30 @@ export class MapLightSet {
         spot.y,
         spot.radius,
         spot.color,
-        spot.intensity,
+        spot.blackout ? 0 : spot.intensity,
         spot.radius * LIGHT_HEIGHT_RATIO,
       );
-      this.placed.push({ floor: spot.floor, lights: [light] });
+      this.placed.push({
+        floor: spot.floor,
+        lights: [light],
+        ...(spot.blackout && { blackoutIntensity: spot.intensity }),
+      });
     }
     for (const spot of mapLights.sirens) {
       this.placed.push(createSiren(scene, spot));
+    }
+  }
+
+  /**
+   * How far the scene's light went out, from 0, lit, to 1, out. The
+   * `blackout` lights shine that share of their intensity, so they fade in
+   * as the scene darkens.
+   */
+  setBlackout(amount: number) {
+    const share = Math.min(Math.max(amount, 0), 1);
+    for (const { lights, blackoutIntensity } of this.placed) {
+      if (blackoutIntensity === undefined) continue;
+      for (const light of lights) light.intensity = blackoutIntensity * share;
     }
   }
 
@@ -238,4 +265,12 @@ export class MapLightSet {
       else turn?.pause();
     }
   }
+}
+
+/** Perceived brightness of an RGB integer, from 0 to 255. */
+export function luma(color: number): number {
+  const r = (color >> 16) & 0xff;
+  const g = (color >> 8) & 0xff;
+  const b = color & 0xff;
+  return 0.299 * r + 0.587 * g + 0.114 * b;
 }

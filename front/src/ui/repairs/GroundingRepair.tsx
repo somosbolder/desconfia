@@ -283,6 +283,7 @@ export function GroundingRepair({
   instanceId,
   content,
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const grounding = content.grounding;
@@ -349,11 +350,16 @@ export function GroundingRepair({
     const misses = claims
       .filter((c) => answers[c.id] !== c.answer)
       .map((c) => c.id);
-    onAttempt({ correct: misses.length === 0, wrongCount: misses.length });
+    onAttempt({
+      correct: misses.length === 0,
+      wrongCount: misses.length,
+      choices: claims.map((c) => `${c.id}:${answers[c.id]}`),
+    });
     if (misses.length === 0) {
       onSolved();
       return;
     }
+    onFail?.();
     setWrong(misses);
     // The right connections lock, so the next try only goes over the misses.
     setProgress((p) => ({

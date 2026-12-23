@@ -1,0 +1,35 @@
+# Each line maps a path to the people who review changes there.
+# The last matching pattern wins, so broad rules come first.
+
+# Fallback
+*                                       @anacarla-42
+
+# Docs
+/docs/                                  @hebaja @ytower-bot
+/*.md                                   @hebaja @ytower-bot
+
+# Frontend
+/front/src/                             @hebaja @abgw204
+/front/public/                          @hebaja @abgw204
+
+# Backend
+/back/src/                              @ytower-bot
+
+# Migrations and entities are an ask-first zone: backend owners plus the maintainer
+/back/src/core/database/migrations/     @ytower-bot @anacarla-42
+/back/src/modules/*/entities/           @ytower-bot @anacarla-42
+
+# Infra and CI
+/.github/                               @ytower-bot
+/nginx/                                 @ytower-bot
+/compose.*.yaml                         @ytower-bot
+/Makefile                               @ytower-bot
+Dockerfile                              @ytower-bot
+
+# Licensing, credits and security
+/LICENSE                                @anacarla-42
+/LICENSES/                              @anacarla-42
+/NOTICE                                 @anacarla-42
+/ASSETS-LICENSE.md                      @anacarla-42
+/CREDITS.md                             @anacarla-42
+/SECURITY.md                            @anacarla-42

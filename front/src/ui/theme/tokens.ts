@@ -9,10 +9,7 @@ export const GAME_UI_TOKENS = {
     textSecondary: "#a0a0a0",
     accentGold: "#d9ad56",
     accentGoldHover: "#e5c158",
-    accentGoldMuted: "#af7e2f",
     white: "#ffffff",
-    dialogueBg: LayoutConfig.COLORS.MAP_BG_CSS,
-    dialogueCta: LayoutConfig.COLORS.AVAILABLE_GREEN,
   },
   fonts: {
     display: LayoutConfig.FONTS.TITLE,

@@ -9,6 +9,7 @@ import {
   approachSpeed,
   approachSpot,
 } from "../utils/Approach";
+import { jumpHoldsAnim } from "../utils/Jump";
 import type { CarryableItem } from "./interactives/CarryableItem";
 import type { DraggableItem } from "./interactives/DraggableItem";
 import {
@@ -44,6 +45,12 @@ export class Player
   isHeld: boolean = false;
   stairsLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   isClimbingStairs: boolean = false;
+  /**
+   * Vertical speed of the moving platform under her feet after the last
+   * physics step, in world px/s, or null off the platforms. Set by
+   * `MovingPlatformSystem`.
+   */
+  platformVelocityY: number | null = null;
 
   private draggableRegistry: DraggableItem[] = [];
   private carryableRegistry: CarryableItem[] = [];
@@ -205,7 +212,7 @@ export class Player
 
   /**
    * A context block lies within reach of E, with her hands free and on the
-   * ground. E then collects it before any lever, battery or NPC next to it.
+   * ground. E then collects it before any lever, chip or NPC next to it.
    */
   get hasContextBlockInReach(): boolean {
     const body = this.body as Phaser.Physics.Arcade.Body | null;
@@ -293,9 +300,9 @@ export class Player
 
   /**
    * She puts the phone back in her pocket, the answer played backwards.
-   * Then the call lets her go.
+   * Then the call lets her go, and `onHungUp` runs.
    */
-  hangUpPhone() {
+  hangUpPhone(onHungUp?: () => void) {
     const call = this.phoneCall;
     if (call?.step !== "talking") return;
     call.step = "hangingUp";
@@ -304,6 +311,7 @@ export class Player
       this.phoneCall = null;
       this.isHeld = false;
       this.playAnim(PLAYER_ANIMS.IDLE.key);
+      onHungUp?.();
     });
   }
 
@@ -485,10 +493,14 @@ export class Player
       return;
     }
 
-    const isJumpPlaying =
+    const isJumpPlaying = jumpHoldsAnim(
       (this.anims.currentAnim?.key === PLAYER_ANIMS.JUMP.key ||
         this.anims.currentAnim?.key === PLAYER_ANIMS.CARRY_JUMP.key) &&
-      this.anims.isPlaying;
+        this.anims.isPlaying,
+      body.blocked.down || this.platformVelocityY !== null,
+      body.velocity.y,
+      this.platformVelocityY ?? 0,
+    );
 
     let isOnStairsCenter = false;
     let isOnStairsBottom = false;

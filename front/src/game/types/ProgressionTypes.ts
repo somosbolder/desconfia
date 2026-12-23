@@ -35,4 +35,19 @@ export interface UserProgressState {
   clues: Record<string, ClueRecord>;
   /** By level id. Older saves have none. */
   aiTokens?: Record<string, AiTokenLevelRecord>;
+  /**
+   * Levels the player completed after picking up every AI token of the
+   * level's map in that run. Older saves have none.
+   */
+  allAiTokensLevels?: string[];
+  /**
+   * Levels whose office debriefing Rodrigo has started, one call per level.
+   * Older saves have none, so they start from the levels completed.
+   */
+  debriefingsHeard?: string[];
+  /**
+   * Set when Rodrigo's debriefing of the story's last level is heard. The
+   * computer then always offers the level choice. Older saves have none.
+   */
+  gameFinished?: boolean;
 }

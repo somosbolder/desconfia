@@ -5,7 +5,6 @@ export type SfxKey =
   | "sfx.object.drop"
   | "sfx.player.footstep"
   | "sfx.player.jump"
-  | "sfx.player.land"
   | "sfx.phone.ring"
   | "sfx.puzzle.success"
   | "sfx.puzzle.failure"
@@ -14,11 +13,20 @@ export type SfxKey =
   | "sfx.level.complete"
   | "sfx.star.earned"
   | "sfx.score.gained"
-  | "sfx.token.collect";
+  | "sfx.token.collect"
+  | "sfx.boss.drill_launch"
+  | "sfx.boss.drill_impact"
+  | "sfx.boss.orb_launch"
+  | "sfx.boss.orb_impact"
+  | "sfx.boss.laser_fire"
+  | "sfx.boss.hit";
 
 /** Semantic keys for music tracks.
  * Level-specific music follows pattern: "music.level_{id}.main" */
-export type MusicKey = `music.level_${string}.main` | "music.menu";
+export type MusicKey =
+  | `music.level_${string}.main`
+  | `music.level_${string}.boss`
+  | "music.menu";
 export type MusicIntroKey = `music.level_${string}.intro`;
 export type MusicLoopKey = `music.level_${string}.loop`;
 /** Layer tracks that start muted and are unlocked individually (e.g. per-instrument band stems). */
@@ -62,6 +70,8 @@ export function isSoundPoolConfig(
 export interface LevelAudioManifest {
   levelId: string;
   music?: AudioAssetConfig; // Background music for this level
+  /** Music of a boss fight, replaces `music` until the boss is beaten. */
+  bossMusic?: AudioAssetConfig;
   /** Intro + loop music for seamless transition */
   musicIntroLoop?: {
     intro: AudioAssetConfig; // Intro track played once

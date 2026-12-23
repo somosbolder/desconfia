@@ -1,5 +1,6 @@
 import {
   type Cell,
+  cellAfterRemoval,
   firstCell,
   moveCursor,
   type Placement,
@@ -88,5 +89,21 @@ describe("keyboard grid", () => {
 
   it("lands on the first cell from a cell that left the grid", () => {
     expect(moveCursor(rows, "placed:x", "left")).toBe("piece:a1");
+  });
+
+  it("gives the cursor to the cell beside a piece that leaves its row", () => {
+    expect(cellAfterRemoval(rows, "piece:a1")).toBe("piece:b1");
+    expect(cellAfterRemoval(rows, "piece:b1")).toBe("piece:a1");
+  });
+
+  it("gives the cursor to the same column of the nearest row with cells", () => {
+    // a2 is alone in its row: the row above keeps the column.
+    expect(cellAfterRemoval(rows, "piece:a2")).toBe("piece:a1");
+    const sparse: Cell[][] = [["piece:a"], [], ["piece:b", "piece:c"]];
+    expect(cellAfterRemoval(sparse, "piece:a")).toBe("piece:b");
+  });
+
+  it("gives no cursor when the piece was the last cell", () => {
+    expect(cellAfterRemoval([["piece:a"]], "piece:a")).toBeNull();
   });
 });

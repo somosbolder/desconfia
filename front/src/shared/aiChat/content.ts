@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  type DialogueLine,
+  dialogueLineSchema,
+  MOODS,
+  SPEAKERS,
+} from "../dialogue/speakerLine";
 import { type RepairSources, sourcesSchema } from "../repairs/content";
 import {
   type TerminalFrame,
@@ -7,30 +13,15 @@ import {
   terminalHelpSchema,
 } from "../terminal/content";
 
-// The office around a level: Rodrigo's briefing, the Sof-IA terminal the
-// computer opens, and Rodrigo's call once Marli is back from the level. The lines and Sof-IA's draft live in
-// public/assets/data/levels/<level>/chat.json. The draft repeats the
-// verification segments, as the archive verifies this same answer. The
-// terminal reads the frame and the sources the repairs read, set in
-// LevelConfig.
-
-/** A line written as "Speaker: text". */
-const speakerLineSchema = z
-  .string()
-  .regex(/^[^:]+: .+$/, "starts with the speaker's name and a colon");
+// The office around a level: the Sof-IA terminal the computer opens, and
+// Rodrigo's calls, the briefing before the level and the debriefing after it.
+// The terminal's lines and Sof-IA's draft live in
+// public/assets/data/levels/<level>/chat.json. Rodrigo's calls live in its
+// calls.json. The draft repeats the verification segments, as the archive
+// verifies this same answer. The terminal reads the frame and the sources the
+// repairs read, set in LevelConfig.
 
 export const aiChatContentSchema = z.object({
-  /**
-   * Rodrigo and Marli talk in the office before the computer, once per run.
-   * Only the chat of the first level the computer leads to has it. The
-   * "Histórico da missão" panel lists the same lines.
-   */
-  briefing: z.array(speakerLineSchema).min(1).optional(),
-  /**
-   * Rodrigo calls again once Marli is back from the level, once per run.
-   * Without it, no call plays on the way back.
-   */
-  debriefing: z.array(speakerLineSchema).min(1).optional(),
   /** Name of the terminal: its label for screen readers, and the header. */
   terminal: z.object({ label: z.string(), subtitle: z.string() }),
   help: terminalHelpSchema,
@@ -48,13 +39,19 @@ export const aiChatContentSchema = z.object({
     start: z.string(),
     started: z.string(),
   }),
-  request: z.string(),
-  answerIntro: z.string(),
+  /** The player's request, which Marli sends to Sof-IA. */
+  request: dialogueLineSchema,
+  answerIntro: dialogueLineSchema,
   draftTitle: z.string(),
-  /** Sof-IA's flawed first answer, one paragraph per line. */
-  draft: z.array(z.string()).min(1),
-  doubt: z.string(),
-  admission: z.array(z.string()).min(1),
+  /** Sof-IA's flawed first answer, one paragraph per line, in one mood. */
+  draft: z.object({
+    speaker: z.enum(SPEAKERS),
+    mood: z.enum(MOODS),
+    paragraphs: z.array(z.string().min(1)).min(1),
+  }),
+  /** Marli's doubt about the answer. */
+  doubt: dialogueLineSchema,
+  admission: z.array(dialogueLineSchema).min(1),
   /** Card that closes the chat. Its button leads to the level. */
   analysis: z.object({
     label: z.string(),
@@ -73,24 +70,45 @@ export const aiChatContentSchema = z.object({
 
 export type AiChatContent = z.infer<typeof aiChatContentSchema>;
 
+/** Rodrigo's calls around a level, in the level's calls.json. */
+export const callsContentSchema = z.object({
+  /**
+   * Rodrigo and Marli talk in the office before the computer, once per run.
+   * Only the calls of the first level the computer leads to have it. The
+   * "Histórico da missão" panel lists the same lines.
+   */
+  briefing: z.array(dialogueLineSchema).min(1).optional(),
+  /**
+   * Rodrigo calls again once Marli is back from the level, once per run.
+   * Without it, no call plays on the way back.
+   */
+  debriefing: z.array(dialogueLineSchema).min(1).optional(),
+});
+
+export type CallsContent = z.infer<typeof callsContentSchema>;
+
 export interface AiChatBundle {
   frame: TerminalFrame;
-  chat: AiChatContent;
+  /** The conversation, with the calls of its level merged in. */
+  chat: AiChatContent & Pick<CallsContent, "briefing" | "debriefing">;
   sources: RepairSources;
   /**
    * Lines the "Histórico da missão" panel lists. Without it, the chat's
    * `briefing`.
    */
-  history?: readonly string[];
+  history?: readonly DialogueLine[];
 }
 
-/** The raw JSON of the three files a conversation reads. */
-export type AiChatFiles = Record<"frame" | "chat" | "sources", unknown>;
+/** The raw JSON of the files a conversation reads. */
+export type AiChatFiles = Record<"frame" | "chat" | "sources", unknown> & {
+  /** Rodrigo's calls. A level the computer leads to may have none. */
+  calls?: unknown;
+};
 
 /**
- * Validates the raw JSON of the conversation and of its sources. Returns
- * the issues instead of throwing, so a broken file leaves the computer
- * usable without the conversation.
+ * Validates the raw JSON of the conversation, its calls and its sources.
+ * Returns the issues instead of throwing, so a broken file leaves the
+ * computer usable without the conversation.
  */
 export function parseAiChat(
   raw: AiChatFiles,
@@ -99,6 +117,10 @@ export function parseAiChat(
     frame: terminalFrameSchema.safeParse(raw.frame),
     chat: aiChatContentSchema.safeParse(raw.chat),
     sources: sourcesSchema.safeParse(raw.sources),
+    calls:
+      raw.calls === undefined
+        ? { success: true as const, data: {} as CallsContent }
+        : callsContentSchema.safeParse(raw.calls),
   };
 
   const errors = Object.entries(results).flatMap(([file, result]) =>
@@ -113,7 +135,8 @@ export function parseAiChat(
     errors.length > 0 ||
     !results.frame.success ||
     !results.chat.success ||
-    !results.sources.success
+    !results.sources.success ||
+    !results.calls.success
   ) {
     return { ok: false, errors };
   }
@@ -122,7 +145,11 @@ export function parseAiChat(
     ok: true,
     content: {
       frame: results.frame.data,
-      chat: results.chat.data,
+      chat: {
+        ...results.chat.data,
+        briefing: results.calls.data.briefing,
+        debriefing: results.calls.data.debriefing,
+      },
       sources: results.sources.data.sources,
     },
   };

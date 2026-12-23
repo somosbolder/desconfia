@@ -1,29 +1,30 @@
 import { z } from "zod";
 
+import { dialogueLineSchema } from "../../shared/dialogue/speakerLine";
 import type { FloorRubric } from "../objects/ScoreManager";
 
 // Content of a floor puzzle: what Maria says on the floor and the answer
 // her clues point to. A floor without a challenge has no answer. Its terminal
-// powers on when the player flips the floor's switch, or as soon as Maria
-// hands the mission out when the floor has no switch. The text lives in
+// powers on when the player flips the floor's switch, when the player beats
+// the floor's boss, or as soon as Maria hands the mission out when the floor
+// has neither. The text lives in
 // public/assets/data/levels/<level>/floors/*.json; this file only defines
-// the shape.
+// the shape. Each line names its speaker and mood, and the dialogue bubble
+// cuts its text past MAX_DIALOGUE_LENGTH.
 
-// Same limit and same "Speaker: text" split as DialoguePanel, which
-// truncates longer lines.
-const MAX_DIALOGUE_LENGTH = 144;
+const dialogueLine = dialogueLineSchema;
 
-function dialogueContent(line: string): string {
-  const match = line.match(/^([^:]+):\s*(.+)$/);
-  return match ? (match[2] ?? "") : line;
+/** Every switch color, charger mark or chip mark a variant answers. */
+export function variantAnswers(variant: {
+  answer: string | string[];
+}): string[] {
+  return typeof variant.answer === "string" ? [variant.answer] : variant.answer;
 }
 
-const dialogueLine = z
-  .string()
-  .min(1)
-  .refine((line) => dialogueContent(line).length <= MAX_DIALOGUE_LENGTH, {
-    message: `line text must fit the dialogue's ${MAX_DIALOGUE_LENGTH} characters`,
-  });
+/** Same key for two answers that list the same colors in another order. */
+function answerKey(answer: string | string[]): string {
+  return [...variantAnswers({ answer })].sort().join("+");
+}
 
 export const floorContentSchema = z
   .object({
@@ -49,8 +50,18 @@ export const floorContentSchema = z
      */
     poweredOffLines: z.array(dialogueLine).min(1).optional(),
     /**
+     * What Maria says the first time she hands a mission out, before the
+     * floor's clues. Only the level's first floor has it.
+     */
+    intro: z.array(dialogueLine).min(1).optional(),
+    /**
+     * What Sof-IA says once the level is complete, before the result. Only
+     * the level's last floor has it.
+     */
+    outro: z.array(dialogueLine).min(1).optional(),
+    /**
      * What Maria says when a portal refuses the player for carrying one of the
-     * floor's batteries. A floor with batteries needs it.
+     * floor's chips. A floor with chips needs it.
      */
     carryingPortalLines: z.array(dialogueLine).min(1).optional(),
     /** What Maria says by the terminal once it is on. */
@@ -66,8 +77,9 @@ export const floorContentSchema = z
      */
     tokenCost: z.number().int().positive().optional(),
     /**
-     * What Sof-IA says by the portal up while the floor above costs more
-     * tokens than the player collected. It repeats, so Sof-IA's lines only.
+     * What Sof-IA and Marli say by the portal up while the floor above costs
+     * more tokens than the player collected. The list repeats on every
+     * refused press.
      */
     tokenPortalLines: z.array(dialogueLine).min(1).optional(),
     /**
@@ -77,14 +89,51 @@ export const floorContentSchema = z
      */
     clues: z.array(dialogueLine).min(1).optional(),
     /**
-     * One variant per switch color or charger mark. A session draws one of
-     * them, and its answer is the right switch or charger. A floor without
+     * What Maria says first by the terminal of a floor without a challenge,
+     * once it powers on, before the repair clues. They play once, like a
+     * variant's solved clues.
+     */
+    solvedClues: z.array(dialogueLine).min(1).optional(),
+    /**
+     * A boss that keeps the terminal off until the player beats it. It
+     * shows up once Maria hands the mission out and follows the map's
+     * `BossPathPattern` layers. Each switch fires its laser for a moment,
+     * one switch at a time, the first one first, and a beam that crosses
+     * the boss hits it. Its touch sends the player back to `respawnPoint`.
+     * Names are Tiled names.
+     */
+    boss: z
+      .object({
+        switches: z
+          .array(
+            z.object({
+              switch: z.string().min(1),
+              laser: z.string().min(1),
+            }),
+          )
+          .min(1),
+        respawnPoint: z.string().min(1),
+      })
+      .optional(),
+    /**
+     * One variant per switch color, charger mark or chip mark. A session
+     * draws one of them, and its answer is the right switch, charger or chip.
+     * On a switch floor the answer can list colors instead: the terminal
+     * powers on only once every switch of the list is on. A floor without
      * variants has no challenge.
      */
     variants: z
       .array(
         z.object({
-          answer: z.string().min(1),
+          answer: z.union([
+            z.string().min(1),
+            z
+              .array(z.string().min(1))
+              .min(2)
+              .refine((colors) => new Set(colors).size === colors.length, {
+                message: "an answer lists each switch color once",
+              }),
+          ]),
           clues: z.array(dialogueLine).min(1),
           /**
            * What Maria says first by the terminal, once it powers on,
@@ -99,17 +148,24 @@ export const floorContentSchema = z
   .refine(
     (c) =>
       !c.variants ||
-      new Set(c.variants.map((v) => v.answer)).size === c.variants.length,
+      new Set(c.variants.map((v) => answerKey(v.answer))).size ===
+        c.variants.length,
     { message: "every variant answer must be unique" },
   )
   .refine((c) => (c.variants === undefined) !== (c.clues === undefined), {
     message: "a floor has either variants or clues",
   })
+  .refine((c) => !(c.variants && c.solvedClues), {
+    message: "a floor with variants keeps its solved clues in each variant",
+  })
   .refine(
     (c) =>
       (c.variants === undefined) === (c.rubric.challengeQuarters === undefined),
     { message: "only a floor with variants scores a challenge, and it must" },
-  );
+  )
+  .refine((c) => !(c.boss && c.variants), {
+    message: "a floor with a boss has no variants",
+  });
 
 export type FloorContent = z.infer<typeof floorContentSchema>;
 export type FloorVariant = NonNullable<FloorContent["variants"]>[number];

@@ -222,9 +222,12 @@ const messageLabel: SxProps<Theme> = {
 export function DraftCard({
   title,
   sentences,
+  typed,
 }: {
   title: string;
   sentences: readonly string[];
+  /** What shows of each sentence. One the AI has not reached is missing. */
+  typed: readonly string[];
 }) {
   return (
     <Box
@@ -250,9 +253,9 @@ export function DraftCard({
         {title}
       </Box>
       <Box sx={{ display: "grid", gap: 1 }}>
-        {sentences.map((sentence) => (
+        {sentences.slice(0, typed.length).map((sentence, i) => (
           <Box component="p" key={sentence} sx={{ m: 0 }}>
-            {sentence}
+            {typed[i]}
           </Box>
         ))}
       </Box>

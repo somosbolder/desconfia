@@ -18,6 +18,7 @@ import {
   type Verdict,
   type VerificationContent,
 } from "@/shared/repairs/content";
+import { useTypewriter } from "@/ui/hooks/useTypewriter";
 
 import {
   Feedback,
@@ -40,7 +41,6 @@ import type { RepairPanelProps } from "./types";
 import { useRepairProgress } from "./useRepairProgress";
 import { type EmblaApi, useSlideOpacity } from "./useSlideOpacity";
 
-const TYPE_MS = 22;
 const STAMP_MS = 900;
 const COLLAPSE_MS = 1600;
 
@@ -103,29 +103,6 @@ function keepPlace(from: Evidence[], to: Evidence[], at: number): number {
     if (found >= 0) return found;
   }
   return 0;
-}
-
-// Text typed letter by letter. A new text restarts the typing.
-function useTypewriter(text: string) {
-  const [typed, setTyped] = useState({ text, count: 0 });
-  if (typed.text !== text) setTyped({ text, count: 0 });
-  const count = typed.text === text ? typed.count : 0;
-  const done = count >= text.length;
-
-  useEffect(() => {
-    if (done) return;
-    const id = window.setTimeout(
-      () => setTyped({ text, count: count + 1 }),
-      TYPE_MS,
-    );
-    return () => window.clearTimeout(id);
-  }, [text, count, done]);
-
-  return {
-    shown: text.slice(0, count),
-    done,
-    skip: () => setTyped({ text, count: text.length }),
-  };
 }
 
 const arrowSx = {
@@ -435,6 +412,7 @@ export function VerificationRepair({
   instanceId,
   content,
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const verification = content.verification;
@@ -510,7 +488,13 @@ export function VerificationRepair({
     const correct =
       chosen === seg.verdict &&
       (chosen === "sem-evidencia" || seg.evidence.includes(key));
-    onAttempt({ correct, wrongCount: correct ? 0 : 1 });
+    onAttempt({
+      correct,
+      wrongCount: correct ? 0 : 1,
+      // The verdict of the segment and the evidence on screen with it.
+      choices: [`${seg.id}:${chosen}`, ...(key ? [`${seg.id}:${key}`] : [])],
+    });
+    if (!correct) onFail?.();
 
     if (correct) {
       setStamp(chosen);

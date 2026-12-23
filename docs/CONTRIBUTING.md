@@ -56,14 +56,14 @@ Vale para issues, comentários, PRs, documentos em `docs/` e documentos no Drive
 
 ## Documentação
 
-A documentação oficial do DesconfIA fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
+A documentação oficial do DesconfIA fica no Google Drive, na pasta [ISS-26] Projeto. O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
 
 - **Documento novo nasce no Drive.** Produto, design, pesquisa, planejamento e cerimônias são escritos primeiro no Drive, na pasta do assunto. Entregas de task vão para a pasta Delivery com o nome `[ISS-26][Task N] Título`
 - **O espelho vem depois.** Um documento do Drive ganha espelho em `docs/` quando afeta o código ou o produto. Pesquisa bruta, atas e cerimônias ficam só no Drive
-- **Todo espelho abre com a fonte.** A primeira linha é "Espelha o [documento do Drive](link), que é a fonte oficial. O Drive prevalece."
+- **Todo espelho abre com a fonte.** A primeira linha é "Espelha o documento <nome>, do Drive da equipe, que é a fonte oficial. O Drive prevalece." O espelho não traz link para o Drive
 - **Na divergência, o Drive vence.** Atualize o espelho, não o contrário
 - **Documentos sobre o código nascem no repositório.** Stack, arquitetura, CONTRIBUTING e AGENTS não têm original no Drive
-- **Todo documento aparece no [INDEX](./INDEX.md)**, com o link do original no Drive
+- **Todo documento aparece no [INDEX](./INDEX.md)**, com o nome do original no Drive
 
 ### Documentação no PR
 
@@ -85,10 +85,7 @@ O check não roda a regra em dois casos:
 - PR com título `refactor`, `test` ou `style`, porque esses tipos não mudam comportamento
 - PR que muda só arquivos `*.test.ts` ou `*.test.tsx`
 
-Quando a mudança não afeta nenhum documento, ou o documento afetado fica no Drive, o corpo do PR diz isso numa linha própria:
-
-- `Documentação: não se aplica, porque` seguido do motivo
-- `Documentação: atualizada no Drive,` seguido do link
+Quando a mudança não afeta nenhum documento do repositório, o corpo do PR diz isso numa linha própria: `Documentação: não se aplica, porque` seguido do motivo. Se o documento afetado fica no Drive, o motivo dá o nome do documento, sem o link.
 
 O documento que cobre cada parte do código:
 
@@ -99,8 +96,8 @@ O documento que cobre cada parte do código:
 | `front/public/assets/data`, conteúdo das fases | [arquitetura.md](./tecnico/arquitetura.md), seção Onde entra o conteúdo do DesconfIA |
 | Eventos do PostHog | [front/AGENTS.md](../front/AGENTS.md), seção Analytics, e [primeira-fase.md](./produto/primeira-fase.md) |
 | `package.json` e `front/package.json`, versões e dependências | [stack.md](./tecnico/stack.md) |
-| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [README](../README.md), seções Rodar com Docker e Deploy |
-| `.github/workflows`, CI e CD | [README](../README.md), seções Verificações do CI e Deploy, e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
+| `compose.*.yaml`, `nginx/`, `Makefile` e `.env.example` | [ambiente-local.md](./tecnico/ambiente-local.md), seção Rodar com Docker, e [deploy.md](./tecnico/deploy.md) |
+| `.github/workflows`, CI e CD | [ambiente-local.md](./tecnico/ambiente-local.md), seção Verificações do CI, [deploy.md](./tecnico/deploy.md) e [arquitetura.md](./tecnico/arquitetura.md), seção Runner do CI |
 | Branches, commits, PRs e issues | Este CONTRIBUTING e o [AGENTS.md](../AGENTS.md) |
 
 ## Fluxo de desenvolvimento
@@ -116,7 +113,16 @@ O repositório tem duas branches fixas:
 
 Uma release é um PR da `develop` para a `main`. Uma correção urgente em produção sai de uma `hotfix/vX.Y.Z` criada da `main`, com PR para a `main`. Depois do merge do hotfix, um PR da `main` para a `develop` traz a correção de volta. O processo completo de release e hotfix está em [VERSIONING.md](./VERSIONING.md).
 
-O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção. O plano da organização não tem rulesets para repositório privado, então a regra vale pelo check e pela revisão.
+O check `Branch policy` falha no PR que não segue o nome de branch ou a base desta seção.
+
+A `develop` e a `main` têm rulesets em `.github/rulesets/`. Eles bloqueiam push direto, force push e exclusão das duas branches. Todo PR para elas precisa de uma aprovação e dos checks `CI`, `Branch policy` e `Docs policy` verdes. Na `develop`, a aprovação precisa ser de um code owner. A `main` aceita só merge commit. Quem tem o papel Admin no repositório pode contornar os dois rulesets.
+
+O plano da organização não tem rulesets para repositório privado. Até o repositório ficar público, a regra vale pelo check e pela revisão. Com o repositório público, quem tem o papel Admin aplica os rulesets pela API:
+
+```bash
+gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/develop.json
+gh api --method POST repos/bolder42/desconfia/rulesets --input .github/rulesets/main.json
+```
 
 Crie branches curtas a partir da `develop`, com nomes descritivos:
 
@@ -280,7 +286,7 @@ A seção Definition of Ready de um card lista as condições concretas para com
 Bons exemplos:
 
 - Nenhuma issue listada em Dependências está aberta
-- O briefing da #27 foi aprovado pela Ana
+- O briefing da #27 foi aprovado pela gestão de produto
 - Acesso de escrita ao Miro confirmado
 
 Não use itens que a triagem já cobra ou que não dá para verificar: "task bem definida", "critérios de aceite definidos", "escopo compreendido", "responsável confirmado". Se não há nenhuma condição além da triagem, apague a seção.

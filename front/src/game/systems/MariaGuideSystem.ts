@@ -1,5 +1,6 @@
 import type * as Phaser from "phaser";
 
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import { GameEvents } from "../constants/GameEvents";
 import { LayoutConfig } from "../constants/LayoutConfig";
 import { ELEVATOR } from "../objects/ElevatorConfig";
@@ -25,7 +26,7 @@ interface GuideFloor {
  * What Sof-IA says on a floor while its portal up asks for more AI tokens
  * than the player collected, or undefined when it asks for none.
  */
-export type TokenWarning = (floor: number) => string[] | undefined;
+export type TokenWarning = (floor: number) => DialogueLine[] | undefined;
 
 /**
  * Maria in place of the floor labels. She hands each floor's mission out,
@@ -159,6 +160,16 @@ export class MariaGuideSystem {
     this.npc.appear();
   }
 
+  /**
+   * Maria disappears from her spot, as when a boss takes the floor, and
+   * shows up again at the next spot she moves to. `onGone` runs once she
+   * is hidden.
+   */
+  vanish(onGone?: () => void) {
+    this.spot = undefined;
+    this.npc.vanish(onGone);
+  }
+
   /** Where Sof-IA learns that a floor's portal up asks for tokens. */
   setTokenWarning(warning: TokenWarning) {
     this.tokenWarning = warning;
@@ -246,7 +257,9 @@ export class MariaGuideSystem {
     const { puzzle } = floor;
     const stage = this.stage;
     const intro =
-      stage === "intro" && !this.introduced ? this.npc.getIntroLines() : [];
+      stage === "intro" && !this.introduced
+        ? (this.floors[0]?.puzzle.introLines() ?? [])
+        : [];
     const lines =
       this.tokenLines(floor, stage) ?? puzzle.lines(stage, this.news, intro);
     if (lines.length === 0) return;
@@ -268,15 +281,16 @@ export class MariaGuideSystem {
   private tokenLines(
     floor: GuideFloor,
     stage: GuideStage,
-  ): string[] | undefined {
+  ): DialogueLine[] | undefined {
     if (stage !== "done" || this.news) return undefined;
     return this.tokenWarning?.(floor.puzzle.floor);
   }
 
   /**
    * Closing the intro hands the mission out, which unlocks the puzzle. On a
-   * floor without a challenge or switch the terminal turns on right away, so
-   * Maria goes straight to the repair spot.
+   * floor without a challenge, switch or boss the terminal turns on right
+   * away, so Maria goes straight to the repair spot. `MISSION_ACCEPTED` goes
+   * out once she took her spot, so a listener can send her away.
    */
   private onTalkComplete(floor: GuideFloor, stage: GuideStage) {
     if (floor !== this.floor() || stage !== this.stage) return;
@@ -284,11 +298,11 @@ export class MariaGuideSystem {
     if (stage === "intro" && missionId) {
       this.introduced = true;
       this.questManager.setStatus(missionId, QuestStatus.COLLECTING);
-      this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
       this.stage = this.stageOf(floor);
       this.moveTo(
         spotFor(floor.spots, this.stage, floor.puzzle.dockedCharger()),
       );
+      this.scene.events.emit(GameEvents.MISSION_ACCEPTED, missionId);
     }
     this.news = false;
     this.refresh();
@@ -334,7 +348,8 @@ export class MariaGuideSystem {
    * has none, so the level shows its result right away.
    */
   farewell(): boolean {
-    const lines = this.npc.getOutroLines();
+    const last = this.floors[this.floors.length - 1];
+    const lines = last?.puzzle.outroLines() ?? [];
     if (lines.length === 0) return false;
     this.news = false;
     this.refresh();

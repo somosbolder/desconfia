@@ -12,6 +12,7 @@ import { useRepairProgress } from "../useRepairProgress";
 import {
   type BoardTargets,
   type Cell,
+  cellAfterRemoval,
   type Direction,
   firstCell,
   moveCursor,
@@ -71,6 +72,13 @@ export interface BoardOptions {
   /** How long the area animates a check, in ms. */
   runMs: (placement: Placement) => number;
   onAttempt: RepairPanelProps["onAttempt"];
+  /**
+   * Whether a solved board waits for CONCLUIR, the player's approval. Off,
+   * the terminal closes as soon as the right check ends its animation.
+   */
+  authorize?: boolean;
+  /** The wrong check's feedback shows, once its animation ends. */
+  onFail?: () => void;
   onSolved: () => void;
 }
 
@@ -174,6 +182,8 @@ export function useBlockBoard(options: BoardOptions): Board {
   );
   const placement = prune(progress.placement, usable, new Set(targets.ids));
   const solved = progress.solved;
+  const isPlaced = (pieceId: string) =>
+    targetOf(placement, pieceId) !== undefined;
 
   const [running, setRunning] = useState(false);
   const [lastCheck, setLastCheck] = useState<CheckResult | null>(null);
@@ -201,8 +211,14 @@ export function useBlockBoard(options: BoardOptions): Board {
     setLastCheck(null);
   }
 
-  function put(piece: string, target: string) {
+  /**
+   * Puts a piece in a target. `from` is the piece's cell in the slots, when
+   * it leaves one: the cursor then moves to the cell beside it, so the
+   * player keeps placing from the slots.
+   */
+  function put(piece: string, target: string, from?: Cell) {
     setPlacement(place(placement, piece, target, targets.capacity));
+    if (from) setCursor(cellAfterRemoval(pieceRows, from));
   }
 
   function pick(piece: string) {
@@ -211,13 +227,9 @@ export function useBlockBoard(options: BoardOptions): Board {
       setHeld(null);
       return;
     }
-    if (targetOf(placement, piece) !== undefined) {
-      setPlacement(unplace(placement, piece));
-      return;
-    }
     if (targets.route) {
       const target = targets.route(piece);
-      if (target) put(piece, target);
+      if (target) put(piece, target, `piece:${piece}`);
       return;
     }
     setHeld(piece);
@@ -230,7 +242,11 @@ export function useBlockBoard(options: BoardOptions): Board {
 
   function confirm() {
     const result = options.check(placement);
-    onAttempt({ correct: result.correct, wrongCount: result.wrongCount });
+    onAttempt({
+      correct: result.correct,
+      wrongCount: result.wrongCount,
+      choices: placement.map(({ piece, target }) => `${target}:${piece}`),
+    });
     setHeld(null);
     setLastCheck(result);
     if (result.correct) {
@@ -239,7 +255,10 @@ export function useBlockBoard(options: BoardOptions): Board {
     }
     const ms = prefersReducedMotion() ? 0 : options.runMs(placement);
     const settle = () => {
-      if (!result.correct) setFailTick((n) => n + 1);
+      if (!result.correct) {
+        setFailTick((n) => n + 1);
+        options.onFail?.();
+      } else if (!options.authorize) options.onSolved();
     };
     if (ms <= 0) {
       settle();
@@ -263,7 +282,9 @@ export function useBlockBoard(options: BoardOptions): Board {
     if (cell.startsWith("piece:")) {
       pick(cell.slice("piece:".length));
     } else if (cell.startsWith("placed:")) {
-      setPlacement(unplace(placement, cell.slice("placed:".length)));
+      const piece = cell.slice("placed:".length);
+      setPlacement(unplace(placement, piece));
+      setCursor(`piece:${piece}`);
     } else if (cell.startsWith("target:")) {
       const target = cell.slice("target:".length);
       if (held) {
@@ -277,12 +298,15 @@ export function useBlockBoard(options: BoardOptions): Board {
   }
 
   // Keyboard grid: a row per snippet line of the slots, then the area, then
-  // the button. A held piece walks the targets only.
+  // the button. A piece in the area has left its slot, so it is not a cell
+  // here. A held piece walks the targets only.
   const lines = Math.max(0, ...slots.map((slot) => slot?.pieces.length ?? 0));
   const pieceRows: Cell[][] = Array.from({ length: lines }, (_, i) =>
     slots.flatMap((slot) => {
       const piece = slot?.pieces[i];
-      return piece?.usable ? [`piece:${piece.id}` as Cell] : [];
+      return piece?.usable && !isPlaced(piece.id)
+        ? [`piece:${piece.id}` as Cell]
+        : [];
     }),
   );
   const areaRow = options.areaCells(placement);
@@ -337,7 +361,7 @@ export function useBlockBoard(options: BoardOptions): Board {
     held,
     dragging,
     confirmable,
-    isPlaced: (pieceId) => targetOf(placement, pieceId) !== undefined,
+    isPlaced,
     click: (cell) => {
       if (cell !== "confirm") setCursor(cell);
       activate(cell);
@@ -355,15 +379,17 @@ export function useBlockBoard(options: BoardOptions): Board {
         const piece = draggedPiece(e);
         if (!piece || !e.over || locked) return;
         const over = String(e.over.id);
+        // A piece dragged out of its slot; one dragged from the area has none.
+        const from: Cell | undefined = isPlaced(piece)
+          ? undefined
+          : `piece:${piece}`;
         if (over === "slots") {
-          if (targetOf(placement, piece) !== undefined) {
-            setPlacement(unplace(placement, piece));
-          }
+          if (isPlaced(piece)) setPlacement(unplace(placement, piece));
         } else if (over === "area") {
           const target = targets.route?.(piece);
-          if (target) put(piece, target);
+          if (target) put(piece, target, from);
         } else if (over.startsWith("target:")) {
-          put(piece, over.slice("target:".length));
+          put(piece, over.slice("target:".length), from);
         }
       },
       onDragCancel: () => setDragging(null),

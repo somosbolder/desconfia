@@ -120,7 +120,18 @@ describe("PromptRepair", () => {
     fillFieldsInPoolOrder();
     fireEvent.keyDown(window, { key: "Enter" });
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 3 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: false,
+        wrongCount: 3,
+        choices: expect.arrayContaining([
+          "objetivo:b5",
+          "contexto:b2",
+          "restricoes:b3",
+          "formato:b1",
+        ]),
+      }),
+    );
     expect(onSolved).not.toHaveBeenCalled();
     const progress = useGameUIStore.getState().repairProgress[INSTANCE] as {
       locked: string[];
@@ -164,7 +175,9 @@ describe("PromptRepair", () => {
     fillFieldsInPoolOrder();
     fireEvent.keyDown(window, { key: "Enter" });
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: true, wrongCount: 0 }),
+    );
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

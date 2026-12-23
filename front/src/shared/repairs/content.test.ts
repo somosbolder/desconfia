@@ -55,16 +55,19 @@ describe("repair content", () => {
     expect(office?.sources).toBe(archive?.sources);
   });
 
-  it("the archive verifies the draft Sof-IA writes in the office", () => {
-    const result = parseRepairContent(loadLevelRepairs("level_01"));
+  it.each([
+    "level_01",
+    "level_02",
+  ])("the archive of %s verifies the draft Sof-IA writes in the office", (levelId) => {
+    const result = parseRepairContent(loadLevelRepairs(levelId));
     if (!result.ok) throw new Error(result.errors.join("\n"));
-    const chatPath = LEVEL_REGISTRY.office?.data.aiChat?.level_01?.chat ?? "";
+    const chatPath = LEVEL_REGISTRY.office?.data.aiChat?.[levelId]?.chat ?? "";
     const chat = JSON.parse(
       readFileSync(join(__dirname, "../../../public/assets", chatPath), "utf8"),
-    ) as { draft: string[] };
+    ) as { draft: { paragraphs: string[] } };
 
     expect(result.content.verification.segments.map((s) => s.text)).toEqual(
-      chat.draft,
+      chat.draft.paragraphs,
     );
   });
 
@@ -122,8 +125,11 @@ describe("repair content", () => {
     }
   });
 
-  it("every verification evidence key points to a source item", () => {
-    const result = parseRepairContent(loadLevelRepairs("level_01"));
+  it.each([
+    "level_01",
+    "level_02",
+  ])("every %s verification evidence key points to a source item", (levelId) => {
+    const result = parseRepairContent(loadLevelRepairs(levelId));
     if (!result.ok) throw new Error(result.errors.join("\n"));
     const { sources, verification } = result.content;
     const keys = new Set(
@@ -134,6 +140,30 @@ describe("repair content", () => {
         expect(keys).toContain(key);
       }
     }
+  });
+
+  it("each flawed segment of the level_02 timeline names the record behind it", () => {
+    const { verification, sources } = parsedLevel("level_02");
+    const code = (id: string) => sources.find((s) => s.id === id)?.code;
+    for (const segment of verification.segments) {
+      expect(segment.evidence.length).toBeGreaterThan(0);
+      for (const key of segment.evidence) {
+        expect(segment.explanation).toContain(code(key.split("-")[0] ?? ""));
+      }
+    }
+  });
+
+  it("the level_02 supervision skips the Verificação and names the Fase 2 terminals", () => {
+    const { supervision } = parsedLevel("level_02");
+    expect(JSON.stringify(supervision)).not.toMatch(/Verificação/);
+    expect(supervision.chatReturn.modules).toEqual([
+      "Contexto",
+      "Clareza",
+      "Protocolo",
+    ]);
+    expect(supervision.chatReturn.closing.join(" ")).toMatch(
+      /contexto.*clareza.*protocolo/,
+    );
   });
 
   it.each([

@@ -2,66 +2,158 @@
   "floor": 3,
   "terminal": "PH_3",
   "rubric": {
-    "name": "Conferência da resposta",
-    "description": "Usar a ferramenta de cálculo e conferir cada trecho da resposta nas fontes.",
+    "name": "Economia de tokens",
+    "description": "Escolher o modelo que a tarefa pede e montar o protocolo dentro do orçamento.",
     "challengeQuarters": 2,
     "repairQuarters": 5
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Verificação está sem bateria. Fale comigo para saber qual das três encaixar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "O invasor tirou os chips do meu terminal de Protocolo e os embaralhou. Cada chip liga um modelo meu. Fale comigo para saber qual encaixar."
+    }
   ],
   "carryingPortalLines": [
-    "Sof-IA: Solte a bateria antes de entrar no portal. Ela só serve no carregador deste andar."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Deixe o chip neste andar antes de pegar o elevador. Ele só funciona no terminal de Protocolo."
+    }
   ],
   "repairClues": [
-    "Sof-IA: Escrevo com a mesma segurança quando acerto e quando invento. Isso é alucinação. Confira cada trecho da resposta nas fontes.",
-    "Sof-IA: Confere vai com o registro que sustenta. Contestar, com o que contradiz. Sem evidência, quando nenhum registro sustenta nem refuta."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "O protocolo leva a energia até os hospitais em três etapas. Cada trecho custa tokens, e o orçamento é de 12."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "curious_inquisitive",
+      "text": "Use só os trechos que importam. Um trecho que dá ordens à IA pode encaixar e ainda desviar a energia para o invasor."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Interrogatório encerrado! Os acessos e a manutenção contradiziam os registros, e o risco nulo não tinha base.",
-    "Sof-IA: Me prometeram uma bateria de perguntas. Ao pé da letra, a bateria chegou antes das perguntas.",
-    "Sof-IA: Conferir não me deixa infalível. Quem decide se o relatório vai para o Rodrigo é uma pessoa, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o último andar. Lá você decide o que vai para o Rodrigo."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Protocolo autorizado! Os hospitais vêm primeiro, o orçamento fechou e a ordem do invasor ficou de fora."
+    },
+    {
+      "speaker": "marli",
+      "mood": "angry_annoyed",
+      "text": "E o Shopping Norte que espere a vez dele."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu montei o plano, mas quem autorizou foi você. A decisão continua humana."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Só que o invasor não desistiu. Os registros indicam que ele está no último andar, no terminal de Supervisão."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Verificação ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "skeptical_suspicious",
+      "text": "O terminal de Protocolo ainda precisa de conserto. Antes dele, nada de subir."
+    }
   ],
   "tokenPortalLines": [
-    "Sof-IA: Espere, Marli! Para ligar o terminal do último andar, vou precisar de 3 tokens de IA.",
-    "Sof-IA: Há tokens nos andares 1, 2 e 3. Junte pelo menos 3 e volte a este elevador."
+    {
+      "speaker": "sofia",
+      "mood": "surprised_shocked",
+      "text": "Espere, Marli! O terminal de Supervisão, lá em cima, só liga com 3 tokens de IA."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "curious_inquisitive",
+      "text": "Os tokens da missão anterior também contam. Junte os que faltam nos andares 1, 2 e 3 e volte a este elevador."
+    }
   ],
   "variants": [
     {
-      "answer": "calculator",
+      "answer": "bolt",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me pediram a média de acessos negados por minuto. Faço conta prevendo a próxima palavra e posso errar o número. Encaixe a bateria que calcula."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "surprised_shocked",
+          "text": "Usei meu modelo mais caro só para separar alertas urgentes dos comuns. Encaixe o chip do modelo ágil, o mais rápido e leve."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora a calculadora faz a conta, e eu não chuto o número. O nome técnico disso é uso de ferramentas.",
-        "Marli: Engraçado. Você calcula a próxima palavra, mas erra a conta."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Separar alertas é tarefa simples. O modelo ágil resolve e gasta menos tokens."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Então era como chamar um guindaste para levantar um clipe."
+        }
       ]
     },
     {
-      "answer": "clock",
+      "answer": "eye",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me perguntaram há quantas horas soou o último alarme. Não sei que horas são se ninguém me contar. Encaixe a bateria que marca a hora."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "O que sobrou do mapa da rede é uma foto, e meus outros modelos só leem texto. Encaixe o chip do modelo multimodal, o que enxerga."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora consulto o relógio antes de contar as horas. O nome técnico disso é uso de ferramentas.",
-        "Marli: Então, quando eu pedir um prazo, vale dizer que dia é hoje."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! Só o multimodal lê a foto. A imagem também vira tokens, então mandei só o recorte do mapa."
+        },
+        {
+          "speaker": "marli",
+          "mood": "surprised_shocked",
+          "text": "Então até foto consome tokens!"
+        }
       ]
     },
     {
-      "answer": "code",
+      "answer": "bulb",
       "clues": [
-        "Sof-IA: Cada uma destas baterias liga uma ferramenta minha. Só uma serve para a conferência de hoje.",
-        "Sof-IA: Me pediram para contar as letras de uma palavra. Leio em pedaços chamados tokens, não letra por letra. Encaixe a bateria que roda programas."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Cada chip liga um dos meus modelos. Uns gastam mais tokens por consulta que outros. O certo é o que resolve a tarefa gastando menos."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "skeptical_suspicious",
+          "text": "A pista se esconde em três dias de registros. O ágil leu por cima. Encaixe o chip do modelo analítico, mais esperto, que vai mais fundo."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Bateria certa! Agora um programa conta as letras por mim. O nome técnico disso é uso de ferramentas.",
-        "Marli: Por isso você tropeça quando eu peço para contar letras."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Chip certo! O analítico gasta mais tokens, mas achou a pista que o ágil pulou. Insistir no ágil sairia mais caro."
+        },
+        {
+          "speaker": "marli",
+          "mood": "curious_inquisitive",
+          "text": "Então vale o ditado. O barato sai caro."
+        }
       ]
     }
   ]

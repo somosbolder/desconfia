@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { buildMetrics } from "@/lib/dashboard/fixtures";
+import { buildMetrics, buildTwoPhaseMetrics } from "@/lib/dashboard/fixtures";
 import type { ChallengeMetrics } from "@/lib/dashboard/types";
 import { ChallengeTable } from "./ChallengeTable";
 
@@ -42,5 +42,22 @@ describe("ChallengeTable", () => {
         "Menos de 10 pessoas começaram. Os números ficam ocultos.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("names the phase of each row, in funnel order, with two phases", () => {
+    render(<ChallengeTable challenges={buildTwoPhaseMetrics().challenges} />);
+
+    expect(
+      screen.getAllByRole("rowheader").map((row) => row.textContent),
+    ).toEqual([
+      "Reparo de InstruçãoFase 1, F1-INSTR",
+      "Reparo de EvidênciasFase 1, F1-EVID",
+      "Reparo de VerificaçãoFase 1, F1-VERIF",
+      "Decisão de SupervisãoFase 1, F1-SUP",
+      "Reparo de ContextoFase 2, F2-CONT",
+      "Reparo de ClarezaFase 2, F2-AMB",
+      "Reparo de ProtocoloFase 2, F2-PROT",
+      "Decisão de SupervisãoFase 2, F2-SUP",
+    ]);
   });
 });

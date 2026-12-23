@@ -39,11 +39,17 @@ export class MovingPlatformSystem {
 
     const next = stepRide(
       this.ride,
-      { box: body, blocked: body.blocked, falls: body.allowGravity },
+      {
+        box: body,
+        previousBottom: body.prev.y + body.height,
+        blocked: body.blocked,
+        falls: body.allowGravity,
+      },
       this.platforms,
       dt,
     );
     this.ride = next.state;
+    this.player.platformVelocityY = next.velocityY;
     if (next.velocityY !== null) body.velocity.y = next.velocityY;
     if (next.shiftX !== 0) {
       body.x += next.shiftX;

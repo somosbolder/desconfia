@@ -1,8 +1,14 @@
-import { CHALLENGE_STEPS } from "./dashboard.constants";
+import {
+  BOSS_PHASES,
+  BOSS_STEP,
+  PHASE_CHALLENGES,
+} from "./dashboard.constants";
 
 // SQL of the dashboard metrics. Every query starts from the `scoped` CTE, so
-// no query can read another institution's events. Values always go in as
-// parameters:
+// no query can read another institution's events. The one exception is the
+// overall side of `GET /dashboard/benchmark`, whose `scoped` CTE comes from
+// `overallScopeCte` and reads every institution. Those queries return only
+// counts, never a slug. Values always go in as parameters:
 //
 //   $1 institutionSlug, from the access token
 //   $2 first day and $3 last day, YYYY-MM-DD, both inclusive
@@ -13,13 +19,27 @@ import { CHALLENGE_STEPS } from "./dashboard.constants";
 // The step and type names below are constants of the event contract, never
 // request input.
 
-const STEPS = ["level", ...CHALLENGE_STEPS].map((s) => `'${s}'`).join(", ");
+/** Every phase and step the dashboard reads, as SQL pairs. */
+const PHASE_STEPS = [
+  ...Object.entries(PHASE_CHALLENGES).flatMap(([phase, list]) =>
+    list.map(({ step }) => [phase, step]),
+  ),
+  ...BOSS_PHASES.map((phase) => [phase, BOSS_STEP]),
+]
+  .map(([phase, step]) => `('${phase}', '${step}')`)
+  .join(", ");
 
-/** Events of the institution in the period, phase and, optionally, group. */
-export function scopeCte(withGroup: boolean): string {
+/** The steps of `per_player` that are not challenges. */
+const NOT_CHALLENGES = `'level', '${BOSS_STEP}'`;
+
+/**
+ * Events of the institution in the period, phase and, optionally, group.
+ * `withOwn` adds the `own` column of `overallScopeCte`, always true here.
+ */
+export function scopeCte(withGroup: boolean, withOwn = false): string {
   return `scoped AS (
     SELECT "userId", "sessionId", "type", "timestamp", "createdAt", "eventId",
-           "groupSlug", "metadata"
+           "groupSlug", "metadata"${withOwn ? `, true AS "own"` : ""}
       FROM "game_event"
      WHERE "institutionSlug" = $1
        AND "timestamp" >= ($2::date)::timestamp AT TIME ZONE $4
@@ -59,15 +79,19 @@ export const GROUPS_SQL = `
  *   because eventId is unique, so each row is one attempt
  * - firstCorrect: is_correct of the player's earliest attempt numbered 1
  * - durationMs: duration_ms of the player's earliest completion that has one
+ * - own, only with `withOwn`: some event of the player belongs to the
+ *   institution in $1
  *
  * Events without a player id are left out, since they cannot be counted as
  * a unique player.
  */
-const PER_PLAYER_CTE = `
+function perPlayerCte(withOwn: boolean): string {
+  return `
   per_player AS (
     SELECT "metadata"->>'level_id' AS "phase",
            "metadata"->>'step' AS "step",
            "userId" AS "player",
+           ${withOwn ? `bool_or("own") AS "own",` : ""}
            bool_or("type" = 'progression_start') AS "started",
            bool_or("type" = 'progression_complete') AS "completed",
            count(*) FILTER (WHERE "type" = 'progression_attempt')::int
@@ -84,9 +108,14 @@ const PER_PLAYER_CTE = `
       FROM scoped
      WHERE "type" IN ('progression_start', 'progression_attempt',
                       'progression_complete')
-       AND "metadata"->>'step' IN (${STEPS})
+       AND ("metadata"->>'step' = 'level'
+            OR ("metadata"->>'level_id', "metadata"->>'step')
+               IN (${PHASE_STEPS}))
      GROUP BY 1, 2, 3
   )`;
+}
+
+const PER_PLAYER_CTE = perPlayerCte(false);
 
 /**
  * Metrics per phase and step. Every count is restricted to the players who
@@ -129,6 +158,104 @@ export const SUMMARY_SQL = `
              bool_or("started") AS "startedAny",
              bool_or("started" AND "attempts" >= 2) AS "retriedAny"
         FROM per_player
-       WHERE "step" <> 'level'
+       WHERE "step" NOT IN (${NOT_CHALLENGES})
        GROUP BY "player"
     ) AS players`;
+
+/**
+ * AI tokens per phase. `collected` counts each token of the map once per
+ * player, so playing the phase again adds nothing. A spender is who had
+ * Sof-IA turn the terminal on. The amounts are not read: the elevator to the
+ * floor asks for the whole cost, so every spend is the same.
+ * Each side has its own players: those who collected and those who spent.
+ */
+export const TOKENS_SQL = `
+  WITH ${scopeCte(true)},
+  token_player AS (
+    SELECT "metadata"->>'level_id' AS "phase",
+           "userId" AS "player",
+           count(DISTINCT "metadata"->>'token_id')
+             FILTER (WHERE "type" = 'token_collect') AS "collected",
+           bool_or("type" = 'token_spend') AS "spent"
+      FROM scoped
+     WHERE "type" IN ('token_collect', 'token_spend')
+     GROUP BY 1, 2
+  )
+  SELECT "phase",
+         count(*) FILTER (WHERE "collected" > 0)::int AS "collectors",
+         (avg("collected") FILTER (WHERE "collected" > 0))::float8
+           AS "avgCollected",
+         count(*) FILTER (WHERE "spent")::int AS "spenders"
+    FROM token_player
+   GROUP BY "phase"
+   ORDER BY "phase"`;
+
+/**
+ * Events of every player in the period and phase, with or without an
+ * institution, for the overall side of the benchmark (#388). Has no group
+ * filter, since groups exist only inside one institution. `own` marks the
+ * events of the institution in $1, so the service can count the players
+ * from outside it. It is the only scope of the module without the
+ * `"institutionSlug" = $1` filter, and its queries never select a slug.
+ */
+export function overallScopeCte(): string {
+  return `scoped AS (
+    SELECT "userId", "sessionId", "type", "timestamp", "createdAt", "eventId",
+           "metadata",
+           coalesce("institutionSlug" = $1, false) AS "own"
+      FROM "game_event"
+     WHERE "timestamp" >= ($2::date)::timestamp AT TIME ZONE $4
+       AND "timestamp" < ($3::date + 1)::timestamp AT TIME ZONE $4
+       AND ($5::varchar IS NULL OR "metadata"->>'level_id' = $5)
+  )`;
+}
+
+/**
+ * Players in the overall scope, and how many of them have no event of the
+ * institution in $1. A player with events in and out of it counts as its own.
+ */
+export const BENCHMARK_OVERALL_SAMPLE_SQL = `
+  WITH ${overallScopeCte()}
+  SELECT count(*)::int AS "players",
+         count(*) FILTER (WHERE NOT "own")::int AS "outsidePlayers"
+    FROM (
+      SELECT "userId", bool_or("own") AS "own"
+        FROM scoped
+       GROUP BY "userId"
+    ) AS players`;
+
+/**
+ * Attempts per challenge for the benchmark, over the players who started the
+ * challenge. The buckets split those with at least one attempt by how many
+ * attempts they made: 1, 2, 3 and 4 or more.
+ */
+function benchmarkStepsSql(scope: string): string {
+  return `
+  WITH ${scope}, ${perPlayerCte(true)}
+  SELECT "phase", "step",
+         count(*) FILTER (WHERE "started")::int AS "started",
+         count(*) FILTER (WHERE "started" AND NOT "own")::int
+           AS "outsideStarted",
+         count(*) FILTER (WHERE "started" AND "attempts" >= 1)::int
+           AS "attempted",
+         count(*) FILTER (WHERE "started" AND "attempts" >= 1 AND "firstCorrect")::int
+           AS "firstTryCorrect",
+         count(*) FILTER (WHERE "started" AND "attempts" >= 2)::int
+           AS "playersWithRetry",
+         count(*) FILTER (WHERE "started" AND "attempts" = 1)::int AS "attempts1",
+         count(*) FILTER (WHERE "started" AND "attempts" = 2)::int AS "attempts2",
+         count(*) FILTER (WHERE "started" AND "attempts" = 3)::int AS "attempts3",
+         count(*) FILTER (WHERE "started" AND "attempts" >= 4)::int AS "attempts4"
+    FROM per_player
+   WHERE "step" NOT IN (${NOT_CHALLENGES})
+   GROUP BY "phase", "step"
+   ORDER BY "phase", "step"`;
+}
+
+/** The institution side, with the group filter. */
+export const BENCHMARK_INSTITUTION_STEPS_SQL = benchmarkStepsSql(
+  scopeCte(true, true),
+);
+
+/** The overall side, every player in the period and phase. */
+export const BENCHMARK_OVERALL_STEPS_SQL = benchmarkStepsSql(overallScopeCte());

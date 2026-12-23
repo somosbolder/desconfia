@@ -32,7 +32,7 @@ export const AI_TOKEN_SPIN = {
 export const AI_TOKEN = {
   /** Same texel size as the map tiles: 120x126 world px. */
   SCALE: LayoutConfig.GAME.MAP_SCALE,
-  /** With the switches, batteries and terminals. */
+  /** With the switches, chips and terminals. */
   DEPTH: 10,
   /** Texels cut from each side of the coin before it counts as touched. */
   HITBOX_INSET_TEXELS: 3,

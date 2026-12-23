@@ -1,3 +1,4 @@
+import type { DialogueLine } from "../../shared/dialogue/speakerLine";
 import type { FloorContent, FloorVariant } from "../data/FloorContent";
 
 /**
@@ -60,17 +61,18 @@ export function spotFor(
  * What Maria says for a stage. `news` is true until the player talks to
  * her at the stage, so the lines that tell what just happened play once.
  * `introLines` is her presentation, said before her first mission only.
- * A floor without a challenge has no variant and uses the floor's clues.
+ * A floor without a challenge has no variant and uses the floor's clues
+ * and solved clues.
  */
 export function guideLines(
   stage: GuideStage,
   news: boolean,
   content: FloorContent,
   variant: FloorVariant | undefined,
-  introLines: readonly string[] = [],
-): string[] {
+  introLines: readonly DialogueLine[] = [],
+): DialogueLine[] {
   const clues = variant?.clues ?? content.clues ?? [];
-  const solvedClues = variant?.solvedClues ?? [];
+  const solvedClues = variant?.solvedClues ?? content.solvedClues ?? [];
   switch (stage) {
     case "intro":
       return [...introLines, ...clues];

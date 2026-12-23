@@ -1,10 +1,13 @@
+import type { DialogueLine } from "../src/shared/dialogue/speakerLine";
 import {
   advanceDialogue,
   aiTokenCounter,
   collectAiTokens,
   expect,
   expectStepDone,
+  finalLine,
   levelContent,
+  lineAt,
   lineText,
   objectiveStep,
   placeMarli,
@@ -17,8 +20,8 @@ import {
 const POWER_STEP = "Ligar o terminal de Supervisão";
 
 interface FloorFile {
-  clues?: string[];
-  tokenPortalLines?: string[];
+  clues?: DialogueLine[];
+  tokenPortalLines?: DialogueLine[];
 }
 
 function escapeRegExp(text: string): string {
@@ -58,7 +61,7 @@ test("the floor-3 elevator asks for 3 AI tokens, and the floor-4 switch spends t
   await expect(counter).toHaveText("x 3");
 
   // Now the elevator takes her up, and Sof-IA hands floor 4 out on arrival.
-  const firstClue = page.getByText(lineText(floor4.clues?.[0] ?? ""), {
+  const firstClue = page.getByText(lineText(lineAt(floor4.clues ?? [], 0)), {
     exact: true,
   });
   await expect(async () => {
@@ -67,7 +70,7 @@ test("the floor-3 elevator asks for 3 AI tokens, and the floor-4 switch spends t
   }).toPass({ timeout: 30_000 });
 
   // Her talk leaves the Supervisão terminal off, and the tokens unspent.
-  const lastClue = page.getByText(lineText(floor4.clues?.at(-1) ?? ""), {
+  const lastClue = page.getByText(lineText(finalLine(floor4.clues ?? [])), {
     exact: true,
   });
   await advanceDialogue(page, lastClue);

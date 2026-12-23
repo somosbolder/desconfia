@@ -102,6 +102,7 @@ export const LayoutConfig = {
       TUTORIAL: 8600,
       TOAST: 8800,
       DIALOGUE: 8900,
+      LEVEL_CHOICE: 8950,
       INVENTORY: 9000,
     },
   },
@@ -113,7 +114,8 @@ export const LayoutConfig = {
     MAP_SCALE: 6,
     CAMERA: {
       DEFAULT_ZOOM: 0.9,
-      DIALOGUE_ZOOM: 0.6,
+      /** Zoom while a dialogue is open: a slight zoom in on the default. */
+      DIALOGUE_ZOOM: 1,
       DIALOGUE_ZOOM_DURATION: 400,
 
       /**

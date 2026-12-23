@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { AiChatBundle } from "@/shared/aiChat/content";
 import { EventBus } from "@/shared/events/event-bus";
+import { TYPE_MS } from "@/ui/hooks/useTypewriter";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
-
 import { LevelTransitionHost } from "./LevelTransitionHost";
 
 const chat: AiChatBundle = {
@@ -53,8 +53,16 @@ const chat: AiChatBundle = {
   },
   chat: {
     briefing: [
-      "Rodrigo · Gestor: Preciso de uma avaliação.",
-      "Marli: Vou conferir os registros.",
+      {
+        speaker: "rodrigo",
+        mood: "curious_inquisitive",
+        text: "Preciso de uma avaliação.",
+      },
+      {
+        speaker: "marli",
+        mood: "neutral_calm",
+        text: "Vou conferir os registros.",
+      },
     ],
     terminal: { label: "Terminal Sof-IA", subtitle: "Terminal de IA" },
     help: {
@@ -73,12 +81,34 @@ const chat: AiChatBundle = {
       start: "Abrir terminal Sof-IA",
       started: "Terminal aberto",
     },
-    request: "Sof-IA, prepare um relatório.",
-    answerIntro: "Recebi os arquivos.",
+    request: {
+      speaker: "marli",
+      mood: "neutral_calm",
+      text: "Sof-IA, prepare um relatório.",
+    },
+    answerIntro: {
+      speaker: "sofia",
+      mood: "neutral_calm",
+      text: "Recebi os arquivos.",
+    },
     draftTitle: "Relatório de risco",
-    draft: ["Primeira frase.", "Segunda frase."],
-    doubt: "Espera, isso não confere.",
-    admission: ["Minha resposta pode conter erros."],
+    draft: {
+      speaker: "sofia",
+      mood: "neutral_calm",
+      paragraphs: ["Primeira frase.", "Segunda frase."],
+    },
+    doubt: {
+      speaker: "marli",
+      mood: "skeptical_suspicious",
+      text: "Espera, isso não confere.",
+    },
+    admission: [
+      {
+        speaker: "sofia",
+        mood: "sad_worried",
+        text: "Minha resposta pode conter erros.",
+      },
+    ],
     analysis: {
       label: "Análise",
       title: "Revisar a resposta",
@@ -114,6 +144,17 @@ function clickButton(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
+/** Five presses walk the conversation: a typed line takes one to complete. */
+function pressEnter(times: number) {
+  for (let i = 0; i < times; i++) fireEvent.keyDown(window, { key: "Enter" });
+}
+
+/** Sends the request, which starts Sof-IA's answer. */
+function sendRequest() {
+  clickButton("Abrir terminal Sof-IA");
+  clickButton("Enviar pedido");
+}
+
 describe("LevelTransitionHost", () => {
   let emit: jest.SpyInstance;
 
@@ -136,23 +177,25 @@ describe("LevelTransitionHost", () => {
 
     expect(screen.getByText("Elaborar relatório")).toBeVisible();
     expect(screen.getByText("Abra o terminal.")).toBeVisible();
-    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+    expect(screen.queryByText(chat.chat.request.text)).not.toBeInTheDocument();
 
     clickButton("Abrir terminal Sof-IA");
     expect(
       screen.getByRole("button", { name: "Terminal aberto" }),
     ).toBeDisabled();
     // The request waits in the input until the player sends it.
-    expect(screen.getByText(chat.chat.request)).toBeVisible();
+    expect(screen.getByText(chat.chat.request.text)).toBeVisible();
     expect(screen.queryByText("Primeira frase.")).not.toBeInTheDocument();
 
     clickButton("Enviar pedido");
+    pressEnter(1);
     expect(screen.getByText("Recebi os arquivos.")).toBeVisible();
     expect(screen.getByText("Primeira frase.")).toBeVisible();
     expect(screen.getByText("Segunda frase.")).toBeVisible();
     expect(screen.getByText("Leia com calma.")).toBeVisible();
 
     clickButton("Algo parece estranho");
+    pressEnter(1);
     expect(screen.getByText("Espera, isso não confere.")).toBeVisible();
     expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
     expect(transitionEvents(emit)).toEqual([]);
@@ -179,7 +222,7 @@ describe("LevelTransitionHost", () => {
       news.compareDocumentPosition(mission) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    pressEnter(5);
     expect(screen.getByText("ALERTA: ataques digitais.")).toBeVisible();
   });
 
@@ -187,10 +230,11 @@ describe("LevelTransitionHost", () => {
     openTerminal();
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.getByText(chat.chat.request)).toBeVisible();
+    expect(screen.getByText(chat.chat.request.text)).toBeVisible();
 
-    fireEvent.keyDown(window, { key: "Enter" });
-    fireEvent.keyDown(window, { key: "Enter" });
+    // Sends the request, completes the answer, doubts it and completes the
+    // admission.
+    pressEnter(4);
     expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
     expect(transitionEvents(emit)).toEqual([]);
 
@@ -201,9 +245,88 @@ describe("LevelTransitionHost", () => {
     ]);
   });
 
+  describe("while Sof-IA types", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function typeLetters(count: number) {
+      act(() => {
+        jest.advanceTimersByTime(count * TYPE_MS);
+      });
+    }
+
+    it("types the answer and then the draft, letter by letter", () => {
+      openTerminal();
+      sendRequest();
+
+      typeLetters(6);
+      expect(screen.getByText("Recebi")).toBeVisible();
+      expect(screen.queryByText("Relatório de risco")).toBeNull();
+
+      typeLetters("Recebi os arquivos.".length - 6 + 1 + "Primeira".length);
+      expect(screen.getByText("Recebi os arquivos.")).toBeVisible();
+      expect(screen.getByText("Relatório de risco")).toBeVisible();
+      expect(screen.getByText("Primeira")).toBeVisible();
+    });
+
+    it("holds the doubt until the answer ends", () => {
+      openTerminal();
+      sendRequest();
+      const doubt = screen.getByRole("button", {
+        name: "Algo parece estranho",
+      });
+      expect(doubt).toBeDisabled();
+
+      typeLetters(100);
+
+      expect(screen.getByText("Segunda frase.")).toBeVisible();
+      expect(doubt).toBeEnabled();
+    });
+
+    it("completes the answer on a click on the conversation", () => {
+      openTerminal();
+      sendRequest();
+
+      fireEvent.click(screen.getByText(chat.chat.request.text));
+
+      expect(screen.getByText("Segunda frase.")).toBeVisible();
+      expect(screen.queryByText("Espera, isso não confere.")).toBeNull();
+    });
+
+    it("shows the way to the archive once the admission ends", () => {
+      openTerminal();
+      pressEnter(4);
+      expect(screen.getByText("Espera, isso não confere.")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Entrar no Arquivo Interno" }),
+      ).toBeNull();
+
+      pressEnter(1);
+
+      expect(
+        screen.getByRole("button", { name: "Entrar no Arquivo Interno" }),
+      ).toBeVisible();
+      expect(transitionEvents(emit)).toEqual([]);
+    });
+
+    it("ignores a held ENTER", () => {
+      openTerminal();
+      sendRequest();
+
+      fireEvent.keyDown(window, { key: "Enter", repeat: true });
+
+      expect(screen.queryByText("Segunda frase.")).toBeNull();
+    });
+  });
+
   it("keeps the sources out of the conversation, in their panel", () => {
     openTerminal();
-    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    pressEnter(5);
     expect(screen.queryByText("Item da fonte")).not.toBeInTheDocument();
 
     clickButton("Fontes disponíveis");
@@ -220,7 +343,7 @@ describe("LevelTransitionHost", () => {
     clickButton("Histórico da missão");
 
     const panel = screen.getByRole("dialog", { name: "Histórico" });
-    expect(within(panel).getByText("Rodrigo · Gestor")).toBeVisible();
+    expect(within(panel).getByText("Rodrigo")).toBeVisible();
     expect(within(panel).getByText("Preciso de uma avaliação.")).toBeVisible();
     expect(within(panel).getByText("Marli · Analista")).toBeVisible();
     expect(within(panel).getByText("Vou conferir os registros.")).toBeVisible();
@@ -233,7 +356,13 @@ describe("LevelTransitionHost", () => {
       chat: {
         ...chat,
         chat: withoutBriefing,
-        history: ["Rodrigo · Gestor: Investigue com a Sof-IA."],
+        history: [
+          {
+            speaker: "rodrigo",
+            mood: "curious_inquisitive",
+            text: "Investigue com a Sof-IA.",
+          },
+        ],
       },
     });
     render(<LevelTransitionHost />);
@@ -270,7 +399,7 @@ describe("LevelTransitionHost", () => {
     clickButton("Ajuda");
 
     fireEvent.keyDown(window, { key: "Enter" });
-    expect(screen.queryByText(chat.chat.request)).not.toBeInTheDocument();
+    expect(screen.queryByText(chat.chat.request.text)).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(
@@ -284,7 +413,7 @@ describe("LevelTransitionHost", () => {
 
   it("starts the conversation over from the mission card", () => {
     openTerminal();
-    for (let i = 0; i < 3; i++) fireEvent.keyDown(window, { key: "Enter" });
+    pressEnter(5);
     expect(screen.getByText("Minha resposta pode conter erros.")).toBeVisible();
 
     clickButton("Nova conversa");

@@ -9,6 +9,9 @@ import {
 
 type ProgressState = UserProgressState & {
   aiTokens: Record<string, AiTokenLevelRecord>;
+  allAiTokensLevels: string[];
+  debriefingsHeard: string[];
+  gameFinished: boolean;
 };
 
 const DEFAULT_STATE: ProgressState = {
@@ -17,6 +20,9 @@ const DEFAULT_STATE: ProgressState = {
   completedLevels: {},
   clues: {},
   aiTokens: {},
+  allAiTokensLevels: [],
+  debriefingsHeard: [],
+  gameFinished: false,
 };
 
 /** A whole count of tokens, never below zero. */
@@ -35,6 +41,12 @@ function isAiTokenRecord(record: unknown): record is AiTokenLevelRecord {
     isTokenCount(entry.spent) &&
     typeof entry.completedAt === "string"
   );
+}
+
+/** The saved level ids, without anything that is not a string. */
+function validLevelIds(saved: unknown): string[] {
+  if (!Array.isArray(saved)) return [];
+  return [...new Set(saved.filter((id) => typeof id === "string"))];
 }
 
 /** The saved records that follow the current contract. Others are dropped. */
@@ -56,6 +68,8 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       completedLevels: {},
       clues: {},
       aiTokens: {},
+      allAiTokensLevels: [],
+      debriefingsHeard: [],
     };
   }
 
@@ -66,6 +80,13 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       completedLevels: { ...(snapshot.completedLevels ?? {}) },
       clues: { ...(snapshot.clues ?? {}) },
       aiTokens: validAiTokens(snapshot.aiTokens),
+      allAiTokensLevels: validLevelIds(snapshot.allAiTokensLevels),
+      // A save from before the record counts its completed levels as heard:
+      // their calls played when those levels were finished.
+      debriefingsHeard: Array.isArray(snapshot.debriefingsHeard)
+        ? validLevelIds(snapshot.debriefingsHeard)
+        : Object.keys(snapshot.completedLevels ?? {}),
+      gameFinished: snapshot.gameFinished === true,
     };
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
@@ -138,9 +159,51 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
     this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
 
+  /**
+   * Marks `levelId` as completed after picking up every AI token of its
+   * map. A replay that misses a token keeps the mark.
+   */
+  recordAllAiTokensCollected(levelId: string): void {
+    if (this.state.allAiTokensLevels.includes(levelId)) return;
+    this.state.allAiTokensLevels.push(levelId);
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
+  }
+
+  /** Levels completed after picking up every AI token of the map. */
+  allAiTokensLevels(): string[] {
+    return [...this.state.allAiTokensLevels];
+  }
+
   /** The AI tokens `levelId` ended with in its best run, or 0. */
   aiTokenBalance(levelId: string): number {
     return this.state.aiTokens[levelId]?.balance ?? 0;
+  }
+
+  /** Whether Rodrigo's debriefing for `levelId` has started in any run. */
+  hasHeardDebriefing(levelId: string): boolean {
+    return this.state.debriefingsHeard.includes(levelId);
+  }
+
+  /**
+   * Marks Rodrigo's debriefing for `levelId` as started, and keeps the mark.
+   * A call skipped with ESC counts as heard.
+   */
+  markDebriefingHeard(levelId: string): void {
+    if (this.state.debriefingsHeard.includes(levelId)) return;
+    this.state.debriefingsHeard.push(levelId);
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
+  }
+
+  /** Whether the story's last debriefing has been heard, in any run. */
+  isGameFinished(): boolean {
+    return this.state.gameFinished;
+  }
+
+  /** Marks the game as finished. The mark is kept, so it is set once. */
+  markGameFinished(): void {
+    if (this.state.gameFinished) return;
+    this.state.gameFinished = true;
+    this.emit(ProgressionEvents.PROGRESSION_UPDATED, this.getState());
   }
 
   getState(): UserProgressState {
@@ -150,6 +213,9 @@ export class ProgressionManager extends Phaser.Events.EventEmitter {
       completedLevels: { ...this.state.completedLevels },
       clues: { ...this.state.clues },
       aiTokens: { ...this.state.aiTokens },
+      allAiTokensLevels: [...this.state.allAiTokensLevels],
+      debriefingsHeard: [...this.state.debriefingsHeard],
+      gameFinished: this.state.gameFinished,
     };
   }
 }

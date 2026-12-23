@@ -12,6 +12,8 @@ type PauseInputs = Pick<
   | "gameOver"
   | "backpackOpen"
   | "badgeGalleryOpen"
+  | "levelChoiceOpen"
+  | "creditsOpen"
 >;
 
 /**
@@ -29,7 +31,9 @@ export function pauseAllowed(ui: PauseInputs, dialogueOpen: boolean): boolean {
     ui.levelResult === null &&
     !ui.gameOver &&
     !ui.backpackOpen &&
-    !ui.badgeGalleryOpen
+    !ui.badgeGalleryOpen &&
+    !ui.levelChoiceOpen &&
+    !ui.creditsOpen
   );
 }
 

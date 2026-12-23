@@ -4,6 +4,7 @@ import {
   beamBox,
   boxesOverlap,
   crackleOffsets,
+  firedPhase,
   type LaserHitArea,
   laserHitting,
   laserPhase,
@@ -137,6 +138,18 @@ describe("laserPhase", () => {
     expect(laserPhase(1500, short)).toBe("warning");
     expect(laserPhase(1699, short)).toBe("warning");
     expect(laserPhase(1700, short)).toBe("on");
+  });
+});
+
+describe("firedPhase", () => {
+  it("is on until the shot ends, and off from then on", () => {
+    expect(firedPhase(0, 1000)).toBe("on");
+    expect(firedPhase(999, 1000)).toBe("on");
+    expect(firedPhase(1000, 1000)).toBe("off");
+  });
+
+  it("is off before a switch ever fired it", () => {
+    expect(firedPhase(0, 0)).toBe("off");
   });
 });
 

@@ -109,6 +109,7 @@ describe("SupervisionRepair", () => {
     expect(onAttempt).toHaveBeenCalledWith({
       correct: false,
       wrongCount: 1,
+      choices: [wrong.id],
       choice: wrong.id,
     });
     expect(screen.getByText(supervision.wrongTitle)).toBeInTheDocument();
@@ -126,6 +127,7 @@ describe("SupervisionRepair", () => {
     expect(onAttempt).toHaveBeenCalledWith({
       correct: true,
       wrongCount: 0,
+      choices: [right.id],
       choice: right.id,
     });
     expect(screen.getByText(chatReturn.title)).toBeInTheDocument();

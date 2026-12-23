@@ -1,27 +1,66 @@
+import { z } from "zod";
+
 /** The dialogue bubble cuts a line's text past this many characters. */
 export const MAX_DIALOGUE_LENGTH = 144;
 
-/** A dialogue line split into who says it and what is said. */
-export interface SpeakerLine {
-  /** The name before the first colon, or null for a line without one. */
-  speaker: string | null;
+/** Who speaks in a level's dialogue. Each id names a portrait folder too. */
+export const SPEAKERS = ["marli", "sofia", "rodrigo"] as const;
+export type SpeakerId = (typeof SPEAKERS)[number];
+
+/** The name each speaker shows in the dialogue, the history and the terminal. */
+export const SPEAKER_NAMES: Record<SpeakerId, string> = {
+  marli: "Marli",
+  sofia: "Sof-IA",
+  rodrigo: "Rodrigo",
+};
+
+/** The reaction a line's portrait shows. Each one is a file of the speaker. */
+export const MOODS = [
+  "angry_annoyed",
+  "bored_unimpressed",
+  "curious_inquisitive",
+  "happy_pleased",
+  "neutral_calm",
+  "sad_worried",
+  "skeptical_suspicious",
+  "surprised_shocked",
+] as const;
+export type Mood = (typeof MOODS)[number];
+
+/** One line of dialogue, as a level's JSON writes it. */
+export interface DialogueLine {
+  /** Null for narration: a message of the game, with no name and no face. */
+  speaker: SpeakerId | null;
+  mood: Mood;
   text: string;
 }
 
-/**
- * Splits a line written as "Speaker: text" at its first colon, so the text
- * itself may hold more colons.
- */
-export function splitSpeakerLine(line: string): SpeakerLine {
-  const match = line.match(/^([^:]+):\s*(.+)$/);
-  if (match) return { speaker: match[1], text: match[2] };
-  return { speaker: null, text: line };
+/** A line the level's JSON must spell out, with a speaker and a mood. */
+export const dialogueLineSchema = z.object({
+  speaker: z.enum(SPEAKERS),
+  mood: z.enum(MOODS),
+  text: z.string().min(1).max(MAX_DIALOGUE_LENGTH),
+});
+
+/** A message of the game itself: no speaker, so no name and no portrait. */
+export function narration(text: string): DialogueLine {
+  return { speaker: null, mood: "neutral_calm", text };
 }
 
+/** Where the portrait of a speaker's mood is served from. */
+export function portraitPath(speaker: SpeakerId, mood: Mood): string {
+  return `/assets/characters/${speaker}/${mood}.png`;
+}
+
+/** Position of each speaker in the world, for the bubble's tail. */
+export type SpeakerPositions = Partial<
+  Record<SpeakerId, { x: number; y: number }>
+>;
+
 /**
- * Two-letter badge for a speaker without art of their own: "Rodrigo · Gestor"
+ * Two-letter badge for a speaker without a portrait: "Rodrigo"
  * gives "RO".
  */
-export function speakerInitials(speaker: string): string {
-  return speaker.trim().slice(0, 2).toUpperCase();
+export function speakerInitials(name: string): string {
+  return name.trim().slice(0, 2).toUpperCase();
 }

@@ -8,40 +8,104 @@
     "repairQuarters": 3
   },
   "repairClues": [
-    "Sof-IA: No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
-    "Sof-IA: Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
-    "Sof-IA: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
-    "Sof-IA: Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
-    "Marli: Verificação? Então lá em cima vai ter bateria de perguntas."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato."
+    },
+    {
+      "speaker": "marli",
+      "mood": "happy_pleased",
+      "text": "Então não basta falar do assunto. Tem que estar no registro."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "skeptical_suspicious",
+      "text": "Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba para o próximo andar. O terminal de Verificação espera por você lá."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "skeptical_suspicious",
+      "text": "O terminal de Evidência ainda precisa de conserto. Só dá para subir depois de resolver isto."
+    }
   ],
   "variants": [
     {
       "answer": "folder",
       "clues": [
-        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
-        "Sof-IA: Me perguntaram o prazo do projeto da sua equipe. Isso não está na internet nem no meu treino. Só nos arquivos de vocês."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Evidência está sem carga. Arraste e solte o terminal na base certa. A outra me liga na fonte errada."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Você me perguntou quantas tentativas de acesso foram rejeitadas entre 06h10 e 06h30. Isso não está na internet. Só nos registros de vocês."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
-        "Marli: Então, do meu projeto, você só sabe o que está nos nossos arquivos."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG."
+        },
+        {
+          "speaker": "marli",
+          "mood": "neutral_calm",
+          "text": "Já ouvi falar disso. Então você só responde com base nos registros que eu te dei."
+        }
       ]
     },
     {
       "answer": "globe",
       "clues": [
-        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
-        "Sof-IA: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a internet sabe."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Evidência está sem carga. Arraste e solte o terminal na base certa. A outra me liga na fonte errada."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Você me perguntou se há mais ataques a empresas de energia. Isso pode ser posterior ao meu treino. Hoje só a internet sabe."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Ligada na internet, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
-        "Marli: Então coisa de hoje, só com busca na internet."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Ligada na internet, busco as notícias de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha."
+        },
+        {
+          "speaker": "marli",
+          "mood": "surprised_shocked",
+          "text": "Não sabia que o seu treino tinha limite de data."
+        }
       ]
     }
   ]

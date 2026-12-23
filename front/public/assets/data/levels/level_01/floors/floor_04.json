@@ -8,22 +8,88 @@
     "repairQuarters": 4
   },
   "poweredOffLines": [
-    "Sof-IA: O terminal de Supervisão está desligado. O interruptor que o liga fica no alto, depois das plataformas."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "O terminal de Supervisão está desligado. O interruptor que o liga fica no alto, depois das plataformas."
+    }
   ],
   "clues": [
-    "Sof-IA: Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto.",
-    "Sof-IA: Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi.",
-    "Marli: Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo.",
-    "Sof-IA: Sem fogo, por favor. O terminal de Supervisão basta, mas ele está desligado.",
-    "Sof-IA: Suba pelas plataformas e acione o interruptor lá no alto. Cuidado com os lasers.",
-    "Sof-IA: Quando o interruptor ligar o terminal, vou usar 3 dos tokens que você juntou."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Último andar! Meus terminais estão consertados, e o relatório para o Rodrigo está pronto."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Só que quem envia é você, não eu. Antes do envio, decida o que fazer com o que eu escrevi."
+    },
+    {
+      "speaker": "marli",
+      "mood": "angry_annoyed",
+      "text": "Já levei bronca por entregar relatório sem conferir. Não ponho a mão no fogo sem ler tudo de novo."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "bored_unimpressed",
+      "text": "Sem fogo, por favor. Só falta ligar o terminal de Supervisão."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Suba pelas plataformas e acione o interruptor lá no alto. Cuidado com os lasers."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Quando o interruptor ligar o terminal, vou usar 3 dos tokens que você juntou."
+    }
   ],
   "repairClues": [
-    "Sof-IA: O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou.",
-    "Sof-IA: Aceitar, revisar ou rejeitar. Pense no que bate com as fontes e no que não bate."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "O terminal de Supervisão está ligado. Leia o relatório inteiro, com os trechos que você contestou."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Aceitar, revisar ou rejeitar. Pense no que bate com as fontes e no que não bate."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Decisão registrada! O que confere com as fontes fica, e o que não confere é corrigido antes do envio.",
-    "Sof-IA: Eu ajudo a escrever, mas a responsabilidade pela entrega continua sendo sua."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Decisão registrada! O que confere com as fontes fica, e o que não confere é corrigido antes do envio."
+    },
+    {
+      "speaker": "marli",
+      "mood": "skeptical_suspicious",
+      "text": "Desta vez, nada vai para o Rodrigo sem eu ler de novo."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Eu ajudo a escrever, mas a responsabilidade pela entrega continua sendo sua."
+    }
+  ],
+  "outro": [
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Parabéns, Marli! Você consertou os quatro terminais do Arquivo Interno."
+    },
+    {
+      "speaker": "marli",
+      "mood": "happy_pleased",
+      "text": "Obrigada, Sof-IA. Vou continuar te usando, agora sabendo o que pedir e o que conferir."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Agora vou mostrar o seu desempenho final."
+    }
   ]
 }

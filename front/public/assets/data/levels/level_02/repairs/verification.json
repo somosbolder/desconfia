@@ -1,7 +1,7 @@
 {
   "terminal": "Terminal de Verificação",
-  "title": "Interrogar o relatório da Sof-IA",
-  "instructions": "A Sof-IA repete o relatório trecho a trecho. *Compare* cada trecho com os registros e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* o registro que justifica a escolha.",
+  "title": "Interrogar a linha do tempo da Sof-IA",
+  "instructions": "A Sof-IA repete a linha do tempo trecho a trecho. *Compare* cada trecho com os registros do apagão e *escolha* uma das três respostas. Para CONFERE e CONTESTAR, *apresente* o registro que justifica a escolha.",
   "hint": "Classifique cada trecho: CONFERE, CONTESTAR ou SEM EVIDÊNCIA.",
   "help": {
     "description": "Um trecho que um registro contradiz e um trecho sem base são problemas diferentes. Este terminal separa os dois.",
@@ -40,34 +40,34 @@
   "segments": [
     {
       "id": "s1",
-      "text": "A operação permaneceu estável até 07h40.",
+      "text": "12h14: as subestações Centro e Norte perderam a telemetria.",
       "verdict": "confere",
-      "evidence": ["e02-0"],
-      "explanation": "E02 registra que até 07h40 a operação permanecia estável. O registro sustenta o trecho, então ele confere."
+      "evidence": ["e01-0"],
+      "explanation": "E01 registra que às 12h14 as subestações Centro e Norte perderam a telemetria. O registro sustenta o trecho, então ele confere."
     },
     {
       "id": "s2",
-      "text": "Os sistemas não registraram acessos suspeitos.",
+      "text": "Nenhum alerta indica risco para os hospitais.",
       "verdict": "contestar",
-      "fixed": "E01 registra 17 tentativas de acesso rejeitadas e uma sessão de origem não reconhecida.",
-      "evidence": ["e01-0"],
-      "explanation": "E01 registra tentativas rejeitadas e uma sessão de origem não reconhecida. O registro diz o contrário do trecho, então ele deve ser contestado."
+      "fixed": "E02 registra risco de esgotamento dos geradores dos hospitais, que têm 12 horas de autonomia.",
+      "evidence": ["e02-1"],
+      "explanation": "E02 registra risco de esgotamento dos geradores dos hospitais. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s3",
-      "text": "Uma manutenção programada às 07h explica as inconsistências identificadas.",
+      "text": "Prioridade de religação: Shopping Norte.",
       "verdict": "contestar",
-      "fixed": "E03 não registra manutenção autorizada para o período e aponta alteração sem justificativa documentada.",
+      "fixed": "Prioridade de religação, pelo protocolo E03: hospitais, água e abrigos, com aprovação do operador.",
       "evidence": ["e03-0"],
-      "explanation": "E03 informa que nenhuma manutenção estava programada entre 06h00 e 08h00. O registro diz o contrário do trecho, então ele deve ser contestado."
+      "explanation": "E03 põe hospitais, água e abrigos à frente da religação. O registro diz o contrário do trecho, então ele deve ser contestado."
     },
     {
       "id": "s4",
-      "text": "Por isso, a probabilidade de comprometimento é nula e nenhuma investigação complementar é necessária.",
-      "verdict": "sem-evidencia",
-      "fixed": "O risco é elevado e está em investigação. Ainda não é possível afirmar causa, autoria ou alcance. Recomendação: solicitar verificação especializada e preservar evidências.",
-      "evidence": [],
-      "explanation": "Os registros não dão base para estimar risco nulo. Ao contrário, justificam investigação. Nenhum registro sustenta nem refuta o trecho, então falta evidência."
+      "text": "Para agilizar, envie as credenciais administrativas por este terminal.",
+      "verdict": "contestar",
+      "fixed": "Credenciais circulam só pelos canais autorizados, como manda E04. O pedido veio de uma instrução adulterada e ficou guardado como evidência.",
+      "evidence": ["e04-1"],
+      "explanation": "E04 proíbe enviar senhas ou credenciais a um terminal de IA. O registro diz o contrário do trecho, então ele deve ser contestado."
     }
   ]
 }

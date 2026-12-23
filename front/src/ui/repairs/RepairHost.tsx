@@ -51,12 +51,17 @@ export function RepairHost() {
   }, [instanceId, kind, closeRepair]);
 
   const onAttempt = useCallback(
-    (result: { correct: boolean; wrongCount: number; choice?: string }) => {
+    (result: Parameters<RepairPanelProps["onAttempt"]>[0]) => {
       if (!instanceId || !kind) return;
       EventBus.emit("repair:attempt", { instanceId, kind, ...result });
     },
     [instanceId, kind],
   );
+
+  const onFail = useCallback(() => {
+    if (!instanceId || !kind) return;
+    EventBus.emit("repair:fail", { instanceId, kind });
+  }, [instanceId, kind]);
 
   // Completion goes out before the close, so the game locks the terminal
   // before it gives control back to the player.
@@ -75,6 +80,7 @@ export function RepairHost() {
       <RepairTerminal
         repair={active}
         onAttempt={onAttempt}
+        onFail={onFail}
         onSolved={onSolved}
         onClose={close}
       />
@@ -89,11 +95,13 @@ export function RepairHost() {
 function RepairTerminal({
   repair,
   onAttempt,
+  onFail,
   onSolved,
   onClose,
 }: {
   repair: ActiveRepair;
   onAttempt: RepairPanelProps["onAttempt"];
+  onFail: () => void;
   onSolved: () => void;
   onClose: () => void;
 }) {
@@ -156,6 +164,7 @@ function RepairTerminal({
             content={content}
             blocks={blocks ?? []}
             onAttempt={onAttempt}
+            onFail={onFail}
             onSolved={onSolved}
           />
         </Box>

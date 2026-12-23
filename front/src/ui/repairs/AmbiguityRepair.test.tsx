@@ -16,6 +16,12 @@ import { RepairModal } from "./RepairModal";
 
 const INSTANCE = "PH_2";
 
+// The first digits of the session id pick the order of the shapes. Zero keeps
+// the content's order; one draws square, circle, triangle.
+const SESSION_KEY = "desconfia:gameSessionId";
+const CONTENT_ORDER = "00000000-0000-4000-8000-000000000000";
+const OTHER_ORDER = "00000001-0000-4000-8000-000000000000";
+
 function readAsset(path: string): unknown {
   return JSON.parse(
     readFileSync(join(__dirname, "../../../public/assets", path), "utf8"),
@@ -93,6 +99,7 @@ describe("AmbiguityRepair", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     useGameUIStore.getState().resetRepairs();
+    window.sessionStorage.setItem(SESSION_KEY, CONTENT_ORDER);
   });
 
   afterEach(() => {
@@ -207,17 +214,23 @@ describe("AmbiguityRepair", () => {
     put("andar2_a.entrega", "circle");
 
     fireEvent.click(button());
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+        choices: [
+          "square:andar2_a.unidades",
+          "triangle:andar2_a.alertas",
+          "circle:andar2_a.entrega",
+        ],
+      }),
+    );
     act(() => jest.advanceTimersByTime(10_000));
 
     for (const kind of ["square", "triangle", "circle"]) {
       expect(shape(kind)).toHaveAttribute("data-fit", "exact");
       expect(fragmentIn(kind)).toHaveAttribute("data-fragment", kind);
     }
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      `${puzzle?.success.title}.`,
-    );
-    fireEvent.click(button());
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 
@@ -230,7 +243,9 @@ describe("AmbiguityRepair", () => {
     fireEvent.click(button());
     act(() => jest.advanceTimersByTime(10_000));
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(shape("triangle")).toHaveAttribute("data-fit", "small");
     expect(shape("square")).toHaveAttribute("data-fit", "exact");
     const verdict = screen.getByTestId("verdict");
@@ -249,7 +264,9 @@ describe("AmbiguityRepair", () => {
     fireEvent.click(button());
     act(() => jest.advanceTimersByTime(10_000));
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(shape("triangle")).toHaveAttribute("data-fit", "other");
     expect(fragmentIn("triangle")).toHaveAttribute("data-fragment", "square");
     expect(shape("square")).toHaveAttribute("data-fit", "other");
@@ -280,5 +297,23 @@ describe("AmbiguityRepair", () => {
     expect(
       within(spot("square")).getByText(puzzle?.dropHint ?? ""),
     ).toBeInTheDocument();
+  });
+
+  it("draws the spots and the shapes in the order of the session", () => {
+    window.sessionStorage.setItem(SESSION_KEY, OTHER_ORDER);
+    renderAmbiguity([A, B]);
+
+    const spots = screen.getAllByTestId(/^spot-/);
+    expect(spots.map((el) => el.dataset.testid)).toEqual([
+      "spot-square",
+      "spot-circle",
+      "spot-triangle",
+    ]);
+    const drawn = screen.getAllByTestId(/^shape-/);
+    expect(drawn.map((el) => el.dataset.testid)).toEqual([
+      "shape-square",
+      "shape-circle",
+      "shape-triangle",
+    ]);
   });
 });

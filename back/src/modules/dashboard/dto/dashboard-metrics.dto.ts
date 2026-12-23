@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import {
-  CHALLENGES,
+  CHALLENGE_IDS,
+  CHALLENGE_STEPS,
   type ChallengeId,
   type ChallengeStep,
   MINIMUM_SAMPLE,
@@ -85,10 +86,10 @@ export class DashboardPhaseDto {
 }
 
 export class DashboardChallengeDto {
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.id) })
+  @ApiProperty({ enum: CHALLENGE_IDS })
   id!: ChallengeId;
 
-  @ApiProperty({ enum: CHALLENGES.map((c) => c.step) })
+  @ApiProperty({ enum: CHALLENGE_STEPS })
   step!: ChallengeStep;
 
   @ApiProperty({ example: "level_01" })
@@ -149,6 +150,67 @@ export class DashboardFunnelStepDto {
   players!: number | null;
 }
 
+export class DashboardFunnelDto {
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty({ type: [DashboardFunnelStepDto] })
+  steps!: DashboardFunnelStepDto[];
+}
+
+export class DashboardBossDto {
+  @ApiProperty({ example: "level_02" })
+  phase!: string;
+
+  @ApiProperty({ description: "Players who faced the boss" })
+  started!: number;
+
+  @ApiProperty({
+    description: `True below ${MINIMUM_SAMPLE} players who started. Then every number but started is null`,
+  })
+  insufficient!: boolean;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Players who beat the boss",
+  })
+  completed!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  completionRate!: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  medianAttempts!: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "Median time of the fight each player won first",
+  })
+  medianDurationMs!: number | null;
+}
+
+export class DashboardTokensDto {
+  @ApiProperty({ example: "level_02" })
+  phase!: string;
+
+  @ApiProperty({ description: "Players who collected at least one token" })
+  collectors!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Different tokens per collector. Null below ${MINIMUM_SAMPLE} collectors`,
+  })
+  avgCollected!: number | null;
+
+  @ApiProperty({
+    description: "Players for whom Sof-IA turned the paid terminal on",
+  })
+  spenders!: number;
+}
+
 export class DashboardGroupDto {
   @ApiProperty({ example: "equipe-1" })
   groupSlug!: string;
@@ -158,6 +220,63 @@ export class DashboardGroupDto {
 
   @ApiProperty()
   insufficient!: boolean;
+}
+
+export type RecommendationLevel =
+  | "priority"
+  | "reinforce"
+  | "consolidated"
+  | "monitor"
+  | "insufficient";
+
+export type RecommendationRuleId = "R0" | "R1" | "R2" | "R3" | "R4";
+
+export class RecommendationIndicatorDto {
+  @ApiProperty({ enum: ["completionRate", "firstTryRate", "retryRate"] })
+  key!: "completionRate" | "firstTryRate" | "retryRate";
+
+  @ApiProperty({ description: "The challenge's rate, from 0 to 1" })
+  value!: number;
+
+  @ApiProperty({ enum: ["lt", "gte"] })
+  comparison!: "lt" | "gte";
+
+  @ApiProperty({ description: "The rule's threshold, from 0 to 1" })
+  threshold!: number;
+}
+
+export class DashboardRecommendationDto {
+  @ApiProperty({ enum: CHALLENGE_IDS })
+  challengeId!: ChallengeId;
+
+  @ApiProperty({ enum: CHALLENGE_STEPS })
+  step!: ChallengeStep;
+
+  @ApiProperty({ example: "level_01" })
+  phase!: string;
+
+  @ApiProperty({
+    enum: ["priority", "reinforce", "consolidated", "monitor", "insufficient"],
+  })
+  level!: RecommendationLevel;
+
+  @ApiProperty({
+    enum: ["R0", "R1", "R2", "R3", "R4"],
+    description: "The rule that matched. See recomendacoes-de-capacitacao.md",
+  })
+  rule!: RecommendationRuleId;
+
+  @ApiProperty({
+    type: [RecommendationIndicatorDto],
+    description: "The indicators that made the rule match. Empty on R0",
+  })
+  indicators!: RecommendationIndicatorDto[];
+
+  @ApiProperty({ description: "Why, in Portuguese, from the indicators" })
+  reason!: string;
+
+  @ApiProperty({ description: "The T&D action, in Portuguese" })
+  action!: string;
 }
 
 export class DashboardMetricsDto {
@@ -185,9 +304,31 @@ export class DashboardMetricsDto {
   @ApiProperty({ type: [DashboardChallengeDto] })
   challenges!: DashboardChallengeDto[];
 
-  @ApiProperty({ type: [DashboardFunnelStepDto] })
-  funnel!: DashboardFunnelStepDto[];
+  @ApiProperty({
+    type: [DashboardFunnelDto],
+    description: "One per phase of `phases`, in the same order",
+  })
+  funnels!: DashboardFunnelDto[];
+
+  @ApiProperty({
+    type: [DashboardBossDto],
+    description: "One per phase of `phases` that has a boss",
+  })
+  bosses!: DashboardBossDto[];
+
+  @ApiProperty({
+    type: [DashboardTokensDto],
+    description: "AI tokens, one per phase of `phases`",
+  })
+  tokens!: DashboardTokensDto[];
 
   @ApiProperty({ type: [DashboardGroupDto] })
   groups!: DashboardGroupDto[];
+
+  @ApiProperty({
+    type: [DashboardRecommendationDto],
+    description:
+      "One per challenge, in funnel order. Empty when the sample is insufficient",
+  })
+  recommendations!: DashboardRecommendationDto[];
 }

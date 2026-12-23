@@ -36,7 +36,6 @@ export const GLOBAL_SFX: AudioAssetDefinition[] = [
     loop: true,
   },
   { key: "sfx.player.jump", path: "sound/sfx/player.jump.wav" },
-  { key: "sfx.player.land", path: "sound/sfx/player.land.wav" },
   // Puzzle/quiz
   { key: "sfx.puzzle.success", path: "sound/sfx/score.ogg" },
   { key: "sfx.puzzle.failure", path: "sound/sfx/puzzle.error.mp3" },
@@ -80,15 +79,40 @@ export const LEVEL_AUDIO_MANIFESTS: Record<string, LevelAudioManifest> = {
     levelId: "level_01",
     music: {
       key: "music.level_01.main",
-      path: "sound/music/suspense-sci-fi.mp3",
+      path: "sound/music/level1.mp3",
     },
   },
   level_02: {
     levelId: "level_02",
     music: {
       key: "music.level_02.main",
-      path: "sound/music/suspense-sci-fi.mp3",
+      path: "sound/music/level2.mp3",
     },
+    // Replaces the level's music while the floor 4 boss fights.
+    bossMusic: {
+      key: "music.level_02.boss",
+      path: "sound/music/boss.mp3",
+    },
+    // The attacks of the floor 4 boss.
+    sfx: [
+      { key: "sfx.boss.drill_launch", path: "sound/sfx/boss.drill_launch.mp3" },
+      {
+        key: "sfx.boss.drill_impact",
+        paths: [
+          "sound/sfx/boss.drill_impact_1.mp3",
+          "sound/sfx/boss.drill_impact_2.mp3",
+          "sound/sfx/boss.drill_impact_3.mp3",
+          "sound/sfx/boss.drill_impact_4.mp3",
+        ],
+        avoidRepeat: true,
+      },
+      { key: "sfx.boss.orb_launch", path: "sound/sfx/boss.orb_launch.mp3" },
+      { key: "sfx.boss.orb_impact", path: "sound/sfx/boss.orb_impact.mp3" },
+      // A switch of the boss fires its laser.
+      { key: "sfx.boss.laser_fire", path: "sound/sfx/boss.laser_fire.mp3" },
+      // A beam hits the boss, over the laser's hum.
+      { key: "sfx.boss.hit", path: "sound/sfx/boss.hit.mp3" },
+    ],
   },
 };
 
@@ -122,6 +146,9 @@ export function getLevelAudioAssets(levelId: string): AudioAssetDefinition[] {
   const assets: AudioAssetDefinition[] = [];
   if (manifest.music) {
     assets.push(manifest.music);
+  }
+  if (manifest.bossMusic) {
+    assets.push(manifest.bossMusic);
   }
   if (manifest.musicLayers) {
     assets.push(...manifest.musicLayers);

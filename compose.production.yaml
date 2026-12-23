@@ -1,5 +1,4 @@
 # Required environment variables for this stack:
-#   CLOUDFLARE_TUNNEL_TOKEN   - Cloudflare Tunnel token
 #   POSTGRES_PASSWORD         - Postgres password. Letters and digits only,
 #                               because it also goes into DATABASE_URL
 #   JWT_SECRET                - Signs the back's access tokens for institutions
@@ -38,23 +37,6 @@
 # You can set them in a .env file in the project root.
 
 services:
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN}
-    restart: unless-stopped
-    depends_on:
-      - nginx
-    networks:
-      - frontend
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
-        reservations:
-          cpus: "0.1"
-          memory: 64M
-
   nginx:
     build:
       context: .
@@ -65,8 +47,8 @@ services:
       - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - BACKEND_PORT=${BACKEND_PORT:-3001}
     image: desconfia-nginx:latest
-    # Bound to localhost: cloudflared reaches nginx over the frontend network,
-    # and a public port would expose the site by IP, bypassing the tunnel.
+    # Bound to localhost: the reverse proxy on the VPS reaches nginx on this
+    # port, and a public port would expose the site by IP, bypassing Cloudflare.
     ports:
       - "127.0.0.1:${NGINX_PORT:-84}:80"
     restart: unless-stopped
@@ -101,7 +83,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/bolder42/desconfia-front:${IMAGE_TAG:-main}
+    image: ghcr.io/somosbolder/desconfia-front:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -114,7 +96,7 @@ services:
       - RESPONSIVEVOICE_API_KEY=${RESPONSIVEVOICE_API_KEY:-}
       - AUTH_SECRET=${AUTH_SECRET:?AUTH_SECRET is required}
       # NextAuth refuses the request host in production unless told to trust
-      # it. nginx sets Host, and the public hostnames come from the tunnel.
+      # it. nginx sets Host, and the public hostnames come from Cloudflare.
       - AUTH_TRUST_HOST=${AUTH_TRUST_HOST:-true}
       # NextAuth builds its own URLs, like the redirect_uri it sends to Google,
       # from the request URL. In the standalone server that URL is the listen
@@ -149,7 +131,7 @@ services:
           memory: 256M
 
   back:
-    image: ghcr.io/bolder42/desconfia-back:${IMAGE_TAG:-main}
+    image: ghcr.io/somosbolder/desconfia-back:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     # Pending migrations run on every start, before the API listens. If one

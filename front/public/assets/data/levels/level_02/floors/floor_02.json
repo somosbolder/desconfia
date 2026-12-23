@@ -2,60 +2,149 @@
   "floor": 2,
   "terminal": "PH_2",
   "rubric": {
-    "name": "Pedido à IA",
-    "description": "Ajustar a temperatura e pedir com objetivo, contexto, restrições e formato.",
+    "name": "Clareza da instrução",
+    "description": "Perguntar o que é vago e completar a instrução sem ambiguidade.",
     "challengeQuarters": 2,
     "repairQuarters": 2
   },
   "poweredOffLines": [
-    "Sof-IA: Meu terminal de Instrução está sem energia. Fale comigo para saber qual circuito religar."
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Meu terminal de Clareza está sem energia. Fale comigo para saber quais circuitos religar."
+    }
   ],
   "repairClues": [
-    "Sof-IA: Pediram um jeitinho no relatório, sem dizer o quê, para quem e como. Engenharia de prompt é pedir com objetivo, contexto, restrições e formato.",
-    "Sof-IA: Objetivo é o que entregar. Formato é como fica. Contexto é o que não sei adivinhar. Restrição é um limite, como usar só as fontes."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Sua instrução tem três expressões vagas: unidades críticas, últimos alertas e para Rodrigo. Cada uma tem mais de uma leitura."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "curious_inquisitive",
+      "text": "Leve ao terminal o bloco que diz sem dúvida quais unidades, de que horário e o que o Rodrigo recebe. Cada trecho fecha uma forma."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Pedido no lugar! Agora sei o que fazer, quais registros usar, o que não concluir e como apresentar o relatório.",
-    "Sof-IA: Sem jeitinho dessa vez. Foi jeito mesmo.",
-    "Marli: Aquele pedido vago era o meu. Da próxima vez, já mando com contexto.",
-    "Sof-IA: Um pedido claro não me deixa infalível. Ainda posso errar na resposta, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Evidência espera por você lá."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Instrução clara! Agora sei que são as subestações Centro e Norte, os alertas entre 12h14 e 12h23 e um relatório que separa fatos de dúvidas."
+    },
+    {
+      "speaker": "marli",
+      "mood": "neutral_calm",
+      "text": "Eu sabia o que queria dizer. Só não tinha escrito."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Instrução clara ainda pode gastar tokens demais. O terminal de Protocolo, no andar de cima, confere esse gasto."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Instrução ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "angry_annoyed",
+      "text": "Sem o terminal de Clareza consertado, o elevador não sai daqui."
+    }
   ],
   "variants": [
     {
-      "answer": "blue",
+      "answer": ["red", "yellow"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura subiu demais. Assim arrisco palavras improváveis e invento respostas. Ligue a cor do frio."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "skeptical_suspicious",
+          "text": "Sua instrução me remete à cores quentes, e o invasor embaralhou minha leitura."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "Meu palpite é a cor laranja, mas nenhum circuito é laranja. Ligue os dois que, misturados, dão laranja."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esfriei e parei de arriscar palavras improváveis. Agora estou de cabeça fria, ao pé da letra.",
-        "Marli: Então resposta criativa demais pode ser resposta inventada. Anotado."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Vermelho e amarelo dão laranja. Sem a cabeça no lugar, fiquei no palpite. Com instrução vaga, o certo é perguntar antes."
+        },
+        {
+          "speaker": "marli",
+          "mood": "surprised_shocked",
+          "text": "Eu teria apostado no vermelho. Ainda bem que o palpite veio certo."
+        }
       ]
     },
     {
-      "answer": "yellow",
+      "answer": ["blue", "yellow"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura caiu demais. Assim escolho sempre a palavra mais provável e repito a resposta. Ligue a cor da faísca."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "skeptical_suspicious",
+          "text": "Sua instrução me lembram as cores do semáforo, e o invasor embaralhou minha leitura."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "Meu palpite é a cor verde, mas nenhum circuito é verde. Ligue os dois que, misturados, dão verde."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Esquentei o bastante para variar as palavras. Saí do disco arranhado.",
-        "Marli: Por isso às vezes você me devolve o mesmo texto de sempre."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Azul e amarelo dão verde. Três leituras, e eu só tinha o palpite. Com instrução vaga, o certo é perguntar antes."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Semáforo tem três cores, mas eu só queria seguir em frente."
+        }
       ]
     },
     {
-      "answer": "purple",
+      "answer": ["red", "blue"],
       "clues": [
-        "Sof-IA: Só um destes três circuitos religa o terminal. Os outros só disparam o alarme.",
-        "Sof-IA: Meu ajuste de temperatura não para quieto. Ora repito tudo, ora invento. Ligue a cor que mistura o azul do frio e o vermelho do calor."
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Dois destes três circuitos religam meu terminal: o vermelho, à esquerda, o azul, no meio, e o amarelo, à direita."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "skeptical_suspicious",
+          "text": "Sua instrução me remete à cores frias, e o invasor embaralhou minha leitura."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "curious_inquisitive",
+          "text": "Meu palpite é a cor roxa, mas nenhum circuito é roxo. Ligue os dois que, misturados, dão roxo."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Circuito certo! Meu ajuste de temperatura parou de oscilar. Nem repito tudo, nem invento tanto.",
-        "Marli: Por isso a mesma pergunta às vezes rende respostas tão diferentes."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Circuitos certos! Vermelho e azul dão roxo. O palpite bateu, mas com a cabeça assim, o certo era perguntar antes de agir."
+        },
+        {
+          "speaker": "marli",
+          "mood": "bored_unimpressed",
+          "text": "Fria para mim é azul. Mas acabou que era roxo mesmo."
+        }
       ]
     }
   ]

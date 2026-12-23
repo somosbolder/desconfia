@@ -1,14 +1,16 @@
 import * as Phaser from "phaser";
 
-import type { NpcDialogues } from "../types/GameDataTypes";
-import { prependSpeaker } from "../utils/DialogueSpeaker";
+import {
+  SPEAKER_NAMES,
+  type SpeakerId,
+} from "../../shared/dialogue/speakerLine";
 import { InteractionComponent } from "./InteractionComponent";
 import { NPC_ANIMS, NPC_ASSETS, NPC_PHYSICS, NPC_TALK } from "./NpcConfig";
 import type { Player } from "./Player";
 
 export interface NpcConfig {
-  dialogues: NpcDialogues;
-  name?: string;
+  /** Who the NPC is. Its name in the dialogue comes from it. */
+  speaker: SpeakerId;
 }
 
 /**
@@ -113,23 +115,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       this,
     );
 
-    if (config.name) {
-      this.setData("name", config.name);
-    }
+    this.setData("name", this.getName());
   }
 
-  public getName() {
-    return this.config.name || "Mentor";
-  }
-
-  /** The NPC's presentation, with its name as the speaker. */
-  public getIntroLines(): string[] {
-    return this.prependName(this.config.dialogues.intro);
-  }
-
-  /** The NPC's farewell at the end of the level, with its name as the speaker. */
-  public getOutroLines(): string[] {
-    return this.prependName(this.config.dialogues.outro ?? []);
+  public getName(): string {
+    return SPEAKER_NAMES[this.config.speaker];
   }
 
   public setTalkHandler(handler: () => void) {
@@ -172,12 +162,14 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
    * answers after both end. The player may walk past the spot while it
    * appears, so an auto talk then fires anywhere on screen. `onArrive`
    * runs once the NPC stands there and answers again. A newer move drops it.
+   * A hidden NPC shows up at the new spot.
    */
   public moveTo(x: number, y: number, onArrive?: () => void) {
     const move = ++this.moveId;
     this.moving = true;
     this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
       this.teleportTo(x, y);
+      this.setVisible(true);
       this.playAppear(move, onArrive);
     });
   }
@@ -185,6 +177,21 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /** Hides until `appear`, so the player sees it show up. */
   public hide() {
     this.setVisible(false);
+  }
+
+  /**
+   * Plays the disappear animation where it stands, then hides until it
+   * moves or appears again. `onGone` runs once it is hidden. A newer move
+   * drops it.
+   */
+  public vanish(onGone?: () => void) {
+    const move = ++this.moveId;
+    this.moving = true;
+    this.playOnce(NPC_ANIMS.DISAPPEAR.key, move, () => {
+      this.moving = false;
+      this.setVisible(false);
+      onGone?.();
+    });
   }
 
   /** Shows up where it stands, with the appear animation. */
@@ -265,13 +272,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /** Back to the idle loop, unless it is moving. */
   public playIdle() {
     if (!this.moving) this.play(NPC_ANIMS.IDLE.key, true);
-  }
-
-  /** Gives the NPC's name to its lines. Marli's replies keep her name. */
-  public prependName(lines: readonly string[]): string[] {
-    const name = this.config.name;
-    if (!name) return [...lines];
-    return prependSpeaker(name, lines);
   }
 
   /**

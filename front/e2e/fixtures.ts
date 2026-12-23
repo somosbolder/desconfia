@@ -4,6 +4,10 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import {
+  type DialogueLine,
+  SPEAKER_NAMES,
+} from "../src/shared/dialogue/speakerLine";
 
 /** Same-origin requests that may fail without anything being wrong. */
 const EXPECTED_FAILED_REQUESTS = [
@@ -181,7 +185,7 @@ export async function placeMarli(page: Page, objectName: string) {
   }).toPass({ timeout: 10_000 });
 }
 
-/** Tiled name of the right switch, charger or battery on a floor. */
+/** Tiled name of the right switch, charger or chip on a floor. */
 export async function challengeAnswer(
   page: Page,
   floor: number,
@@ -261,14 +265,29 @@ export async function levelContent<T>(
   return (await response.json()) as T;
 }
 
-/** Who says a line written as "Speaker: text". */
-export function lineSpeaker(line: string): string {
-  return line.slice(0, line.indexOf(": "));
+/** Who says a dialogue line, by the name the dialogue shows. */
+export function lineSpeaker(line: DialogueLine): string {
+  return line.speaker ? SPEAKER_NAMES[line.speaker] : "";
 }
 
-/** What a line written as "Speaker: text" says. */
-export function lineText(line: string): string {
-  return line.slice(line.indexOf(": ") + 2);
+/** What a dialogue line says. */
+export function lineText(line: DialogueLine): string {
+  return line.text;
+}
+
+/** The line at an index of a dialogue, which the test must have. */
+export function lineAt(
+  lines: readonly DialogueLine[],
+  index: number,
+): DialogueLine {
+  const line = lines.at(index);
+  if (!line) throw new Error(`The dialogue has no line ${index}`);
+  return line;
+}
+
+/** The last line of a dialogue, which the test must have. */
+export function finalLine(lines: readonly DialogueLine[]): DialogueLine {
+  return lineAt(lines, -1);
 }
 
 /** The skip button of the intro video, shown while it plays. */
@@ -282,9 +301,9 @@ export function introVideoSkip(page: Page) {
  * browser that cannot play it hands the game back on its own.
  */
 export async function skipIntroVideo(page: Page) {
-  const { briefing } = await levelContent<{ briefing: string[] }>(
+  const { briefing } = await levelContent<{ briefing: DialogueLine[] }>(
     page,
-    "chat.json",
+    "calls.json",
   );
   const speaker = page.getByText(lineSpeaker(briefing[0]), { exact: true });
   const skip = introVideoSkip(page);
@@ -300,9 +319,9 @@ export async function skipIntroVideo(page: Page) {
  * and the dialogue holds the office keys while it plays.
  */
 export async function skipBriefing(page: Page) {
-  const { briefing } = await levelContent<{ briefing: string[] }>(
+  const { briefing } = await levelContent<{ briefing: DialogueLine[] }>(
     page,
-    "chat.json",
+    "calls.json",
   );
   const speaker = page.getByText(lineSpeaker(briefing[0]), { exact: true });
   await skipIntroVideo(page);

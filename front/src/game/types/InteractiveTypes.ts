@@ -5,5 +5,5 @@
  * e pelo MechanicsManager para despachar a interação ao handler certo.
  */
 export enum InteractiveType {
-  BATTERY = "battery",
+  CHIP = "chip",
 }

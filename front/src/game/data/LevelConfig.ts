@@ -6,6 +6,7 @@
 import type { AiChatFiles } from "../../shared/aiChat/content";
 import type { RepairContentBundle } from "../../shared/repairs/content";
 import { AI_TOKEN_SHEET } from "../constants/AiTokenConfig";
+import { BOSS } from "../objects/BossConfig";
 import type { MissionClockConfig } from "../systems/missionClock";
 
 /**
@@ -17,8 +18,16 @@ export type RepairContentPaths = {
   [K in keyof RepairContentBundle]: string;
 };
 
-/** The conversation JSON, plus the frame and the sources of its terminal. */
-export type AiChatPaths = Record<keyof AiChatFiles, string>;
+/**
+ * The conversation JSON, plus the frame and the sources of its terminal.
+ * Rodrigo's calls are optional: a level the computer leads to may have none.
+ */
+export type AiChatPaths = Record<
+  Exclude<keyof AiChatFiles, "calls">,
+  string
+> & {
+  calls?: string;
+};
 
 /** A video that plays inside one of Rodrigo's calls. */
 export interface CallVideo {
@@ -32,6 +41,9 @@ export interface CallVideo {
    */
   ambientAfter?: number;
 }
+
+/** Light every object gets when its level sets no `ambientColor`. */
+export const DEFAULT_AMBIENT_COLOR = 0xd9d9d9;
 
 export interface LevelDefinition {
   id: string;
@@ -56,6 +68,12 @@ export interface LevelDefinition {
    */
   debriefingVideo?: CallVideo;
   /**
+   * Ambient light of the office once Rodrigo's call after this level
+   * begins. It fades in as he speaks and stays for the rest of the story.
+   * A debriefing video's `ambientAfter` takes its place.
+   */
+  debriefingAmbient?: number;
+  /**
    * Video under `assets/` that plays once every mission is done, before
    * Maria's farewell and the result.
    */
@@ -78,7 +96,6 @@ export interface LevelDefinition {
     tilesetName: string;
   };
   data: {
-    npcs: string[];
     collectibles: string[];
     repairs?: RepairContentPaths;
     /** One JSON per floor puzzle, in the format of FloorContent.ts. */
@@ -165,17 +182,18 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "office",
     },
     data: {
-      npcs: [],
       collectibles: [],
       aiChat: {
         level_01: {
           frame: LEVEL_01_REPAIRS.frame,
           chat: "data/levels/level_01/chat.json",
+          calls: "data/levels/level_01/calls.json",
           sources: LEVEL_01_REPAIRS.sources,
         },
         level_02: {
           frame: LEVEL_02_REPAIRS.frame,
           chat: "data/levels/level_02/chat.json",
+          calls: "data/levels/level_02/calls.json",
           sources: LEVEL_02_REPAIRS.sources,
         },
       },
@@ -183,7 +201,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
   },
   // A single level on the archive tilemap. Floor 1 gates its repair terminal
   // behind the switch puzzle, floor 2 behind the charger puzzle and floor 3
-  // behind the battery puzzle. Floor 4 has no challenge: its supervision
+  // behind the chip puzzle. Floor 4 has no challenge: its supervision
   // terminal turns on when the player flips the switch at the top of the
   // floor, and spends AI tokens. The map's `Token` points are those tokens.
   level_01: {
@@ -209,8 +227,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive",
     },
     data: {
-      npcs: ["data/levels/level_01/npcs.json"],
-      collectibles: ["data/levels/level_01/collectibles.json"],
+      collectibles: [],
       repairs: LEVEL_01_REPAIRS,
       floorPuzzles: [
         "data/levels/level_01/floors/floor_01.json",
@@ -220,10 +237,12 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       ],
     },
   },
-  // A copy of level_01 on the archive2 tilemap, the same map with the red
-  // tileset. Its content starts as a copy of level_01's, and its missions
-  // have their own ids. Floor 1 adds the context blocks Marli carries in
-  // her backpack. The office computer leads to it once level_01 is done.
+  // The blackout level, on the archive2 tilemap: the same map as level_01
+  // with the red tileset. Its missions have their own ids. Floors 1 to 3
+  // read the context blocks Marli carries in her backpack. On floor 4, the
+  // supervision terminal turns on once the player beats the boss with the
+  // lasers of the floor's two switches. The office computer leads to it
+  // once level_01 is done, and Rodrigo calls once it is won.
   level_02: {
     id: "level_02",
     levelNumber: 2,
@@ -232,6 +251,8 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
     initialGrayscale: 0.82,
     // Darker than the default, so the red siren beams stand out.
     ambientColor: 0x6e6e6e,
+    // Winning it brings the power back: the office lights return.
+    debriefingAmbient: DEFAULT_AMBIENT_COLOR,
     clock: LEVEL_02_CLOCK,
     // The city gets its power back, or stays dark when time runs out.
     victoryVideo: "videos/Vitoria_fase_2.mp4",
@@ -250,8 +271,7 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
       tilesetName: "archive2",
     },
     data: {
-      npcs: ["data/levels/level_02/npcs.json"],
-      collectibles: ["data/levels/level_02/collectibles.json"],
+      collectibles: [],
       repairs: LEVEL_02_REPAIRS,
       floorPuzzles: [
         "data/levels/level_02/floors/floor_01.json",
@@ -265,11 +285,11 @@ export const LEVEL_REGISTRY: Record<string, LevelDefinition> = {
 };
 
 /**
- * Switches, chargers, batteries, terminals and AI tokens of the archive
+ * Switches, chargers, chips, terminals and AI tokens of the archive
  * floors.
  */
 const ARCHIVE_ASSETS: LevelAsset[] = [
-  ...(["blue", "purple", "yellow"] as const).flatMap((color) =>
+  ...(["blue", "purple", "red", "yellow"] as const).flatMap((color) =>
     (["green", "red"] as const).map((result) => ({
       key: `switch_${color}_to_${result}`,
       path: `misc/switch/switch_${color}_to_${result}.png`,
@@ -277,6 +297,12 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
       frameHeight: 20,
     })),
   ),
+  {
+    key: "switch_red_to_green",
+    path: "misc/switch/switch_red_to_green.png",
+    frameWidth: 32,
+    frameHeight: 20,
+  },
   {
     key: "repair_terminal_turning_on",
     path: "repair/animations/repair_terminal_turning_on.png",
@@ -292,17 +318,19 @@ const ARCHIVE_ASSETS: LevelAsset[] = [
   ...[
     "base_off",
     "base_on",
-    "base_battery_off",
-    "base_battery_on",
+    "base_chip_off",
+    "base_chip_on",
     "mark_folder",
     "mark_globe",
   ].map((name) => ({
     key: `charger_${name}`,
     path: `misc/charger/charger_${name}.png`,
   })),
-  ...["calculator", "clock", "code"].map((mark) => ({
-    key: `battery_${mark}`,
-    path: `misc/charger/battery_${mark}.png`,
+  // Fase 1 chips are tools. Fase 2 chips are Sof-IA's models: the agile, the
+  // multimodal and the analytical.
+  ...["calculator", "clock", "code", "bolt", "eye", "bulb"].map((mark) => ({
+    key: `ic_chip_${mark}`,
+    path: `misc/charger/ic_chip_${mark}.png`,
   })),
   {
     key: "arrow_indicator",
@@ -328,7 +356,23 @@ export const LEVEL_ASSETS: Record<string, LevelAssets> = {
     COLLECTIBLES: [],
   },
   level_02: {
-    OTHERS: ARCHIVE_ASSETS,
+    // The boss of floor 4, its attacks and its switches.
+    OTHERS: [
+      ...ARCHIVE_ASSETS,
+      { ...BOSS.SHEET },
+      { ...BOSS.MULTI_ATTACK.SHEET },
+      { ...BOSS.AIM_ATTACK.SHEET },
+      { ...BOSS.HIT.SHEET },
+      { ...BOSS.PROJECTILE.TEXTURE },
+      { ...BOSS.ORB.TEXTURE },
+      { ...BOSS.SWITCH.SHEET },
+      // The charger marks of floor 1. Fase 1 loads its own marks under
+      // other keys, since the loader skips a key it already has.
+      ...["paperclip", "funnel"].map((mark) => ({
+        key: `charger_mark_${mark}`,
+        path: `misc/charger/charger_mark_${mark}.png`,
+      })),
+    ],
     COLLECTIBLES: [],
   },
 };

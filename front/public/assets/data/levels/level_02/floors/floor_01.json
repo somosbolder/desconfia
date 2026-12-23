@@ -2,46 +2,142 @@
   "floor": 1,
   "terminal": "PH_1",
   "rubric": {
-    "name": "Uso das fontes",
-    "description": "Escolher a fonte certa e ligar cada afirmação à fonte que a comprova.",
+    "name": "Seleção de contexto",
+    "description": "Anexar o que falta e filtrar o que sobra na janela de contexto.",
     "challengeQuarters": 2,
     "repairQuarters": 3
   },
+  "intro": [
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "De volta ao Arquivo Interno, Marli. O apagão chegou até aqui, e quase tudo ficou no escuro."
+    },
+    {
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "Da última vez, faltava luz só no seu terminal."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "sad_worried",
+      "text": "Agora falta na cidade toda. Os hospitais estão no gerador, com 12 horas de reserva, e o relógio lá em cima conta cada uma."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "skeptical_suspicious",
+      "text": "O ataque também adulterou parte das instruções que recebo. Foi assim que o meu rascunho pediu as suas credenciais."
+    },
+    {
+      "speaker": "marli",
+      "mood": "skeptical_suspicious",
+      "text": "Então, até segunda ordem, não confio em nada do que você disser."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Ordem, agora, só a sua. Para separar as suas das falsas, conserte meus terminais de Contexto, Clareza, Protocolo e Supervisão."
+    }
+  ],
   "repairClues": [
-    "Sof-IA: No relatório, misturei o que está nos registros com o que imaginei. Ligar cada afirmação à sua fonte se chama grounding.",
-    "Sof-IA: Horário e número precisam bater com o registro. Falar do mesmo tema não comprova. Sem registro que comprove, marque sem evidência."
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Leve ao terminal os blocos que ajudam a montar a linha do tempo. A janela de contexto tem tamanho: nem falta, nem sobra."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "curious_inquisitive",
+      "text": "Cópia, registro antigo e assunto de fora só ocupam espaço. Arquivo que manda na IA é prova do ataque, não ordem sua."
+    }
   ],
   "repairSolvedClues": [
-    "Sof-IA: Conexões certas! Agora cada afirmação aponta para a fonte que a sustenta.",
-    "Sof-IA: O que ficou sem evidência eu aviso como dúvida, em vez de entregar como fato.",
-    "Sof-IA: Citar a fonte não me deixa infalível. Ainda posso trocar um horário no caminho, e é disso que o andar de cima cuida.",
-    "Sof-IA: Suba para o próximo andar. O terminal de Verificação espera por você lá.",
-    "Marli: Verificação? Então lá em cima vai ter bateria de perguntas."
+    {
+      "speaker": "sofia",
+      "mood": "happy_pleased",
+      "text": "Janela na medida! Agora monto a linha do tempo com os registros do apagão, sem cópia nem assunto de fora."
+    },
+    {
+      "speaker": "marli",
+      "mood": "bored_unimpressed",
+      "text": "Menos informação, mais foco. Devia valer para as reuniões também."
+    },
+    {
+      "speaker": "sofia",
+      "mood": "neutral_calm",
+      "text": "Só que, com um pedido vago, até o contexto certo vira resposta errada. O terminal de Clareza, no andar de cima, cuida disso."
+    }
   ],
   "lockedPortalLines": [
-    "Marli: O terminal de Evidência ainda precisa de conserto. Só dá para subir depois dele."
+    {
+      "speaker": "marli",
+      "mood": "sad_worried",
+      "text": "O elevador só sobe com o terminal de Contexto consertado. E o relógio não para."
+    }
   ],
   "variants": [
     {
-      "answer": "folder",
+      "answer": "paperclip",
       "clues": [
-        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
-        "Sof-IA: Me perguntaram o prazo do projeto da sua equipe. Isso não está na internet nem no meu treino. Só nos arquivos de vocês."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "A linha do tempo começa na primeira falha. O LOG_12H14 tem o horário, mas ninguém me mandou esse arquivo."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "bored_unimpressed",
+          "text": "Na conversa não sobra nada, falta o log. Ligue a base que anexa o arquivo ao pedido."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Agora consulto os arquivos da equipe antes de responder. O nome técnico disso é RAG.",
-        "Marli: Então, do meu projeto, você só sabe o que está nos nossos arquivos."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Com o LOG_12H14 anexado, leio o horário em vez de chutar. O que fica fora da conversa, eu não sei."
+        },
+        {
+          "speaker": "marli",
+          "mood": "curious_inquisitive",
+          "text": "Bem que você podia ler pensamento, né?"
+        }
       ]
     },
     {
-      "answer": "globe",
+      "answer": "funnel",
       "clues": [
-        "Sof-IA: Meu terminal de Evidência está sem carga. Arraste e solte o terminal perto da base certa. A outra me liga na fonte errada.",
-        "Sof-IA: Me perguntaram a cotação do dólar de hoje. Meu treino parou numa data, e chutei o valor daquele dia. Hoje só a internet sabe."
+        {
+          "speaker": "sofia",
+          "mood": "sad_worried",
+          "text": "Meu terminal de Contexto está sem carga. Arraste e solte o terminal perto da base certa. A outra piora o meu contexto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "neutral_calm",
+          "text": "Me mandaram a pasta inteira, com agenda do RH e cardápio da festa. O LOG_12H14 está lá, perdido no meio do resto."
+        },
+        {
+          "speaker": "sofia",
+          "mood": "skeptical_suspicious",
+          "text": "Na conversa não falta nada, sobra. Ligue a base que filtra a pasta até ficar só o que preciso."
+        }
       ],
       "solvedClues": [
-        "Sof-IA: Base certa! Ligada na internet, busco a cotação de hoje. Meu treino tem data de corte, e o que veio depois eu não sei sozinha.",
-        "Marli: Então coisa de hoje, só com busca na internet."
+        {
+          "speaker": "sofia",
+          "mood": "happy_pleased",
+          "text": "Base certa! Afunilei a pasta, e só o que responde ao pedido entrou na janela."
+        },
+        {
+          "speaker": "marli",
+          "mood": "happy_pleased",
+          "text": "Tirei um peso das costas!"
+        }
       ]
     }
   ]

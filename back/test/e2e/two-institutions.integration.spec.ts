@@ -537,7 +537,7 @@ describeWithDatabase("two institutions end to end (#279)", () => {
         medianDurationMs: 2000,
       });
       // The other challenges have fewer than 10 players and stay hidden.
-      expect(result.funnel).toEqual([
+      expect(result.funnels[0].steps).toEqual([
         { id: "level_01:start", label: "Início da Fase 1", players: 12 },
         { id: "F1-INSTR", label: "Reparo de Instrução", players: 10 },
         { id: "F1-EVID", label: "Reparo de Evidências", players: null },
@@ -568,7 +568,7 @@ describeWithDatabase("two institutions end to end (#279)", () => {
 
       expect(result.sample).toMatchObject({ players: 3, insufficient: true });
       expect(result.phases).toEqual([]);
-      expect(result.funnel).toEqual([]);
+      expect(result.funnels).toEqual([]);
     });
   });
 

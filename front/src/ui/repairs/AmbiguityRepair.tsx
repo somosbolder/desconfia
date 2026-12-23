@@ -1,6 +1,12 @@
 "use client";
 
-import { fitShapes, type ShapeKind } from "@/shared/repairs/ambiguity";
+import { useMemo } from "react";
+import { getGameSessionId } from "@/lib/gameSession";
+import {
+  fitShapes,
+  type ShapeKind,
+  shapesInSessionOrder,
+} from "@/shared/repairs/ambiguity";
 import { BlockPuzzlePanel } from "./blocks/BlockPuzzlePanel";
 import { piecesIn, targetOf } from "./blocks/board";
 import { blockContent, hasPiece } from "./blocks/content";
@@ -28,9 +34,19 @@ export function AmbiguityRepair({
   content,
   blocks = [],
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
-  const puzzle = blockContent(content.ambiguity, "ambiguity");
+  const authored = blockContent(content.ambiguity, "ambiguity");
+  // The session draws the order of the spots and shapes, and the keyboard
+  // walks them in that order too.
+  const puzzle = useMemo(
+    () => ({
+      ...authored,
+      shapes: shapesInSessionOrder(authored.shapes, getGameSessionId()),
+    }),
+    [authored],
+  );
   const order = puzzle.shapes.map((s) => s.shape);
 
   const board = useBlockBoard({
@@ -57,6 +73,7 @@ export function AmbiguityRepair({
     },
     runMs: () => order.length * FIT_STEP_MS + FIT_SETTLE_MS,
     onAttempt,
+    onFail,
     onSolved,
   });
 

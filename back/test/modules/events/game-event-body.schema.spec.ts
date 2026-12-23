@@ -120,6 +120,7 @@ describe("game event contract, schemaVersion 1", () => {
     it.each([
       ["clue_open", "clue_id"],
       ["supervision_submit", "decision"],
+      ["token_collect", "token_id"],
       ["laser_hit", "laser_id"],
     ] as const)("rejects free text in %s.%s", (type, field) => {
       const event = validEvents[type]();
@@ -155,9 +156,23 @@ describe("game event contract, schemaVersion 1", () => {
       expect(issuePaths(body)).toEqual(["metadata.level_id"]);
     });
 
+    it.each([
+      "context",
+      "ambiguity",
+      "protocol",
+      "boss",
+    ])("accepts the Fase 2 step %j", (step) => {
+      const event = validEvents.progression_attempt();
+      const body = { ...event, metadata: { ...event.metadata, step } };
+      expect(parse(body).success).toBe(true);
+    });
+
     it("rejects an unknown step", () => {
       const event = validEvents.progression_start();
-      const body = { ...event, metadata: { ...event.metadata, step: "boss" } };
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, step: "minigame" },
+      };
       expect(issuePaths(body)).toEqual(["metadata.step"]);
     });
 
@@ -195,6 +210,12 @@ describe("game event contract, schemaVersion 1", () => {
       ["supervision_submit", "decision"],
       ["supervision_submit", "is_correct"],
       ["supervision_submit", "error_count"],
+      ["token_collect", "token_id"],
+      ["token_collect", "balance"],
+      ["token_spend", "floor"],
+      ["token_spend", "cost"],
+      ["token_spend", "spent"],
+      ["token_spend", "balance"],
       ["laser_hit", "laser_id"],
       ["laser_hit", "hit_count"],
     ] as const)("requires %s.%s", (type, field) => {
@@ -217,17 +238,78 @@ describe("game event contract, schemaVersion 1", () => {
     });
 
     it.each([
+      [[]],
+      [["sw_1"]],
+      [["objetivo:b1", "contexto:b2"]],
+    ])("accepts progression_attempt.choice_ids = %j", (choice_ids) => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids };
+      expect(parse({ ...event, metadata }).success).toBe(true);
+    });
+
+    it.each([
+      [["Texto livre"]],
+      [["a:b:c"]],
+      [["sw_1:"]],
+      [["x".repeat(65)]],
+    ])("rejects progression_attempt.choice_ids = %j", (choice_ids) => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids };
+      expect(issuePaths({ ...event, metadata })).toEqual([
+        "metadata.choice_ids.0",
+      ]);
+    });
+
+    it("rejects more than 32 choice_ids", () => {
+      const event = validEvents.progression_attempt();
+      const metadata = { ...event.metadata, choice_ids: Array(33).fill("a") };
+      expect(issuePaths({ ...event, metadata })).toEqual([
+        "metadata.choice_ids",
+      ]);
+    });
+
+    it.each([
       ["attempt_count", 0],
       ["error_count", -1],
       ["duration_ms", -1],
       ["duration_ms", 86_400_001],
       ["score", -1],
-      ["stars", 1.5],
+      ["stars", -0.25],
+      ["stars", 1.1],
+      ["stars", 5.25],
+      ["stars", 1e20],
     ] as const)("rejects progression_complete.%s = %j", (field, value) => {
       const event = validEvents.progression_complete();
       const body = {
         ...event,
         metadata: { ...event.metadata, [field]: value },
+      };
+      expect(issuePaths(body)).toEqual([`metadata.${field}`]);
+    });
+
+    it.each([0, 3, 4.5, 4.75, 5])("accepts %j stars, in quarters", (stars) => {
+      const event = validEvents.progression_complete();
+      const metadata = { ...event.metadata, stars };
+      expect(parse({ ...event, metadata }).success).toBe(true);
+    });
+
+    it("accepts token_collect without a floor", () => {
+      const event = validEvents.token_collect();
+      const { floor: _floor, ...metadata } = event.metadata;
+      expect(parse({ ...event, metadata }).success).toBe(true);
+    });
+
+    it.each([
+      ["cost", 0],
+      ["cost", 101],
+      ["spent", -1],
+      ["spent", 4],
+      ["balance", -1],
+    ] as const)("rejects token_spend.%s = %j", (field, value) => {
+      const event = validEvents.token_spend();
+      const body = {
+        ...event,
+        metadata: { ...event.metadata, spent: 0, [field]: value },
       };
       expect(issuePaths(body)).toEqual([`metadata.${field}`]);
     });

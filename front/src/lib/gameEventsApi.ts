@@ -14,7 +14,10 @@
 
 import { hasBrowserConsent, MEASUREMENT } from "./consent/categories";
 
-export type GameEventMetadata = Record<string, string | number | boolean>;
+export type GameEventMetadata = Record<
+  string,
+  string | number | boolean | string[]
+>;
 
 /** One event, as `POST /api/v1/events` takes it. */
 export interface GameEventBody {

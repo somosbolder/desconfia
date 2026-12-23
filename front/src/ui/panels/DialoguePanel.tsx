@@ -2,12 +2,10 @@
 
 import ArrowRight from "@mui/icons-material/ArrowRight";
 import { Box, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,26 +13,26 @@ import {
 import { useAudioAccessibility } from "@/lib/audio";
 import {
   MAX_DIALOGUE_LENGTH,
+  type Mood,
+  portraitPath,
+  SPEAKER_NAMES,
+  type SpeakerId,
   speakerInitials,
-  splitSpeakerLine,
 } from "@/shared/dialogue/speakerLine";
-import { EventBus } from "@/shared/events/event-bus";
 import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
 import { CanvasViewportLayer } from "@/ui/panels/CanvasViewportLayer";
 import { useDialogueStore } from "@/ui/state/dialogue-store";
-import { GAME_UI_TOKENS, UI_LAYERS } from "@/ui/theme/tokens";
+import {
+  TERMINAL_FONTS,
+  TERMINAL_RADIUS,
+  TERMINAL_SHADOWS,
+  tc,
+} from "@/ui/terminal/terminalTokens";
+import { UI_LAYERS } from "@/ui/theme/tokens";
 
 const TYPING_SPEED = 30;
-const BUBBLE_MAX_WIDTH = 900;
-const BUBBLE_HALF = BUBBLE_MAX_WIDTH / 2;
-const VIEWPORT_MARGIN = 24;
-const TRIANGLE_HEIGHT = 28;
-const HEAD_OFFSET = 100;
-// Worst-case bubble height used only to decide whether it still fits above
-// the speaker without being clipped off the top of the viewport.
-const ESTIMATED_BUBBLE_HEIGHT = 260;
-const BELOW_OFFSET = 24;
-const BADGE_SIZE = 40;
+const PORTRAIT_SIZE = 128;
+const TTS_SIZE = 36;
 
 interface DialoguePanelProps {
   onComplete: (callbackId: string, confirmed?: boolean) => void;
@@ -46,7 +44,7 @@ function truncateText(text: string, maxLength: number): string {
   return text.slice(0, maxLength) + "…";
 }
 
-function TextToSpeechIcon({ onClick }: { onClick?: () => void }) {
+function TextToSpeechIcon({ onClick }: { onClick: () => void }) {
   return (
     <Box
       component="img"
@@ -54,15 +52,16 @@ function TextToSpeechIcon({ onClick }: { onClick?: () => void }) {
       src="/images/etiqueta/icon-text-to-speech.svg"
       alt=""
       aria-hidden="true"
-      onClick={onClick}
+      onClick={(e) => {
+        // The icon sits inside the clickable content, so its click must not
+        // also advance the line.
+        e.stopPropagation();
+        onClick();
+      }}
       sx={{
-        position: "absolute",
-        top: 32,
-        right: 40,
-        width: 36,
-        height: 36,
-        pointerEvents: onClick ? "auto" : "none",
-        cursor: onClick ? "pointer" : "default",
+        width: TTS_SIZE,
+        height: TTS_SIZE,
+        cursor: "pointer",
         filter: "brightness(0) invert(1)",
         "&:hover": {
           opacity: 0.7,
@@ -79,8 +78,6 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   const lines = useDialogueStore((s) => s.dialogueLines);
   const currentLine = useDialogueStore((s) => s.dialogueCurrentLine);
   const callbackId = useDialogueStore((s) => s.dialogueCallbackId);
-  const dialoguePos = useDialogueStore((s) => s.dialoguePosition);
-  const speakerPositions = useDialogueStore((s) => s.dialogueSpeakerPositions);
 
   const advanceDialogue = useDialogueStore((s) => s.advanceDialogue);
   const closeDialogue = useDialogueStore((s) => s.closeDialogue);
@@ -93,113 +90,12 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   const ignoreNextInputRef = useRef(true);
   const charIndexRef = useRef(0);
   const viewport = useCanvasViewport();
-  const [cameraTransform, setCameraTransform] = useState<{
-    worldViewX: number;
-    worldViewY: number;
-    zoom: number;
-  } | null>(null);
 
-  const rawCurrentText = lines[currentLine] ?? "";
-  const parsedLine = splitSpeakerLine(rawCurrentText);
-  const currentText = truncateText(parsedLine.text, MAX_DIALOGUE_LENGTH);
-  const speakerName = parsedLine.speaker;
+  const line = lines[currentLine];
+  const currentText = truncateText(line?.text ?? "", MAX_DIALOGUE_LENGTH);
+  const speaker: SpeakerId | null = line?.speaker ?? null;
+  const mood: Mood = line?.mood ?? "neutral_calm";
   const isLastLine = currentLine === lines.length - 1;
-  // A speaker with a place of its own, like Marli, gets the bubble on its
-  // lines. Every other line points where the dialogue was asked for.
-  const speakerPos =
-    (speakerName ? speakerPositions[speakerName] : undefined) ?? dialoguePos;
-  // Without a place, like Rodrigo before he has art, the bubble shows at
-  // the top of the screen with no tail, and initials stand in for a face.
-  const unanchored = speakerPos === null;
-
-  const positioning = useMemo(() => {
-    if (!speakerPos || !cameraTransform) {
-      return {
-        outerStyle: {
-          position: "absolute" as const,
-          top: 24,
-          left: "50%" as const,
-          transform: "translateX(-50%)",
-        },
-        triangleLeft: null,
-        direction: "above" as const,
-      };
-    }
-
-    const { worldViewX, worldViewY, zoom } = cameraTransform;
-    // Coordinates below are local to a wrapper sized/positioned to match the
-    // canvas's displayed (possibly letterboxed) rect — see the render below
-    // — so they only need the canvas-to-CSS-pixel scale, not its offset.
-    const screenX = (speakerPos.x - worldViewX) * zoom * viewport.scaleX;
-    const screenY = (speakerPos.y - worldViewY) * zoom * viewport.scaleY;
-
-    const minLeft = BUBBLE_HALF + VIEWPORT_MARGIN;
-    const maxLeft = viewport.width - BUBBLE_HALF - VIEWPORT_MARGIN;
-    const clampedLeft = Math.max(minLeft, Math.min(screenX, maxLeft));
-    const bubbleLeftEdge = clampedLeft - BUBBLE_HALF;
-    const ratio = (screenX - bubbleLeftEdge) / BUBBLE_MAX_WIDTH;
-    const triangleLeft = Math.round(Math.max(15, Math.min(ratio * 100, 85)));
-
-    const headOffset = HEAD_OFFSET * zoom * viewport.scaleY;
-    const belowOffset = BELOW_OFFSET * zoom * viewport.scaleY;
-
-    // Not enough room above the speaker's head to fit the bubble without it
-    // being clipped off the top of the viewport (e.g. interactions near the
-    // top of the map) — flip it to appear below the speaker instead.
-    const spaceNeededAbove =
-      headOffset + TRIANGLE_HEIGHT + ESTIMATED_BUBBLE_HEIGHT + VIEWPORT_MARGIN;
-
-    if (screenY < spaceNeededAbove) {
-      const topRaw = screenY + belowOffset + TRIANGLE_HEIGHT;
-      const top = Math.min(
-        viewport.height - VIEWPORT_MARGIN,
-        Math.max(VIEWPORT_MARGIN, topRaw),
-      );
-
-      return {
-        outerStyle: {
-          position: "absolute" as const,
-          left: Math.round(clampedLeft),
-          top: Math.round(top),
-          transform: "translateX(-50%)",
-        },
-        triangleLeft,
-        direction: "below" as const,
-      };
-    }
-
-    const bottom = Math.min(
-      viewport.height - VIEWPORT_MARGIN,
-      Math.max(
-        VIEWPORT_MARGIN,
-        viewport.height - (screenY - TRIANGLE_HEIGHT - headOffset),
-      ),
-    );
-
-    return {
-      outerStyle: {
-        position: "absolute" as const,
-        left: Math.round(clampedLeft),
-        bottom: Math.round(bottom),
-        transform: "translateX(-50%)",
-      },
-      triangleLeft,
-      direction: "above" as const,
-    };
-  }, [speakerPos, cameraTransform, viewport]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setCameraTransform(null);
-      return;
-    }
-    // EventBus replays the last camera-sync payload synchronously here,
-    // so the bubble's first paint already has the settled camera state
-    // instead of flashing at the fallback position for a frame.
-    return EventBus.on("dialogue:camera-sync", (data) => {
-      setCameraTransform(data);
-    });
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -273,7 +169,12 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
     if (!open) return;
 
     const handler = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "e" || e.key === "E") {
+      if (
+        e.key === " " ||
+        e.key === "Enter" ||
+        e.key === "e" ||
+        e.key === "E"
+      ) {
         e.preventDefault();
         e.stopPropagation();
         handleAdvance();
@@ -291,14 +192,37 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
     return () => window.removeEventListener("keydown", handler, true);
   }, [open, handleAdvance, handleDismiss]);
 
-  if (!open || mode !== "dialogue") return null;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const setDialogueBottom = useDialogueStore((s) => s.setDialogueBottom);
+  const visible = open && mode === "dialogue";
+
+  // The box grows with its text and with a narrow canvas, so its end is
+  // measured. The badge popup shows below it.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!visible || !box) return;
+    const measure = () => setDialogueBottom(box.offsetTop + box.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+      setDialogueBottom(null);
+    };
+  }, [visible, setDialogueBottom]);
+
+  if (!visible) return null;
 
   return (
     <CanvasViewportLayer viewport={viewport}>
       <Box
+        ref={boxRef}
         sx={{
-          ...positioning.outerStyle,
-          maxWidth: "min(900px, 90vw)",
+          position: "absolute",
+          top: 24,
+          left: "50%",
+          transform: "translateX(-50%)",
+          maxWidth: "min(1300px, 130vw)",
           width: "min(900px, 90vw)",
           pointerEvents: "auto",
           zIndex: UI_LAYERS.IN_WORLD,
@@ -309,52 +233,24 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
           aria-live="polite"
           sx={{
             position: "relative",
-            bgcolor: GAME_UI_TOKENS.colors.dialogueBg,
-            borderRadius: "12px",
-            px: "40px",
-            py: "32px",
+            bgcolor: tc("card"),
+            border: `2px solid ${tc("accent")}`,
+            borderRadius: TERMINAL_RADIUS.lg,
+            px: { xs: "20px", sm: "30px" },
+            py: "20px",
             maxWidth: "min(862px, 90vw)",
             width: "100%",
             overflow: "visible",
+            color: tc("foreground"),
           }}
         >
-          <TextToSpeechIcon onClick={() => currentText && speak(currentText)} />
           <DialogueContent
-            speakerName={speakerName}
-            initials={
-              unanchored && speakerName ? speakerInitials(speakerName) : null
-            }
+            speaker={speaker}
+            mood={mood}
             text={displayedText}
             isLastLine={isLastLine}
             onAdvance={handleAdvance}
-          />
-          <Box
-            sx={{
-              display: unanchored ? "none" : "block",
-              position: "absolute",
-              // Overlaps the box's edge by a couple px so sub-pixel rounding
-              // of the (zoom-scaled) position never leaves a hairline gap
-              // between the box border and the triangle's point.
-              ...(positioning.direction === "below"
-                ? {
-                    top: -(TRIANGLE_HEIGHT - 2),
-                    borderBottom: `${TRIANGLE_HEIGHT}px solid ${GAME_UI_TOKENS.colors.dialogueBg}`,
-                  }
-                : {
-                    bottom: -(TRIANGLE_HEIGHT - 2),
-                    borderTop: `${TRIANGLE_HEIGHT}px solid ${GAME_UI_TOKENS.colors.dialogueBg}`,
-                  }),
-              ...(positioning.triangleLeft !== null
-                ? {
-                    left: `${positioning.triangleLeft}%`,
-                    transform: "translateX(-20%)",
-                  }
-                : { right: 40 }),
-              width: 0,
-              height: 0,
-              borderLeft: "24px solid transparent",
-              borderRight: "24px solid transparent",
-            }}
+            onSpeak={() => currentText && speak(currentText)}
           />
         </Box>
       </Box>
@@ -362,94 +258,168 @@ export function DialoguePanel({ onComplete, onDismiss }: DialoguePanelProps) {
   );
 }
 
+/**
+ * The speaker's portrait for the line's mood. Until the file exists, or when
+ * it fails to load, the speaker's initials stand in for it.
+ */
+function SpeakerPortrait({
+  speaker,
+  mood,
+}: {
+  speaker: SpeakerId;
+  mood: Mood;
+}) {
+  const src = portraitPath(speaker, mood);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const frame = {
+    flexShrink: 0,
+    width: PORTRAIT_SIZE,
+    height: PORTRAIT_SIZE,
+    border: `2px solid ${tc("electric", 0.6)}`,
+    borderRadius: TERMINAL_RADIUS.md,
+    bgcolor: tc("card"),
+    boxShadow: TERMINAL_SHADOWS.glow,
+  };
+
+  if (failedSrc === src) {
+    return (
+      <Box
+        aria-hidden
+        sx={{
+          ...frame,
+          display: "grid",
+          placeItems: "center",
+          fontFamily: TERMINAL_FONTS.pixel,
+          fontSize: "12px",
+          color: tc("accent"),
+        }}
+      >
+        {speakerInitials(SPEAKER_NAMES[speaker])}
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      component="img"
+      src={src}
+      alt=""
+      aria-hidden="true"
+      onError={() => setFailedSrc(src)}
+      sx={{ ...frame, objectFit: "cover" }}
+    />
+  );
+}
+
+/**
+ * The line's content in a grid. The speaker's portrait stands left of the
+ * text, with the name above it. The speak icon sits top right, and CONTINUAR
+ * bottom right. A narration line has no portrait, so its text takes the whole
+ * width.
+ */
 function DialogueContent({
-  speakerName,
-  initials,
+  speaker,
+  mood,
   text,
   isLastLine,
   onAdvance,
+  onSpeak,
 }: {
-  speakerName: string | null;
-  /** Shown beside the name for a speaker without a place in the world. */
-  initials: string | null;
+  speaker: SpeakerId | null;
+  mood: Mood;
   text: string;
   isLastLine: boolean;
   onAdvance: () => void;
+  onSpeak: () => void;
 }) {
+  // Beside the portrait when there is one, otherwise the only column.
+  const contentColumn = speaker ? 2 : 1;
+
   return (
-    <Box sx={{ cursor: "pointer" }} onClick={onAdvance}>
-      {speakerName && (
-        <Box
+    <Box
+      onClick={onAdvance}
+      sx={{
+        display: "grid",
+        gridTemplateColumns: speaker ? `${PORTRAIT_SIZE}px 1fr` : "1fr",
+        columnGap: "24px",
+        alignItems: "center",
+        cursor: "pointer",
+      }}
+    >
+      {speaker && (
+        <Typography
           sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            mb: "16px",
+            gridRow: 1,
+            gridColumn: 1,
+            justifySelf: "center",
+            textAlign: "center",
+            fontFamily: TERMINAL_FONTS.sans,
+            fontWeight: 600,
+            fontSize: "18px",
+            lineHeight: 1.3,
+            color: tc("accent"),
           }}
         >
-          {initials && (
-            <Box
-              aria-hidden
-              sx={{
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-                width: BADGE_SIZE,
-                height: BADGE_SIZE,
-                border: `2px solid ${GAME_UI_TOKENS.colors.accentGold}`,
-                bgcolor: alpha(GAME_UI_TOKENS.colors.accentGold, 0.15),
-                color: GAME_UI_TOKENS.colors.accentGold,
-                fontFamily: GAME_UI_TOKENS.fonts.display,
-                fontSize: "18px",
-              }}
-            >
-              {initials}
-            </Box>
-          )}
-          <Typography
-            sx={{
-              fontFamily: GAME_UI_TOKENS.fonts.display,
-              fontSize: "24px",
-              lineHeight: "1.21em",
-              color: GAME_UI_TOKENS.colors.accentGoldMuted,
-            }}
-          >
-            {speakerName}
-          </Typography>
+          {SPEAKER_NAMES[speaker]}
+        </Typography>
+      )}
+      {speaker && (
+        <Box
+          sx={{
+            gridRow: 2,
+            gridColumn: 1,
+            justifySelf: "center",
+          }}
+        >
+          <SpeakerPortrait speaker={speaker} mood={mood} />
         </Box>
       )}
       <Typography
         sx={{
-          fontFamily: GAME_UI_TOKENS.fonts.body,
-          fontSize: "20px",
-          color: GAME_UI_TOKENS.colors.accentGoldMuted,
-          lineHeight: 1.2,
-          mb: "16px",
-          minHeight: "2.5em",
-          pr: "56px",
+          px: 1,
+          gridRow: 2,
+          gridColumn: contentColumn,
+          alignSelf: "center",
+          minWidth: 0,
+          m: 0,
+          minHeight: "3em",
+          fontFamily: TERMINAL_FONTS.sans,
+          fontSize: "18px",
+          lineHeight: 1.5,
+          color: tc("foreground"),
         }}
       >
         {text}
       </Typography>
-      <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <ArrowRight
-          sx={{
-            fontSize: 32,
-            color: GAME_UI_TOKENS.colors.dialogueCta,
-            mx: -1.5,
-            my: -1.5,
-          }}
-        />
+      <Box
+        sx={{
+          gridRow: 3,
+          gridColumn: contentColumn,
+          justifySelf: "end",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+        }}
+      >
+        <ArrowRight sx={{ fontSize: 24, color: tc("accent") }} />
         <Typography
           sx={{
-            fontFamily: GAME_UI_TOKENS.fonts.body,
-            fontWeight: 500,
-            fontSize: "14px",
-            color: GAME_UI_TOKENS.colors.dialogueCta,
+            fontFamily: TERMINAL_FONTS.pixel,
+            fontSize: "11px",
+            color: tc("accent"),
           }}
         >
           {isLastLine ? "FECHAR" : "CONTINUAR"}
         </Typography>
+      </Box>
+      <Box
+        sx={{
+          gridRow: 1,
+          gridColumn: contentColumn,
+          justifySelf: "end",
+        }}
+      >
+        <TextToSpeechIcon onClick={onSpeak} />
       </Box>
     </Box>
   );

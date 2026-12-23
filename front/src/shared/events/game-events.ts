@@ -54,14 +54,17 @@ export interface CollectiblesSyncData {
   }[];
 }
 
+/** `alert` marks a danger, like the clock running out. Default `info`. */
+export type ToastTone = "info" | "alert";
+
 export interface ToastShowData {
   message: string;
   duration: number;
-  iconSrc?: string;
+  tone?: ToastTone;
 }
 
 export interface DialogueShowData {
-  lines: string[];
+  lines: DialogueLine[];
   callbackId: string;
   /**
    * Where the bubble points. Without it, the lines of a speaker without a
@@ -69,10 +72,10 @@ export interface DialogueShowData {
    */
   worldPosition?: { x: number; y: number };
   /**
-   * Where the bubble points for the lines of a given speaker, by the name
-   * before the colon. Lines of any other speaker use `worldPosition`.
+   * Where the bubble points for the lines of a given speaker. Lines of any
+   * other speaker use `worldPosition`.
    */
-  speakerPositions?: Record<string, { x: number; y: number }>;
+  speakerPositions?: SpeakerPositions;
 }
 
 export interface DialogueConfirmData {
@@ -106,6 +109,10 @@ export interface CanvasViewportData {
 }
 
 import type { UserProgressState } from "@/game/types/ProgressionTypes";
+import type {
+  DialogueLine,
+  SpeakerPositions,
+} from "@/shared/dialogue/speakerLine";
 import type { RepairKind } from "@/shared/repairs/content";
 import type { IntroConfig } from "@/ui/intro/types";
 
@@ -151,6 +158,12 @@ export interface AiTokensData {
   balance: number;
 }
 
+/** The hits a floor's boss still takes before it is beaten, of `total`. */
+export interface BossHealthData {
+  remaining: number;
+  total: number;
+}
+
 /**
  * Tokens still missing on a floor whose elevator up asks for them, and the
  * floor that elevator goes to.
@@ -187,8 +200,13 @@ export interface LevelResult {
 
 export interface RepairAttemptData extends RepairEventData {
   correct: boolean;
-  /** How many answers were wrong in this attempt. Never the answers themselves. */
+  /** How many answers were wrong in this attempt. */
   wrongCount: number;
+  /**
+   * Ids of the options picked, or `target:option` when the option goes
+   * somewhere. Never the text of an answer.
+   */
+  choices: readonly string[];
   /** The decision registered, on the supervision terminal only. */
   choice?: string;
 }
@@ -206,6 +224,8 @@ export interface CutsceneData {
   src: string;
   /** The game's audio is muted, so the video plays without sound. */
   muted: boolean;
+  /** Tells the player the game is free. Only the game's intro video does. */
+  showFreeLabel?: boolean;
 }
 
 export interface GameEventMap {
@@ -256,25 +276,38 @@ export interface GameEventMap {
   "repair:open": RepairEventData;
   "repair:close": RepairEventData;
   "repair:attempt": RepairAttemptData;
+  "repair:fail": RepairEventData;
   "repair:complete": RepairEventData;
   "level-transition:open": LevelTransitionEventData;
   "level-transition:close": LevelTransitionEventData;
   "level-transition:confirm": LevelTransitionEventData;
   "level-result:open": LevelResult;
   "level-result:confirm": undefined;
+  /** The credits closed, by ESC or at the end of the crawl. */
+  "credits:close": undefined;
   /** Null when the level has no clock. */
   "mission-clock:changed": MissionClockData | null;
   "game-over:open": undefined;
   "game-over:retry": undefined;
   "backpack:changed": BackpackState;
   "backpack:open": undefined;
+  /** The player clicked the backpack on the HUD. The game opens it if it can. */
+  "backpack:open-requested": undefined;
   "backpack:close": undefined;
   /** The player dropped this block from the open backpack. */
   "backpack:drop": { blockId: string };
+  /** The tutorial on picking up and dropping blocks opened. */
+  "backpack-tutorial:open": undefined;
+  /** The player clicked the tutorial button on the HUD. The game opens it if it can. */
+  "backpack-tutorial:open-requested": undefined;
+  /** The player closed the backpack tutorial. */
+  "backpack-tutorial:close": undefined;
   /** Null on a level without AI tokens. */
   "ai-tokens:changed": AiTokensData | null;
   /** Null when the elevator up from Marli's floor asks for nothing more. */
   "ai-tokens:shortfall": AiTokenShortfallData | null;
   /** Null on a level without floors. */
   "player:floor-changed": PlayerFloorData | null;
+  /** Null while no boss fights. */
+  "boss:health-changed": BossHealthData | null;
 }

@@ -1,19 +1,18 @@
 import { create } from "zustand";
+import type {
+  DialogueLine,
+  SpeakerPositions,
+} from "../../shared/dialogue/speakerLine";
 import { EventBus } from "../../shared/events/event-bus";
 
 export type DialogueMode = "dialogue" | "confirmation";
-
-/** Where the bubble points for each speaker that has a place of its own. */
-export type SpeakerPositions = Readonly<
-  Record<string, { x: number; y: number }>
->;
 
 const NO_SPEAKER_POSITIONS: SpeakerPositions = {};
 
 export type DialogueQueueItem =
   | {
       mode: "dialogue";
-      lines: string[];
+      lines: DialogueLine[];
       callbackId: string;
       position?: { x: number; y: number };
       speakerPositions?: SpeakerPositions;
@@ -29,7 +28,7 @@ export type DialogueQueueItem =
 export interface DialogueState {
   dialogueOpen: boolean;
   dialogueMode: DialogueMode;
-  dialogueLines: string[];
+  dialogueLines: DialogueLine[];
   dialogueCurrentLine: number;
   dialogueConfirmMessage: string;
   dialogueConfirmSpeaker: string;
@@ -44,9 +43,14 @@ export interface DialogueState {
    * between two lines. It shows again, on the same line, once released.
    */
   dialogueHeld: boolean;
+  /**
+   * Where the dialogue box ends, in px from the top of the canvas, or null
+   * while no box shows. What shows with a dialogue goes below it.
+   */
+  dialogueBottom: number | null;
 
   showDialogue: (
-    lines: string[],
+    lines: DialogueLine[],
     callbackId: string,
     position?: { x: number; y: number },
     speakerPositions?: SpeakerPositions,
@@ -64,6 +68,7 @@ export interface DialogueState {
   closeDialogue: () => void;
   dequeueDialogue: () => void;
   setDialogueHeld: (held: boolean) => void;
+  setDialogueBottom: (bottom: number | null) => void;
 }
 
 const getActiveState = (item: DialogueQueueItem) => {
@@ -108,6 +113,7 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
   dialoguePosition: null,
   dialogueSpeakerPositions: NO_SPEAKER_POSITIONS,
   dialogueHeld: false,
+  dialogueBottom: null,
 
   showDialogue: (lines, callbackId, position, speakerPositions) =>
     set((s) => {
@@ -199,6 +205,8 @@ export const useDialogueStore = create<DialogueState>()((set) => ({
     }),
 
   setDialogueHeld: (held) => set({ dialogueHeld: held }),
+
+  setDialogueBottom: (bottom) => set({ dialogueBottom: bottom }),
 
   dequeueDialogue: () =>
     set((s) => {

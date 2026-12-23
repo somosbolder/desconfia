@@ -13,6 +13,7 @@ import {
   formatDecimal,
   formatDuration,
   formatRate,
+  phaseLabel,
 } from "@/lib/dashboard/format";
 import {
   CHALLENGE_NAMES,
@@ -37,13 +38,16 @@ const COLUMNS = [
 
 function sortByOrder(challenges: ChallengeMetrics[]): ChallengeMetrics[] {
   return [...challenges].sort(
-    (a, b) => CHALLENGE_ORDER.indexOf(a.id) - CHALLENGE_ORDER.indexOf(b.id),
+    (a, b) =>
+      a.phase.localeCompare(b.phase) ||
+      CHALLENGE_ORDER.indexOf(a.id) - CHALLENGE_ORDER.indexOf(b.id),
   );
 }
 
 /**
- * Diagnosis per challenge: one row per competency of the Fase 1, with the
- * calculation of each column listed under the table.
+ * Diagnosis per challenge: one row per competency, with the calculation of
+ * each column listed under the table. With more than one phase, each row
+ * also names its phase.
  */
 export function ChallengeTable({ challenges }: ChallengeTableProps) {
   if (challenges.length === 0) {
@@ -53,6 +57,8 @@ export function ChallengeTable({ challenges }: ChallengeTableProps) {
       </Typography>
     );
   }
+
+  const manyPhases = new Set(challenges.map((c) => c.phase)).size > 1;
 
   return (
     <Box>
@@ -70,7 +76,7 @@ export function ChallengeTable({ challenges }: ChallengeTableProps) {
           </TableHead>
           <TableBody>
             {sortByOrder(challenges).map((challenge) => (
-              <TableRow key={challenge.id}>
+              <TableRow key={`${challenge.phase}:${challenge.id}`}>
                 <TableCell component="th" scope="row">
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {CHALLENGE_NAMES[challenge.id] ?? challenge.id}
@@ -79,7 +85,9 @@ export function ChallengeTable({ challenges }: ChallengeTableProps) {
                     variant="caption"
                     sx={{ color: "text.secondary" }}
                   >
-                    {challenge.id}
+                    {manyPhases
+                      ? `${phaseLabel(challenge.phase)}, ${challenge.id}`
+                      : challenge.id}
                   </Typography>
                 </TableCell>
                 <TableCell align="right">

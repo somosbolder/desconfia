@@ -1,3 +1,8 @@
+import type {
+  LevelChoiceLayout,
+  LevelChoiceSnapshot,
+} from "../objects/LevelChoiceMenu";
+
 // Test hook for the browser tests: `window.__desconfiaTest` puts Marli next
 // to a Tiled object and solves a floor challenge, so a test reaches a spot
 // without walking her there. The Game scene installs it outside production,
@@ -14,7 +19,7 @@ export interface DesconfiaTestApi {
    */
   placeMarli(objectName: string): Promise<void>;
   /**
-   * Tiled name of the right switch, charger or battery. On a floor without a
+   * Tiled name of the right switch, charger or chip. On a floor without a
    * challenge, its switch, or null when it has none.
    */
   challengeAnswer(floor: number): string | null;
@@ -40,6 +45,16 @@ export interface DesconfiaTestApi {
   collectAiTokens(count: number): number;
   /** The scene's ambient light as an RGB integer. Null without WebGL. */
   ambientColor(): number | null;
+  /**
+   * The office computer's level choice: whether it is open, its level ids in
+   * row order and the cursor row. Closed, with no rows, outside the choice.
+   */
+  levelChoice(): LevelChoiceSnapshot;
+  /**
+   * The level choice's game size and the box of each row, in game pixels, so
+   * a browser test can move the mouse over a row.
+   */
+  levelChoiceLayout(): LevelChoiceLayout;
 }
 
 declare global {

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import type { DialogueLine } from "@/shared/dialogue/speakerLine";
 import { useDialogueStore } from "@/ui/state/dialogue-store";
 
 import { DialoguePanel } from "./DialoguePanel";
@@ -9,9 +10,13 @@ jest.mock("@/lib/audio", () => ({
 }));
 
 const CALLBACK_ID = "call";
-const LINES = [
-  "Rodrigo · Gestor: Espera, entrou um plantão na TV.",
-  "Marli: Apagão?",
+const LINES: DialogueLine[] = [
+  {
+    speaker: "rodrigo",
+    mood: "surprised_shocked",
+    text: "Espera, entrou um plantão na TV.",
+  },
+  { speaker: "marli", mood: "curious_inquisitive", text: "Apagão?" },
 ];
 
 describe("DialoguePanel", () => {
@@ -40,6 +45,33 @@ describe("DialoguePanel", () => {
     expect(useDialogueStore.getState().dialogueOpen).toBe(false);
   });
 
+  it("advances on ENTER like SPACE and E, and closes on the last line", () => {
+    jest.useFakeTimers();
+    const onComplete = jest.fn();
+    render(<DialoguePanel onComplete={onComplete} onDismiss={jest.fn()} />);
+    // Past the guard against the press that opened it.
+    act(() => jest.advanceTimersByTime(100));
+
+    const press = () =>
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" });
+      });
+
+    // The first press shows the whole line, the next one moves on.
+    press();
+    expect(
+      screen.getByText("Espera, entrou um plantão na TV."),
+    ).toBeInTheDocument();
+    press();
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(1);
+
+    press();
+    press();
+    expect(onComplete).toHaveBeenCalledWith(CALLBACK_ID);
+    expect(useDialogueStore.getState().dialogueOpen).toBe(false);
+    jest.useRealTimers();
+  });
+
   it("shows nothing and takes no key while the game holds it", () => {
     const onDismiss = jest.fn();
     act(() => useDialogueStore.getState().setDialogueHeld(true));
@@ -59,5 +91,82 @@ describe("DialoguePanel", () => {
       fireEvent.keyDown(window, { key: "Escape" });
     });
     expect(onDismiss).toHaveBeenCalledWith(CALLBACK_ID);
+  });
+
+  it("shows the portrait of the speaker's mood beside the name", () => {
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+
+    expect(screen.getByText("Rodrigo")).toBeInTheDocument();
+    const portrait = document.querySelector('img[src^="/assets/characters/"]');
+    expect(portrait).toHaveAttribute(
+      "src",
+      "/assets/characters/rodrigo/surprised_shocked.png",
+    );
+  });
+
+  it("shows the speaker's initials when the portrait file is missing", () => {
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+
+    const portrait = document.querySelector('img[src^="/assets/characters/"]');
+    if (!portrait) throw new Error("no portrait");
+    fireEvent.error(portrait);
+
+    expect(screen.getByText("RO")).toBeInTheDocument();
+    expect(
+      document.querySelector('img[src^="/assets/characters/"]'),
+    ).toBeNull();
+  });
+
+  it("shows no name or portrait for narration", async () => {
+    act(() => {
+      useDialogueStore.getState().closeDialogue();
+      useDialogueStore
+        .getState()
+        .showDialogue(
+          [{ speaker: null, mood: "neutral_calm", text: "Entrar" }],
+          CALLBACK_ID,
+        );
+    });
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+
+    expect(await screen.findByText("Entrar")).toBeInTheDocument();
+    expect(
+      document.querySelector('img[src^="/assets/characters/"]'),
+    ).toBeNull();
+  });
+
+  it("speaks the line without advancing it", () => {
+    jest.useFakeTimers();
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    // Past the guard against the press that opened it, and past the typing.
+    act(() => jest.advanceTimersByTime(2000));
+
+    const icon = document.querySelector('img[src$="icon-text-to-speech.svg"]');
+    if (!icon) throw new Error("no speak icon");
+    act(() => {
+      fireEvent.click(icon);
+    });
+    expect(useDialogueStore.getState().dialogueCurrentLine).toBe(0);
+    jest.useRealTimers();
+  });
+
+  it("says where the box ends while it shows", () => {
+    jest.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(24);
+    jest
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(244);
+    const bottom = () => useDialogueStore.getState().dialogueBottom;
+    render(<DialoguePanel onComplete={jest.fn()} onDismiss={jest.fn()} />);
+    expect(bottom()).toBe(268);
+
+    // A held dialogue is off screen.
+    act(() => useDialogueStore.getState().setDialogueHeld(true));
+    expect(bottom()).toBeNull();
+    act(() => useDialogueStore.getState().setDialogueHeld(false));
+    expect(bottom()).toBe(268);
+
+    act(() => useDialogueStore.getState().closeDialogue());
+    expect(bottom()).toBeNull();
+    jest.restoreAllMocks();
   });
 });

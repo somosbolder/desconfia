@@ -163,15 +163,12 @@ describe("ContextRepair", () => {
     placeAllOfA();
 
     fireEvent.click(button());
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: true, wrongCount: 0 }),
+    );
     pour();
 
     expect(gauge()).toHaveAttribute("data-fill", "exact");
-    expect(screen.getByTestId("verdict")).toHaveTextContent(
-      `${puzzle?.success.title}.`,
-    );
-    expect(button()).toHaveTextContent("CONCLUIR");
-    key("Enter");
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 
@@ -184,7 +181,9 @@ describe("ContextRepair", () => {
     fireEvent.click(button());
     pour();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(gauge()).toHaveAttribute("data-fill", "under");
     expect(screen.getByTestId("context-gap")).toBeInTheDocument();
     const verdict = screen.getByTestId("verdict");
@@ -200,7 +199,9 @@ describe("ContextRepair", () => {
     fireEvent.click(button());
     pour();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(gauge()).toHaveAttribute("data-fill", "over");
     expect(gauge()).toHaveAttribute("data-total", "29");
     expect(screen.getByTestId("context-overflow")).toBeInTheDocument();
@@ -226,8 +227,8 @@ describe("ContextRepair", () => {
       "placed-andar1_a.log_12h14",
     ]);
 
-    // Down three lines of the slots, then the tray's first chip.
-    key("s");
+    // The cursor sits beside the last piece placed. Down to the tray, then
+    // its first chip.
     key("s");
     key("s");
     key("Enter");

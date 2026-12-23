@@ -117,7 +117,8 @@ front/src/
 
 ### Institutional Dashboard
 
-- The summary at `/institution` reads only `GET /api/v1/dashboard/metrics`, through the BFF route `app/api/institution/dashboard/metrics`. No card reads PostHog.
+- The summary at `/institution` reads only `GET /api/v1/dashboard/metrics` and `GET /api/v1/dashboard/benchmark`, through the BFF routes under `app/api/institution/dashboard`, which share `proxy.ts`. No card reads PostHog.
+- The retry comparison, `components/dashboard/RetryComparison.tsx`, has its own request and states, so it never hides the indicators. Show each side with the number of people behind it, and never rank or color one side as better.
 - The BFF forwards the session's token and the `from`, `to`, `group` and `phase` filters. It drops any other query key, so the browser never picks the institution.
 - `lib/dashboard/types.ts` mirrors the back's response. Change it only together with the back's contract.
 - When `sample.insufficient` is true, show "amostra insuficiente" instead of the numbers. Group options come from the response's `groups`.
@@ -130,7 +131,7 @@ front/src/
 - Each game event goes to the DesconfIA API at `POST /api/v1/events`, which feeds the institution dashboard, and to PostHog, which stays for technical diagnosis. nginx forwards `/api/v1/` to the back, so play through nginx, not on the Next port, to see events reach the API. The body follows the contract in that section: `eventId`, `sessionId`, `type`, `schemaVersion`, `contentVersion`, `timestamp` and `metadata`.
 - `lib/gameEventsApi.ts` queues each event in localStorage before the first try. A retry sends the same `eventId`, and the back ignores one it already has. 4xx drops the event, except 429. 5xx, 429 and network errors retry with backoff. The queue flushes on load, on `online` and with `sendBeacon` on `pagehide`.
 - `lib/gameSession.ts` keeps the `sessionId` in sessionStorage. The phase start and completion, `step: "level"`, go out once per session.
-- The API takes `clue_id`, `decision`, `rating` and `laser_id` only as lowercase ASCII ids. `AnalyticsSystem` converts them before sending. Bump `CONTENT_VERSION` there when the phase content changes in a way the dashboard must tell apart.
+- The API takes `clue_id`, `decision`, `rating` and `laser_id` only as lowercase ASCII ids. `AnalyticsSystem` converts them before sending. `choice_ids` of a `progression_attempt` lists the picked options as such ids, or as `target:option`, and goes only to the API. Bump `CONTENT_VERSION` there when the phase content changes in a way the dashboard must tell apart.
 - `src/proxy.ts`, the Next 16 name for middleware, sets the `gp_distinct_id` cookie, the anonymous player id the back stores with each event, only after the `measurement` consent. `POST /api/player` sets it right after the person accepts, and `DELETE /api/player` clears it.
 - `components/ConsentBanner.tsx` runs `vanilla-cookieconsent`. `app/game/layout.tsx` and `app/privacidade/page.tsx` mount it, never the root layout, so `/institution`, `/login`, `/register` and the other institution pages do not show it. The invite link opens `/game`. Check `hasBrowserConsent()` from `lib/consent/categories.ts` before storing or sending anything that is not needed to play: `measurement` gates the API events, `analytics` gates PostHog.
 - Progress goes out as three events: `progression_start`, `progression_attempt` and `progression_complete`. What varies (`level_id`, `step`, `floor`) is a property, never part of the event name.

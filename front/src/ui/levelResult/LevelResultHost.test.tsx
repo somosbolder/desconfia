@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import type { LevelResult } from "@/shared/events/game-events";
+import { JUST_OPENED_MS } from "@/ui/repairs/RepairKeys";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 
 import { LevelResultHost } from "./LevelResultHost";
@@ -77,6 +78,15 @@ describe("LevelResultHost", () => {
     expect(
       screen.getByText("Você consertou todos os terminais."),
     ).toBeInTheDocument();
+  });
+
+  it("fits the panel to the rubrics, narrower than a terminal", () => {
+    useGameUIStore.getState().openLevelResult(result);
+    render(<LevelResultHost />);
+
+    expect(screen.getByRole("dialog", { name: "Fase concluída" })).toHaveStyle({
+      width: "min(94%, 890px)",
+    });
   });
 
   it("fills the stars in quarters, so one error does not dim a whole star", () => {
@@ -173,9 +183,11 @@ describe("LevelResultHost", () => {
   });
 
   it("leads back to the office on ENTER, once, and not on the dialogue keys", () => {
+    jest.useFakeTimers();
     const emit = jest.spyOn(EventBus, "emit");
     useGameUIStore.getState().openLevelResult(result);
     render(<LevelResultHost />);
+    act(() => jest.advanceTimersByTime(JUST_OPENED_MS));
 
     fireEvent.keyDown(window, { key: " " });
     fireEvent.keyDown(window, { key: "e" });
@@ -185,5 +197,24 @@ describe("LevelResultHost", () => {
     fireEvent.keyDown(window, { key: "Enter" });
     expect(resultEvents(emit)).toEqual([["level-result:confirm", undefined]]);
     emit.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it("ignores ENTER right after it opens, so the farewell's last press does not skip it", () => {
+    jest.useFakeTimers();
+    const emit = jest.spyOn(EventBus, "emit");
+    useGameUIStore.getState().openLevelResult(result);
+    render(<LevelResultHost />);
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    act(() => jest.advanceTimersByTime(JUST_OPENED_MS - 1));
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(resultEvents(emit)).toEqual([]);
+
+    act(() => jest.advanceTimersByTime(1));
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(resultEvents(emit)).toEqual([["level-result:confirm", undefined]]);
+    emit.mockRestore();
+    jest.useRealTimers();
   });
 });

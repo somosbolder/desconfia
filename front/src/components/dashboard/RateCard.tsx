@@ -1,4 +1,9 @@
-import { formatCount, formatRate, NO_DATA } from "@/lib/dashboard/format";
+import {
+  formatCount,
+  formatRate,
+  NO_DATA,
+  SMALL_SAMPLE,
+} from "@/lib/dashboard/format";
 import { KPICard } from "./KPICard";
 
 interface RateCardProps {
@@ -34,7 +39,7 @@ export function RateCard({
       <KPICard
         title={title}
         value={NO_DATA}
-        subtitle="Menos de 10 pessoas neste recorte"
+        subtitle={SMALL_SAMPLE}
         description={description}
       />
     );

@@ -123,6 +123,32 @@ export function resolveLevelTarget(
   );
 }
 
+/**
+ * Whether the computer offers the level choice: every level of its chain is
+ * completed. Before that it opens the next level, as it always did.
+ */
+export function choiceUnlocked(
+  chain: readonly string[],
+  isCompleted: (levelId: string) => boolean,
+): boolean {
+  return chain.length > 0 && chain.every((levelId) => isCompleted(levelId));
+}
+
+/** The cursor row after `delta` steps, held between the first and last row. */
+export function moveChoice(
+  index: number,
+  delta: number,
+  count: number,
+): number {
+  if (count <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, index + delta));
+}
+
+/** The cursor starts on the last row, the level the computer opened before. */
+export function initialChoiceIndex(count: number): number {
+  return Math.max(0, count - 1);
+}
+
 /** Whether a spot leads to `levelId`, now or once earlier levels are done. */
 export function leadsTo(
   spot: LevelTransitionSpot,

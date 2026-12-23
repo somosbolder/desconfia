@@ -44,7 +44,7 @@
     "label": "Retorno ao chat",
     "title": "Versão revisada do relatório",
     "speaker": "Sof-IA",
-    "modules": ["Instrução", "Evidências", "Verificação"],
+    "modules": ["Instrução", "Evidência", "Verificação"],
     "revisedIntro": "Apliquei as correções que você verificou. Cada mudança vem da sua revisão, não de uma autocorreção minha.",
     "closing": [
       "Você não precisou confiar cegamente em mim.",

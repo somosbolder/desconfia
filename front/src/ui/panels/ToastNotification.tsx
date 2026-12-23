@@ -1,19 +1,32 @@
 "use client";
 
-import { Box, Typography } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { Box } from "@mui/material";
 import { useCallback, useEffect, useRef } from "react";
 
+import type { ToastTone } from "@/shared/events/game-events";
+import {
+  REPAIR_FONTS,
+  REPAIR_RADIUS,
+  REPAIR_SHADOWS,
+  type RepairColor,
+  rc,
+} from "@/ui/repairs/repairTokens";
 import { useGameUIStore } from "@/ui/state/game-ui-store";
 import { UI_LAYERS } from "@/ui/theme/tokens";
 
 const EXIT_ANIMATION_MS = 250;
 
+/** The edge and glow color of each tone. */
+const TONE_COLOR: Record<ToastTone, RepairColor> = {
+  info: "primary",
+  alert: "destructive",
+};
+
 export function ToastItem({
   id,
   message,
   duration,
-  iconSrc,
+  tone,
   exiting,
   onDismiss,
   onDismissComplete,
@@ -21,12 +34,11 @@ export function ToastItem({
   id: string;
   message: string;
   duration: number;
-  iconSrc?: string;
+  tone: ToastTone;
   exiting: boolean;
   onDismiss: (id: string) => void;
   onDismissComplete: (id: string) => void;
 }) {
-  const theme = useTheme();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -54,20 +66,28 @@ export function ToastItem({
     };
   }, [id, exiting, onDismissComplete]);
 
+  const color = TONE_COLOR[tone];
   return (
     <Box
+      role={tone === "alert" ? "alert" : "status"}
+      data-tone={tone}
       sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        position: "relative",
-        width: "min(480px, 90vw)",
-        minHeight: 120,
-        bgcolor: "#161717",
-        border: "none",
-        borderRadius: "16px",
-        px: 3,
-        py: 2,
+        width: "max-content",
+        maxWidth: "min(480px, 90vw)",
+        px: 2.5,
+        py: 1.75,
+        bgcolor: rc("surface"),
+        color: rc("foreground"),
+        border: `1px solid ${tone === "alert" ? rc(color, 0.6) : rc("border")}`,
+        borderLeft: `3px solid ${rc(color)}`,
+        borderRadius: REPAIR_RADIUS.lg,
+        boxShadow: `${REPAIR_SHADOWS.panel}, 0 0 32px -12px ${rc(color)}`,
+        fontFamily: REPAIR_FONTS.sans,
+        fontSize: "1rem",
+        lineHeight: 1.45,
+        textAlign: "center",
+        wordBreak: "break-word",
+        whiteSpace: "pre-line",
         animation: exiting
           ? `toast-exit ${EXIT_ANIMATION_MS}ms ease-in forwards`
           : "toast-enter 300ms ease-out",
@@ -81,36 +101,7 @@ export function ToastItem({
         },
       }}
     >
-      {iconSrc && (
-        <Box
-          component="img"
-          src={`/assets/${iconSrc}`}
-          role="presentation"
-          sx={{
-            width: 56,
-            height: 56,
-            borderRadius: "50%",
-            objectFit: "cover",
-            mr: 2,
-            flexShrink: 0,
-          }}
-        />
-      )}
-
-      <Typography
-        sx={{
-          fontFamily: theme.typography.fontFamily,
-          fontSize: "28px",
-          color: theme.palette.text.primary,
-          textAlign: "center",
-          lineHeight: 1.3,
-          wordBreak: "break-word",
-          whiteSpace: "pre-line",
-          flex: 1,
-        }}
-      >
-        {message}
-      </Typography>
+      {message}
     </Box>
   );
 }
@@ -152,7 +143,7 @@ export function ToastNotification() {
           id={toast.id}
           message={toast.message}
           duration={toast.duration}
-          iconSrc={toast.iconSrc}
+          tone={toast.tone}
           exiting={toast.exiting}
           onDismiss={handleDismiss}
           onDismissComplete={handleDismissComplete}

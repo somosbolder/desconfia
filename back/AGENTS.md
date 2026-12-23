@@ -8,7 +8,8 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 - `src/modules/users`, `auth` and `consent`: institution account, password login, e-mail confirmation and reset, JWT and terms acceptance, from #271. Google login, which checks the Google ID token, from #341
 - `src/modules/invite-links`: the institution's invite links, from #272, and the public `POST /invite-links/claim`, which writes the signed `gp_invite` cookie after the measurement consent
 - `src/modules/events`: `POST /events`, the public (`@Public()`), idempotent ingestion of game events, from #312. The zod schema in `game-event-body.schema.ts` is the event contract
-- `src/modules/dashboard`: `GET /dashboard/metrics`, the dashboard indicators computed in Postgres, from #274. The denominators are in `docs/tecnico/indicadores-do-dashboard.md`
+- `src/modules/dashboard`: `GET /dashboard/metrics`, the dashboard indicators computed in Postgres, from #274, and `GET /dashboard/benchmark`, the institution's attempts next to every player's, from #388. The benchmark's overall side is the only query without the institution filter, and it returns only counts. The denominators are in `docs/tecnico/indicadores-do-dashboard.md`
+- `src/modules/dashboard/dashboard-recommendations.ts`: the training recommendations of `GET /dashboard/metrics`, fixed rules over the aggregate rates of each challenge, from #278. The rules and thresholds are in `docs/tecnico/recomendacoes-de-capacitacao.md`
 - `src/modules/auth/services/account-approval.service.ts`: with `REGISTRATION_REQUIRES_APPROVAL` on, a new institution account starts with `isApproved = false`, login answers `403 account_pending_approval`, and the Bolder gets an e-mail. From #382
 - `src/scripts/`: commands run in the container, outside the HTTP app. `approve-institution.ts` lists the pending accounts or releases one: `npm run institution:approve:prod -- <e-mail>` in staging and production, `npm run institution:approve -- <e-mail>` in development
 - `src/core/email/`: SMTP through nodemailer when `SMTP_HOST` is set, otherwise a mock that only logs. In development the mock logs the confirmation and reset links
@@ -34,7 +35,7 @@ NestJS API for the institutional dashboard, epic #267. It runs behind nginx at `
 ## Deploy
 
 - In staging and production the container runs `npm run migration:run:prod` before `node dist/main.js`, so every pending migration runs on deploy. A migration that fails stops the back from starting. Keep each migration safe to run against the data already in production
-- The image is `ghcr.io/bolder42/desconfia-back`, built by the CD workflows. The Compose files and the variables are in the README, section Deploy
+- The image is `ghcr.io/bolder42/desconfia-back`, built by the CD workflows. The Compose files and the variables are in `docs/tecnico/deploy.md`
 
 ## Commands
 

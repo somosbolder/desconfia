@@ -1,13 +1,7 @@
 "use client";
 
 import { Box } from "@mui/material";
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { EventBus } from "@/shared/events/event-bus";
 import { useCanvasViewport } from "@/ui/hooks/useCanvasViewport";
@@ -26,6 +20,7 @@ import { UI_LAYERS } from "@/ui/theme/tokens";
 
 import { AudioSettings } from "./AudioSettings";
 import { ControlsList } from "./ControlsList";
+import { useFocusOnMount, useMenuKeys } from "./menuKeys";
 
 const TITLE = "JOGO PAUSADO";
 const RESUME_HINT = "Aperte ESC para voltar ao jogo.";
@@ -36,9 +31,7 @@ const CONFIRM_TITLE = "Voltar ao escritório?";
 const CONFIRM_MESSAGE =
   "Todo o progresso desta fase será perdido. Na próxima vez, ela começa do início.";
 const CANCEL = "CANCELAR";
-
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const CREDITS_LABEL = "CRÉDITOS";
 
 /**
  * The pause menu, in the middle of the game. While it is open the game
@@ -47,7 +40,9 @@ const FOCUSABLE =
  */
 export function PauseMenuHost() {
   const open = useGameUIStore((s) => s.pauseOpen);
-  if (!open) return null;
+  const creditsOpen = useGameUIStore((s) => s.creditsOpen);
+  // The credits cover the menu. Closing them brings the menu back.
+  if (!open || creditsOpen) return null;
   return <PauseMenu />;
 }
 
@@ -55,6 +50,7 @@ function PauseMenu() {
   const viewport = useCanvasViewport();
   const isPhase = useGameUIStore((s) => s.isPhase);
   const setPauseOpen = useGameUIStore((s) => s.setPauseOpen);
+  const openCredits = useGameUIStore((s) => s.openCredits);
   const [confirming, setConfirming] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -116,6 +112,7 @@ function PauseMenu() {
               key="menu"
               isPhase={isPhase}
               onResume={resume}
+              onCredits={openCredits}
               onLeave={() => setConfirming(true)}
             />
           )}
@@ -128,10 +125,12 @@ function PauseMenu() {
 function MenuView({
   isPhase,
   onResume,
+  onCredits,
   onLeave,
 }: {
   isPhase: boolean;
   onResume: () => void;
+  onCredits: () => void;
   onLeave: () => void;
 }) {
   const resumeRef = useFocusOnMount<HTMLButtonElement>();
@@ -168,6 +167,7 @@ function MenuView({
       <Section title="Som">
         <AudioSettings />
       </Section>
+      <RepairButton onClick={onCredits}>{CREDITS_LABEL}</RepairButton>
       {/* Last, away from CONTINUAR, since it throws the phase away. */}
       {isPhase && (
         <RepairButton variant="danger" onClick={onLeave}>
@@ -251,57 +251,4 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </Box>
   );
-}
-
-/** A ref whose element takes the focus once it shows. */
-function useFocusOnMount<T extends HTMLElement>(): RefObject<T | null> {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return ref;
-}
-
-/**
- * ESC calls `onEscape`, and TAB wraps around the panel's controls. Both stop
- * here, before the overlay shortcuts. Other keys reach the menu's controls,
- * and the sleeping game ignores them.
- */
-function useMenuKeys(
-  panelRef: RefObject<HTMLElement | null>,
-  onEscape: () => void,
-) {
-  const onEscapeRef = useRef(onEscape);
-  onEscapeRef.current = onEscape;
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!e.repeat) onEscapeRef.current();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      e.stopPropagation();
-      const panel = panelRef.current;
-      if (!panel) return;
-      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = items[0];
-      const last = items.at(-1);
-      if (!first || !last) return;
-      const active = document.activeElement;
-      const outside = !panel.contains(active);
-      if (e.shiftKey && (outside || active === first)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (outside || active === last)) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [panelRef]);
 }

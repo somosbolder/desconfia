@@ -396,7 +396,7 @@ describe("AudioManager", () => {
 
     it("should stop all sounds via stopAll method", () => {
       AudioManager.playSfx("sfx.player.jump");
-      AudioManager.playSfx("sfx.player.land");
+      AudioManager.playSfx("sfx.player.footstep");
 
       AudioManager.stopAll();
 

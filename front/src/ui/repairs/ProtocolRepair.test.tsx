@@ -126,17 +126,20 @@ describe("ProtocolRepair", () => {
 
   it("draws a placed link and its share of the budget in the piece's color", () => {
     renderProtocol([A, B]);
+    // A placed piece leaves its block, so its color is read before placing.
     const colorOfPiece = (id: string) =>
       screen
         .getByTestId(`piece-${id}`)
         .querySelector("[data-link]")
         ?.getAttribute("data-color");
+    const manualColor = colorOfPiece("andar3_b.manual");
+    const checklistColor = colorOfPiece("andar3_b.checklist");
     put("andar3_b.manual", 0);
     put("andar3_b.checklist", 1);
 
     expect(
       socket(0).querySelector("path[data-color]")?.getAttribute("data-color"),
-    ).toBe(colorOfPiece("andar3_b.manual"));
+    ).toBe(manualColor);
     const cells = Array.from(
       screen.getByTestId("token-meter").querySelectorAll("[data-color]"),
       (cell) => cell.getAttribute("data-color"),
@@ -145,8 +148,8 @@ describe("ProtocolRepair", () => {
     const manual = puzzle?.pieces["andar3_b.manual"]?.tokens ?? 0;
     const checklist = puzzle?.pieces["andar3_b.checklist"]?.tokens ?? 0;
     const shares = [
-      ...Array(manual).fill(colorOfPiece("andar3_b.manual")),
-      ...Array(checklist).fill(colorOfPiece("andar3_b.checklist")),
+      ...Array(manual).fill(manualColor),
+      ...Array(checklist).fill(checklistColor),
     ];
     // The whole manual and the checklist pass the budget: the rest shows red.
     expect(shares.length).toBeGreaterThan(budget);
@@ -196,7 +199,17 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+        choices: [
+          expect.stringMatching(/:andar3_a\.isolar$/),
+          expect.stringMatching(/:andar3_b\.checklist$/),
+          expect.stringMatching(/:andar3_a\.religar$/),
+        ],
+      }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "success",
@@ -224,7 +237,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "diverted",
@@ -246,7 +261,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "broken",
@@ -282,7 +299,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(socket(0)).toHaveAttribute("data-state", "failed");
     expect(screen.getByTestId("verdict")).toHaveTextContent(
       `${puzzle?.broken.title}.`,

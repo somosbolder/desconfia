@@ -3,7 +3,9 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { GameEvent } from "../analytics/game-event.entity";
 import {
-  CHALLENGES,
+  BOSS_PHASES,
+  BOSS_STEP,
+  challengesOf,
   DASHBOARD_TIME_ZONE,
   DEFAULT_PHASE,
   MINIMUM_SAMPLE,
@@ -13,13 +15,17 @@ import {
   SAMPLE_SQL,
   STEPS_SQL,
   SUMMARY_SQL,
+  TOKENS_SQL,
 } from "./dashboard-metrics.sql";
 import { resolvePeriod } from "./dashboard-period";
+import { recommendTraining } from "./dashboard-recommendations";
 import type {
+  DashboardBossDto,
   DashboardChallengeDto,
-  DashboardFunnelStepDto,
+  DashboardFunnelDto,
   DashboardMetricsDto,
   DashboardPhaseDto,
+  DashboardTokensDto,
 } from "./dto/dashboard-metrics.dto";
 import type { DashboardMetricsQueryDto } from "./dto/dashboard-metrics-query.dto";
 
@@ -52,6 +58,19 @@ interface SummaryRow {
   startedChallenge: number;
   playersWithRetry: number;
 }
+
+interface TokensRow {
+  phase: string;
+  collectors: number;
+  avgCollected: number | null;
+  spenders: number;
+}
+
+const EMPTY_TOKENS: Omit<TokensRow, "phase"> = {
+  collectors: 0,
+  avgCollected: null,
+  spenders: 0,
+};
 
 const EMPTY_STEP: Omit<StepRow, "phase" | "step"> = {
   started: 0,
@@ -119,7 +138,7 @@ export class DashboardMetricsService {
 
     // One read-only snapshot, so the sample, the groups and the rates all
     // count the same events even while new ones arrive.
-    const [sample, groups, steps, summary] =
+    const [sample, groups, steps, summary, tokenRows] =
       await this.events.manager.transaction(
         "REPEATABLE READ",
         async (manager: EntityManager) => {
@@ -134,13 +153,22 @@ export class DashboardMetricsService {
             SUMMARY_SQL,
             params,
           );
-          return [sampleRow, groupRows, stepRows, summaryRow] as const;
+          const tokensRows: TokensRow[] = await manager.query(
+            TOKENS_SQL,
+            params,
+          );
+          return [
+            sampleRow,
+            groupRows,
+            stepRows,
+            summaryRow,
+            tokensRows,
+          ] as const;
         },
       );
 
-    const funnelPhase = phase ?? DEFAULT_PHASE;
     const phaseIds = [
-      ...new Set([funnelPhase, ...steps.map((row) => row.phase)]),
+      ...new Set([phase ?? DEFAULT_PHASE, ...steps.map((row) => row.phase)]),
     ].sort();
     const stepOf = (phaseId: string, step: string): StepRow => ({
       phase: phaseId,
@@ -172,7 +200,7 @@ export class DashboardMetricsService {
     });
 
     const challenges: DashboardChallengeDto[] = phaseIds.flatMap((phaseId) =>
-      CHALLENGES.map(({ id, step }) => {
+      challengesOf(phaseId).map(({ id, step }) => {
         const row = stepOf(phaseId, step);
         if (row.started < this.minimumSample) {
           return {
@@ -211,30 +239,67 @@ export class DashboardMetricsService {
       }),
     );
 
-    const n = phaseNumber(funnelPhase);
-    const level = stepOf(funnelPhase, "level");
+    const bosses: DashboardBossDto[] = phaseIds
+      .filter((phaseId) => BOSS_PHASES.includes(phaseId))
+      .map((phaseId) => {
+        const row = stepOf(phaseId, BOSS_STEP);
+        const hidden = row.started < this.minimumSample;
+        return {
+          phase: phaseId,
+          started: row.started,
+          insufficient: hidden,
+          completed: hidden ? null : row.completed,
+          completionRate: hidden ? null : rate(row.completed, row.started),
+          medianAttempts: hidden ? null : row.medianAttempts,
+          medianDurationMs: hidden ? null : roundMs(row.medianDurationMs),
+        };
+      });
+
+    // `spenders` is only a count of people, so it always shows, as `started`
+    // does in the other lists.
+    const tokens: DashboardTokensDto[] = phaseIds.map((phaseId) => {
+      const row = {
+        ...EMPTY_TOKENS,
+        ...tokenRows.find((item) => item.phase === phaseId),
+      };
+      const hideCollected = row.collectors < this.minimumSample;
+      return {
+        phase: phaseId,
+        collectors: row.collectors,
+        avgCollected: hideCollected ? null : row.avgCollected,
+        spenders: row.spenders,
+      };
+    });
+
     // A step that fewer than the minimum started hides who completed it, as
     // `phases` and `challenges` do.
     const completedOf = (row: StepRow): number | null =>
       row.started < this.minimumSample ? null : row.completed;
-    const funnel: DashboardFunnelStepDto[] = [
-      {
-        id: `${funnelPhase}:start`,
-        label: `Início da Fase ${n}`,
-        players: level.started,
-      },
-      ...CHALLENGES.map(({ id, step, name }) => ({
-        id,
-        label: name,
-        // Decided with the PO on 19/11: each challenge step counts who completed it.
-        players: completedOf(stepOf(funnelPhase, step)),
-      })),
-      {
-        id: `${funnelPhase}:complete`,
-        label: `Conclusão da Fase ${n}`,
-        players: completedOf(level),
-      },
-    ];
+    const funnels: DashboardFunnelDto[] = phaseIds.map((phaseId) => {
+      const n = phaseNumber(phaseId);
+      const level = stepOf(phaseId, "level");
+      return {
+        phase: phaseId,
+        steps: [
+          {
+            id: `${phaseId}:start`,
+            label: `Início da Fase ${n}`,
+            players: level.started,
+          },
+          ...challengesOf(phaseId).map(({ id, step, name }) => ({
+            id,
+            label: name,
+            // Decided with the PO on 19/11: each challenge step counts who completed it.
+            players: completedOf(stepOf(phaseId, step)),
+          })),
+          {
+            id: `${phaseId}:complete`,
+            label: `Conclusão da Fase ${n}`,
+            players: completedOf(level),
+          },
+        ],
+      };
+    });
 
     // Below the minimum sample, the response keeps only how many players and
     // sessions there are. Any rate, funnel or per-challenge number of fewer
@@ -265,12 +330,16 @@ export class DashboardMetricsService {
       },
       phases: insufficient ? [] : phases,
       challenges: insufficient ? [] : challenges,
-      funnel: insufficient ? [] : funnel,
+      funnels: insufficient ? [] : funnels,
+      bosses: insufficient ? [] : bosses,
+      tokens: insufficient ? [] : tokens,
       groups: groups.map((row) => ({
         groupSlug: row.groupSlug,
         players: row.players,
         insufficient: row.players < this.minimumSample,
       })),
+      // Rules over the aggregate rates of each challenge, never a player (#278).
+      recommendations: insufficient ? [] : recommendTraining(challenges),
     };
   }
 }

@@ -39,6 +39,7 @@ export function ProtocolRepair({
   content,
   blocks = [],
   onAttempt,
+  onFail,
   onSolved,
 }: RepairPanelProps) {
   const puzzle = blockContent(content.protocol, "protocol");
@@ -89,8 +90,10 @@ export function ProtocolRepair({
       (Math.min(run(placement).crossed, STEPS.length) + 1) * FLOW_STEP_MS +
       FLOW_SETTLE_MS,
     onAttempt,
+    onFail,
     // AUTORIZAR is the human approval: the stamp shows, then the terminal
     // closes.
+    authorize: true,
     onSolved: () => {
       if (authorizedRef.current) return;
       authorizedRef.current = true;

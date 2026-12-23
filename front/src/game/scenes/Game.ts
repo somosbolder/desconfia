@@ -121,6 +121,7 @@ import {
   findNearbyBadgeBoard,
   parseBadgeBoards,
 } from "../systems/badgeBoard";
+import { BADGE_SILHOUETTE_COLOR, isBadgeShown } from "../systems/badgeSlots";
 import {
   bossSwitchNames,
   namedObject,
@@ -648,28 +649,50 @@ export class Game extends Scene implements GameDataAccessor {
     }
   }
 
-  /** Draws the map's `Badge` objects whose badge the player unlocked. */
+  /** Draws the icon of each map `Badge` whose badge the player unlocked. */
   private createMapBadges(unlockedIds: readonly string[]) {
     for (const spot of this.mapBadges) {
-      if (!TEMP_SHOW_ALL_BADGES && !unlockedIds.includes(spot.badgeId)) {
+      if (!isBadgeShown(spot.badgeId, unlockedIds, TEMP_SHOW_ALL_BADGES)) {
         continue;
       }
-      if (!this.textures.exists(spot.textureKey)) continue;
-
-      const width = spot.width * this.mapScale;
-      const height = spot.height * this.mapScale;
-      const image = this.add
-        .image(
-          Math.round(spot.x * this.mapScale),
-          Math.round(spot.y * this.mapScale),
-          this.smoothScaledTexture(spot.textureKey, width),
-        )
-        .setOrigin(0, 0)
-        .setDisplaySize(width, height);
-      // The badges come after setupLighting lit the scene's objects, so
-      // they take the lights here and darken with the room.
-      if (this.renderer.type === WEBGL) image.setLighting(true);
+      this.addBadgeImage(spot);
     }
+  }
+
+  /**
+   * Draws a light gray silhouette of each map `Badge`, so every slot shows
+   * before its badge is unlocked. The icon of an unlocked badge is drawn over
+   * it at the same spot, with the same alpha, so it covers the silhouette.
+   */
+  private createBadgeSilhouettes(spots: MapBadgeSpot[]) {
+    for (const spot of spots) {
+      this.addBadgeImage(spot)
+        ?.setTint(BADGE_SILHOUETTE_COLOR)
+        .setTintMode(Phaser.TintModes.FILL);
+    }
+  }
+
+  /**
+   * Adds the art of a map `Badge` at its spot, sized to the spot and lit like
+   * the room. Returns null when the texture did not load.
+   */
+  private addBadgeImage(spot: MapBadgeSpot): Phaser.GameObjects.Image | null {
+    if (!this.textures.exists(spot.textureKey)) return null;
+
+    const width = spot.width * this.mapScale;
+    const height = spot.height * this.mapScale;
+    const image = this.add
+      .image(
+        Math.round(spot.x * this.mapScale),
+        Math.round(spot.y * this.mapScale),
+        this.smoothScaledTexture(spot.textureKey, width),
+      )
+      .setOrigin(0, 0)
+      .setDisplaySize(width, height);
+    // Called after setupLighting lit the scene's objects, so the badges take
+    // the lights here and darken with the room.
+    if (this.renderer.type === WEBGL) image.setLighting(true);
+    return image;
   }
 
   /**
@@ -1290,6 +1313,7 @@ export class Game extends Scene implements GameDataAccessor {
     );
 
     this.setupLighting();
+    this.createBadgeSilhouettes(this.mapBadges);
     this.blackout = 0;
     this.mapLights = mapData
       ? new MapLightSet(

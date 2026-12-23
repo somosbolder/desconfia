@@ -844,6 +844,31 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
     });
   });
 
+  describe("tokens with few collectors (#462)", () => {
+    it("hides the average of fewer than 10 collectors", async () => {
+      const at2 = (user: string, type: string, metadata: Metadata) =>
+        event({
+          user,
+          type,
+          metadata: { level_id: "level_02", floor: 4, ...metadata },
+        });
+      for (let i = 1; i <= 10; i++) {
+        await at2(`p${i}`, "token_spend", { cost: 3, spent: 3, balance: 0 });
+      }
+      await at2("p1", "token_collect", { token_id: "t_1", balance: 1 });
+
+      const result = await strictService.metrics(
+        "empresa-a",
+        { ...NOVEMBER, phase: "level_02" },
+        NOW,
+      );
+
+      expect(result.tokens).toEqual([
+        { phase: "level_02", collectors: 1, avgCollected: null, spenders: 10 },
+      ]);
+    });
+  });
+
   describe("sample size", () => {
     it("flags a group with fewer than 10 players and clears one with 10", async () => {
       for (let i = 1; i <= 10; i++) {

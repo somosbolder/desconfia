@@ -760,6 +760,20 @@ describeWithDatabase("dashboard metrics against Postgres", () => {
       expect(JSON.stringify(result.funnels)).not.toContain("boss");
     });
 
+    it("keeps the fight out of the comparison with every player", async () => {
+      await fight("p1", [false, true]);
+      await fight("p2", [true], { institution: "empresa-b" });
+
+      const compared = await benchmarkService.benchmark(
+        "empresa-a",
+        NOVEMBER,
+        NOW,
+      );
+
+      // Only a row of the comparison brings a phase in, and there is none.
+      expect(compared.challenges.map((c) => c.phase)).not.toContain("level_02");
+    });
+
     it("counts each token and each spender once per player", async () => {
       await start("p1", "level");
       await at2("p1", "progression_start", { step: "level" });

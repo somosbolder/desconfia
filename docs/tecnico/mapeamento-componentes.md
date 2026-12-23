@@ -1,6 +1,6 @@
 # Mapeamento de componentes e assets reutilizáveis (Task #28)
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1hV93XYVDvcNjJdSmT7ANQr7ziY2atVoUO4fpKf8Z41Y/edit) produzido para a [issue #28](https://github.com/bolder42/desconfia/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
+> Espelha o documento "Task 28: mapeamento de componentes e assets reutilizáveis", do Drive da equipe, produzido para a [issue #28](https://github.com/bolder42/desconfia/issues/28). Data de referência: 21/09/2026. Épico: #26 — Adaptar a base Rouanet ao ISS.
 >
 > **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
 >
@@ -38,10 +38,10 @@ O documento histórico propõe Nx, Tailwind e Auth.js; o inventário recente des
 | --- | --- | --- |
 | Repositório | `Labs-de-Games/gameplate` | https://github.com/Labs-de-Games/gameplate |
 | Branch de referência | `develop` | Confirmar proteção e estado antes da cópia. |
-| Commit de origem | ~~PENDENTE~~ **`fe90016`** | Confirmado em 22/09/2026 via acesso direto pela conta `ytower-bot` — merge do PR #806. Ver nota de status. |
+| Commit de origem | ~~PENDENTE~~ **`fe90016`** | Confirmado em 22/09/2026 por acesso direto ao repositório — merge do PR #806. Ver nota de status. |
 | Estado informado | 97 commits à frente de `master` | Informação do documento de módulos; precisa de conferência. |
 | Arquitetura interna | `docs/ARCHITECTURE.md` | Ler junto do commit fixado. |
-| Acesso pela conexão atual | ~~Não disponível (404)~~ **Confirmado disponível** | Acesso validado via GitHub com a conta `ytower-bot` (Yuri é membro/colaborador de `Labs-de-Games`, org distinta de `bolder42`). |
+| Acesso pela conexão atual | ~~Não disponível (404)~~ **Confirmado disponível** | Acesso validado via GitHub por uma conta da equipe que colabora com `Labs-de-Games`, org distinta de `bolder42`. |
 
 ### Comandos que precisam ser comprovados
 
@@ -180,12 +180,12 @@ Conclusão recomendada: preservar a organização real da base — `front/`, `ba
 | Separação código/assets | Atendido para planejamento | Condições e substituições registradas |
 | Acoplamentos e riscos | Atendido documentalmente | Precisa confirmação em arquivos reais |
 | Recomendação para #2/#3 | Atendido | Stack e layout recomendados |
-| Aceite técnico | Pendente | Yuri/Tech Lead revisa após inspeção |
-| Aceite de produto | Pendente | Ana ou Alessandro registra aceite |
+| Aceite técnico | Pendente | Tech lead revisa após inspeção |
+| Aceite de produto | Pendente | Gestão de produto registra aceite |
 
 **Bloqueio original:** a task não deveria ser encerrada como concluída antes de registrar o SHA de origem, os comandos comprovados e a revisão técnica.
 
-**Nota de status (22/09/2026):** o acesso a `Labs-de-Games/gameplate` — registrado neste mapeamento como pendente/404 — foi confirmado funcional via a conta GitHub de Yuri (`ytower-bot`), que é colaborador/membro da org `Labs-de-Games`, distinta de `bolder42`. O SHA de origem da branch `develop` foi registrado: `fe90016` (merge do PR #806, 2026-09-17, por alesandroneri). Os comandos de instalação/execução comprovada (etapas 2–3 do sequenciamento acima) seguem pendentes.
+**Nota de status (22/09/2026):** o acesso a `Labs-de-Games/gameplate` — registrado neste mapeamento como pendente/404 — foi confirmado funcional via uma conta GitHub da equipe que colabora com a org `Labs-de-Games`, distinta de `bolder42`. O SHA de origem da branch `develop` foi registrado: `fe90016` (merge do PR #806, 2026-09-17). Os comandos de instalação/execução comprovada (etapas 2–3 do sequenciamento acima) seguem pendentes.
 
 ## Fontes e rastreabilidade
 

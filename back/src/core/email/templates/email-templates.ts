@@ -121,7 +121,7 @@ export const emailTemplates = {
         "Instituição aguardando liberação",
         `<p style="margin:0 0 16px;">Uma instituição nova pediu acesso ao painel do DesconfIA.</p>
         <p style="margin:0 0 16px;">E-mail: ${escapeHtml(account.email)}<br>Instituição: ${escapeHtml(name)}<br>Cadastro: ${via}</p>
-        <p style="margin:0 0 16px;">Para liberar o acesso, rode este comando no terminal do serviço <code>back</code> no Coolify:</p>
+        <p style="margin:0 0 16px;">Para liberar o acesso, rode este comando no terminal do serviço <code>back</code>:</p>
         <p style="margin:0 0 16px;padding:12px;background-color:#f5f5f5;font-family:monospace;font-size:14px;word-break:break-all;">${escapeHtml(account.approveCommand)}</p>
         <p style="margin:0 0 16px;font-size:14px;color:#555555;">A instituição recebe um e-mail quando a conta é liberada. Se o pedido não for de um cliente, não faça nada: a conta continua sem acesso.</p>`,
       ),
@@ -132,7 +132,7 @@ export const emailTemplates = {
         `Instituição: ${name}`,
         `Cadastro: ${via}`,
         "",
-        "Para liberar o acesso, rode este comando no terminal do serviço back no Coolify:",
+        "Para liberar o acesso, rode este comando no terminal do serviço back:",
         account.approveCommand,
         "",
         "A instituição recebe um e-mail quando a conta é liberada.",

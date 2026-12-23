@@ -1,8 +1,8 @@
 # Storyboard da Fase 1
 
-> Espelha o [Mini-GDD da Fase 1](https://drive.google.com/file/d/1SLMiYhJ2GEIHOkPO_k8jT2XHy3A-qyot/view), que é a fonte oficial. O Drive prevalece.
+> Espelha o Mini-GDD da Fase 1, do Drive da equipe, que é a fonte oficial. O Drive prevalece.
 >
-> Base: o [roteiro de 09/11](https://drive.google.com/file/d/1sHaNHyqYc8EVodoa0yCrirjKhjrTeAKC/view) e o jogo depois dos PRs [#318](https://github.com/bolder42/desconfia/pull/318) e [#322](https://github.com/bolder42/desconfia/pull/322). Aguarda aprovação da PO na [#282](https://github.com/bolder42/desconfia/issues/282).
+> Base: o roteiro de 09/11, do Drive da equipe, e o jogo depois dos PRs [#318](https://github.com/bolder42/desconfia/pull/318) e [#322](https://github.com/bolder42/desconfia/pull/322). Aguarda aprovação da PO na [#282](https://github.com/bolder42/desconfia/issues/282).
 
 O storyboard mostra a sequência de cenas da Fase 1, do carregamento do jogo à passagem para a Fase 2. As cenas do roteiro mantêm o ID dele. Cenas que só existem no jogo ganham uma letra no ID, como F1-03A.
 

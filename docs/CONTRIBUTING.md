@@ -56,14 +56,14 @@ Vale para issues, comentários, PRs, documentos em `docs/` e documentos no Drive
 
 ## Documentação
 
-A documentação oficial do DesconfIA fica no Google Drive, na pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz). O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
+A documentação oficial do DesconfIA fica no Google Drive, na pasta [ISS-26] Projeto. O repositório é um espelho, com foco no código e no que afeta o DesconfIA como produto.
 
 - **Documento novo nasce no Drive.** Produto, design, pesquisa, planejamento e cerimônias são escritos primeiro no Drive, na pasta do assunto. Entregas de task vão para a pasta Delivery com o nome `[ISS-26][Task N] Título`
 - **O espelho vem depois.** Um documento do Drive ganha espelho em `docs/` quando afeta o código ou o produto. Pesquisa bruta, atas e cerimônias ficam só no Drive
-- **Todo espelho abre com a fonte.** A primeira linha é "Espelha o [documento do Drive](link), que é a fonte oficial. O Drive prevalece."
+- **Todo espelho abre com a fonte.** A primeira linha é "Espelha o documento <nome>, do Drive da equipe, que é a fonte oficial. O Drive prevalece." O espelho não traz link para o Drive
 - **Na divergência, o Drive vence.** Atualize o espelho, não o contrário
 - **Documentos sobre o código nascem no repositório.** Stack, arquitetura, CONTRIBUTING e AGENTS não têm original no Drive
-- **Todo documento aparece no [INDEX](./INDEX.md)**, com o link do original no Drive
+- **Todo documento aparece no [INDEX](./INDEX.md)**, com o nome do original no Drive
 
 ### Documentação no PR
 
@@ -280,7 +280,7 @@ A seção Definition of Ready de um card lista as condições concretas para com
 Bons exemplos:
 
 - Nenhuma issue listada em Dependências está aberta
-- O briefing da #27 foi aprovado pela Ana
+- O briefing da #27 foi aprovado pela gestão de produto
 - Acesso de escrita ao Miro confirmado
 
 Não use itens que a triagem já cobra ou que não dá para verificar: "task bem definida", "critérios de aceite definidos", "escopo compreendido", "responsável confirmado". Se não há nenhuma condição além da triagem, apague a seção.

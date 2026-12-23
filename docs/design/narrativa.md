@@ -1,6 +1,6 @@
 # Narrativa
 
-> Espelha a [Proposta de narrativa](https://docs.google.com/document/d/1iNjWajZghX2Inf3HCUxIGoF7b2SWgwpVnJb4OV9-JMY/edit) de César Nascimento (21/09/2026, editada em 24/09). **Rascunho em andamento**, base da issue [#30](https://github.com/bolder42/desconfia/issues/30). O Drive prevalece.
+> Espelha a Proposta de narrativa do Drive da equipe, de 21/09/2026, editada em 24/09. **Rascunho em andamento**, base da issue [#30](https://github.com/bolder42/desconfia/issues/30). O Drive prevalece.
 
 ## Premissa
 

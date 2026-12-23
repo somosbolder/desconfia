@@ -245,7 +245,7 @@ Por causa dessa troca, a maior parte dos patches do front não aplica. Patches d
 
 ### Peças removidas que a matriz 7.1 manda adaptar
 
-A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do PRD da Fase 1, no Drive da equipe, manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
 
 | Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
 |---|---|---|

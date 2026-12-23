@@ -1,18 +1,18 @@
 # DesconfIA: PRD de escopo
 
-> Resume o [documento do Drive](https://docs.google.com/document/d/1Oo1ra9ygFbXNCWvoARZbzH_kpbMOqpdA-4q6U5-iQN4/edit) (16/09/2026), que é a fonte oficial. Contexto, problema e persona foram condensados; o que define escopo segue na íntegra.
+> Resume o PRD de Escopo do Drive da equipe, de 16/09/2026, que é a fonte oficial. Contexto, problema e persona foram condensados; o que define escopo segue na íntegra.
 >
 > **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
 >
 > **Atualização:** o [briefing da primeira fase](./primeira-fase.md) (21/09) e o épico [#26](https://github.com/bolder42/desconfia/issues/26) são mais recentes e prevalecem onde divergem deste PRD. O MVP imediato é **uma fase** demonstrável até 20/10, **sem login obrigatório** e **sem leaderboard**. Não há decisão registrada sobre as 2 ou 3 fases e o prazo de dezembro citados abaixo depois dessa entrega.
 
-O ISS é um subproduto do jogo Rouanet (Guardião da Cultura), decidido na reunião de 16/09/2026. Herda o codebase, a estrutura de fases e os sistemas já construídos, e troca o conteúdo cultural pelo treino prático de identificar erros e alucinações em respostas de IA. Prazo-alvo: dezembro/2026 (Ana). Arte e som serão gerados por IA.
+O ISS é um subproduto do jogo Rouanet (Guardião da Cultura), decidido na reunião de 16/09/2026. Herda o codebase, a estrutura de fases e os sistemas já construídos, e troca o conteúdo cultural pelo treino prático de identificar erros e alucinações em respostas de IA. Prazo-alvo: dezembro/2026. Arte e som serão gerados por IA.
 
 Por que isso: o [discovery](../discovery.md) mostrou que o que separa quem usa IA de forma confiável é ter um mecanismo de verificação. O ISS treina esse mecanismo com a persona Rafael, que confia na IA por tarefa e volta ao manual quando ela alucina.
 
 ## Conceito do produto
 
-O conceito do ISS foi definido a partir de três propostas apresentadas em reunião: Tamillys Pantuza avaliou a viabilidade técnica de cada uma considerando o perfil da equipe e o prazo de três meses. O conceito escolhido (Conceito 2, "Mentor IA", proposto por Yuri Faustino) foi selecionado em vez dos Conceitos 1 e 3 por ser o mais viável tecnicamente — não exige trabalho de LLM, agentes ou plugins, ao contrário das alternativas.
+O conceito do ISS foi definido a partir de três propostas apresentadas em reunião: a equipe avaliou a viabilidade técnica de cada uma considerando o perfil da equipe e o prazo de três meses. O conceito escolhido (Conceito 2, "Mentor IA") foi selecionado em vez dos Conceitos 1 e 3 por ser o mais viável tecnicamente — não exige trabalho de LLM, agentes ou plugins, ao contrário das alternativas.
 
 > "O usuário recebe uma situação ou pergunta e analisa possíveis respostas geradas por IA. Algumas podem conter informações não relacionadas, inventadas e/ou falsas. O objetivo é identificar os erros e justificar a escolha correta. O sistema deve revelar a resposta correta para cada situação, inclusive dando sinais indicativos de alucinação ou algum padrão não desejado de geração."
 
@@ -39,18 +39,18 @@ A proposta ensina o usuário a reconhecer erros de IA, ajuda a desenvolver senso
 - A confiança na IA é por tarefa. Cada fase ou cenário deve representar um tipo de tarefa de trabalho (e-mail, análise de dados, código, atendimento), testando onde o jogador põe a linha de confiança, em vez de variar um tema como a Rouanet faz com lugares.
 - Shadow AI é quase universal. Narrativa e copy devem posicionar o ISS como o caminho para tornar oficial o uso não homologado, não como fiscalização.
 
-## Gate decisório — Ana (pendente)
+## Gate decisório (pendente)
 
 Na reunião, ficou registrado como pendência ("precisa de mais conversa"): se o ISS deve manter a arquitetura de plataforma em mosaico (tile) da Rouanet, ou migrar para um estilo diferente, como um RPG top-down.
 
 Argumentos levantados:
 
 - **A favor de manter**: o time já domina o uso de tiles para criar mapas e lidar com física de plataforma; mudar exigiria gerar novos assets e animações de personagem do zero, o que colide com o prazo de dezembro e a falta de designer.
-- **A favor de mudar**: Henrique argumenta que o verdadeiro gargalo do projeto é a geração de assets, não a arquitetura em si — trocar o estilo do jogo não necessariamente aumenta o esforço, porque assets teriam que ser gerados de qualquer forma.
-- **Critério de decisão proposto por Alessandro**: uma mudança de arquitetura só se justifica se trouxer vantagens expressivas sobre o que já está implementado — o ônus da prova está em quem propõe a mudança.
-- **Posição de Yuri**: como o ISS foi definido como subproduto da Rouanet, o padrão é reaproveitar o máximo possível; mudar a arquitetura core é possível, mas difícil de defender perante a Ana dado o prazo.
+- **A favor de mudar**: o verdadeiro gargalo do projeto é a geração de assets, não a arquitetura em si — trocar o estilo do jogo não necessariamente aumenta o esforço, porque assets teriam que ser gerados de qualquer forma.
+- **Critério de decisão proposto**: uma mudança de arquitetura só se justifica se trouxer vantagens expressivas sobre o que já está implementado — o ônus da prova está em quem propõe a mudança.
+- **Posição do tech lead**: como o ISS foi definido como subproduto da Rouanet, o padrão é reaproveitar o máximo possível; mudar a arquitetura core é possível, mas difícil de defender dado o prazo.
 
-Este gate decisório segue pendente e deve ser resolvido por Ana antes do início da produção.
+Este gate decisório segue pendente e deve ser resolvido pela gestão de produto antes do início da produção.
 
 ## Reuso da Rouanet
 
@@ -84,7 +84,7 @@ Observado ao vivo em guardiaodacultura.42.rio (fase Inhotim) e na demonstração
 
 ## Escopo proposto do MVP
 
-Pendente de validação com Ana e o time.
+Pendente de validação com a gestão de produto e o time.
 
 **Dentro do escopo:**
 
@@ -113,7 +113,7 @@ Pendente de validação com Ana e o time.
 
 - A métrica de progressão de nível 2 para 3 é o índice de letramento em IA já definido no plano de pesquisa (Google Sheets).
 - ~~O ISS permanece como subproduto da Rouanet, sem marca ou nome de produto independente.~~ Revogada: o jogo tem nome próprio, DesconfIA.
-- A curadoria de conteúdo será feita em conjunto: os desenvolvedores implementam o conteúdo, e Yuri e Ana validam.
+- A curadoria de conteúdo será feita em conjunto: os desenvolvedores implementam o conteúdo, e o tech lead e a gestão de produto validam.
 
 **Métricas de sucesso**: ainda não definidas.
 

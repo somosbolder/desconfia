@@ -1,6 +1,6 @@
 # Minijogos
 
-> Espelha as [Ideias de minijogos + IA](https://docs.google.com/document/d/17S9BKDBYJLl0fN2b-QXOq42IPa1N2pv71S63P1laoYc/edit) de César Nascimento, criadas em 18/09/2026 e editadas em 25/09. **Ideias candidatas, nenhuma aprovada.** O Drive prevalece.
+> Espelha as Ideias de minijogos + IA, do Drive da equipe, criadas em 18/09/2026 e editadas em 25/09. **Ideias candidatas, nenhuma aprovada.** O Drive prevalece.
 >
 > A proposta da issue [#43](https://github.com/bolder42/desconfia/issues/43) está em dois documentos: [minijogos por bloco de dor](./minijogos-blocos.md), com a sugestão do que entra na fase 1, e [fluxo mínimo dos minijogos](./minijogos-fluxo.md).
 

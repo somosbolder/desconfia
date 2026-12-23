@@ -1,14 +1,17 @@
 import { Grid } from "@mui/material";
-import { formatCount, formatDecimal, phaseLabel } from "@/lib/dashboard/format";
+import {
+  formatCount,
+  formatDecimal,
+  phaseLabel,
+  SMALL_SAMPLE,
+} from "@/lib/dashboard/format";
 import { INDICATOR_HELP } from "@/lib/dashboard/indicators";
 import type { TokenMetrics } from "@/lib/dashboard/types";
 import { KPICard } from "./KPICard";
 
 /** An average, or why it is missing: the back hides a small sample. */
 function people(count: number, average: number | null): string {
-  return average === null
-    ? "Menos de 10 pessoas neste recorte"
-    : `${formatCount(count)} pessoas`;
+  return average === null ? SMALL_SAMPLE : `${formatCount(count)} pessoas`;
 }
 
 /** AI tokens collected and spent in each phase (#462). */

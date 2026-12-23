@@ -4,6 +4,59 @@ As mudanças relevantes de cada release do DesconfIA ficam neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Semantic Versioning](https://semver.org/lang/pt-BR/). O processo de release está em [VERSIONING.md](./VERSIONING.md).
 
+## [0.5.0] - 2026-12-23
+
+### Adicionado
+
+- Level design do andar 2 da Fase 2, na [#396](https://github.com/somosbolder/desconfia/issues/396)
+- Level design do andar 3 da Fase 2, com lasers, botão de peso e porta, na [#397](https://github.com/somosbolder/desconfia/issues/397)
+- Andar 4 da Fase 2, com a luta contra o chefe, na [#398](https://github.com/somosbolder/desconfia/issues/398)
+- Trilha sonora por fase, música da luta contra o chefe e silêncio no escritório, na [#467](https://github.com/somosbolder/desconfia/issues/467)
+- Insígnias das fases 1 e 2 e quadro de conquistas, na [#432](https://github.com/somosbolder/desconfia/issues/432)
+- Tutorial da mochila ao entrar na Fase 2, na [#442](https://github.com/somosbolder/desconfia/issues/442)
+- Tela de créditos, na [#472](https://github.com/somosbolder/desconfia/issues/472)
+- Escolha da fase no computador depois do último diálogo, na [#474](https://github.com/somosbolder/desconfia/issues/474)
+- Aviso de que o jogo é gratuito no carregamento e na introdução, na [#485](https://github.com/somosbolder/desconfia/issues/485)
+- A Sof-IA digita as respostas no computador da Marli, na [#490](https://github.com/somosbolder/desconfia/issues/490)
+- Slots vazios no quadro de badges, na [#489](https://github.com/somosbolder/desconfia/issues/489)
+- O painel compara os retries da instituição com o geral, na [#388](https://github.com/somosbolder/desconfia/issues/388)
+- O painel mostra recomendações de capacitação por competência, na [#278](https://github.com/somosbolder/desconfia/issues/278)
+- O painel mostra os desafios e o funil da Fase 2, na [#304](https://github.com/somosbolder/desconfia/issues/304)
+- O painel mostra a luta contra o chefe e os tokens de IA, na [#462](https://github.com/somosbolder/desconfia/issues/462)
+
+### Alterado
+
+- A câmera não dá mais zoom nas falas, na [#317](https://github.com/somosbolder/desconfia/issues/317)
+- Os blocos de contexto continuam na mochila depois do acerto do laser, na [#414](https://github.com/somosbolder/desconfia/issues/414)
+- As plataformas móveis são de mão única por padrão, na [#424](https://github.com/somosbolder/desconfia/issues/424)
+- As baterias do andar 3 da Fase 2 viraram chips, na [#437](https://github.com/somosbolder/desconfia/issues/437)
+- A mochila tem três espaços, com arraste e lixeira, na [#441](https://github.com/somosbolder/desconfia/issues/441)
+- O desafio dos carregadores do andar 1 da Fase 2 foi adaptado, na [#433](https://github.com/somosbolder/desconfia/issues/433)
+- O desafio dos interruptores do andar 2 da Fase 2 foi adaptado, na [#434](https://github.com/somosbolder/desconfia/issues/434)
+- O desafio dos chips do andar 3 da Fase 2 foi adaptado, na [#435](https://github.com/somosbolder/desconfia/issues/435)
+- A tela de pontuação fica centralizada, com barras mais estreitas, na [#439](https://github.com/somosbolder/desconfia/issues/439)
+- As falas da Fase 1 foram revisadas, com personagem e humor, na [#454](https://github.com/somosbolder/desconfia/issues/454)
+- O mapa do escritório ganha mais andares e céu, na [#428](https://github.com/somosbolder/desconfia/issues/428)
+- As falas da Fase 2 foram revisadas, com o apagão e o invasor, na [#460](https://github.com/somosbolder/desconfia/issues/460)
+- O balão de diálogo foi redesenhado, com retratos por humor, na [#464](https://github.com/somosbolder/desconfia/issues/464)
+- Os terminais de reparo da Fase 2 foram ajustados, na [#470](https://github.com/somosbolder/desconfia/issues/470)
+- A fonte e o azul da interface valem também no carregando, na [#488](https://github.com/somosbolder/desconfia/issues/488)
+- Os créditos foram reescritos, com as licenças do código e dos assets, na [#444](https://github.com/somosbolder/desconfia/issues/444)
+
+### Corrigido
+
+- O ENTER avança os diálogos, na [#266](https://github.com/somosbolder/desconfia/issues/266)
+- O estado do laser zera ao reiniciar a cena, na [#419](https://github.com/somosbolder/desconfia/issues/419)
+- O terminal de bloco não abre com mais de dois blocos na mochila, na [#422](https://github.com/somosbolder/desconfia/issues/422)
+- A animação de pulo termina quando a Marli aterrissa, na [#423](https://github.com/somosbolder/desconfia/issues/423)
+- O aviso de badge aparece abaixo da caixa de diálogo, na [#491](https://github.com/somosbolder/desconfia/issues/491)
+- A API aceita a conclusão de fase com fração de estrela, na [#483](https://github.com/somosbolder/desconfia/issues/483)
+- A API aceita os eventos dos reparos de contexto, ambiguidade e protocolo da Fase 2, que antes eram recusados, na [#456](https://github.com/somosbolder/desconfia/issues/456)
+
+### Problemas conhecidos
+
+- Os Fragmentos de Contexto ainda não existem, na [#105](https://github.com/somosbolder/desconfia/issues/105)
+
 ## [0.4.0] - 2026-12-07
 
 ### Adicionado

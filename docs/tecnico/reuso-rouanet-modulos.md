@@ -1,6 +1,6 @@
 # Reuso da Rouanet — Módulos do codebase
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1Ta6LxWoc7RvMVokE0KamhjOyhLYz4iPUgrzxhAz_bkw/edit). Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](../produto/prd-escopo.md).
+> Espelha o documento "Rouanet, módulos reutilizáveis", do Drive da equipe. Detalhamento referenciado a partir da seção "Reuso da Rouanet" do [PRD de Escopo](../produto/prd-escopo.md).
 >
 > **Nome:** o jogo se chama DesconfIA. O original no Drive ainda usa o nome ISS, e este espelho mantém o texto dele.
 >

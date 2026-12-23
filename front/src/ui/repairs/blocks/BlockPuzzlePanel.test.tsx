@@ -291,7 +291,9 @@ describe("BlockPuzzlePanel", () => {
 
     fireEvent.click(confirmButton());
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(screen.queryByTestId("verdict")).not.toBeInTheDocument();
 
     act(() => jest.advanceTimersByTime(RUN_MS));
@@ -332,7 +334,9 @@ describe("BlockPuzzlePanel", () => {
     fireEvent.click(confirmButton());
     act(() => jest.advanceTimersByTime(RUN_MS));
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: true, wrongCount: 0 }),
+    );
     expect(onSolved).toHaveBeenCalledTimes(1);
   });
 

@@ -62,11 +62,11 @@ desconfia/
 
 ## Runner do CI
 
-Os workflows de `.github/workflows/` rodam por padrão nos runners hospedados pelo GitHub, com a label `ubuntu-latest`. O `ubuntu-latest` já traz Docker, e o build das imagens usa o Buildx do próprio job. O Node vem do `actions/setup-node`, que guarda o cache do npm no cache do Actions.
+Os workflows de `.github/workflows/` rodam nos runners hospedados pelo GitHub, com a label `ubuntu-latest`. O `ubuntu-latest` já traz Docker, e o build das imagens usa o Buildx do próprio job. O Node vem do `actions/setup-node`, que guarda o cache do npm no cache do Actions.
 
-De 07/10 a 07/12, os jobs rodaram em três runners self-hosted na VPS antiga, a mesma do Coolify. Os serviços migraram para uma VPS nova, e o CI deixou de usar os runners da VPS antiga. O motivo da ida e da volta está em [runner-self-hosted.md](./runner-self-hosted.md).
+Os workflows que rodam em PR têm no máximo permissão de leitura do conteúdo. As actions deles ficam fixadas pelo SHA do commit, com a tag num comentário.
 
-Os runners do GitHub são cobrados da organização. Os runners próprios vão voltar numa VPS separada, e a variable `RUNNER_LABELS` manda os jobs para eles. O passo a passo está em [Trocar de runner](#trocar-de-runner).
+Os dois workflows de CD só constroem e publicam as imagens no repositório `somosbolder/desconfia`. Num fork, o job do CD é pulado.
 
 Para ver os jobs que esperam runner:
 
@@ -88,11 +88,9 @@ No CD, um run que espera é cancelado quando chega um mais novo. Assim um commit
 
 ### Trocar de runner
 
-O `runs-on` de todos os jobs lê a variable `RUNNER_LABELS` do repositório, em Settings, Secrets and variables, Actions. Sem a variable, os jobs vão para o `ubuntu-latest` do GitHub.
+O `runs-on` de todos os jobs é fixo em `ubuntu-latest`. O repositório não usa runner self-hosted. Num repositório público, o PR de um fork poderia rodar código na máquina de um runner self-hosted.
 
-Para voltar aos runners próprios, crie a variable com as labels deles. O valor é JSON, um array como `["self-hosted","linux","desconfia"]`. Para voltar aos runners do GitHub, apague a variable.
-
-Nenhum passo dos workflows depende do tipo de runner. Um runner próprio precisa de Docker com Buildx para o build das imagens do CD. O CD constrói a imagem do front e depois a do back, no mesmo job, para que um runner pequeno nunca construa duas ao mesmo tempo.
+O CD constrói a imagem do front e depois a do back, no mesmo job, para que o runner nunca construa duas ao mesmo tempo.
 
 ## O que a importação traz e o que fica de fora
 
@@ -247,7 +245,7 @@ Por causa dessa troca, a maior parte dos patches do front não aplica. Patches d
 
 ### Peças removidas que a matriz 7.1 manda adaptar
 
-A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do [PRD da Fase 1](https://drive.google.com/file/d/1NgremSDCOrSQc04MubaVbdFtZtWiorA8/view) manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
+A limpeza da [#69](https://github.com/bolder42/desconfia/issues/69), no PR [#70](https://github.com/bolder42/desconfia/pull/70), tirou da `main` peças que a matriz 7.1 do PRD da Fase 1, no Drive da equipe, manda adaptar. Elas continuam fora da `main`. Todos os caminhos abaixo existem em `f5b39bd5`. `level_0N` vale para `level_01`, `level_02` e `level_03`.
 
 | Item do PRD | O que existia na Rouanet | Caminho em `f5b39bd5` |
 |---|---|---|

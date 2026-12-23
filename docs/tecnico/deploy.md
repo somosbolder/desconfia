@@ -1,6 +1,6 @@
 # Deploy
 
-Os workflows de CD publicam a imagem do front em `ghcr.io/bolder42/desconfia-front` e a do back em `ghcr.io/bolder42/desconfia-back`. As duas imagens saem no mesmo job, uma depois da outra, para que um runner próprio pequeno, escolhido pela variable `RUNNER_LABELS`, nunca construa duas ao mesmo tempo. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. O job de build não tem limite de tempo próprio. Um build sem cache, depois de mudar dependências ou um Dockerfile, pode passar de 30 minutos entre as duas imagens e a gravação do cache. Se o job cai durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
+Os workflows de CD publicam a imagem do front em `ghcr.io/somosbolder/desconfia-front` e a do back em `ghcr.io/somosbolder/desconfia-back`. As duas imagens saem no mesmo job, uma depois da outra, para que o runner nunca construa duas ao mesmo tempo. Cada pacote guarda o cache do build nas tags `buildcache-staging` e `buildcache-production`. Apagar essas tags só deixa o próximo build mais lento. O job de build não tem limite de tempo próprio. Um build sem cache, depois de mudar dependências ou um Dockerfile, pode passar de 30 minutos entre as duas imagens e a gravação do cache. Se o job cai durante o `exporting cache to registry`, o cache não é gravado e o run seguinte também começa sem cache. A chave do PostHog entra no build pelas variables `NEXT_PUBLIC_POSTHOG_KEY` e `NEXT_PUBLIC_POSTHOG_HOST` do repositório, em Settings, Secrets and variables, Actions. Sem elas, a imagem sai sem PostHog.
 
 Os Compose de homologação e produção sobem cinco serviços: `cloudflared`, `nginx`, `front`, `back` e `postgres`. O nginx manda `/api/v1/` para o back e o resto para o front. Ele não espera o back para subir. Se o back cair, o jogo continua no ar e `/api/v1/` responde 502 até o back voltar.
 
@@ -47,56 +47,44 @@ O CD verde não prova o deploy. A versão nova pode levar até 5 minutos para en
 
 ## Logs
 
-Os logs ficam na VPS, no journal de cada serviço. Para entrar na VPS:
-
-```bash
-ssh <usuário do servidor>@<IP do servidor>
-```
-
-Para ver o log de um serviço:
-
-```bash
-journalctl --user -u desconfia-<dev|prod>-<back|front|nginx|postgres>
-```
-
-Use `dev` para a homologação e `prod` para a produção. Por exemplo, `journalctl --user -u desconfia-prod-back` mostra o back de produção. Com `-f`, o log segue ao vivo.
+Os logs ficam na VPS, no journal de cada serviço. Para ver o log de um serviço, peça a quem administra a VPS.
 
 ## Homologação
 
 Todo merge na `develop` roda o `cd-staging.yml`. Ele publica as imagens como `desconfia-front:develop`, `desconfia-back:develop` e as mesmas com o sufixo `-<sha curto>`. A VPS pega as imagens `develop` na conferência seguinte. Para publicar de novo sem merge, rode o workflow CD Staging na aba Actions, com a `develop` selecionada.
 
-A homologação abre em https://staging.desconf-ia.com. Os serviços dela na VPS têm o prefixo `desconfia-dev-`.
+A homologação abre em https://staging.desconf-ia.com.
 
 ## Produção
 
 Produção recebe só releases SemVer, publicadas a partir da `main`. Uma release é um PR da `develop` para a `main`. Depois do merge e da tag, rode o workflow CD Production na aba Actions, com a `main` selecionada. Ele publica as imagens como `desconfia-front:main`, `desconfia-back:main` e as mesmas com o sufixo `-<sha curto>`, e falha se for disparado de outra branch. A VPS pega as imagens `main` na conferência seguinte. O passo a passo, quando lançar e o rollback estão em [VERSIONING.md](../VERSIONING.md).
 
-A produção abre em https://desconf-ia.com. Os serviços dela na VPS têm o prefixo `desconfia-prod-`.
+A produção abre em https://desconf-ia.com.
 
 ## Login com Google
 
-O login com Google fica desligado nos dois ambientes até as três variáveis entrarem no recurso do Coolify. Sem elas, o deploy sobe normalmente e o `/login` e o `/register` mostram só o formulário de e-mail e senha.
+O login com Google fica desligado num ambiente até as três variáveis serem preenchidas nele. Sem elas, o deploy sobe normalmente e o `/login` e o `/register` mostram só o formulário de e-mail e senha.
 
 Para ligar:
 
 1. No projeto do Google Cloud da conta `producao@somosbolder.com.br`, crie um cliente OAuth do tipo "Aplicativo da Web"
 2. Cadastre como URIs de redirecionamento autorizados `https://staging.desconf-ia.com/api/auth/callback/google` e `https://desconf-ia.com/api/auth/callback/google`
-3. Nos recursos `desconfia-staging` e `desconfia-production` do Coolify, preencha `AUTH_GOOGLE_ID` e `GOOGLE_CLIENT_ID` com o id do cliente e `AUTH_GOOGLE_SECRET` com o segredo
+3. Nas variáveis de ambiente de homologação e de produção, preencha `AUTH_GOOGLE_ID` e `GOOGLE_CLIENT_ID` com o id do cliente e `AUTH_GOOGLE_SECRET` com o segredo
 4. Faça um novo deploy. Os botões "Entrar com Google" e "Cadastrar com Google" aparecem
 
 ## E-mail
 
-O back envia e-mail por SMTP com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `EMAIL_FROM`. As cinco variáveis ficam nos recursos `desconfia-staging` e `desconfia-production` do Coolify. A conta de envio é `producao@somosbolder.com.br`. Enquanto a troca no Coolify não acontece, o envio sai de `no-reply@somosbolder.com`, como em [Conta do DesconfIA](./stack.md#conta-do-desconfia). O envio está configurado quando o log do serviço `back` no Coolify mostra `SMTP connection verified` depois do deploy.
+O back envia e-mail por SMTP com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `EMAIL_FROM`. As cinco variáveis ficam nas variáveis de ambiente de homologação e de produção. A conta de envio é `producao@somosbolder.com.br`. Enquanto a troca não acontece, o envio sai de outra conta da Bolder, como em [Conta do DesconfIA](./stack.md#conta-do-desconfia). O envio está configurado quando o log do serviço `back` mostra `SMTP connection verified` depois do deploy.
 
 ## Liberação de instituições
 
 Em produção, uma instituição nova só entra no painel depois que a Bolder libera a conta, pela [#382](https://github.com/bolder42/desconfia/issues/382). A homologação continua aberta. A regra vem de `REGISTRATION_REQUIRES_APPROVAL`, que o Compose de produção liga e o de homologação desliga. As contas que já existiam continuam liberadas.
 
-Para receber o aviso por e-mail, preencha `REGISTRATION_APPROVAL_EMAIL` com `producao@somosbolder.com.br` no recurso `desconfia-production` do Coolify e faça um novo deploy. Sem ela, o aviso só aparece no log do serviço `back`, com a mensagem `Account pending approval, and REGISTRATION_APPROVAL_EMAIL is not set`.
+Para receber o aviso por e-mail, preencha `REGISTRATION_APPROVAL_EMAIL` com `producao@somosbolder.com.br` nas variáveis de ambiente de produção e faça um novo deploy. Sem ela, o aviso só aparece no log do serviço `back`, com a mensagem `Account pending approval, and REGISTRATION_APPROVAL_EMAIL is not set`.
 
 Para liberar uma conta:
 
-1. Abra o terminal do serviço `back` no recurso `desconfia-production` do Coolify
+1. Abra o terminal do serviço `back` de produção
 2. Rode `npm run institution:approve:prod` para listar as contas que aguardam liberação
 3. Rode `npm run institution:approve:prod -- <e-mail>` com o e-mail da conta. O aviso por e-mail já traz o comando pronto
 4. O comando responde `Conta liberada` e a instituição recebe um e-mail com o link do login

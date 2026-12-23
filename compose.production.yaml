@@ -101,7 +101,7 @@ services:
           memory: 64M
 
   front:
-    image: ghcr.io/bolder42/desconfia-front:${IMAGE_TAG:-main}
+    image: ghcr.io/somosbolder/desconfia-front:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -149,7 +149,7 @@ services:
           memory: 256M
 
   back:
-    image: ghcr.io/bolder42/desconfia-back:${IMAGE_TAG:-main}
+    image: ghcr.io/somosbolder/desconfia-back:${IMAGE_TAG:-main}
     pull_policy: always
     restart: unless-stopped
     # Pending migrations run on every start, before the API listens. If one

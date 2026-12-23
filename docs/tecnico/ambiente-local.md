@@ -4,7 +4,7 @@ Este guia sobe o DesconfIA na máquina local. Ele também descreve os testes no 
 
 ## Primeiro dia
 
-1. Peça acesso à organização bolder42 no GitHub, ao [ISS Board](https://github.com/orgs/bolder42/projects/14) e à pasta [[ISS-26] Projeto](https://drive.google.com/drive/folders/13850f5pNERkl7qYHxY5s2c-GEnI-_vfz) no Drive
+1. Peça acesso à organização bolder42 no GitHub, ao ISS Board e à pasta [ISS-26] Projeto no Drive
 2. Suba o jogo com os passos de [Rodar com Docker](#rodar-com-docker) e clique em Jogar em http://localhost
 3. Rode `npm ci` na raiz
 4. Leia a seção [Por onde começar](../INDEX.md#por-onde-começar) do INDEX e o [CONTRIBUTING](../CONTRIBUTING.md)

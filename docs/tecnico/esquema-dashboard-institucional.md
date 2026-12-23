@@ -247,7 +247,7 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 
 - `POST /api/v1/events` é pública e recebe um evento por requisição.
 - O corpo tem `eventId` e `sessionId` em uuid v4, `type`, `schemaVersion` igual a 1, `contentVersion`, `timestamp` em ISO 8601 e `metadata`.
-- O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision`, `rating` e `laser_id` são ids no formato `^[a-z0-9_-]{1,64}$`.
+- O `metadata` de cada tipo aceita só as propriedades de `front/src/game/types/AnalyticsTypes.ts`. Chave fora da lista e texto livre respondem 400. `clue_id`, `decision`, `rating` e `laser_id` são ids no formato `^[a-z0-9_-]{1,64}$`. `choice_ids`, do `progression_attempt`, é uma lista de até 32 ids nesse formato, cada um sozinho ou como `destino:opção`.
 - O evento novo e o repetido respondem `202 { "accepted": true }`. O back grava com `ON CONFLICT ("eventId") DO NOTHING`.
 - `userId` vem do cookie `gp_distinct_id`. Sem o cookie, ou com um valor que não é uuid, o back responde `400` e não grava o evento.
 - `institutionSlug` e `groupSlug` vêm do cookie `gp_invite`, que o back grava quando o jogador abre um link de convite, na [#272](https://github.com/bolder42/desconfia/issues/272). O valor leva o par e um HMAC-SHA256 dele, com a chave `INVITE_COOKIE_SECRET`, no formato `v1.<par em base64url>.<assinatura>`. O código fica em `back/src/modules/events/invite-cookie.ts`. Um cookie sem assinatura válida conta como ausente, então ninguém manda evento para o painel de outra instituição adivinhando os slugs. O par também só vale se existir em `invite_link`. Senão, os dois ficam nulos. O corpo nunca traz instituição nem grupo.
@@ -285,8 +285,8 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 ## Decisões tomadas
 
 1. **Link de convite.** O formato do Guardião fica, com parâmetros renomeados: `?institution=<slug>&group=<grupo>`. A proteção contra eventos falsos é validar o par instituição e grupo em `invite_link` e limitar a taxa no `/events`.
-2. **Aviso de privacidade.** O gate do Guardião fica como está. O jogo só começa depois da resposta, e sem aceite nenhum evento é gravado. O texto do DesconfIA precisa da aprovação da Ana.
-3. **SMTP.** Confirmação de e-mail e reset usam o Gmail com senha de app, pela conta `producao@somosbolder.com.br` do Google Workspace da Bolder. A troca no Coolify é manual e ainda está pendente. Até lá, o envio sai de `no-reply@somosbolder.com`. A configuração está em [Envio de e-mail](./stack.md#envio-de-e-mail).
+2. **Aviso de privacidade.** O gate do Guardião fica como está. O jogo só começa depois da resposta, e sem aceite nenhum evento é gravado. O texto do DesconfIA precisa da aprovação da gestão de produto.
+3. **SMTP.** Confirmação de e-mail e reset usam o Gmail com senha de app, pela conta `producao@somosbolder.com.br` do Google Workspace da Bolder. A troca da conta de envio é manual e ainda está pendente. Até lá, o envio sai de outra conta da Bolder. A configuração está em [Envio de e-mail](./stack.md#envio-de-e-mail).
 4. **Conta do DesconfIA.** Todas as contas e e-mails do DesconfIA são @somosbolder. A conta `producao@somosbolder.com.br` é a do SMTP, do projeto do Google Cloud e do cliente OAuth do login com Google. A troca no Google Cloud é manual e ainda está pendente. Nos termos, quem oferece e responde pelo jogo continua sendo o Instituto 42 Rio. Detalhes em [Conta do DesconfIA](./stack.md#conta-do-desconfia).
 
 ## Decisões em aberto
@@ -311,6 +311,6 @@ A [#312](https://github.com/bolder42/desconfia/issues/312) criou a rota em `back
 ## Fontes
 
 - gameplate em `e6a9165c`: `EVENTS.md`, `back/src`, `front/src`
-- [Spike #235](https://github.com/bolder42/desconfia/issues/235) e o [documento da frente 2](https://docs.google.com/document/d/1H7BXqZX_bKwlIoBDjSDNuBtnBPSmYKByNAOk-0aBtkA/edit)
+- [Spike #235](https://github.com/bolder42/desconfia/issues/235) e o documento da frente 2, no Drive da equipe
 - [Épico #267](https://github.com/bolder42/desconfia/issues/267) e [#116](https://github.com/bolder42/desconfia/issues/116)
 - Refinamento de 10/11/2026 com o tech lead

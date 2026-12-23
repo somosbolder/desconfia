@@ -1,6 +1,6 @@
 # Fluxo da fase e dos minijogos
 
-> Espelha o [documento do Drive](https://docs.google.com/document/d/1xoX2t9M_JfgSz8qm02xzgyFl9SNp2vYSs7R3edwStSI/edit), que é a fonte oficial. O Drive prevalece.
+> Espelha o documento "Task 43: fluxo da fase e dos minijogos", do Drive da equipe, que é a fonte oficial. O Drive prevalece.
 >
 > Proposta para a issue [#43](https://github.com/bolder42/desconfia/issues/43). Nada aqui está aprovado. A classificação por bloco de dor e as decisões pendentes estão em [minijogos-blocos.md](./minijogos-blocos.md). A narrativa segue a [proposta da #30](./narrativa.md): Marli entra no arquivo interno, uma representação do funcionamento da Maria, a IA que ela usa, para corrigir os bugs.
 

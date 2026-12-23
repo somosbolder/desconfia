@@ -242,7 +242,11 @@ export function useBlockBoard(options: BoardOptions): Board {
 
   function confirm() {
     const result = options.check(placement);
-    onAttempt({ correct: result.correct, wrongCount: result.wrongCount });
+    onAttempt({
+      correct: result.correct,
+      wrongCount: result.wrongCount,
+      choices: placement.map(({ piece, target }) => `${target}:${piece}`),
+    });
     setHeld(null);
     setLastCheck(result);
     if (result.correct) {

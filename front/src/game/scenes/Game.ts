@@ -3484,7 +3484,7 @@ export class Game extends Scene implements GameDataAccessor {
 
     this.onEventBus(
       "repair:attempt",
-      ({ instanceId, kind, correct, wrongCount, choice }) => {
+      ({ instanceId, kind, correct, wrongCount, choices, choice }) => {
         const attempt = (this.repairAttempts.get(instanceId) ?? 0) + 1;
         this.repairAttempts.set(instanceId, attempt);
         if (!correct) {
@@ -3499,6 +3499,7 @@ export class Game extends Scene implements GameDataAccessor {
           attempt,
           is_correct: correct,
           wrong_item_count: wrongCount,
+          choice_ids: choices,
         });
         // The decision is the whole answer of the supervision, so it goes
         // out with the errors so far.

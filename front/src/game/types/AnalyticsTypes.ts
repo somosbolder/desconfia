@@ -37,6 +37,11 @@ export interface ProgressionAttempt {
   is_correct: boolean;
   /** Wrong items in this try, for repairs that check several at once. */
   wrong_item_count?: number;
+  /**
+   * Ids of the options picked in this try, or `target:option` when the
+   * option goes somewhere. Never free text. Goes only to the API.
+   */
+  choice_ids?: readonly string[];
 }
 
 export interface ProgressionComplete {

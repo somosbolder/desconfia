@@ -150,7 +150,12 @@ export function SupervisionRepair({
       onSelect={(id) => setProgress((p) => ({ ...p, selected: id }))}
       onRegister={(choice) => {
         const correct = choice === content.supervision.answer;
-        onAttempt({ correct, wrongCount: correct ? 0 : 1, choice });
+        onAttempt({
+          correct,
+          wrongCount: correct ? 0 : 1,
+          choices: [choice],
+          choice,
+        });
         if (!correct) onFail?.();
         if (correct) setProgress((p) => ({ ...p, solved: true }));
         return correct;

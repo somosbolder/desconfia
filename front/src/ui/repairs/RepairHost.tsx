@@ -51,7 +51,7 @@ export function RepairHost() {
   }, [instanceId, kind, closeRepair]);
 
   const onAttempt = useCallback(
-    (result: { correct: boolean; wrongCount: number; choice?: string }) => {
+    (result: Parameters<RepairPanelProps["onAttempt"]>[0]) => {
       if (!instanceId || !kind) return;
       EventBus.emit("repair:attempt", { instanceId, kind, ...result });
     },

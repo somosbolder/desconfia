@@ -199,7 +199,17 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: true, wrongCount: 0 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correct: true,
+        wrongCount: 0,
+        choices: [
+          expect.stringMatching(/:andar3_a\.isolar$/),
+          expect.stringMatching(/:andar3_b\.checklist$/),
+          expect.stringMatching(/:andar3_a\.religar$/),
+        ],
+      }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "success",
@@ -227,7 +237,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "diverted",
@@ -249,7 +261,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 1 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 1 }),
+    );
     expect(screen.getByTestId("protocol-circuit")).toHaveAttribute(
       "data-outcome",
       "broken",
@@ -285,7 +299,9 @@ describe("ProtocolRepair", () => {
 
     confirmAndRun();
 
-    expect(onAttempt).toHaveBeenCalledWith({ correct: false, wrongCount: 2 });
+    expect(onAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ correct: false, wrongCount: 2 }),
+    );
     expect(socket(0)).toHaveAttribute("data-state", "failed");
     expect(screen.getByTestId("verdict")).toHaveTextContent(
       `${puzzle?.broken.title}.`,

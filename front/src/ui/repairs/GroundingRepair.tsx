@@ -350,7 +350,11 @@ export function GroundingRepair({
     const misses = claims
       .filter((c) => answers[c.id] !== c.answer)
       .map((c) => c.id);
-    onAttempt({ correct: misses.length === 0, wrongCount: misses.length });
+    onAttempt({
+      correct: misses.length === 0,
+      wrongCount: misses.length,
+      choices: claims.map((c) => `${c.id}:${answers[c.id]}`),
+    });
     if (misses.length === 0) {
       onSolved();
       return;

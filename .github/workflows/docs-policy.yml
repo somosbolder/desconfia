@@ -15,10 +15,10 @@ concurrency:
 
 jobs:
   docs-policy:
-    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -56,19 +56,15 @@ jobs:
             exit 0
           fi
 
-          # The template explains the exemption lines inside HTML comments,
-          # so comments are stripped before looking for them.
+          # The template explains the exemption line inside an HTML comment,
+          # so comments are stripped before looking for it.
           body=$(printf '%s' "$PR_BODY" | perl -0pe 's/<!--.*?-->//gs')
           if printf '%s\n' "$body" | grep -qE '^[[:space:]]*Documentação: não se aplica[,.:]?[[:space:]]+[^<[:space:]]'; then
             echo "OK: o corpo do PR diz por que a documentação não se aplica."
             exit 0
           fi
-          if printf '%s\n' "$body" | grep -qE '^[[:space:]]*Documentação: atualizada no Drive[,.:]?[[:space:]]+.*https://'; then
-            echo "OK: o corpo do PR aponta a documentação no Drive."
-            exit 0
-          fi
 
           echo "Arquivos que pedem documentação:"
           printf '  %s\n' $code
-          echo "::error::O PR muda código sem mudar a documentação. Atualize docs/, README.md, AGENTS.md ou front/AGENTS.md, ou escreva no corpo 'Documentação: não se aplica, porque <motivo>' ou 'Documentação: atualizada no Drive, <link>'. $guide"
+          echo "::error::O PR muda código sem mudar a documentação. Atualize docs/, README.md, AGENTS.md ou front/AGENTS.md, ou escreva no corpo 'Documentação: não se aplica, porque <motivo>'. $guide"
           exit 1

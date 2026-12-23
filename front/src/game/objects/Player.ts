@@ -300,9 +300,9 @@ export class Player
 
   /**
    * She puts the phone back in her pocket, the answer played backwards.
-   * Then the call lets her go.
+   * Then the call lets her go, and `onHungUp` runs.
    */
-  hangUpPhone() {
+  hangUpPhone(onHungUp?: () => void) {
     const call = this.phoneCall;
     if (call?.step !== "talking") return;
     call.step = "hangingUp";
@@ -311,6 +311,7 @@ export class Player
       this.phoneCall = null;
       this.isHeld = false;
       this.playAnim(PLAYER_ANIMS.IDLE.key);
+      onHungUp?.();
     });
   }
 

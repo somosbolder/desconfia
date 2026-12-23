@@ -283,6 +283,8 @@ export interface GameEventMap {
   "level-transition:confirm": LevelTransitionEventData;
   "level-result:open": LevelResult;
   "level-result:confirm": undefined;
+  /** The credits closed, by ESC or at the end of the crawl. */
+  "credits:close": undefined;
   /** Null when the level has no clock. */
   "mission-clock:changed": MissionClockData | null;
   "game-over:open": undefined;

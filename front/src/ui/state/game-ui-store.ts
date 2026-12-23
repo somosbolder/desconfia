@@ -124,6 +124,8 @@ export interface GameUIState {
   levelTransition: LevelTransition | null;
   /** The result of the level just completed, or null when not showing. */
   levelResult: LevelResult | null;
+  /** The credits roll over the game, from the last level or the pause menu. */
+  creditsOpen: boolean;
   /** Partial repair state per placeholder, so closing a terminal keeps it. */
   repairProgress: Record<string, unknown>;
   /** The countdown of a timed level, or null when the level has none. */
@@ -197,6 +199,8 @@ export interface GameUIState {
   closeLevelTransition: () => void;
   openLevelResult: (result: LevelResult) => void;
   closeLevelResult: () => void;
+  openCredits: () => void;
+  closeCredits: () => void;
   setRepairProgress: (instanceId: string, progress: unknown) => void;
   /** Drops one terminal's progress, so its panel starts over. */
   clearRepairProgress: (instanceId: string) => void;
@@ -242,6 +246,7 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     activeRepair: null,
     levelTransition: null,
     levelResult: null,
+    creditsOpen: false,
     repairProgress: {},
     missionClock: null,
     gameOver: false,
@@ -436,6 +441,8 @@ export const useGameUIStore = create<GameUIState>()((set, get) => {
     closeLevelTransition: () => set({ levelTransition: null }),
     openLevelResult: (result) => set({ levelResult: result }),
     closeLevelResult: () => set({ levelResult: null }),
+    openCredits: () => set({ creditsOpen: true }),
+    closeCredits: () => set({ creditsOpen: false }),
     setRepairProgress: (instanceId, progress) =>
       set((s) => ({
         repairProgress: { ...s.repairProgress, [instanceId]: progress },

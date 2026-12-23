@@ -31,6 +31,7 @@ const CONFIRM_TITLE = "Voltar ao escritório?";
 const CONFIRM_MESSAGE =
   "Todo o progresso desta fase será perdido. Na próxima vez, ela começa do início.";
 const CANCEL = "CANCELAR";
+const CREDITS_LABEL = "CRÉDITOS";
 
 /**
  * The pause menu, in the middle of the game. While it is open the game
@@ -39,7 +40,9 @@ const CANCEL = "CANCELAR";
  */
 export function PauseMenuHost() {
   const open = useGameUIStore((s) => s.pauseOpen);
-  if (!open) return null;
+  const creditsOpen = useGameUIStore((s) => s.creditsOpen);
+  // The credits cover the menu. Closing them brings the menu back.
+  if (!open || creditsOpen) return null;
   return <PauseMenu />;
 }
 
@@ -47,6 +50,7 @@ function PauseMenu() {
   const viewport = useCanvasViewport();
   const isPhase = useGameUIStore((s) => s.isPhase);
   const setPauseOpen = useGameUIStore((s) => s.setPauseOpen);
+  const openCredits = useGameUIStore((s) => s.openCredits);
   const [confirming, setConfirming] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -108,6 +112,7 @@ function PauseMenu() {
               key="menu"
               isPhase={isPhase}
               onResume={resume}
+              onCredits={openCredits}
               onLeave={() => setConfirming(true)}
             />
           )}
@@ -120,10 +125,12 @@ function PauseMenu() {
 function MenuView({
   isPhase,
   onResume,
+  onCredits,
   onLeave,
 }: {
   isPhase: boolean;
   onResume: () => void;
+  onCredits: () => void;
   onLeave: () => void;
 }) {
   const resumeRef = useFocusOnMount<HTMLButtonElement>();
@@ -160,6 +167,7 @@ function MenuView({
       <Section title="Som">
         <AudioSettings />
       </Section>
+      <RepairButton onClick={onCredits}>{CREDITS_LABEL}</RepairButton>
       {/* Last, away from CONTINUAR, since it throws the phase away. */}
       {isPhase && (
         <RepairButton variant="danger" onClick={onLeave}>

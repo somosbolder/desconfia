@@ -20,6 +20,7 @@ import type {
   AiTokenShortfallData,
   BackpackBlock,
   CollectiblesSyncData,
+  CutsceneData,
   GameEventMap,
 } from "../../shared/events/game-events";
 import { REPAIR_BLOCK_SLOTS } from "../../shared/repairs/blockPuzzle";
@@ -1409,7 +1410,7 @@ export class Game extends Scene implements GameDataAccessor {
     if (this.registry.get(INTRO_VIDEO_PLAYED_KEY)) return false;
     this.registry.set(INTRO_VIDEO_PLAYED_KEY, true);
 
-    this.openCutscene(src);
+    this.openCutscene(src, { showFreeLabel: true });
 
     let waiting = true;
     this.onEventBus("loading:hidden", () => {
@@ -1424,8 +1425,15 @@ export class Game extends Scene implements GameDataAccessor {
    * Mounts the full-screen player with a video under `assets/`. The video
    * waits for `playCutscene`, so it can buffer before it shows.
    */
-  private openCutscene(src: string) {
-    const cutscene = { src: `/assets/${src}`, muted: AudioManager.isMuted() };
+  private openCutscene(
+    src: string,
+    options: Pick<CutsceneData, "showFreeLabel"> = {},
+  ) {
+    const cutscene: CutsceneData = {
+      src: `/assets/${src}`,
+      muted: AudioManager.isMuted(),
+      ...options,
+    };
     useGameUIStore.getState().openCutscene(cutscene);
     EventBus.emit("cutscene:open", cutscene);
   }

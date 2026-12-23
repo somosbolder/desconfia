@@ -17,6 +17,11 @@ describe("LoadingGameScreen", () => {
     expect(backgroundImage()).toContain(LOADING_BACKGROUNDS[1]);
   });
 
+  it("says the game is free", () => {
+    render(<LoadingGameScreen />);
+    expect(screen.getByText("Jogo gratuito")).toBeInTheDocument();
+  });
+
   it("keeps the same image while the progress changes", () => {
     const random = jest.spyOn(Math, "random").mockReturnValue(0);
     const { rerender } = render(<LoadingGameScreen progress={10} />);

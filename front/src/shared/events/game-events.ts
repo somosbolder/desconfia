@@ -224,6 +224,8 @@ export interface CutsceneData {
   src: string;
   /** The game's audio is muted, so the video plays without sound. */
   muted: boolean;
+  /** Tells the player the game is free. Only the game's intro video does. */
+  showFreeLabel?: boolean;
 }
 
 export interface GameEventMap {

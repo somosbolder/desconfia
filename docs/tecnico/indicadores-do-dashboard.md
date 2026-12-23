@@ -42,7 +42,7 @@ O escopo são os eventos da instituição no período, no grupo e na fase pedido
 
 ## Desafios e fases
 
-Cada fase tem quatro desafios, os reparos dela, identificados por `level_id` e `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador. Um `step` que não é desafio da fase também fica fora. Os ids existem só no dashboard. Os eventos levam `level_id` e `step`. A lista fica em `PHASE_CHALLENGES`, em `dashboard.constants.ts`.
+Cada fase tem quatro desafios, os reparos dela, identificados por `level_id` e `step`. O `puzzle` dos andares não é desafio e não entra em nenhum indicador. Um `step` que não é desafio da fase também fica fora, menos o `boss`, que tem indicador próprio na seção [Chefe](#chefe). Os ids existem só no dashboard. Os eventos levam `level_id` e `step`. A lista fica em `PHASE_CHALLENGES`, em `dashboard.constants.ts`.
 
 | Fase | `step` | `id` | Nome |
 |---|---|---|---|
